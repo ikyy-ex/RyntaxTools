@@ -67,37 +67,84 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.1/beautify-css.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 
-    <link rel="stylesheet" href="css/style.css?v=20261202-glass2">
+    <link rel="stylesheet" href="css/style.css?v=20261203-intro1">
 
 </head>
 <body>
 
-    <!-- Animasi loading -->
+    <!-- Animasi pembuka: petir + bintang, hitung 0-100%, lalu "Selamat Datang" -->
     <div id="rt-loader" role="status" aria-label="Memuat RyntaxTools">
         <style>
-            #rt-loader{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0a0a0b;transition:opacity .4s,visibility .4s;animation:rtl-failsafe 0s 12s forwards}
+            #rt-loader{position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 40%,#06122b 0%,#02040c 60%,#000 100%);overflow:hidden;transition:opacity .8s ease,visibility .8s;animation:rtl-failsafe 0s 14s forwards;cursor:pointer}
             #rt-loader.done{opacity:0;visibility:hidden}
-            #rt-loader .logo{width:84px;height:84px;fill:none;stroke:#0cc8ff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
-            #rt-loader .logo path{stroke-dasharray:1;stroke-dashoffset:1;animation:rtl-draw 1.8s ease-in-out infinite}
-            @keyframes rtl-draw{55%,85%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-            #rt-loader b{font:800 1.6rem Outfit,system-ui,sans-serif;color:#1598ff;animation:rtl-pulse 1.4s ease-in-out infinite}
-            #rt-loader .bar{width:160px;height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
-            #rt-loader .bar i{display:block;width:40%;height:100%;border-radius:4px;background:linear-gradient(90deg,#1677ff,#0cc8ff);animation:rtl-slide 1.1s ease-in-out infinite}
-                        @keyframes rtl-pulse{50%{opacity:.45}}
-            @keyframes rtl-slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+            #rt-loader canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+            #rt-loader .rtl-box{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:Outfit,system-ui,sans-serif;padding:0 20px;pointer-events:none}
+            #rt-loader .rtl-load{position:absolute;left:0;right:0;bottom:12%;display:flex;flex-direction:column;align-items:center;gap:8px;color:#cfe3ff;font:600 .78rem 'Space Grotesk',system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;transition:opacity .5s}
+            #rt-loader .rtl-line{width:min(220px,60vw);height:2px;background:rgba(255,255,255,.14);overflow:hidden;border-radius:2px}
+            #rt-loader .rtl-line i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1677ff,#7dd3fc);box-shadow:0 0 10px #38bdf8}
+            #rt-loader .rtl-row{display:flex;justify-content:space-between;width:min(220px,60vw)}
+            #rt-loader .rtl-wel{opacity:0;transform:scale(.92);filter:blur(10px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .9s}
+            #rt-loader.show .rtl-wel{opacity:1;transform:none;filter:none}
+            #rt-loader.show .rtl-load{opacity:0}
+            #rt-loader .rtl-wel h2{margin:0;font-weight:800;font-size:clamp(1.5rem,6vw,2.6rem);color:#fff;text-shadow:0 0 22px rgba(56,189,248,.5)}
+            #rt-loader .rtl-wel strong{display:block;margin-top:6px;font-weight:800;font-size:clamp(2rem,9vw,3.6rem);background:linear-gradient(90deg,#1677ff,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(22,119,255,.55))}
             @keyframes rtl-failsafe{to{opacity:0;visibility:hidden}}
-            @media (prefers-reduced-motion:reduce){#rt-loader .logo path,#rt-loader b,#rt-loader .bar i{animation-duration:3s}}
         </style>
-        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M32 4 56 18v28L32 60 8 46V18z"/><path pathLength="1" d="M24 45V19h10a8 8 0 0 1 0 16H24m10 0 8 10"/></svg><b>RyntaxTools</b><div class="bar"><i></i></div>
+        <canvas></canvas>
+        <div class="rtl-box">
+            <div class="rtl-wel"><h2>Selamat Datang di</h2><strong>RyntaxTools</strong></div>
+            <div class="rtl-load"><span>Memuat</span><div class="rtl-line"><i></i></div><div class="rtl-row"><span>&nbsp;</span><span class="rtl-pct">0%</span></div></div>
+        </div>
         <script>
             (function () {
-                var el = document.getElementById('rt-loader'), start = Date.now(), done = false;
-                function hide() {
-                    if (done) return; done = true;
-                    setTimeout(function () { el.classList.add('done'); dispatchEvent(new Event('rt-loaded')); setTimeout(function () { el.remove(); }, 500); }, Math.max(0, 1200 - (Date.now() - start)));
+                var el = document.getElementById('rt-loader'), cv = el.querySelector('canvas'), cx = cv.getContext('2d');
+                var bar = el.querySelector('.rtl-line i'), pct = el.querySelector('.rtl-pct');
+                var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var MIN = reduce ? 1200 : 3600, start = Date.now(), loaded = false, finished = false, W, H, dpr, stars = [], bolt = [], nextBolt = 0, flash = 0, shown = false;
+                function size() {
+                    dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+                    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    stars = []; for (var i = 0; i < Math.min(260, W * H / 4500); i++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.4 + .2, s: Math.random() * 6, v: Math.random() * .2 + .02 });
                 }
-                addEventListener('load', hide);
-                setTimeout(hide, 8000); // jangan sampai tertahan bila koneksi lambat
+                size(); addEventListener('resize', size);
+                function makeBolt() {
+                    var x = W * (.3 + Math.random() * .4), pts = [[x, -10]], y = -10, ang;
+                    var branches = [];
+                    while (y < H * .95) { y += 14 + Math.random() * 26; x += (Math.random() - .5) * 70 + (W / 2 - x) * .02; pts.push([x, y]); if (Math.random() < .13) { branches.push(branch(x, y)); } }
+                    return { pts: pts, br: branches, born: performance.now(), life: 650 + Math.random() * 450 };
+                }
+                function branch(x, y) { var p = [[x, y]], dir = Math.random() < .5 ? -1 : 1, n = 3 + (Math.random() * 6 | 0); for (var i = 0; i < n; i++) { x += dir * (10 + Math.random() * 26); y += 8 + Math.random() * 22; p.push([x, y]); } return p; }
+                function stroke(p, w, a, c) { cx.beginPath(); cx.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) cx.lineTo(p[i][0], p[i][1]); cx.lineWidth = w; cx.strokeStyle = c.replace('A', a); cx.stroke(); }
+                function frame(t) {
+                    if (finished) return;
+                    cx.clearRect(0, 0, W, H);
+                    for (var i = 0; i < stars.length; i++) { var s = stars[i]; s.y += s.v; if (s.y > H) s.y = 0; cx.globalAlpha = .35 + .65 * Math.abs(Math.sin(t / 700 + s.s)); cx.fillStyle = '#cfe8ff'; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 6.283); cx.fill(); }
+                    cx.globalAlpha = 1;
+                    if (!reduce && !shown && t > nextBolt) { bolt.push(makeBolt()); nextBolt = t + 380 + Math.random() * 700; flash = 1; }
+                    cx.lineCap = 'round'; cx.lineJoin = 'round';
+                    bolt = bolt.filter(function (b) { return t - b.born < b.life; });
+                    bolt.forEach(function (b) {
+                        var k = 1 - (t - b.born) / b.life, a = Math.min(1, k * 1.6) * (Math.random() < .12 ? .5 : 1);
+                        cx.shadowColor = '#38bdf8'; cx.shadowBlur = 28;
+                        [b.pts].concat(b.br).forEach(function (p, i) { stroke(p, i ? 3 : 9, a * .35, 'rgba(56,160,255,A)'); stroke(p, i ? 1.2 : 3, a, 'rgba(190,230,255,A)'); stroke(p, i ? .6 : 1.2, a, 'rgba(255,255,255,A)'); });
+                        cx.shadowBlur = 0;
+                    });
+                    if (flash > .01) { cx.fillStyle = 'rgba(80,150,255,' + (flash * .12) + ')'; cx.fillRect(0, 0, W, H); flash *= .86; }
+                    var p = Math.min(1, (Date.now() - start) / MIN); if (!loaded) p = Math.min(p, .92);
+                    var e = 1 - Math.pow(1 - p, 2); bar.style.width = (e * 100) + '%'; pct.textContent = Math.round(e * 100) + '%';
+                    if (p >= 1 && loaded && !shown) { shown = true; el.classList.add('show'); setTimeout(finish, reduce ? 900 : 2200); }
+                    requestAnimationFrame(frame);
+                }
+                requestAnimationFrame(frame);
+                function finish() {
+                    if (finished) return; finished = true;
+                    el.classList.add('done'); document.documentElement.classList.add('rt-ready'); dispatchEvent(new Event('rt-loaded'));
+                    setTimeout(function () { el.remove(); }, 900);
+                }
+                el.addEventListener('click', function () { if (loaded && Date.now() - start > 1500) finish(); });
+                addEventListener('load', function () { loaded = true; });
+                setTimeout(function () { loaded = true; }, 8000); // jangan tertahan bila koneksi lambat
+                setTimeout(finish, 13000);
             })();
         </script>
     </div>
@@ -404,7 +451,7 @@
     <script src="js/app.js?v=20261203-fix2"></script>
 <script src="js/tools-baru.js?v=20261202-fix1"></script>
 <script src="js/games-baru.js?v=20261202-bil2"></script>
-<script src="js/fitur.js?v=20261203-prof1"></script>
+<script src="js/fitur.js?v=20261203-home1"></script>
 <script src="js/keamanan.js?v=20261202-ux2"></script>
 <script type="module" src="js/voice-chat.js?v=20261202-mickiri"></script>
 
