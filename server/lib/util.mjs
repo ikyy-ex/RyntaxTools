@@ -17,7 +17,9 @@ export const fail = (message, status = 400, extra = {}) =>
   json({ status: 'error', ok: false, error: extra.code || message, message, ...extra }, status);
 
 export const param = (req, key) => new URL(req.url).searchParams.get(key) || '';
-export const env = (k, d = '') => (process.env[k] || d).trim();
+// Buang spasi/baris baru dan tanda kutip yang sering ikut tersalin ke environment variable.
+const clean = v => String(v || '').trim().replace(/^(["'])(.*)\1$/, '$2').trim();
+export const env = (k, d = '') => clean(process.env[k]) || d;
 
 // Pembungkus: preflight CORS + tangkap galat tak terduga.
 export const wrap = fn => async (req, ctx) => {

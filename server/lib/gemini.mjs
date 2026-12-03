@@ -2,7 +2,13 @@
 import { env } from './util.mjs';
 
 export const hasGeminiKey = () => Boolean(env('GEMINI_API_KEY'));
-export const MODEL = () => env('GEMINI_MODEL', 'gemini-2.5-flash');
+export const DEFAULT_MODEL = 'gemini-flash-latest';
+// Terima "models/x" atau "Gemini 3.5 Flash"; nilai yang tetap tidak sah diganti bawaan.
+export function modelName(raw, fallback = DEFAULT_MODEL) {
+  const m = String(raw || '').trim().toLowerCase().replace(/^(models\/)+/, '').replace(/\s+/g, '-');
+  return /^gemini-[a-z0-9.-]+$/.test(m) ? m : fallback;
+}
+export const MODEL = () => modelName(env('GEMINI_MODEL'));
 const MAX_MESSAGES = 30, MAX_CHARS = 24000;
 
 export function toGeminiPayload(messages) {
@@ -23,7 +29,16 @@ export function toGeminiPayload(messages) {
 
 export class GeminiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
 
-export async function callGemini(payload, model = MODEL(), timeout = 40000) {
+export async function callGemini(payload, model = MODEL(), timeout = 40000, fallback = DEFAULT_MODEL) {
+  try { return await request(payload, model, timeout); }
+  catch (e) {
+    // Model tidak ada / sudah dipensiunkan: coba sekali dengan model cadangan.
+    if (e.upstream === 404 && model !== fallback) return request(payload, fallback, timeout);
+    throw e;
+  }
+}
+
+async function request(payload, model, timeout) {
   const key = env('GEMINI_API_KEY');
   if (!key) throw new GeminiError('GEMINI_API_KEY belum diisi di server.', 503);
   let res;
@@ -34,7 +49,11 @@ export async function callGemini(payload, model = MODEL(), timeout = 40000) {
     });
   } catch { throw new GeminiError('Gemini tidak merespons (timeout atau jaringan).', 504); }
   let data = null; try { data = await res.json(); } catch { /* null */ }
-  if (!res.ok) throw new GeminiError((data && data.error && data.error.message) || `Gemini mengembalikan HTTP ${res.status}`, res.status === 429 ? 429 : 502);
+  if (!res.ok) {
+    const err = new GeminiError((data && data.error && data.error.message) || `Gemini mengembalikan HTTP ${res.status}`, res.status === 429 ? 429 : 502);
+    err.upstream = res.status;
+    throw err;
+  }
   return data;
 }
 
