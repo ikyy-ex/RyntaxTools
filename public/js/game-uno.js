@@ -284,6 +284,20 @@
 .ut[data-map="snow"] .ut-deco::after{display:block;inset:0;background:radial-gradient(3px 3px at 10% 20%,#fff,transparent),radial-gradient(2px 2px at 30% 60%,#fff,transparent),radial-gradient(4px 4px at 55% 35%,#fff,transparent),radial-gradient(2px 2px at 75% 75%,#fff,transparent),radial-gradient(3px 3px at 90% 15%,#fff,transparent),radial-gradient(2px 2px at 45% 90%,#fff,transparent);background-size:220px 220px;animation:usnow 9s linear infinite}
 @keyframes usnow{to{background-position:-40px 220px}}
 @media(prefers-reduced-motion:reduce){.ut-deco::before,.ut-deco::after{animation:none!important}}
+.uno-portal{position:fixed;left:0;top:0;right:0;bottom:0;z-index:99990;background:#120000;display:flex;color:#f4f7f5;font-family:inherit}
+.uno-portal .ut{flex:1;width:100%;height:100%!important;border-radius:0;border:0;box-shadow:none}
+.uno-portal .ut-clock,.uno-portal .ut-snd,.uno-portal .ut-leave{margin-top:env(safe-area-inset-top,0px)}
+.uno-portal .ut-hand{padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(max-height:480px){.uno-portal .ut{--cw:44px;--ch:66px}}
+.uno-cf{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,14,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:ufade .18s}
+.uno-cf .card{width:100%;max-width:340px;border-radius:22px;padding:24px 20px 18px;text-align:center;color:#fff;background:linear-gradient(180deg,rgba(30,38,62,.98),rgba(15,20,36,.98));border:1px solid rgba(148,163,255,.28);box-shadow:0 24px 60px rgba(0,0,0,.55);animation:umine .3s cubic-bezier(.2,1.4,.4,1)}
+.uno-cf .ico{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;background:rgba(239,68,68,.15);box-shadow:0 0 0 6px rgba(239,68,68,.08)}
+.uno-cf h4{margin:0 0 6px;font-size:1.08rem;font-weight:700}
+.uno-cf p{margin:0;font-size:.86rem;line-height:1.5;color:#a1a1aa}
+.uno-cf .row{display:flex;gap:10px;margin-top:18px}
+.uno-cf .row button{flex:1;border:0;border-radius:14px;padding:12px;font:700 .92rem inherit;font-family:inherit;cursor:pointer;color:#fff}
+.uno-cf .no{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)!important}
+.uno-cf .yes{background:linear-gradient(135deg,#ef4444,#be123c);box-shadow:0 8px 20px rgba(239,68,68,.35)}
 @media(prefers-reduced-motion:reduce){.ut::before,.ut-floor .ring{animation:none}}
 `;
 
@@ -374,7 +388,26 @@
     let started = false, V = null, myConn = null, myPid = 0, pendingWild = null, wasOver = false;
     let seatEls = {}, seatKey = '', pileIds = [], lastMyTurn = false, clockBase = 0, clockAt = 0;
 
-    const show = which => { ['menu', 'lobby', 'game'].forEach(k => { E[k].hidden = k !== which; }); };
+    /* ---- layar penuh: panggung dipindah ke lapisan di atas seluruh halaman ---- */
+    const portal = document.createElement('div'); portal.className = 'uno uno-portal';
+    let fsTried = false, prevOv = '';
+    const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+    function enterFull() {
+      if (portal.isConnected) return;
+      document.body.appendChild(portal); portal.appendChild(E.stage);
+      prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden'; fsTried = false;
+      setTimeout(relayout, 60);
+    }
+    function exitFull() {
+      try { if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } } catch (e) { /* */ }
+      if (portal.isConnected) { E.game.appendChild(E.stage); portal.remove(); document.body.style.overflow = prevOv; }
+    }
+    function tryFs() {
+      if (fsTried || fsEl()) return; fsTried = true;
+      try { const f = portal.requestFullscreen || portal.webkitRequestFullscreen; if (f) { const r = f.call(portal, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => { /* tetap layar penuh via CSS */ }); } } catch (e) { /* */ }
+    }
+    portal.addEventListener('pointerdown', tryFs, { passive: true });
+    const show = which => { ['menu', 'lobby', 'game'].forEach(k => { E[k].hidden = k !== which; }); if (which === 'game') { enterFull(); tryFs(); } else exitFull(); };
     const nm = () => { if (!fromProfile) myName = (E.name.value || '').trim().slice(0, 14) || myName; try { localStorage.setItem('uno-name', myName); } catch (e) { /* */ } return myName; };
 
     /* ================= HOST: mesin permainan ================= */
@@ -703,6 +736,15 @@
       layoutHand(list);
       return fresh;
     }
+    function relayout() {
+      if (!V || !alive || !E.hand.children.length) return;
+      const order = { R: 0, Y: 1, G: 2, B: 3, W: 4 }, byId = new Map();
+      [...E.hand.children].forEach(el => byId.set(+el.dataset.id, el));
+      const hand = V.hand.slice().sort((a, b) => order[a.c] - order[b.c] || String(a.v).localeCompare(String(b.v)));
+      layoutHand(hand.map(c => byId.get(c.id)).filter(Boolean).map(el => ({ el, ok: el.classList.contains('ok') })));
+    }
+    let rlT = 0; const onRs = () => { clearTimeout(rlT); rlT = setTimeout(relayout, 120); };
+    window.addEventListener('resize', onRs); document.addEventListener('fullscreenchange', onRs); document.addEventListener('webkitfullscreenchange', onRs);
     function setPile(card, hold) {
       if (pileIds[pileIds.length - 1] === card.id) return null;
       const el = makeCard(card), rot = Math.random() * 28 - 14;
@@ -854,11 +896,28 @@
     E.addbot.addEventListener('click', () => { if (isHost && !started && P.length < MAXP) { const bi = P.filter(p => p.bot).length; P.push({ name: BOT_NAMES[bi % 5], bot: true, em: BOT_EM[bi % BOT_EM.length], conn: null, score: 0 }); SFX.click(); lobbyBroadcast(); } });
     E.start.addEventListener('click', () => { if (isHost && P.length >= 2) startRound(); });
     E.again.addEventListener('click', () => { if (isHost) send({ a: 'again' }); });
-    [E.leave1, E.leave2, E.leave3].forEach(b => b.addEventListener('click', () => toMenu('')));
+    function askLeave() {
+      if (E.stage.querySelector('.uno-cf')) return;
+      const online = !!roomCode, msg = online ? (isHost ? 'Room akan ditutup dan pemain lain akan terputus.' : 'Kamu akan keluar dari room ini.') : 'Permainan yang sedang berjalan akan dihentikan.';
+      const d = document.createElement('div'); d.className = 'uno-cf'; d.setAttribute('role', 'alertdialog');
+      d.innerHTML = '<div class="card"><div class="ico">\u{1F6AA}</div><h4>Keluar dari game?</h4><p>' + msg + '</p><div class="row"><button type="button" class="no">Batal</button><button type="button" class="yes">Keluar</button></div></div>';
+      const close = () => { d.remove(); document.removeEventListener('keydown', onKey, true); };
+      const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+      d.addEventListener('click', e => { if (e.target === d) close(); });
+      d.querySelector('.no').onclick = () => { SFX.click(); close(); };
+      d.querySelector('.yes').onclick = () => { close(); SFX.click(); toMenu(''); };
+      document.addEventListener('keydown', onKey, true);
+      E.stage.appendChild(d); d.querySelector('.no').focus();
+    }
+    E.leave1.addEventListener('click', () => toMenu(''));
+    E.leave2.addEventListener('click', () => { if (V && started && V.winner == null) askLeave(); else toMenu(''); });
+    E.leave3.addEventListener('click', () => toMenu(''));
 
     function destroy() {
       if (!alive) return; alive = false;
       clearTimeout(botTimer); clearTimeout(unoTimer); clearTimeout(viewTimer); clearTimeout(joinTimer); clearInterval(clockTimer);
+      window.removeEventListener('resize', onRs); document.removeEventListener('fullscreenchange', onRs); document.removeEventListener('webkitfullscreenchange', onRs);
+      exitFull(); portal.remove();
       window.removeEventListener('rt:supabase-auth', onProf); window.removeEventListener('rt:profile-updated', onProf);
       cleanupNet();
     }

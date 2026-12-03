@@ -2941,12 +2941,16 @@ RT.xp = {
     }
     this._k = k; this.data = d;
   },
+  /* Samakan angka koin di Beranda (kartu statistik) dengan data akun yang sedang aktif */
+  syncUI() { try { const e = document.getElementById('st-coins'); if (e && this.data) e.textContent = this.data.coins; } catch (x) { } },
   reload() {
-    if (this._k === this._key()) return;
-    this._load();
-    try { RT.profile && RT.profile.render && RT.profile.render(); } catch (e) { }
+    if (this._k !== this._key()) {
+      this._load();
+      try { RT.profile && RT.profile.render && RT.profile.render(); } catch (e) { }
+    }
+    this.syncUI();
   },
-  save() { store.set(this._k || this._key(), this.data); RT.xp.render && RT.xp.render(); },
+  save() { store.set(this._k || this._key(), this.data); this.syncUI(); RT.xp.render && RT.xp.render(); },
   levelOf(xp) { let l = 1, need = 80, acc = 0; while (xp >= acc + need) { acc += need; l++; need = Math.round(need * 1.25); } return { level: l, into: xp - acc, need, acc }; },
   stampDay() { const d = new Date().toISOString().slice(0, 10); if (this.data.lastDay !== d) { this.data.lastDay = d; this.data.streak = (this.data.yesterday === d ? this.data.streak : 0); } return d; },
   award(action, pts, label, capPerDay) {
@@ -2988,6 +2992,9 @@ RT.xp = {
   }
 };
 RT.xp._load();
+/* Login/logout lewat Supabase terjadi belakangan setelah Beranda digambar: muat ulang XP/koin akun lalu segarkan angkanya */
+window.addEventListener('rt:supabase-auth', () => { try { RT.xp.reload(); } catch (e) { } });
+window.addEventListener('rt:profile-updated', () => { try { RT.xp.syncUI(); } catch (e) { } });
 
 /* ---------------- Favorites & history ---------------- */
 RT.fav = {
