@@ -1281,6 +1281,14 @@ textarea.rt-input{ resize:vertical; min-height:90px; }
 .rt-stat{ display:flex; flex-direction:column; gap:4px; padding:14px 16px; border-radius:16px; background:var(--rt-panel); border:1px solid var(--rt-line); }
 .rt-stat b{ font-size:1.45rem; font-weight:800; font-variant-numeric:tabular-nums; }
 .rt-stat span{ color:var(--rt-muted); font-size:.76rem; font-weight:600; }
+/* angka statistik dibungkus <span id="st-…">: jangan ikut gaya label */
+.rt-stat b span{ color:inherit; font-size:inherit; font-weight:inherit; }
+.hero .rt-stat{ align-items:center; text-align:center; }
+.hero .rt-stat b{ font-size:1.7rem; line-height:1.15; }
+/* tombol beranda: 2 kolom sejajar */
+.rt-hero-actions{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:18px; }
+.rt-hero-actions .rt-btn{ width:100%; justify-content:center; }
+@media (min-width:720px){ .rt-hero-actions{ display:flex; flex-wrap:wrap; } .rt-hero-actions .rt-btn{ width:auto; } }
 
 .rt-xp-wrap{ background:rgba(7,11,22,.6); border:1px solid var(--rt-line); border-radius:99px; height:10px; overflow:hidden; }
 .rt-xp-wrap > i{ display:block; height:100%; background:var(--rt-grad); border-radius:99px; transition:width .5s ease; }
