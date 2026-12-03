@@ -236,6 +236,8 @@ if (!window.RT?.auth) {
 @keyframes auRing{ 0%{ opacity:.95; transform:scale(.8) } 100%{ opacity:0; transform:scale(5.4) } }
 .au-glow{ width:240px; height:240px; border-radius:50%; opacity:0; background:radial-gradient(circle,rgba(60,160,255,.5),transparent 65%); animation:auGlow 1s ease .3s forwards }
 @keyframes auGlow{ 0%{ opacity:0; transform:scale(.5) } 50%{ opacity:1; transform:scale(1) } 100%{ opacity:0; transform:scale(1.4) } }
+.rt-supa-auth.au-nudge{ animation:auNudge .42s ease }
+@keyframes auNudge{ 0%,100%{ transform:translateX(0) } 20%{ transform:translateX(-6px) } 40%{ transform:translateX(6px) } 60%{ transform:translateX(-4px) } 80%{ transform:translateX(3px) } }
 @media (prefers-reduced-motion:reduce){ .au-fx{ display:none } .rt-supa-auth.au-in>*{ animation:none } }
 `; document.head.appendChild(st); })();
   window.RT.authModal = function (mode) {
@@ -251,6 +253,18 @@ if (!window.RT?.auth) {
         '<div class="rt-supa-foot" id="rt-supa-foot"></div>' +
       '</div>');
     const $ = (s, root = modal) => root.querySelector(s);
+    /* Tap di luar kartu TIDAK menutup modal (hanya tombol ✕). Kartu bergetar halus sebagai penanda. */
+    if (!modal._rtKeepAuth) {
+      modal._rtKeepAuth = true;
+      modal.addEventListener('click', e => {
+        const bd = e.target;
+        if (!bd.classList || !bd.classList.contains('rt-modal-backdrop') || !bd.querySelector('.rt-supa-auth')) return;
+        e.stopPropagation();
+        const c = bd.querySelector('.rt-supa-auth'); if (!c) return;
+        c.classList.remove('au-nudge'); void c.offsetWidth; c.classList.add('au-nudge');
+        setTimeout(() => c.classList.remove('au-nudge'), 500);
+      }, true);
+    }
     const fields = $('#rt-supa-fields'), form = $('#rt-supa-form'), msg = $('#rt-supa-msg'), submit = $('#rt-supa-submit'), foot = $('#rt-supa-foot');
     let currentMode = ['register', 'reset', 'newpassword', 'google'].includes(mode) ? mode : 'login';
     let pendingEmail = '', otpKind = 'signup', backMode = 'register', cd = 0, cdTimer = null;
