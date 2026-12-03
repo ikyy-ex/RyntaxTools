@@ -1756,3 +1756,9 @@ html.dark .fx-skel.rich i{--sk-a:#18223a;--sk-b:#2a3a5c}
 #home-page.active>*{animation:rt-rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms)}
 html:not(.rt-ready) #home-page.active>*{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){#home-page.active>*{animation:none}}
+
+/* ===== Langit bintang RyntaxTools (lanjutan dari layar loading) ===== */
+#rt-sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none;
+  background:radial-gradient(ellipse at 50% 40%,#06122b 0%,#02040c 60%,#000 100%)}
+html.dark #rt-sky{display:block}
+html.dark body::before{display:none}
