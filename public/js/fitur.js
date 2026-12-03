@@ -3403,32 +3403,36 @@ RT.home = {
     const totalTools = tools.length, totalGames = games.filter(g => g.source !== 'soon').length;
     const recent = tools.slice(-8).reverse();
     const aiTools = tools.filter(t => /ai|penerjemah|makalah|caption|cerita|prompt/i.test(t.name + ' ' + t.category));
+    const feat = (id, icon, title, sub, cls) => '<button class="rt-feat ' + cls + '" id="' + id + '" type="button"><span class="rt-feat-ic"><i class="fas ' + icon + '"></i></span><span class="rt-feat-tx"><b>' + title + '</b><small>' + sub + '</small></span><i class="fas fa-arrow-right rt-feat-go"></i></button>';
     page.innerHTML =
       '<div class="hero">' +
-        '<div style="display:inline-flex;align-items:center;gap:8px;font-size:.72rem;font-weight:700;letter-spacing:.14em;color:#bfd7ff;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);padding:6px 14px;border-radius:99px;margin-bottom:16px">RYNTAXTOOLS · SUPER PLATFORM</div>' +
-        '<h1>Everything You Need<br>in One Place</h1>' +
-        '<p class="hero-sub">Tools produktivitas, studio AI, game, rewards, dan komunitas — terintegrasi dalam satu dashboard futuristik.</p>' +
+        '<div class="rt-hero-badge">RYNTAXTOOLS · PLATFORM SUPER</div>' +
+        '<h1>Semua yang Kamu Butuhkan<br>dalam Satu Tempat</h1>' +
+        '<p class="hero-sub">Tools produktivitas, studio AI, game, hadiah, dan komunitas — terpadu dalam satu dasbor futuristik.</p>' +
         '<div class="rt-hero-search"><i class="fas fa-magnifying-glass"></i><input class="rt-input" id="home-search" placeholder="Cari tools, kategori, atau game…" autocomplete="off"><div class="rt-hero-results" style="display:none"></div></div>' +
-        '<div class="rt-hero-actions">' +
-          '<button class="rt-btn primary" id="hm-tools"><i class="fas fa-toolbox"></i> Jelajahi Tools</button>' +
-          '<button class="rt-btn" id="hm-game"><i class="fas fa-gamepad"></i> Main Game</button>' +
-          '<button class="rt-btn ghost" id="hm-ai"><i class="fas fa-robot"></i> Ryntax AI</button>' +
-          '<button class="rt-btn ghost" id="hm-shop"><i class="fas fa-store"></i> Toko Koin</button></div>' +
-        '<div class="rt-grid cols-4" style="margin-top:22px">' + this.stat('<span id="st-tools">' + totalTools + '</span>', 'Tools') + this.stat('<span id="st-games">' + totalGames + '</span>', 'Game') + this.stat('<span id="st-users">…</span>', 'Pengguna Terdaftar') + this.stat('<span id="st-coins">' + RT.xp.data.coins + '</span>', 'Koin') + '</div>' +
+      '</div>' +
+      '<div class="rt-stat-strip">' + this.stat('<span id="st-tools">' + totalTools + '</span>', 'Tools') + this.stat('<span id="st-games">' + totalGames + '</span>', 'Game') + this.stat('<span id="st-users">…</span>', 'Pengguna Terdaftar') + this.stat('<span id="st-coins">' + RT.xp.data.coins + '</span>', 'Koin') + '</div>' +
+      '<div class="rt-section-title"><b><i class="fas fa-compass"></i> Mau Ngapain Hari Ini?</b></div>' +
+      '<div class="rt-feat-list">' +
+        feat('hm-tools', 'fa-toolbox', 'Jelajahi Tools', 'Ratusan alat siap pakai', 'f-blue') +
+        feat('hm-ai', 'fa-robot', 'Ryntax AI', 'Asisten pintar untuk semua tugas', 'f-violet') +
+        feat('hm-game', 'fa-gamepad', 'Main Game', 'Catur, Tic-Tac-Toe, dan lainnya', 'f-green') +
+        feat('hm-shop', 'fa-store', 'Toko Koin', 'Tukar koinmu dengan hadiah', 'f-amber') +
       '</div>' +
       this.section('Akses Cepat', 'quick', this.tiles(tools.slice(0, 8), true)) +
-      this.section('Featured Tools', 'feat', this.tiles(this.featured.map(id => tools.find(t => t.id === id)).filter(Boolean))) +
-      this.section('Tools Populer', 'pop', this.tiles(tools.filter(t => /hot|premium|terpopuler/i.test(t.badge)).slice(0, 8))) +
-      this.section('Baru Ditambahkan', 'new', this.tiles(recent)) +
-      '<div class="rt-section-title"><b><i class="fas fa-robot"></i> Ryntax AI Showcase</b><span class="rt-more" data-go="ai">Buka AI</span></div>' +
+      '<div class="rt-section-title"><b><i class="fas fa-wand-magic-sparkles"></i> Sorotan Ryntax</b><span class="rt-more" data-go="ai">Buka AI</span></div>' +
       '<div class="rt-grid cols-2">' + this.aiCard() + this.gameCard() + '</div>' +
+      this.section('Tools Pilihan', 'feat', this.tiles(this.featured.map(id => tools.find(t => t.id === id)).filter(Boolean))) +
+      this.section('Tools Terpopuler', 'pop', this.tiles(tools.filter(t => /hot|premium|terpopuler/i.test(t.badge)).slice(0, 8))) +
+      this.section('Baru Ditambahkan', 'new', this.tiles(recent)) +
       this.section('Game Pilihan', 'games', this.gameTiles(games.slice(0, 6))) +
       '<div class="rt-section-title"><b><i class="fas fa-users"></i> Komunitas Ryntax</b><span class="rt-more" data-go="community">Kunjungi</span></div>' +
-      '<div class="rt-card" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div class="rt-tile-icon" style="width:54px;height:54px"><i class="fa-solid fa-comments"></i></div><div style="flex:1;min-width:180px"><h4 style="font-weight:800">Gabung diskusi, tantang teman, dan naik leaderboard.</h4><p style="color:var(--rt-muted);font-size:.84rem;margin-top:4px">Global chat, teman, badge, dan misi mingguan. Mode realtime menyusul saat endpoint komunitas terhubung.</p></div><button class="rt-btn primary" data-go="community">Masuk Komunitas</button></div>' +
+      '<div class="rt-card" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div class="rt-tile-icon" style="width:54px;height:54px"><i class="fa-solid fa-comments"></i></div><div style="flex:1;min-width:180px"><h4 style="font-weight:800">Gabung diskusi, tantang teman, dan naik papan peringkat.</h4><p style="color:var(--rt-muted);font-size:.84rem;margin-top:4px">Obrolan global, teman, lencana, dan misi mingguan. Mode realtime menyusul saat endpoint komunitas terhubung.</p></div><button class="rt-btn primary" data-go="community">Masuk Komunitas</button></div>' +
       '<div class="rt-section-title"><b><i class="fas fa-chart-line"></i> Statistik Saya</b></div>' +
-      '<div class="rt-grid cols-4">' + this.stat(RT.xp.levelOf(RT.xp.data.xp).level, 'Level') + this.stat(RT.xp.data.xp, 'XP Total') + this.stat(RT.xp.data.streak, 'Hari Beruntun') + this.stat((RT.history.tools.length + RT.history.games.length), 'Aktivitas') + '</div>' +
+      '<div class="rt-grid cols-4">' + this.stat(RT.xp.levelOf(RT.xp.data.xp).level, 'Level') + this.stat(RT.xp.data.xp, 'Total XP') + this.stat(RT.xp.data.streak, 'Hari Beruntun') + this.stat((RT.history.tools.length + RT.history.games.length), 'Aktivitas') + '</div>' +
       '<div class="rt-section-title"><b><i class="fa-solid fa-bullhorn"></i> Pengumuman</b></div><div id="rt-home-ann"></div>' +
-      '<footer style="margin:30px 4px 10px;padding:22px;border-top:1px solid var(--rt-line);color:var(--rt-faint);font-size:.78rem;text-align:center"><b style="color:var(--rt-text)">RYNTAXTOOLS</b> — Everything you need in one place.<br>Tools · AI · Game · Community · Rewards. © ' + new Date().getFullYear() + ' RyntaxTools. Mode demonstrasi lokal; fitur backend ditandai status konfigurasinya.</footer>';
+      '<footer style="margin:30px 4px 10px;padding:22px;border-top:1px solid var(--rt-line);color:var(--rt-faint);font-size:.78rem;text-align:center"><b style="color:var(--rt-text)">RYNTAXTOOLS</b> — Semua yang kamu butuhkan dalam satu tempat.<br>Tools · AI · Game · Komunitas · Hadiah. © ' + new Date().getFullYear() + ' RyntaxTools. Mode demo lokal; fitur backend ditandai status konfigurasinya.</footer>';
+    Array.from(page.children).forEach((el, i) => el.style.setProperty('--i', Math.min(i, 14)));
     $('#hm-tools').onclick = () => RT.nav.go('search');
     $('#hm-game').onclick = () => RT.nav.go('game');
     $('#hm-ai').onclick = () => RT.nav.go('ai');
@@ -3451,7 +3455,7 @@ RT.home = {
   gameTiles(list) {
     return list.map(g => '<div class="rt-tile" data-game="' + g.id + '"><div class="rt-tile-icon"><i class="fas fa-gamepad"></i></div><div><h4>' + esc(g.name) + '</h4><p>' + esc(g.desc) + '</p></div><div class="rt-tile-foot"><span class="rt-rate">★ 4.7</span><span class="rt-chip" style="padding:4px 10px;font-size:.72rem">' + esc(g.category) + '</span></div></div>').join('') || '<div class="rt-card" style="grid-column:1/-1;color:var(--rt-muted)">Catur dan Tic-Tac-Toe tersedia di halaman Game.</div>';
   },
-  aiCard() { return '<div class="rt-card" style="background:linear-gradient(150deg,rgba(56,189,248,.12),rgba(139,92,246,.16))"><div class="rt-tile-icon" style="margin-bottom:12px"><i class="fas fa-robot"></i></div><h4 style="font-weight:800;font-size:1.05rem">Ryntax AI Assistant</h4><p style="color:var(--rt-muted);font-size:.84rem;margin:8px 0 14px">Chat, ringkasan, caption, dan template coding. Sambungkan endpoint AI Anda; tombol tetap bekerja dengan mode template lokal bila backend kosong.</p><button class="rt-btn primary" data-go="ai">Buka Ryntax AI</button></div>'; },
+  aiCard() { return '<div class="rt-card" style="background:linear-gradient(150deg,rgba(56,189,248,.12),rgba(139,92,246,.16))"><div class="rt-tile-icon" style="margin-bottom:12px"><i class="fas fa-robot"></i></div><h4 style="font-weight:800;font-size:1.05rem">Asisten Ryntax AI</h4><p style="color:var(--rt-muted);font-size:.84rem;margin:8px 0 14px">Chat, ringkasan, caption, dan template coding. Sambungkan endpoint AI Anda; tombol tetap bekerja dengan mode template lokal bila backend kosong.</p><button class="rt-btn primary" data-go="ai">Buka Ryntax AI</button></div>'; },
   gameCard() { return '<div class="rt-card"><div class="rt-tile-icon" style="margin-bottom:12px"><i class="fas fa-gamepad"></i></div><h4 style="font-weight:800;font-size:1.05rem">Catur &amp; Tic-Tac-Toe</h4><p style="color:var(--rt-muted);font-size:.84rem;margin:8px 0 14px">Main catur online dengan kode room, atau Tic-Tac-Toe melawan bot dan berdua di satu HP.</p><button class="rt-btn primary" data-go="game">Mulai Main</button></div>'; },
   announcements() {
     const host = $('#rt-home-ann'); if (!host) return;
