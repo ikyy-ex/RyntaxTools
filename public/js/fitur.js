@@ -3286,7 +3286,7 @@ RT.auth = {
     u.salt = Math.random().toString(36).slice(2, 10); u.passHash = await hash(newPw, u.salt); this._save();
     throw new Error('Mode lokal: sandi diperbarui di perangkat ini. Di situs sungguhan, reset wajib lewat email/backend (ENDPOINTS.auth).');
   },
-  updateProfile(patch) { const u = this.me(); if (!u) return; Object.assign(u, patch); this._save(); },
+  updateProfile(patch) { const u = this.me(); if (!u) return; Object.assign(u, patch); this._save(); try { window.dispatchEvent(new CustomEvent('rt:profile-updated')); } catch (e) { } },
   isAdmin() { const u = this.me(); return !!(u && u.role === 'admin'); }
 };
 // (Akun admin demo admin/admin123 DIHAPUS demi keamanan. Admin ditentukan lewat RT_SECURITY_CONFIG.adminEmails di index.html.)
@@ -3409,11 +3409,12 @@ RT.home = {
         '<h1>Everything You Need<br>in One Place</h1>' +
         '<p class="hero-sub">Tools produktivitas, studio AI, game, rewards, dan komunitas — terintegrasi dalam satu dashboard futuristik.</p>' +
         '<div class="rt-hero-search"><i class="fas fa-magnifying-glass"></i><input class="rt-input" id="home-search" placeholder="Cari tools, kategori, atau game…" autocomplete="off"><div class="rt-hero-results" style="display:none"></div></div>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">' +
+        '<div class="rt-hero-actions">' +
           '<button class="rt-btn primary" id="hm-tools"><i class="fas fa-toolbox"></i> Jelajahi Tools</button>' +
           '<button class="rt-btn" id="hm-game"><i class="fas fa-gamepad"></i> Main Game</button>' +
-          '<button class="rt-btn ghost" id="hm-ai"><i class="fas fa-robot"></i> Ryntax AI</button></div>' +
-        '<div class="rt-grid cols-4" style="margin-top:22px">' + this.stat('<span id="st-tools">' + totalTools + '</span>', 'Tools Aktif') + this.stat('<span id="st-games">' + totalGames + '</span>', 'Game') + this.stat('<span id="st-users">…</span>', 'Pengguna Terdaftar') + this.stat('<span id="st-coins">' + RT.xp.data.coins + '</span>', 'Koin') + '</div>' +
+          '<button class="rt-btn ghost" id="hm-ai"><i class="fas fa-robot"></i> Ryntax AI</button>' +
+          '<button class="rt-btn ghost" id="hm-shop"><i class="fas fa-store"></i> Toko Koin</button></div>' +
+        '<div class="rt-grid cols-4" style="margin-top:22px">' + this.stat('<span id="st-tools">' + totalTools + '</span>', 'Tools') + this.stat('<span id="st-games">' + totalGames + '</span>', 'Game') + this.stat('<span id="st-users">…</span>', 'Pengguna Terdaftar') + this.stat('<span id="st-coins">' + RT.xp.data.coins + '</span>', 'Koin') + '</div>' +
       '</div>' +
       this.section('Akses Cepat', 'quick', this.tiles(tools.slice(0, 8), true)) +
       this.section('Featured Tools', 'feat', this.tiles(this.featured.map(id => tools.find(t => t.id === id)).filter(Boolean))) +
@@ -3431,6 +3432,12 @@ RT.home = {
     $('#hm-tools').onclick = () => RT.nav.go('search');
     $('#hm-game').onclick = () => RT.nav.go('game');
     $('#hm-ai').onclick = () => RT.nav.go('ai');
+    $('#hm-shop').onclick = () => {
+      const sec = document.getElementById('community-page'), ready = !!(sec && sec.dataset.wired);
+      window.__rtOpenShop = !ready;
+      RT.nav.go('community');
+      const chip = ready && sec.querySelector('[data-sb-tab="shop"]'); if (chip) chip.click();
+    };
     $$('[data-go]', page).forEach(b => b.onclick = () => RT.nav.go(b.dataset.go));
     RT.globalSearch.bind('home-search');
     this.announcements();

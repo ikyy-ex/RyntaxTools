@@ -196,6 +196,7 @@ if (!window.RT?.auth) {
     if (i >= 0) list[i] = currentProfile; else list.push(currentProfile);
     saveProfiles(list); auth.users = list;
     sb.from('profiles').update({ display_name: currentProfile.displayName, username: currentProfile.username }).eq('id', currentProfile.id).then(({error}) => { if (error) console.warn('[RYNTAX Auth] Profile update:', error.message); });
+    try { window.dispatchEvent(new CustomEvent('rt:profile-updated')); } catch (e) { }
   };
 
   // Modal Masuk / Daftar / Lanjutkan dengan Google (kode Gmail) / Lupa sandi.
