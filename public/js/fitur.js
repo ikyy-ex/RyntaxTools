@@ -3413,7 +3413,7 @@ RT.home = {
           '<button class="rt-btn primary" id="hm-tools"><i class="fas fa-toolbox"></i> Jelajahi Tools</button>' +
           '<button class="rt-btn" id="hm-game"><i class="fas fa-gamepad"></i> Main Game</button>' +
           '<button class="rt-btn ghost" id="hm-ai"><i class="fas fa-robot"></i> Ryntax AI</button></div>' +
-        '<div class="rt-grid cols-4" style="margin-top:22px">' + this.stat(totalTools, 'Tools Aktif') + this.stat(totalGames, 'Game') + this.stat(RT.auth.users.length, 'Akun Lokal') + this.stat(RT.xp.data.coins, 'Koin') + '</div>' +
+        '<div class="rt-grid cols-4" style="margin-top:22px">' + this.stat('<span id="st-tools">' + totalTools + '</span>', 'Tools Aktif') + this.stat('<span id="st-games">' + totalGames + '</span>', 'Game') + this.stat('<span id="st-users">…</span>', 'Pengguna Terdaftar') + this.stat('<span id="st-coins">' + RT.xp.data.coins + '</span>', 'Koin') + '</div>' +
       '</div>' +
       this.section('Akses Cepat', 'quick', this.tiles(tools.slice(0, 8), true)) +
       this.section('Featured Tools', 'feat', this.tiles(this.featured.map(id => tools.find(t => t.id === id)).filter(Boolean))) +
@@ -3434,6 +3434,7 @@ RT.home = {
     $$('[data-go]', page).forEach(b => b.onclick = () => RT.nav.go(b.dataset.go));
     RT.globalSearch.bind('home-search');
     this.announcements();
+    window.rtHomeStats && window.rtHomeStats();
   },
   stat(v, label) { return '<div class="rt-stat"><b>' + v + '</b><span>' + label + '</span></div>'; },
   section(title, key, inner) { return '<div class="rt-section-title"><b><i class="fas fa-layer-group"></i> ' + title + '</b></div><div class="rt-grid cols-4">' + inner + '</div>'; },
@@ -3550,6 +3551,13 @@ document.addEventListener('DOMContentLoaded', () => {
   scaffold();
   RT.nav.build();
   RT.home.render();
+  // Sebagian tools didaftarkan belakangan: hitung ulang setelah semua skrip selesai.
+  addEventListener('load', () => {
+    const t = document.getElementById('st-tools'), g = document.getElementById('st-games');
+    if (t) t.textContent = RT.catalog().length;
+    if (g) g.textContent = RT.gameCatalog().filter(x => x.source !== 'soon').length;
+    window.rtHomeStats && window.rtHomeStats();
+  });
   RT.profile.render();
   document.getElementById('home-page').addEventListener('click', () => {});
 });
