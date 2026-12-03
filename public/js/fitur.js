@@ -3483,11 +3483,6 @@ RT.rewardsRender = function (host) {
   const claimed = store.get('rtyn-missions-claimed', {});
   const day = new Date().toISOString().slice(0, 10);
   const checkDone = d.lastDay === day;
-  const rows = [
-    { name: 'Anda (lokal)', xp: d.xp, me: true },
-    { name: 'Contoh: NaraPlayer', xp: 2140, demo: true }, { name: 'Contoh: Kirana99', xp: 1580, demo: true },
-    { name: 'Contoh: BimaGaming', xp: 960, demo: true }
-  ].sort((a, b) => b.xp - a.xp);
   host.innerHTML =
     '<div class="rt-grid cols-3">' +
       '<div class="rt-card"><div style="display:flex;align-items:center;gap:14px"><div class="rt-tile-icon" style="width:58px;height:58px"><i class="fa-solid fa-star"></i></div><div><div style="font-size:.8rem;color:var(--rt-muted)">LEVEL</div><b style="font-size:1.7rem;font-weight:800">' + lvl.level + '</b></div></div><div class="rt-xp-wrap" style="margin-top:12px"><i style="width:' + Math.min(100, lvl.into / lvl.need * 100) + '%"></i></div><small style="color:var(--rt-muted);font-size:.76rem">' + lvl.into + ' / ' + lvl.need + ' XP ke level ' + (lvl.level + 1) + '</small></div></div>' +
@@ -3502,8 +3497,11 @@ RT.rewardsRender = function (host) {
       const got = d.badges.includes(b.id);
       return '<div class="rt-badge-chip ' + (got ? '' : 'locked') + '" style="flex-direction:column;align-items:flex-start;gap:8px;padding:14px"><i class="fas ' + b.icon + '" style="color:' + (got ? 'var(--rt-amber)' : 'var(--rt-faint)') + '"></i><b style="font-size:.86rem">' + b.name + '</b><small style="color:var(--rt-muted)">' + b.desc + '</small></div>';
     }).join('') + '</div>' +
-    '<div class="rt-section-title"><b><i class="fa-solid fa-ranking-star"></i> Leaderboard Lokal</b><span class="rt-more">data perangkat ini</span></div><div class="rt-card">' + rows.map((r, i) => '<div class="rt-row-line"><b style="width:28px;color:' + (i === 0 ? 'var(--rt-amber)' : 'var(--rt-muted)') + '">' + (i + 1) + '</b><i class="fa-solid fa-user" style="color:var(--rt-blue);width:18px"></i><span style="flex:1">' + esc(r.name) + (r.demo ? ' <small style="color:var(--rt-faint)">(contoh)</small>' : '') + '</span><b class="tabular">' + r.xp + ' XP</b></div>').join('') + '</div>' +
+    '<div class="rt-section-title"><b><i class="fa-solid fa-ranking-star"></i> Leaderboard</b><span class="rt-more">sama dengan Global Chat</span></div><div id="rw-board"></div>' +
     '<div class="rt-section-title"><b><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Reward</b></div><div class="rt-card" style="max-height:220px;overflow:auto">' + (d.history.length ? d.history.slice(0, 20).map(h => '<div class="rt-row-line"><i class="fa-solid fa-star" style="color:var(--rt-amber);width:18px"></i><span style="flex:1;font-size:.82rem">' + esc(h.label) + '</span><b>+' + h.pts + ' XP</b><small style="color:var(--rt-faint)">' + new Date(h.at).toLocaleString('id-ID', { timeStyle: 'short' }) + '</small></div>').join('') : '<p style="color:var(--rt-muted);font-size:.85rem">Belum ada aktivitas reward.</p>') + '</div>';
+  const board = $('#rw-board', host);
+  if (window.rtLeaderboard) window.rtLeaderboard(board);
+  else { board.innerHTML = '<div class="rt-card">Memuat leaderboard…</div>'; addEventListener('rt:board-ready', () => window.rtLeaderboard(board), { once: true }); }
   const ck = $('#rw-checkin', host);
   if (ck) ck.onclick = () => { RT.xp.data.streak = (RT.xp.data.lastDay === new Date(Date.now() - 864e5).toISOString().slice(0, 10) ? RT.xp.data.streak : 0) + 1; RT.xp.award('checkin', 30, 'Check-in harian', 1); RT.rewardsRender(host); };
   $$('[data-claim]', host).forEach(b => b.onclick = () => {
@@ -5199,7 +5197,7 @@ RT.ai = {
   save() { store.set(AI_KEY, this.convos); },
   activeId: null,
   current() { return this.convos.find(c => c.id === this.activeId) || null; },
-  newConvo(mode) { const c = { id: 'c' + Date.now().toString(36), title: 'Percakapan Baru', mode: mode || 'text', msgs: [], at: Date.now() }; this.convos.unshift(c); this.activeId = c.id; this.save(); return c; },
+  newConvo(mode) { const kosong = this.convos.find(x => !x.msgs.length); if (kosong) { this.activeId = kosong.id; return kosong; } const c = { id: 'c' + Date.now().toString(36), title: 'Percakapan Baru', mode: mode || 'text', msgs: [], at: Date.now() }; this.convos.unshift(c); this.activeId = c.id; this.save(); return c; },
   remove(id) { this.convos = this.convos.filter(c => c.id !== id); if (this.activeId === id) this.activeId = this.convos[0] ? this.convos[0].id : null; this.save(); }
 };
 const LOCAL_TEMPLATES = [
@@ -5221,10 +5219,8 @@ RT.page_ai = function (sec) {
       '<div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-robot" style="color:#7dd3fc"></i> Ryntax AI</h2>' +
       '<p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Riwayat tersimpan lokal. Kunci API tidak pernah dikirim ke kode situs.</p></div>' +
       '<div class="flex gap-2 flex-wrap"><button class="rt-btn primary" id="ai-new"><i class="fas fa-plus"></i> Percakapan Baru</button><button class="rt-btn ghost" id="ai-clear"><i class="fas fa-eraser"></i> Bersihkan</button></div></div>' +
-    '<div class="rt-card" id="ai-status" style="margin-bottom:14px;border-left:3px solid ' + (configured ? '#22c55e' : '#f59e0b') + ';font-size:.83rem;padding:12px 14px">' +
-      (configured ? '<i class="fas fa-plug-circle-check" style="color:#4ade80"></i> <b>Terhubung ke Gemini AI.</b> Jawaban diambil dari Google Gemini lewat backend Anda; bila layanan gagal merespons, alasan kegagalannya akan ditampilkan.' : '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Belum terhubung:</b> ENDPOINTS.ai dan ENDPOINTS.gemini kosong. Jawaban di bawah adalah bantuan templat lokal, bukan model bahasa besar.') + '</div>' +
     '<div style="display:grid;grid-template-columns:240px 1fr;gap:14px;min-height:60vh" class="ai-wrap">' +
-      '<aside class="rt-card" id="ai-list" style="padding:12px;max-height:66vh;overflow:auto"></aside>' +
+      '<aside class="rt-card" id="ai-list" style="padding:12px;max-height:min(66vh,260px);overflow:auto;display:flex;flex-direction:column;gap:8px"></aside>' +
       '<div class="rt-card" style="display:flex;flex-direction:column;min-height:60vh;overflow:hidden"><div id="ai-msgs" style="flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px"></div>' +
       '<div id="ai-tpl" style="display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 0"></div>' +
       '<div style="display:flex;gap:10px;padding:12px 16px;align-items:flex-end"><textarea id="ai-in" class="rt-input" rows="2" style="flex:1;resize:vertical" placeholder="Tulis pesan untuk Ryntax AI…"></textarea>' +
@@ -5245,8 +5241,10 @@ RT.page_ai = function (sec) {
   $('#ai-tpl', sec).innerHTML = templates.map(([t, p]) => '<button class="rt-chip" data-tpl="' + esc(p) + '">' + t + '</button>').join('');
   $$('#ai-tpl [data-tpl]', sec).forEach(b => b.onclick = () => { $('#ai-in', sec).value = b.dataset.tpl + ' '; $('#ai-in', sec).focus(); });
 
+  const lastAt = c => (c.msgs.length && c.msgs[c.msgs.length - 1].at) || c.at;
   function renderList() {
-    listEl.innerHTML = RT.ai.convos.length ? RT.ai.convos.map(c => '<div class="rt-file-row" data-c="' + c.id + '" style="cursor:pointer;justify-content:space-between"><div style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(c.title) + '</b><small>' + c.msgs.length + ' pesan · ' + new Date(c.at).toLocaleDateString('id-ID') + '</small></div><button class="rt-btn ghost" data-del="' + c.id + '" style="padding:4px 8px;min-height:30px"><i class="fas fa-trash-can"></i></button></div>').join('') : '<p style="color:var(--rt-muted);font-size:.82rem;padding:10px">Belum ada percakapan.</p>';
+    const riwayat = RT.ai.convos.filter(c => c.msgs.length).sort((a, b) => lastAt(b) - lastAt(a));
+    listEl.innerHTML = riwayat.length ? riwayat.map(c => '<div class="rt-file-row" data-c="' + c.id + '" style="cursor:pointer;justify-content:space-between;flex-shrink:0;' + (c.id === RT.ai.activeId ? 'border-color:#1677ff;' : '') + '"><div style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(c.title) + '</b><small>' + c.msgs.length + ' pesan · ' + new Date(lastAt(c)).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small></div><button class="rt-btn ghost" data-del="' + c.id + '" style="padding:4px 8px;min-height:30px"><i class="fas fa-trash-can"></i></button></div>').join('') : '<p style="color:var(--rt-muted);font-size:.82rem;padding:10px">Belum ada riwayat percakapan.</p>';
     $$('[data-c]', listEl).forEach(row => row.onclick = e => { if (e.target.closest('[data-del]')) return; RT.ai.activeId = row.dataset.c; render(); });
     $$('[data-del]', listEl).forEach(b => b.onclick = e => { e.stopPropagation(); RT.ai.remove(b.dataset.del); render(); });
   }
@@ -5290,6 +5288,8 @@ RT.page_ai = function (sec) {
   $('#ai-in', sec).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
   $('#ai-new', sec).onclick = () => { RT.ai.newConvo(); render(); };
   $('#ai-clear', sec).onclick = () => { RT.ai.convos = []; RT.ai.activeId = null; RT.ai.save(); render(); toast('Semua percakapan dihapus dari perangkat ini.'); };
+  // buang percakapan kosong sisa kunjungan sebelumnya
+  RT.ai.convos = RT.ai.convos.filter(c => c.msgs.length || c.id === RT.ai.activeId); RT.ai.save();
   if (!RT.ai.current()) RT.ai.newConvo();
   render();
 };
