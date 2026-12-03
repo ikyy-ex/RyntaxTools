@@ -404,7 +404,7 @@
     <script src="js/app.js?v=20261203-fix2"></script>
 <script src="js/tools-baru.js?v=20261202-fix1"></script>
 <script src="js/games-baru.js?v=20261202-bil2"></script>
-<script src="js/fitur.js?v=20261203-fix3"></script>
+<script src="js/fitur.js?v=20261203-toko1"></script>
 <script src="js/keamanan.js?v=20261202-ux2"></script>
 <script type="module" src="js/voice-chat.js?v=20261202-mickiri"></script>
 
@@ -590,6 +590,7 @@ function shell(sec) {
       <button class="rt-chip" data-sb-tab="posts">Postingan</button>
       <button class="rt-chip" data-sb-tab="friends">Teman</button>
       <button class="rt-chip" data-sb-tab="board">Leaderboard</button>
+      <button class="rt-chip" data-sb-tab="shop">Toko Koin</button>
     </div>
     <div id="sb-community-body"></div>`;
   sec.querySelectorAll("[data-sb-tab]").forEach(b => b.addEventListener("click", () => {
@@ -704,8 +705,9 @@ async function renderChat(sec) {
       .order("created_at",{ascending:true}).limit(60);
     if (error) { list.textContent = "Gagal memuat pesan: " + error.message; return; }
     const rows = (data||[]).filter(m => !blockedIds.has(m.user_id) && (m.user_id === currentUser.id || onlineIds.has(m.user_id)));
+    await loadStyles(rows.map(m => m.user_id));
     list.innerHTML = rows.map(m => `<div class="rt-msg" style="max-width:82%;${m.user_id===currentUser.id?"margin-left:auto;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:white":"background:var(--rt-surface2,rgba(255,255,255,.06))"};padding:9px 13px;border-radius:14px">
-      <small style="display:block;opacity:.8;font-size:.68rem">${esc(m.user_id===currentUser.id ? (localMe()?.displayName || localMe()?.username || m.profiles?.display_name) : (m.profiles?.display_name || m.profiles?.username || "Pengguna"))} · ${dateText(m.created_at)}</small>
+      <small style="display:block;opacity:.8;font-size:.68rem">${styledName(m.user_id, m.user_id===currentUser.id ? (localMe()?.displayName || localMe()?.username || m.profiles?.display_name) : (m.profiles?.display_name || m.profiles?.username || "Pengguna"))} · ${dateText(m.created_at)}</small>
       <span style="font-size:.86rem;white-space:pre-wrap">${esc(m.content)}</span></div>`).join("") || `<p style="color:var(--rt-muted);text-align:center">Belum ada pesan. Mulai percakapan!</p>`;
     list.scrollTop = list.scrollHeight;
   }
@@ -857,10 +859,11 @@ async function renderBoard(sec) {
   if(!currentUser){authUI(sec);return;}
   const {data,error}=await sb.from("profiles").select("id,username,display_name,reputation")
     .order("reputation",{ascending:false}).limit(50);
+  await loadStyles((data||[]).map(p=>p.id));
   body.innerHTML=error?`<div class="rt-card">${esc(error.message)}</div>`:
     `<div class="rt-card">${(data||[]).map((p,i)=>`<div class="rt-row-line">
       <b style="width:30px;color:${i===0?"var(--rt-amber)":"var(--rt-muted)"}">${i+1}</b>
-      <span style="flex:1">${esc(p.id===currentUser.id ? (localMe()?.displayName||localMe()?.username||p.display_name||p.username) : (p.display_name||p.username||"Pengguna"))} ${p.id===currentUser.id?"(Anda)":""}</span>
+      <span style="flex:1">${styledName(p.id, p.id===currentUser.id ? (localMe()?.displayName||localMe()?.username||p.display_name||p.username) : (p.display_name||p.username||"Pengguna"))} ${p.id===currentUser.id?"(Anda)":""}</span>
       <b>${Number(p.reputation||0)} XP</b></div>`).join("")||"Belum ada peringkat."}</div>`;
 }
 /* Leaderboard di halaman Profil/Rewards: data yang sama dengan tab Global Chat */
@@ -874,6 +877,62 @@ window.rtLeaderboard = async host => {
   } catch (e) { host.innerHTML=`<div class="rt-card">Leaderboard gagal dimuat: ${esc(e.message)}</div>`; }
 };
 window.dispatchEvent(new Event("rt:board-ready"));
+/* ===== Toko Koin (saldo & pembelian dihitung di Supabase, lihat SQL-TOKO-KOIN.sql) ===== */
+let styles = {};
+async function loadStyles(ids) {
+  styles = {};
+  if (!ids.length) return;
+  const { data } = await sb.from("user_style").select("user_id,color,frame,title").in("user_id", [...new Set(ids)]);
+  (data || []).forEach(x => { styles[x.user_id] = x; });
+}
+const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || "") ? c : "";
+function styledName(id, name) {
+  const s = styles[id] || {}, c = safeColor(s.color), f = safeColor(s.frame);
+  return `<span style="${c ? `color:${c};font-weight:700;` : ""}${f ? `border:2px solid ${f};border-radius:999px;padding:0 8px;box-shadow:0 0 8px ${f};` : ""}">${esc(name)}</span>`
+    + (s.title ? ` <small style="color:#fbbf24">[${esc(s.title)}]</small>` : "");
+}
+async function renderShop(sec) {
+  const body = sec.querySelector("#sb-community-body");
+  if (!currentUser) { authUI(sec); return; }
+  body.innerHTML = `<div class="rt-card">Memuat toko…</div>`;
+  async function refresh() {
+    const [items, wallet, owned, style] = await Promise.all([
+      sb.from("shop_items").select("*").order("price"),
+      sb.from("coin_wallets").select("coins,streak,last_checkin").eq("user_id", currentUser.id).maybeSingle(),
+      sb.from("user_items").select("item_id").eq("user_id", currentUser.id),
+      sb.from("user_style").select("color,frame,title").eq("user_id", currentUser.id).maybeSingle()
+    ]);
+    if (currentTab !== "shop" || !body.isConnected) return;
+    const error = items.error || wallet.error || owned.error || style.error;
+    if (error) { body.innerHTML = `<div class="rt-card">Toko belum siap. Jalankan SQL-TOKO-KOIN.sql di Supabase.<br><small>${esc(error.message)}</small></div>`; return; }
+    const w = wallet.data || { coins: 0, streak: 0 }, mine = new Set((owned.data || []).map(x => x.item_id)), used = style.data || {};
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }), done = w.last_checkin === today;
+    body.innerHTML = `<div class="rt-card" style="margin-bottom:12px"><b style="font-size:1.5rem"><i class="fas fa-coins" style="color:#fbbf24"></i> ${Number(w.coins)} koin</b>
+      <p style="color:var(--rt-muted);font-size:.8rem;margin:6px 0 10px">+5 koin per hari, bonus +30 tiap 7 hari beruntun. Streak terakhir: ${Number(w.streak)} hari.</p>
+      <button class="rt-btn primary" id="shop-checkin" ${done ? "disabled" : ""}>${done ? "Sudah check-in hari ini" : "Check-in sekarang"}</button></div>`
+      + (items.data || []).map(i => {
+        const have = mine.has(i.id), on = used[i.kind] === i.value;
+        return `<div class="rt-card" style="margin-bottom:10px;display:flex;align-items:center;gap:12px">
+          <span style="width:22px;height:22px;border-radius:50%;flex-shrink:0;${i.kind === "frame" ? "border:3px solid " : "background:"}${safeColor(i.value) || "#fbbf24"}"></span>
+          <div style="flex:1"><b>${esc(i.name)}</b><br><small style="color:var(--rt-muted)">${have ? "Dimiliki" : Number(i.price) + " koin"}</small></div>
+          <button class="rt-chip" data-item="${esc(i.id)}" data-act="${have ? (on ? "off" : "on") : "buy"}">${have ? (on ? "Lepas" : "Pakai") : "Beli"}</button></div>`;
+      }).join("");
+    const run = async (btn, call) => {
+      btn.disabled = true;
+      const { error } = await call();
+      if (error) notice(error.message);
+      await refresh();
+    };
+    const ci = body.querySelector("#shop-checkin");
+    ci.onclick = () => run(ci, () => sb.rpc("coin_checkin"));
+    body.querySelectorAll("[data-item]").forEach(b => b.onclick = () => {
+      const id = b.dataset.item, act = b.dataset.act;
+      if (act === "buy" && !confirm("Beli barang ini?")) return;
+      run(b, () => act === "buy" ? sb.rpc("shop_buy", { p_item: id }) : sb.rpc("shop_equip", { p_item: id, p_on: act === "on" }));
+    });
+  }
+  await refresh();
+}
 async function renderTab(sec) {
   sec.querySelectorAll("[data-sb-tab]").forEach(b=>b.classList.toggle("active",b.dataset.sbTab===currentTab));
   const status=sec.querySelector("#sb-status");
@@ -888,6 +947,7 @@ async function renderTab(sec) {
   if(currentTab==="posts")return renderPosts(sec);
   if(currentTab==="friends")return renderFriends(sec);
   if(currentTab==="board")return renderBoard(sec);
+  if(currentTab==="shop")return renderShop(sec);
 }
 async function renderCommunity(sec) {
   shell(sec);
