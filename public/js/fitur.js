@@ -2400,8 +2400,11 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       if (S.round > MAXR) { S.win = alive.reduce((b, j) => MONO.worth(S, j) > MONO.worth(S, b) ? j : b, alive[0]); S.ph = 'over'; S.msg = 'Ronde habis! Terkaya menang 💰'; return; }
       S.ph = 'roll'; MONO.jailOpts(S);
     },
+    sold(S) { let a = 0, n = 0; MT.forEach((t, i) => { if (/[psu]/.test(t[1])) { n++; if (S.own[i] != null) a++; } }); return [a, n]; },
     end(S) {
       const j = S.turn; S.opt = null;
+      const sd = MONO.sold(S);
+      if (sd[0] === sd[1]) { const al = S.out.map((o, k) => o ? -1 : k).filter(k => k >= 0); S.win = al.reduce((b, k) => MONO.worth(S, k) > MONO.worth(S, b) ? k : b, al[0]); S.ph = 'over'; S.msg = 'Semua properti sudah terbeli! Terkaya menang 💰'; return; }
       if (!S.out[j] && S.isd && !S.jail[j] && S.dbl < 3) { mm(S, 'Kembar! Lempar lagi 🎲'); S.ph = 'roll'; return; }
       MONO.next(S);
     },
@@ -2598,7 +2601,11 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
 .tk .cn{position:absolute;left:50%;top:-38%;transform:translateX(-50%);z-index:9;background:#fde047;border:2px solid #111;border-radius:99px;padding:0 calc(var(--u)*.9);font-style:normal;font-weight:800;font-family:var(--font-head);font-size:calc(var(--u)*2.6);line-height:1.25;color:#111;white-space:nowrap;animation:g3Cn .22s cubic-bezier(.34,1.56,.64,1)}
 @keyframes g3Cn{from{transform:translateX(-50%) scale(.4)}}
 @media (prefers-reduced-motion:reduce){.g3 *{animation-duration:.01s!important;transition-duration:.01s!important}}
-.g3-mg{right:auto;left:8px}
+.mg-bar{display:flex;gap:6px;margin:0 0 6px;overflow-x:auto;scrollbar-width:none}.mg-bar::-webkit-scrollbar{display:none}
+.mg-bar .g3-cb,.mg-bar .rt-mono-view-btn{position:static!important;flex:none;top:auto!important;left:auto!important;right:auto!important;font-size:.72rem!important;padding:4px 10px!important;box-shadow:none;margin:0}
+.mg-bar .rt-mono-view-btn{background:#101827;color:#fff;border:1px solid #ffffff55;border-radius:999px;font-weight:800;cursor:pointer}
+.dj.th{animation:none!important}
+.arc.pg:has(.g3) .pg-dice.roll{animation:none!important}
 .tl.mort>.tp{filter:grayscale(1) brightness(.78)}
 .mg-pn{position:absolute;left:6px;right:6px;bottom:6px;max-height:50%;overflow:auto;z-index:25;background:#fffdf2;color:#111;border:var(--border-thin);border-radius:12px;padding:8px;box-shadow:var(--shadow-solid-sm);display:none}.mg-pn.on{display:block}
 .pn-h{display:flex;align-items:center;gap:8px;font-size:.78rem;margin-bottom:6px}.pn-h span{flex:1;opacity:.65;font-size:.7rem;line-height:1.1}.pn-h button{border:var(--border-thin);border-radius:99px;background:#fff;font-weight:800;padding:1px 8px}
@@ -2643,8 +2650,8 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     [[13, 13], [13, 50], [13, 82], [84, 13], [84, 50], [84, 82], [50, 13], [50, 84]].forEach(q => h += tree(q[0], q[1]));
     h += '</div>';
     h += [[43, 60], [58, 60]].map((q, k) => '<div class="dc" style="left:' + q[0] + '%;top:' + q[1] + '%"><div class="dj" data-dj><div class="cb" data-cb="' + k + '">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="cf f' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('');
-    h += '</div></div><button class="g3-cb" data-cm type="button">🎥 Ikuti</button><button class="g3-cb g3-gx" data-gx type="button">⚙️ Grafis</button><button class="g3-cb g3-mg" data-mg type="button">🏗️ Properti</button><div class="g3-cards" data-kc><div class="kt" data-kt></div><div class="kr" data-kr></div></div><div class="mg-pn" data-pn></div><div class="mg-dec" data-dec></div>';
-    host.innerHTML = '<div class="mg-cash" data-cs></div><div class="g3" data-sc>' + h + '</div>';
+    h += '</div></div><div class="g3-cards" data-kc><div class="kt" data-kt></div><div class="kr" data-kr></div></div><div class="mg-pn" data-pn></div><div class="mg-dec" data-dec></div>';
+    host.innerHTML = '<div class="mg-cash" data-cs></div><div class="mg-bar" data-bar><button class="g3-cb" data-cm type="button">🎥 Ikuti</button><button class="g3-cb g3-gx" data-gx type="button">⚙️ Grafis</button><button class="g3-cb g3-mg" data-mg type="button">🏗️ Properti</button></div><div class="g3" data-sc>' + h + '</div>';
     const $q = s => host.querySelector(s), sc = $q('[data-sc]'), bd = $q('[data-bd]'), cs = $q('[data-cs]'), dec = $q('[data-dec]'), pn = $q('[data-pn]'), rd = $q('[data-rd]'), kc = $q('[data-kc]'), kt = $q('[data-kt]'), kr = $q('[data-kr]'), cbs = host.querySelectorAll('[data-cb]'), djs = host.querySelectorAll('[data-dj]');
     dec.onclick = e => { const b = e.target.closest('[data-o]'); if (b) X.pick(+b.dataset.o); };
     const pnHtml = S => {
@@ -2722,7 +2729,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         const d = S.cash[j] - cv[j]; if (d) { tween(c.querySelector('b'), cv[j], S.cash[j]); cv[j] = S.cash[j];
           const f = document.createElement('b'); f.className = 'ft ' + (d > 0 ? 'up' : 'dn'); f.textContent = (d > 0 ? '+' : '−') + '$' + Math.abs(d); const bi = tk[j].querySelector('.bi'); bi.appendChild(f); setTimeout(() => f.remove(), 1600);
           if (d >= 100) { burst('💰', 8, 50, 50); X.snd('coin'); } else if (d <= -100) { burst('💸', 6, 50, 50); X.snd('pay'); } } });
-      rd.textContent = 'Ronde ' + Math.min(S.round, MAXR) + '/' + MAXR;
+      rd.textContent = 'Ronde ' + Math.min(S.round, MAXR) + '/' + MAXR + ' · Terjual ' + MONO.sold(S)[0] + '/' + MONO.sold(S)[1];
       const al = S.seats.map((x, j) => j).filter(j => !S.out[j]), lead = al.reduce((b, j) => MONO.worth(S, j) > MONO.worth(S, b) ? j : b, al[0]);
       S.seats.forEach((ci, j) => { const c = cs.querySelector('[data-c="' + j + '"] span'); if (c) c.textContent = MAVA[ci] + (j === lead && S.round > 1 && al.length > 1 ? '👑' : ''); });
     }
