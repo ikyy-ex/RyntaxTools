@@ -5222,7 +5222,7 @@ RT.page_ai = function (sec) {
       '<p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Riwayat tersimpan lokal. Kunci API tidak pernah dikirim ke kode situs.</p></div>' +
       '<div class="flex gap-2 flex-wrap"><button class="rt-btn primary" id="ai-new"><i class="fas fa-plus"></i> Percakapan Baru</button><button class="rt-btn ghost" id="ai-clear"><i class="fas fa-eraser"></i> Bersihkan</button></div></div>' +
     '<div class="rt-card" id="ai-status" style="margin-bottom:14px;border-left:3px solid ' + (configured ? '#22c55e' : '#f59e0b') + ';font-size:.83rem;padding:12px 14px">' +
-      (configured ? '<i class="fas fa-plug-circle-check" style="color:#4ade80"></i> <b>Terhubung ke Gemini AI.</b> Jawaban diambil dari Google Gemini lewat backend Anda; bila layanan gagal merespons, sistem memakai bantuan templat lokal.' : '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Belum terhubung:</b> ENDPOINTS.ai dan ENDPOINTS.gemini kosong. Jawaban di bawah adalah bantuan templat lokal, bukan model bahasa besar.') + '</div>' +
+      (configured ? '<i class="fas fa-plug-circle-check" style="color:#4ade80"></i> <b>Terhubung ke Gemini AI.</b> Jawaban diambil dari Google Gemini lewat backend Anda; bila layanan gagal merespons, alasan kegagalannya akan ditampilkan.' : '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Belum terhubung:</b> ENDPOINTS.ai dan ENDPOINTS.gemini kosong. Jawaban di bawah adalah bantuan templat lokal, bukan model bahasa besar.') + '</div>' +
     '<div style="display:grid;grid-template-columns:240px 1fr;gap:14px;min-height:60vh" class="ai-wrap">' +
       '<aside class="rt-card" id="ai-list" style="padding:12px;max-height:66vh;overflow:auto"></aside>' +
       '<div class="rt-card" style="display:flex;flex-direction:column;min-height:60vh;overflow:hidden"><div id="ai-msgs" style="flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px"></div>' +
@@ -5270,7 +5270,7 @@ RT.page_ai = function (sec) {
     sec._aiBusy = true;
     msgsEl.insertAdjacentHTML('beforeend', '<div class="rt-msg" id="ai-typing" style="opacity:.7;font-size:.83rem">Gemini AI sedang menulis…</div>'); msgsEl.scrollTop = msgsEl.scrollHeight;
     try { reply = await window.GeminiAI.ask(q, c.msgs.slice(0, -1)); }
-    catch (e) { reply = localReply(q) + '\n\n(Catatan: koneksi ke Gemini AI gagal: ' + e.message + ' Jawaban di atas adalah bantuan templat lokal.)'; }
+    catch (e) { reply = 'Maaf, Gemini AI belum bisa menjawab: ' + e.message + '\nCoba tombol Regenerate beberapa saat lagi.'; }
     sec._aiBusy = false;
     $('#ai-typing', msgsEl)?.remove();
     c.msgs.push({ role: 'assistant', content: reply, at: Date.now() }); RT.ai.save(); render();
@@ -5283,7 +5283,7 @@ RT.page_ai = function (sec) {
     try {
       const reply = await window.GeminiAI.ask(lastUser.content, c.msgs.filter(m => m !== lastUser));
       c.msgs.push({ role: 'assistant', content: reply, at: Date.now() });
-    } catch (e) { c.msgs.push({ role: 'assistant', content: localReply(lastUser.content) + '\n\n(Regenerate gagal terhubung ke Gemini AI: ' + e.message + ')', at: Date.now() }); }
+    } catch (e) { c.msgs.push({ role: 'assistant', content: 'Maaf, Gemini AI belum bisa menjawab: ' + e.message, at: Date.now() }); }
     RT.ai.save(); render();
   }
   $('#ai-send', sec).onclick = send;
