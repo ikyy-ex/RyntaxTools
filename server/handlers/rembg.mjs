@@ -19,6 +19,9 @@ export default wrap(async req => {
   let res;
   try { res = await fetch('https://api.remove.bg/v1.0/removebg', { method: 'POST', headers: { 'X-Api-Key': key }, body: out, signal: AbortSignal.timeout(40000) }); }
   catch { return fail('remove.bg tidak merespons.', 504); }
-  if (!res.ok) return fail(res.status === 402 ? 'Kuota remove.bg habis.' : `remove.bg HTTP ${res.status}`, 502);
+  if (!res.ok) {
+    const why = { 402: 'Kuota remove.bg habis.', 403: 'API key remove.bg ditolak. Periksa REMOVEBG_API_KEY di server, lalu deploy ulang.', 429: 'remove.bg sedang membatasi permintaan. Coba lagi sebentar.' };
+    return fail(why[res.status] || `remove.bg HTTP ${res.status}`, 502);
+  }
   return new Response(await res.arrayBuffer(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-store', ...CORS } });
 });

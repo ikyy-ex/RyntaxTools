@@ -1,8 +1,9 @@
 // POST /api/tts  Body: { text, voice?, lang?, rate?, pitch? }  ->  audio/wav
 // Memakai Gemini TTS (GEMINI_API_KEY). Suara bawaan: env TTS_VOICE (default "Kore").
 import { fail, wrap, rateLimit, tooMany, CORS, env } from '../lib/util.mjs';
-import { callGemini, GeminiError } from '../lib/gemini.mjs';
+import { callGemini, modelName, GeminiError } from '../lib/gemini.mjs';
 
+const TTS_MODEL = 'gemini-3.8-flash-tts';
 const VOICES = ['Kore', 'Puck', 'Charon', 'Fenrir', 'Aoede', 'Leda', 'Zephyr', 'Orus', 'Callirrhoe', 'Autonoe'];
 
 function wav(pcm, rate = 24000) {
@@ -30,7 +31,7 @@ export default wrap(async req => {
     const data = await callGemini({
       contents: [{ parts: [{ text: `Bacakan ${pace} dalam ${lang}: ${text}` }] }],
       generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }
-    }, env('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts'), 60000);
+    }, modelName(env('GEMINI_TTS_MODEL'), TTS_MODEL), 28000, TTS_MODEL);
     const part = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts.find(p => p.inlineData);
     if (!part) return fail('Gemini tidak mengembalikan audio.', 502);
     const sr = +(/rate=(\d+)/.exec(part.inlineData.mimeType || '') || [])[1] || 24000;
