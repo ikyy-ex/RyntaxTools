@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RyntaxTools - Platform Utilitas Modern</title>
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <!-- ===== RYNTAX KEAMANAN: anti-clickjacking (halaman disembunyikan jika dibingkai situs lain) ===== -->
+    <style id="rt-antiframe">html{display:none!important}</style>
+    <script>
+      (function () {
+        if (window.self === window.top) { var s = document.getElementById('rt-antiframe'); if (s) s.remove(); }
+        else { try { window.top.location = window.self.location; } catch (e) { /* dibingkai lintas-origin: tetap tersembunyi */ } }
+      })();
+    </script>
+    <!-- ===== RYNTAX KEAMANAN: konfigurasi (isi adminEmails dengan Gmail Anda agar Admin Control Center bisa dibuka) ===== -->
+    <script>
+      window.RT_SECURITY_CONFIG = {
+        adminEmails: [],      // contoh: ['namaanda@gmail.com']  (harus akun yang emailnya terverifikasi)
+        idleMinutes: 120,     // keluar otomatis bila tidak aktif
+        sessionDays: 7        // masa maksimum sesi
+      };
+    </script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tambahan untuk tools dari file 1 -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>if (window.tailwind) tailwind.config = { darkMode: 'class', corePlugins: { preflight: false, container: false } };</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- ===== RYNTAX UPGRADE: libraries & early theme ===== -->
+    <script>
+      // Tema default gelap (dark) sejak awal untuk menghindari flash; simpan pilihan pengguna.
+      try {
+        var __th = localStorage.getItem('rtyn-theme');
+        if (__th === 'light') document.documentElement.classList.remove('dark');
+        else document.documentElement.classList.add('dark');
+      } catch (e) { document.documentElement.classList.add('dark'); }
+    </script>
+
+    <script>
+      // Mode ringan: otomatis aktif di perangkat lemah; bisa diubah lewat tombol ⚡ di dalam game.
+      try {
+        var __lm = localStorage.getItem('rtyn-lite');
+        var __weak = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (__lm === '1' || (__lm === null && __weak)) document.documentElement.classList.add('rt-lite');
+      } catch (e) { }
+      try { if (localStorage.getItem('rtyn-3d') !== '0') document.documentElement.classList.add('rt-3d'); } catch (e) { document.documentElement.classList.add('rt-3d'); }
+    </script>
+    
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b1020'/%3E%3Cpath d='M20 18h15c7 0 11 4 11 10s-4 10-11 10h-6l11 8h-9L20 38V18zm14 15c4 0 6-1.5 6-5s-2-5-6-5h-5v10h5z' fill='url(%23g)'/%3E%3C/svg%3E">
+    <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.1/beautify.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.1/beautify-html.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.1/beautify-css.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+
+    <link rel="stylesheet" href="css/style.css?v=20261202-glass2">
+
+</head>
+<body>
+
+    <!-- Dekorasi Background -->
+    <i class="fas fa-star bg-decor star star-1"></i>
+    <i class="fas fa-star bg-decor star star-2"></i>
+    <div class="bg-decor circle"></div>
+
+    <!-- HEADER -->
+    <header>
+        <div class="logo-btn">RyntaxTools</div>
+        <div class="header-actions">
+            <button class="icon-btn" onclick="alert('Fitur Tema belum dikonfigurasi')"><i class="fas fa-moon"></i></button>
+            <button class="icon-btn has-badge" onclick="alert('Tidak ada notifikasi baru')">
+                <i class="fas fa-bell"></i>
+                <span class="badge">9+</span>
+            </button>
+            <button class="icon-btn" onclick="showPage('profile')"><i class="fas fa-user"></i></button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="container">
+
+        <!-- =========================================
+             PAGE: HOME
+             ========================================= -->
+        <section id="home-page" class="page active">
+            
+            <div class="hero">
+                <h1>Selamat Datang<br>Di RyntaxTools</h1>
+            </div>
+
+            <div class="label-badge">INFORMASI</div>
+            
+            <div class="info-grid">
+                <div class="info-card full">
+                    <div class="info-header"><i class="far fa-clock"></i> WAKTU</div>
+                    <div class="info-value" id="current-time">Memuat waktu...</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-header"><i class="fas fa-battery-half"></i> BATERAI</div>
+                    <div class="info-value" id="battery-level">--%</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-header"><i class="fas fa-network-wired"></i> IP ADDRESS</div>
+                    <div class="info-value">
+                        <span id="ip-address" style="font-size: 1rem;">••••••••</span>
+                        <i class="far fa-eye" style="font-size: 0.8rem; cursor: pointer; margin-left: 5px;" onclick="toggleIP()"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="label-badge">BERITA</div>
+
+            <div class="news-card">
+                <div class="news-badge">CNN INDONESIA</div>
+                <img src="https://images.unsplash.com/photo-1542272201-b1ca555f8505?q=80&w=600&auto=format&fit=crop" alt="Berita" class="news-img">
+                <div class="news-title">Perkembangan Teknologi AI di Indonesia Semakin Pesat</div>
+                <div style="font-size: 0.75rem; color: #555; margin-top: 5px;">Sab, 28 Nov 2026 • 08:50 WIB</div>
+            </div>
+
+            <div class="label-badge">SOSMED</div>
+
+            <div class="neo-card pastel-yellow">
+                <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px;">
+                    <div class="avatar" style="background: var(--black);"><i class="fas fa-cog"></i></div>
+                    <div>
+                        <h3 style="font-family: var(--font-head);">RyntaxTools <i class="fas fa-check-circle" style="color: #3b82f6; font-size: 0.9rem;"></i></h3>
+                        <p style="font-size: 0.8rem; background: var(--yellow); border: var(--border-thin); padding: 5px 10px; border-radius: var(--radius-md); margin-top: 5px;">Suatu hari, kamu akan berterima kasih pada dirimu sendiri.</p>
+                    </div>
+                </div>
+                
+                <div class="info-grid" style="margin-bottom: 0;">
+                    <div class="info-card" style="padding: 10px;">
+                        <div class="info-header"><i class="fas fa-users"></i> MEMBER</div>
+                        <div class="info-value" style="font-size: 1rem;">1,248</div>
+                    </div>
+                    <div class="info-card" style="padding: 10px;">
+                        <div class="info-header"><i class="fas fa-circle" style="color: #22c55e; font-size: 0.6rem;"></i> ONLINE</div>
+                        <div class="info-value" style="font-size: 1rem;">12</div>
+                    </div>
+                </div>
+
+                <!-- Tautan Sosmed -->
+                <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px;">
+                    <a href="#" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px; border: var(--border-thin); padding: 10px; border-radius: var(--radius-md); background: var(--white); box-shadow: var(--shadow-solid-sm);">
+                        <i class="fab fa-tiktok" style="font-size: 1.2rem;"></i>
+                        <div style="flex: 1; font-weight: 700;">TikTok</div>
+                        <i class="fas fa-arrow-right"></i>
+                    </a>
+                    <a href="#" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 10px; border: var(--border-thin); padding: 10px; border-radius: var(--radius-md); background: var(--white); box-shadow: var(--shadow-solid-sm);">
+                        <i class="fab fa-instagram" style="font-size: 1.2rem; color: #e1306c;"></i>
+                        <div style="flex: 1; font-weight: 700;">Instagram</div>
+                        <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- =========================================
+             PAGE: SEARCH (TOOLS)
+             ========================================= -->
+        <section id="search-page" class="page">
+            
+            <div class="label-badge purple" style="margin-top: 0;"><i class="fas fa-search"></i> Cari Fitur</div>
+
+            <div class="search-bar">
+                <i class="fas fa-search"></i>
+                <input type="text" id="search-input" placeholder="Ketik nama fitur..." oninput="filterTools()">
+            </div>
+
+            <div style="text-align: center; font-size: 0.8rem; font-weight: 700; margin-bottom: 15px;">
+                <span id="tool-count" class="sk-count" style="background: var(--lime); border: var(--border-thin); padding: 2px 8px; border-radius: 10px;">0</span> fitur tersedia
+            </div>
+
+            <div class="category-tabs" id="category-tabs">
+                <div class="sk-cats" aria-hidden="true"><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span></div>
+            </div>
+
+            <div id="tools-container" aria-busy="true">
+                <div class="sk-wrap" aria-hidden="true"><div class="sk-card"><span class="sk sk-ic"></span><div class="sk-tx"><span class="sk sk-l1"></span><span class="sk sk-l2"></span><span class="sk sk-l3"></span></div></div><div class="sk-card"><span class="sk sk-ic"></span><div class="sk-tx"><span class="sk sk-l1"></span><span class="sk sk-l2"></span><span class="sk sk-l3"></span></div></div><div class="sk-card"><span class="sk sk-ic"></span><div class="sk-tx"><span class="sk sk-l1"></span><span class="sk sk-l2"></span><span class="sk sk-l3"></span></div></div><div class="sk-card"><span class="sk sk-ic"></span><div class="sk-tx"><span class="sk sk-l1"></span><span class="sk sk-l2"></span><span class="sk sk-l3"></span></div></div><div class="sk-card"><span class="sk sk-ic"></span><div class="sk-tx"><span class="sk sk-l1"></span><span class="sk sk-l2"></span><span class="sk sk-l3"></span></div></div><div class="sk-card"><span class="sk sk-ic"></span><div class="sk-tx"><span class="sk sk-l1"></span><span class="sk sk-l2"></span><span class="sk sk-l3"></span></div></div></div>
+            </div>
+
+        </section>
+
+        <!-- =========================================
+             PAGE: TOOL DETAIL (Template)
+             ========================================= -->
+        <section id="tool-detail-page" class="page">
+            
+            <button class="back-btn" onclick="showPage(detailReturnPage)"><i class="fas fa-arrow-left"></i></button>
+            
+            <div class="tool-detail-header">
+                <div id="detail-crumb" class="detail-crumb" hidden></div>
+                <h2 id="detail-title">Nama Tool</h2>
+                <p id="detail-desc">Deskripsi tool akan muncul di sini.</p>
+            </div>
+
+            <!-- Tumpukan tools: pencarian, strip pindah tool, dan grid -->
+            <div id="stack-nav" class="stack-nav" hidden>
+                <div class="search-bar" id="stack-search" style="margin-bottom: 12px;">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="stack-q" placeholder="Cari di tumpukan ini..." oninput="Stack.filter(this.value)">
+                </div>
+                <div class="stack-strip" id="stack-strip"></div>
+            </div>
+            <div id="stack-grid" class="stack-grid" hidden></div>
+
+            <div class="tool-panel">
+                <div id="tool-dynamic-content">
+                    <!-- Konten spesifik tool dimuat di sini -->
+                    <div class="form-group">
+                        <label>Input Data</label>
+                        <input type="text" class="neo-input" placeholder="Masukkan teks/link...">
+                    </div>
+                    <button class="neo-btn" onclick="alert('Fungsi proses belum terhubung ke API asli.')">Proses Sekarang</button>
+                    
+                    <div style="margin-top: 20px; border-top: var(--border-thin); padding-top: 20px;">
+                        <label>Hasil</label>
+                        <div style="background: #f1f5f9; border: var(--border-thin); border-radius: var(--radius-md); padding: 15px; min-height: 80px; font-family: monospace;">
+                            Menunggu input...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- =========================================
+             PAGE: GAME
+             ========================================= -->
+        <section id="game-page" class="page">
+            
+            <div class="label-badge purple" style="margin-top: 0;"><i class="fas fa-gamepad"></i> Game</div>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <div style="font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                    <div style="width: 10px; height: 10px; background: var(--lime); border: 1px solid var(--black); border-radius: 50%;"></div> GAME
+                </div>
+                <div id="game-count" style="background: var(--black); color: var(--white); font-size: 0.7rem; padding: 3px 10px; border-radius: 10px;">8 GAME</div>
+            </div>
+
+            <!-- Hub Game: tab + kartu Catur & Tic-Tac-Toe (diisi oleh skrip "halaman Game") -->
+            <div id="rx-games"></div>
+
+        </section>
+
+        <!-- =========================================
+             PAGE: CHAT
+             ========================================= -->
+        <section id="chat-page" class="page" style="padding: 0;">
+            <div class="chat-header">
+                <h2>Chat</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="icon-btn" style="background: var(--white); border: var(--border-thin);"><i class="fas fa-sun"></i></button>
+                    <button class="icon-btn" style="background: var(--white); border: var(--border-thin);"><i class="fas fa-search"></i></button>
+                </div>
+            </div>
+
+            <div style="padding: 0 20px;">
+                <div class="chat-list-item global">
+                    <div class="avatar">
+                        <i class="fas fa-globe"></i>
+                        <div class="status-dot"></div>
+                    </div>
+                    <div>
+                        <h3 style="font-family: var(--font-head); font-size: 1.1rem;">GLOBAL CHAT</h3>
+                        <p style="font-size: 0.8rem;">Obrolan publik semua pengguna</p>
+                    </div>
+                </div>
+
+                <div class="chat-list-item">
+                    <div class="avatar">
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=000&color=fff" alt="Admin">
+                    </div>
+                    <div>
+                        <h3 style="font-family: var(--font-head); font-size: 1.1rem;">Admin <i class="fas fa-check-circle" style="color: #3b82f6; font-size: 0.8rem;"></i></h3>
+                        <p style="font-size: 0.8rem;">Admin • login untuk chat</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             PAGE: PROFILE
+             ========================================= -->
+        <section id="profile-page" class="page">
+            
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <i class="fas fa-user-astronaut"></i>
+                </div>
+                <h2 style="font-family: var(--font-head);">Guest User</h2>
+                <p style="color: #555; font-size: 0.9rem;">@guest_rtynax</p>
+                
+                <button class="neo-btn" style="margin-top: 15px; background: var(--purple);">Login / Register</button>
+
+                <div class="profile-stats">
+                    <div class="stat-item">
+                        <h4>0</h4>
+                        <p>Favorit</p>
+                    </div>
+                    <div class="stat-item">
+                        <h4>0</h4>
+                        <p>Riwayat</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-list">
+                <div class="menu-item" onclick="alert('Pengaturan akan dibuka')">
+                    <div class="left"><i class="fas fa-cog"></i> Pengaturan Akun</div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="menu-item" onclick="alert('Fitur tema akan dibuka')">
+                    <div class="left"><i class="fas fa-palette"></i> Tema Tampilan</div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="menu-item" onclick="alert('Riwayat kosong')">
+                    <div class="left"><i class="fas fa-history"></i> Riwayat Penggunaan</div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="menu-item" onclick="alert('Daftar favorit kosong')">
+                    <div class="left"><i class="fas fa-heart"></i> Tools Favorit</div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav">
+        <a class="nav-item active" onclick="showPage('home', this)" id="nav-home">
+            <i class="fas fa-home"></i>
+            <span>HOME</span>
+        </a>
+        <a class="nav-item" onclick="showPage('search', this)" id="nav-search">
+            <i class="fas fa-search"></i>
+            <span>SEARCH</span>
+        </a>
+        <a class="nav-item" onclick="showPage('game', this)" id="nav-game">
+            <i class="fas fa-gamepad"></i>
+            <span>GAME</span>
+        </a>
+        <a class="nav-item" onclick="showPage('chat', this)" id="nav-chat">
+            <i class="fas fa-comment-dots"></i>
+            <span>CHAT</span>
+        </a>
+        <a class="nav-item" onclick="showPage('profile', this)" id="nav-profile">
+            <i class="fas fa-user"></i>
+            <span>PROFILE</span>
+        </a>
+    </nav>
+
+    <div id="fx-bar"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script src="js/app.js?v=20261202-skel2"></script>
+<script src="js/tools-baru.js?v=20261202-fix1"></script>
+<script src="js/games-baru.js?v=20261202-bil2"></script>
+<script src="js/fitur.js?v=20261202-skel2"></script>
+<script src="js/keamanan.js?v=20261202-ux2"></script>
+<script type="module" src="js/voice-chat.js?v=20261202-mickiri"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- RYNTAX AUTH — Supabase (daftar/masuk dengan kode OTP email) -->
+<script type="module" src="js/supabase-auth.js?v=20261202-glass2"></script>
+<!-- RYNTAX COMMUNITY CENTER — SUPABASE INTEGRATION -->
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = "https://wgmblihbgvxyobxtdvxa.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4A8Sk-kNCe2g0AfVzidVUg_8lXwNDnQ";
+const sb = window.RYNTAX_SUPABASE || createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+// Sinkronkan penggantian sandi dari Pusat Keamanan ke akun komunitas
+window.addEventListener("rt:sec-pwchange", async e => {
+  try { const { data } = await sb.auth.getSession(); if (data && data.session) await sb.auth.updateUser({ password: e.detail.password }); } catch (err) { /* abaikan */ }
+});
+
+const BAD_WORDS = ["kontol","memek","bangsat","jancuk"];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+const dateText = v => new Date(v).toLocaleString("id-ID", {dateStyle:"short",timeStyle:"short"});
+let activeChannel = null;
+let currentTab = "chat";
+let currentUser = null;
+let blockedIds = new Set();
+/* Presence: pesan hanya tampil selama pengirimnya masih online di web */
+let onlineIds = new Set(), presenceCh = null, presenceHandler = null;
+async function startPresence() {
+  if (presenceCh) { try { await sb.removeChannel(presenceCh); } catch (e) { } presenceCh = null; }
+  onlineIds = new Set();
+  window.dispatchEvent(new Event("rt:presence"));
+  if (!currentUser) return;
+  try { const { data: ss } = await sb.auth.getSession(); accessToken = ss?.session?.access_token || accessToken; } catch (e) { }
+  /* Sisa pesan dari kunjungan sebelumnya (mis. tab ditutup paksa) dibersihkan */
+  try { await sb.from("community_messages").delete().eq("user_id", currentUser.id); } catch (e) { }
+  const ch = sb.channel("ryntax-presence", { config: { presence: { key: currentUser.id } } });
+  presenceCh = ch;
+  ch.on("presence", { event: "sync" }, () => {
+    onlineIds = new Set(Object.keys(ch.presenceState()));
+    window.dispatchEvent(new Event("rt:presence"));
+  }).subscribe(async status => { if (status === "SUBSCRIBED") { try { await ch.track({ at: Date.now() }); } catch (e) { } } });
+}
+/* Pesan milik pengguna dihapus PERMANEN saat dia keluar dari web */
+let accessToken = null;
+function purgeMyMessages() {
+  if (!currentUser || !accessToken) return;
+  try {
+    fetch(SUPABASE_URL + "/rest/v1/community_messages?user_id=eq." + encodeURIComponent(currentUser.id), {
+      method: "DELETE", keepalive: true,
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
+    }).catch(() => { });
+  } catch (e) { }
+}
+window.addEventListener("pagehide", () => { try { presenceCh && presenceCh.untrack(); } catch (e) { } purgeMyMessages(); });
+
+async function getProfile(user) {
+  if (!user) return null;
+  const { data } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  return data;
+}
+/* Samakan nama di tabel profiles (dipakai chat/postingan/leaderboard) dengan akun Profil */
+async function syncProfileName() {
+  const me = localMe();
+  if (!currentUser || !me) return;
+  const want = { username: sbName(me.username), display_name: (me.displayName || me.username || "").trim().slice(0, 40) };
+  try {
+    const cur = await getProfile(currentUser);
+    if (cur && cur.username === want.username && cur.display_name === want.display_name) return;
+    let r = await sb.from("profiles").upsert({ id: currentUser.id, ...want });
+    if (r.error) r = await sb.from("profiles").update({ display_name: want.display_name }).eq("id", currentUser.id);
+    if (r.error) { console.warn("Sinkron nama profil gagal:", r.error.message); if (!window.__sbSyncWarned) { window.__sbSyncWarned = true; notice("Gagal menyamakan nama profil: " + r.error.message); } }
+  } catch (e) { console.warn("Sinkron nama profil gagal:", e); }
+}
+async function loadBlocked() {
+  if (!currentUser) { blockedIds = new Set(); return; }
+  const { data } = await sb.from("community_blocks").select("blocked_id").eq("blocker_id", currentUser.id);
+  blockedIds = new Set((data || []).map(x => x.blocked_id));
+}
+/* Dialog pesan bergaya aplikasi (pengganti alert bawaan browser) */
+(function(){
+  const st=document.createElement("style");
+  st.textContent=`
+  .sbd-back{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,14,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:sbdFade .18s ease}
+  .sbd-card{width:100%;max-width:360px;border-radius:22px;padding:26px 22px 20px;text-align:center;color:var(--rt-text,#fff);background:linear-gradient(180deg,rgba(30,38,62,.98),rgba(15,20,36,.98));border:1px solid var(--rt-line2,rgba(148,163,255,.28));box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03) inset;animation:sbdPop .22s cubic-bezier(.2,.9,.3,1.2)}
+  .sbd-ico{width:58px;height:58px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem}
+  .sbd-ico.ok{background:rgba(34,197,94,.15);color:#4ade80;box-shadow:0 0 0 6px rgba(34,197,94,.08)}
+  .sbd-ico.err{background:rgba(239,68,68,.15);color:#f87171;box-shadow:0 0 0 6px rgba(239,68,68,.08)}
+  .sbd-ico.info{background:rgba(56,189,248,.15);color:#38bdf8;box-shadow:0 0 0 6px rgba(56,189,248,.08)}
+  .sbd-title{font-size:1.05rem;font-weight:700;margin:0 0 6px}
+  .sbd-msg{font-size:.88rem;line-height:1.5;color:var(--rt-muted,#a1a1aa);margin:0;white-space:pre-wrap;word-break:break-word}
+  .sbd-detail{margin-top:12px;text-align:left;font-size:.72rem;color:var(--rt-faint,#71717a);background:rgba(0,0,0,.28);border-radius:10px;padding:8px 10px;word-break:break-word}
+  .sbd-btn{margin-top:18px;width:100%;border:0;border-radius:14px;padding:12px;font-weight:700;font-size:.92rem;color:#fff;cursor:pointer;background:linear-gradient(135deg,#0ea5e9,#6366f1);box-shadow:0 8px 20px rgba(99,102,241,.35)}
+  .sbd-btn:active{transform:scale(.98)}
+  @keyframes sbdFade{from{opacity:0}to{opacity:1}}
+  @keyframes sbdPop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}`;
+  document.head.appendChild(st);
+})();
+function notice(msg) {
+  msg = String(msg ?? "");
+  const low = msg.toLowerCase();
+  const isErr = /gagal|error|denied|tidak (dapat|ditemukan)|ditahan|maksimal/.test(low);
+  const isOk = !isErr && /berhasil|dikirim|diblokir|diterbitkan/.test(low);
+  let title = isErr ? "Terjadi kendala" : isOk ? "Berhasil" : "Info";
+  let text = msg, detail = "";
+  if (/permission denied|row-level security|violates row/.test(low)) {
+    title = "Akses ditolak";
+    text = "Akun kamu belum diizinkan melakukan aksi ini di database komunitas. Hubungi admin atau coba masuk ulang.";
+    detail = msg;
+  } else if (/failed to fetch|networkerror|load failed/.test(low)) {
+    title = "Koneksi bermasalah";
+    text = "Tidak bisa menghubungi server. Periksa internet kamu lalu coba lagi.";
+  }
+  const icon = isErr ? "fa-triangle-exclamation" : isOk ? "fa-circle-check" : "fa-circle-info";
+  const kind = isErr ? "err" : isOk ? "ok" : "info";
+  document.querySelectorAll(".sbd-back").forEach(n => n.remove());
+  const back = document.createElement("div");
+  back.className = "sbd-back";
+  back.setAttribute("role", "alertdialog");
+  back.innerHTML = `<div class="sbd-card"><div class="sbd-ico ${kind}"><i class="fas ${icon}"></i></div>
+    <h3 class="sbd-title">${esc(title)}</h3><p class="sbd-msg">${esc(text)}</p>
+    ${detail ? `<div class="sbd-detail">${esc(detail)}</div>` : ""}
+    <button class="sbd-btn" type="button">Mengerti</button></div>`;
+  const close = () => { back.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = e => { if (e.key === "Escape" || e.key === "Enter") close(); };
+  back.addEventListener("click", e => { if (e.target === back) close(); });
+  back.querySelector(".sbd-btn").onclick = close;
+  document.addEventListener("keydown", onKey);
+  document.body.appendChild(back);
+  back.querySelector(".sbd-btn").focus();
+}
+function shell(sec) {
+  sec.innerHTML = `
+    <div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+      <div><h2><i class="fas fa-comments" style="color:#7dd3fc"></i> Community Center</h2>
+      <p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Diskusi, teman, dan reputasi komunitas · Supabase Online</p></div>
+      <div id="sb-account"></div>
+    </div>
+    <div class="rt-card" id="sb-status" style="font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid #22c55e">
+      <i class="fas fa-plug-circle-check" style="color:#4ade80"></i> Menghubungkan ke Supabase…
+    </div>
+    <div class="rt-chip-row" style="margin-bottom:14px">
+      <button class="rt-chip active" data-sb-tab="chat">Global Chat</button>
+      <button class="rt-chip" data-sb-tab="posts">Postingan</button>
+      <button class="rt-chip" data-sb-tab="friends">Teman</button>
+      <button class="rt-chip" data-sb-tab="board">Leaderboard</button>
+    </div>
+    <div id="sb-community-body"></div>`;
+  sec.querySelectorAll("[data-sb-tab]").forEach(b => b.addEventListener("click", () => {
+    currentTab = b.dataset.sbTab;
+    renderTab(sec);
+  }));
+}
+/* ===== Akun terpadu: memakai akun Profil (RT.auth), tanpa login kedua ===== */
+const localMe = () => { try { return window.RT?.auth?.me() || null; } catch (e) { return null; } };
+const sbName = u => String(u || "user").toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 24).padEnd(3, "0");
+let linking = null;
+
+async function linkSupabase(d) {
+  if (!d) return;
+  if (d.type === "logout") { await sb.auth.signOut(); return; }
+  if (d.type === "password") {
+    let r = await sb.auth.signInWithPassword({ email: d.email, password: d.password });
+    if (r.error && /invalid login credentials/i.test(r.error.message)) {
+      r = await sb.auth.signUp({ email: d.email, password: d.password,
+        options: { data: { username: sbName(d.username), display_name: d.displayName || d.username } } });
+    }
+    if (r.error) throw new Error("Gagal menyambungkan ke komunitas: " + r.error.message);
+  }
+}
+function runLink(d) {
+  linking = linkSupabase(d).catch(e => { notice(e.message); }).finally(() => { linking = null; });
+  return linking;
+}
+window.addEventListener("rt:auth", e => {
+  runLink(e.detail).then(() => {
+    const sec = document.querySelector("#page-community, [data-page='community']");
+    if (sec && sec.dataset.wired) renderCommunity(sec);
+  });
+});
+/* Login di Profil terjadi sebelum modul ini selesai dimuat? Sambungkan sekarang. */
+if (window.__rtAuthLast && window.__rtAuthLast.type !== "logout") runLink(window.__rtAuthLast);
+
+function accountUI(sec) {
+  const el = sec.querySelector("#sb-account");
+  if (!el) return;
+  const me = localMe();
+  if (me) {
+    el.innerHTML = `<button class="rt-chip" id="sb-to-profile" type="button"><i class="fas fa-user-circle"></i> @${esc(me.username)}</button>`;
+    el.querySelector("#sb-to-profile").onclick = () => window.RT?.nav?.go("profile");
+  } else {
+    el.innerHTML = `<button class="rt-btn primary" id="sb-login-open" type="button">Masuk</button>`;
+    el.querySelector("#sb-login-open").onclick = () => openProfileLogin();
+  }
+}
+function openProfileLogin() {
+  if (window.RT?.authModal) { window.RT._authReturn = "community"; window.RT.authModal("login"); }
+  else window.RT?.nav?.go("profile");
+}
+function authUI(sec) {
+  const body = sec.querySelector("#sb-community-body");
+  const me = localMe();
+  if (!me) {
+    body.innerHTML = `
+      <div class="rt-card" style="max-width:520px;margin:auto;text-align:center;padding:26px 18px">
+        <div style="font-size:2rem" aria-hidden="true">👋</div>
+        <h3 style="margin:8px 0 6px">Masuk untuk bergabung di komunitas</h3>
+        <p style="color:var(--rt-muted);font-size:.86rem;margin-bottom:16px">Cukup satu akun: akun Profil RyntaxTools Anda otomatis dipakai di Community Center.</p>
+        <button class="rt-btn primary" id="sb-go-login" type="button" style="width:100%;max-width:320px">Masuk / Daftar</button>
+      </div>`;
+    body.querySelector("#sb-go-login").onclick = () => openProfileLogin();
+    return;
+  }
+  /* Sudah login di Profil tapi sesi komunitas belum ada (mis. login sebelum pembaruan ini) */
+  const isGoogle = false;
+  if (!isGoogle && !me.email) {
+    body.innerHTML = `<div class="rt-card" style="max-width:520px;margin:auto;text-align:center;padding:24px 18px">
+      <h3 style="margin-bottom:6px">Akun @${esc(me.username)} belum punya email</h3>
+      <p style="color:var(--rt-muted);font-size:.86rem">Komunitas membutuhkan email terverifikasi. Silakan daftar atau masuk menggunakan Gmail.</p></div>`;
+    return;
+  }
+  body.innerHTML = `
+    <div class="rt-card" style="max-width:520px;margin:auto;text-align:center;padding:24px 18px">
+      <h3 style="margin-bottom:6px">Sambungkan akun @${esc(me.username)}</h3>
+      <p style="color:var(--rt-muted);font-size:.86rem;margin-bottom:14px">${linking ? "Sedang menyambungkan akun Anda…" : "Hanya perlu sekali. Setelah ini akun Profil Anda langsung terhubung ke komunitas."}</p>
+      <input class="rt-input" id="sb-link-pw" type="password" autocomplete="current-password" placeholder="Kata sandi akun Anda">
+      <button class="rt-btn primary" id="sb-link-go" type="button" style="width:100%;margin-top:10px">Sambungkan</button>
+      <p id="sb-auth-msg" role="alert" style="color:var(--rt-red);font-size:.82rem;margin-top:10px;min-height:1em"></p>
+    </div>`;
+  const msg = body.querySelector("#sb-auth-msg");
+  {
+    const go = body.querySelector("#sb-link-go"), pw = body.querySelector("#sb-link-pw");
+    const submit = async () => {
+      msg.textContent = ""; go.disabled = true;
+      try { await window.RT.auth.login(me.username, pw.value); }
+      catch (e) { msg.textContent = e.message; }
+      finally { go.disabled = false; }
+    };
+    go.onclick = submit;
+    pw.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
+  }
+}
+async function renderChat(sec) {
+  const body = sec.querySelector("#sb-community-body");
+  if (!currentUser) { authUI(sec); return; }
+  body.innerHTML = `
+    <div class="rt-card" style="padding:0;overflow:hidden">
+      <div id="sb-messages" style="height:340px;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px"></div>
+      <div style="display:flex;gap:8px;padding:12px;border-top:1px solid var(--rt-line)">
+        <input class="rt-input" id="sb-chat-input" maxlength="500" placeholder="Tulis pesan…" style="flex:1">
+        <button class="rt-btn primary" id="sb-chat-send">Kirim</button>
+      </div>
+    </div>`;
+  const list = body.querySelector("#sb-messages");
+  async function refresh() {
+    const { data, error } = await sb.from("community_messages")
+      .select("id,content,created_at,user_id,profiles(username,display_name)")
+      .order("created_at",{ascending:true}).limit(60);
+    if (error) { list.textContent = "Gagal memuat pesan: " + error.message; return; }
+    const rows = (data||[]).filter(m => !blockedIds.has(m.user_id) && (m.user_id === currentUser.id || onlineIds.has(m.user_id)));
+    list.innerHTML = rows.map(m => `<div class="rt-msg" style="max-width:82%;${m.user_id===currentUser.id?"margin-left:auto;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:white":"background:var(--rt-surface2,rgba(255,255,255,.06))"};padding:9px 13px;border-radius:14px">
+      <small style="display:block;opacity:.8;font-size:.68rem">${esc(m.user_id===currentUser.id ? (localMe()?.displayName || localMe()?.username || m.profiles?.display_name) : (m.profiles?.display_name || m.profiles?.username || "Pengguna"))} · ${dateText(m.created_at)}</small>
+      <span style="font-size:.86rem;white-space:pre-wrap">${esc(m.content)}</span></div>`).join("") || `<p style="color:var(--rt-muted);text-align:center">Belum ada pesan. Mulai percakapan!</p>`;
+    list.scrollTop = list.scrollHeight;
+  }
+  async function send() {
+    const input = body.querySelector("#sb-chat-input"), content = input.value.trim();
+    if (!content) return;
+    if (content.length > 500) return notice("Pesan maksimal 500 karakter.");
+    if (BAD_WORDS.some(w => content.toLowerCase().includes(w))) return notice("Pesan ditahan oleh filter kata.");
+    const { error } = await sb.from("community_messages").insert({user_id:currentUser.id,content});
+    if (error) return notice("Pesan gagal dikirim: " + error.message);
+    input.value = "";
+    await refresh();
+  }
+  if (presenceHandler) window.removeEventListener("rt:presence", presenceHandler);
+  presenceHandler = () => { if (currentTab === "chat" && body.isConnected) refresh(); };
+  window.addEventListener("rt:presence", presenceHandler);
+  body.querySelector("#sb-chat-send").onclick = send;
+  body.querySelector("#sb-chat-input").addEventListener("keydown",e=>{if(e.key==="Enter")send();});
+  if (activeChannel) await sb.removeChannel(activeChannel);
+  activeChannel = sb.channel("ryntax-community-messages")
+    .on("postgres_changes",{event:"*",schema:"public",table:"community_messages"},refresh)
+    .subscribe();
+  await refresh();
+}
+async function renderPosts(sec) {
+  const body = sec.querySelector("#sb-community-body");
+  if (!currentUser) { authUI(sec); return; }
+  body.innerHTML = `<div class="rt-card" style="margin-bottom:14px">
+    <textarea id="sb-post-input" class="rt-input" rows="3" maxlength="800" placeholder="Bagikan sesuatu ke komunitas…"></textarea>
+    <button class="rt-btn primary mt-2" id="sb-post-send">Publikasikan</button></div><div id="sb-post-list"></div>`;
+  const host = body.querySelector("#sb-post-list");
+  async function refresh() {
+    const {data,error}=await sb.from("community_posts")
+      .select("id,content,created_at,user_id,profiles(username,display_name)")
+      .order("created_at",{ascending:false}).limit(50);
+    if(error){host.textContent="Gagal memuat postingan: "+error.message;return;}
+    const posts=(data||[]).filter(p=>!blockedIds.has(p.user_id));
+    const ids=posts.map(p=>p.id);
+    let likes=[], comments=[];
+    if(ids.length){
+      const [lr,cr]=await Promise.all([
+        sb.from("community_post_likes").select("post_id,user_id").in("post_id",ids),
+        sb.from("community_comments").select("id,post_id,user_id,content,created_at,profiles(username,display_name)").in("post_id",ids).order("created_at",{ascending:true})
+      ]);
+      if(lr.error||cr.error){host.textContent="Tabel interaksi belum siap. Jalankan SQL setup terbaru di Supabase SQL Editor.";return;}
+      likes=lr.data||[]; comments=cr.data||[];
+    }
+    host.innerHTML=posts.map(p=>{
+      const postLikes=likes.filter(x=>x.post_id===p.id), liked=postLikes.some(x=>x.user_id===currentUser.id);
+      const postComments=comments.filter(x=>x.post_id===p.id);
+      return `<article class="rt-card" style="margin-bottom:12px">
+      <b>${esc(p.profiles?.display_name||p.profiles?.username||"Pengguna")}</b>
+      <small style="color:var(--rt-muted);margin-left:8px">${dateText(p.created_at)}</small>
+      <p style="white-space:pre-wrap;margin:10px 0">${esc(p.content)}</p>
+      <div class="flex flex-wrap gap-2">
+        <button class="rt-chip" data-like="${p.id}">${liked?"♥ Disukai":"♡ Suka"} (${postLikes.length})</button>
+        <button class="rt-chip" data-comment="${p.id}">Komentar (${postComments.length})</button>
+        <button class="rt-chip" data-report="${p.id}" data-user="${p.user_id}">Laporkan</button>
+        ${p.user_id!==currentUser.id?`<button class="rt-chip" data-block="${p.user_id}">Blokir pengguna</button>`:""}
+        ${p.user_id===currentUser.id?`<button class="rt-chip" data-delete="${p.id}">Hapus postingan</button>`:""}
+      </div>
+      ${postComments.map(c=>`<div style="font-size:.8rem;margin-top:8px;padding:8px 10px;background:var(--rt-surface2,rgba(255,255,255,.05));border-radius:10px"><b>${esc(c.profiles?.display_name||c.profiles?.username||"Pengguna")}</b> · ${esc(c.content)}</div>`).join("")}
+      </article>`;
+    }).join("") || `<div class="rt-card" style="text-align:center;color:var(--rt-muted)">Belum ada postingan.</div>`;
+    host.querySelectorAll("[data-like]").forEach(b=>b.onclick=async()=>{
+      const post_id=b.dataset.like;
+      const existing=likes.find(x=>x.post_id===post_id&&x.user_id===currentUser.id);
+      const result=existing
+        ? await sb.from("community_post_likes").delete().eq("post_id",post_id).eq("user_id",currentUser.id)
+        : await sb.from("community_post_likes").insert({post_id,user_id:currentUser.id});
+      if(result.error)notice(result.error.message);else refresh();
+    });
+    host.querySelectorAll("[data-comment]").forEach(b=>b.onclick=async()=>{
+      const content=prompt("Tulis komentar (maksimal 300 karakter):");
+      if(!content?.trim())return;
+      const {error}=await sb.from("community_comments").insert({post_id:b.dataset.comment,user_id:currentUser.id,content:content.trim().slice(0,300)});
+      if(error)notice(error.message);else refresh();
+    });
+    host.querySelectorAll("[data-report]").forEach(b=>b.onclick=async()=>{
+      const reason=prompt("Alasan laporan:");
+      if(!reason?.trim())return;
+      const {error}=await sb.from("community_reports").insert({reporter_id:currentUser.id,target_user_id:b.dataset.user,post_id:b.dataset.report,reason:reason.trim().slice(0,300)});
+      notice(error?"Laporan gagal dikirim: "+error.message:"Laporan berhasil dikirim.");
+    });
+    host.querySelectorAll("[data-block]").forEach(b=>b.onclick=async()=>{
+      const {error}=await sb.from("community_blocks").upsert({blocker_id:currentUser.id,blocked_id:b.dataset.block});
+      if(error)return notice(error.message);
+      await loadBlocked(); refresh(); notice("Pengguna diblokir.");
+    });
+    host.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{
+      if(!confirm("Hapus postingan ini?"))return;
+      const {error}=await sb.from("community_posts").delete().eq("id",b.dataset.delete);
+      if(error)notice(error.message); else refresh();
+    });
+  }
+  body.querySelector("#sb-post-send").onclick=async()=>{
+    const content=body.querySelector("#sb-post-input").value.trim();
+    if(!content)return;
+    if(content.length>800)return notice("Postingan maksimal 800 karakter.");
+    if(BAD_WORDS.some(w=>content.toLowerCase().includes(w)))return notice("Postingan ditahan oleh filter kata.");
+    const {error}=await sb.from("community_posts").insert({user_id:currentUser.id,content});
+    if(error)return notice("Gagal menerbitkan: "+error.message);
+    body.querySelector("#sb-post-input").value=""; refresh();
+  };
+  if(activeChannel) await sb.removeChannel(activeChannel);
+  activeChannel=sb.channel("ryntax-community-posts")
+    .on("postgres_changes",{event:"*",schema:"public",table:"community_posts"},refresh).subscribe();
+  await refresh();
+}
+async function renderFriends(sec) {
+  const body=sec.querySelector("#sb-community-body");
+  if(!currentUser){authUI(sec);return;}
+  body.innerHTML=`<div class="rt-card" style="margin-bottom:12px">
+    <label class="block text-sm mb-1">Username teman</label>
+    <div class="flex gap-2"><input class="rt-input" id="sb-friend-name" placeholder="username" style="flex:1"><button class="rt-btn primary" id="sb-friend-send">Kirim permintaan</button></div></div>
+    <div class="rt-card"><h3>Permintaan masuk</h3><div id="sb-friend-in" class="mt-2"></div></div>
+    <div class="rt-card mt-3"><h3>Teman</h3><div id="sb-friend-list" class="mt-2"></div></div>`;
+  async function refresh(){
+    const {data:incoming,error}=await sb.from("community_friend_requests")
+      .select("id,sender_id,profiles!community_friend_requests_sender_id_fkey(username,display_name)")
+      .eq("receiver_id",currentUser.id).eq("status","pending");
+    body.querySelector("#sb-friend-in").innerHTML=error?esc(error.message):(incoming||[]).map(r=>`<div class="rt-row-line"><span style="flex:1">${esc(r.profiles?.display_name||r.profiles?.username||"Pengguna")} (@${esc(r.profiles?.username||"")})</span><button class="rt-chip" data-accept="${r.id}">Terima</button></div>`).join("")||"Tidak ada permintaan.";
+    body.querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{
+      const {error}=await sb.from("community_friend_requests").update({status:"accepted"}).eq("id",b.dataset.accept);
+      if(error)notice(error.message);else refresh();
+    });
+    const {data:friends,ferror}=await sb.from("community_friend_requests")
+      .select("id,sender_id,receiver_id,status,sender:profiles!community_friend_requests_sender_id_fkey(username,display_name),receiver:profiles!community_friend_requests_receiver_id_fkey(username,display_name)")
+      .eq("status","accepted").or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`);
+    body.querySelector("#sb-friend-list").innerHTML=ferror?esc(ferror.message):(friends||[]).map(f=>{
+      const p=f.sender_id===currentUser.id?f.receiver:f.sender;
+      return `<div class="rt-row-line">${esc(p?.display_name||p?.username||"Pengguna")} (@${esc(p?.username||"")})</div>`;
+    }).join("")||"Belum ada teman.";
+  }
+  body.querySelector("#sb-friend-send").onclick=async()=>{
+    const username=body.querySelector("#sb-friend-name").value.trim().toLowerCase().replace(/^@/,"");
+    if(!username)return;
+    const {data:profile,error}=await sb.from("profiles").select("id").eq("username",username).maybeSingle();
+    if(error||!profile)return notice("Username tidak ditemukan.");
+    if(profile.id===currentUser.id)return notice("Tidak dapat menambahkan diri sendiri.");
+    const {error:sendError}=await sb.from("community_friend_requests").insert({sender_id:currentUser.id,receiver_id:profile.id});
+    notice(sendError?sendError.message:"Permintaan teman dikirim.");
+    refresh();
+  };
+  await refresh();
+}
+async function renderBoard(sec) {
+  const body=sec.querySelector("#sb-community-body");
+  if(!currentUser){authUI(sec);return;}
+  const {data,error}=await sb.from("profiles").select("id,username,display_name,reputation")
+    .order("reputation",{ascending:false}).limit(50);
+  body.innerHTML=error?`<div class="rt-card">${esc(error.message)}</div>`:
+    `<div class="rt-card">${(data||[]).map((p,i)=>`<div class="rt-row-line">
+      <b style="width:30px;color:${i===0?"var(--rt-amber)":"var(--rt-muted)"}">${i+1}</b>
+      <span style="flex:1">${esc(p.id===currentUser.id ? (localMe()?.displayName||localMe()?.username||p.display_name||p.username) : (p.display_name||p.username||"Pengguna"))} ${p.id===currentUser.id?"(Anda)":""}</span>
+      <b>${Number(p.reputation||0)} XP</b></div>`).join("")||"Belum ada peringkat."}</div>`;
+}
+async function renderTab(sec) {
+  sec.querySelectorAll("[data-sb-tab]").forEach(b=>b.classList.toggle("active",b.dataset.sbTab===currentTab));
+  const status=sec.querySelector("#sb-status");
+  status.innerHTML=currentUser
+    ? `<i class="fas fa-check-circle" style="color:#4ade80"></i> Terhubung ke Supabase · ${esc(currentUser.email)}`
+    : localMe()
+      ? `<i class="fas fa-link" style="color:#fbbf24"></i> Akun Profil terdeteksi. Sambungkan sekali ke komunitas.`
+      : `<i class="fas fa-info-circle" style="color:#fbbf24"></i> Masuk lewat Profil untuk menggunakan komunitas.`;
+  if(activeChannel){await sb.removeChannel(activeChannel);activeChannel=null;}
+  if(currentTab==="chat")return renderChat(sec);
+  if(currentTab==="posts")return renderPosts(sec);
+  if(currentTab==="friends")return renderFriends(sec);
+  if(currentTab==="board")return renderBoard(sec);
+}
+async function renderCommunity(sec) {
+  shell(sec);
+  if (linking) await linking;
+  const {data}=await sb.auth.getUser();
+  currentUser=data.user||null;
+  const me=localMe();
+  /* Sesi komunitas harus milik akun Profil yang sama */
+  if (currentUser && (!me || (me.email && currentUser.email && me.email.toLowerCase() !== currentUser.email.toLowerCase()))) {
+    await sb.auth.signOut(); currentUser=null;
+  }
+  await loadBlocked();
+  await syncProfileName();
+  accountUI(sec);
+  await renderTab(sec);
+}
+if (window.RT) {
+  window.RT.page_community = function(sec) {
+    renderCommunity(sec).catch(err=>{
+      const body=sec.querySelector("#sb-community-body");
+      if(body)body.innerHTML=`<div class="rt-card">Community Center gagal dimuat: ${esc(err.message)}</div>`;
+    });
+  };
+}
+sb.auth.onAuthStateChange((_event,session)=>{
+  const prevId=currentUser?.id;
+  currentUser=session?.user||null;
+  accessToken=session?.access_token||null;
+  if(prevId!==currentUser?.id) setTimeout(startPresence,0);
+  const sec=document.querySelector("#page-community, [data-page='community']");
+  if(sec && sec.classList.contains("active") && window.RT?.page_community) {
+    window.RT.page_community(sec);
+  }
+});
+</script>
+
+
+<script>
+/* RYNTAX GAME ENHANCEMENTS: fullscreen billiard, 2D Monopoly, mic permission */
+(() => {
+ 'use strict';
+ let micStream=null, micOn=false, noticeTimer=null;
+ const css=document.createElement('style');css.textContent=`
+ #rt-game-fullscreen{position:fixed;left:16px;bottom:18px;z-index:100000;display:none;align-items:center;gap:8px;padding:12px 15px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:#151a26;color:#fff;font-weight:800;box-shadow:0 5px 24px #0006;cursor:pointer}
+ #rt-game-fullscreen.show{display:flex}
+ :fullscreen{background:#070b14!important}
+ :fullscreen .g3,:fullscreen [data-game-root],:fullscreen .game-container{width:100%!important;height:100%!important;max-height:none!important}
+ .rt-game-fallback-full{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:99999!important;background:#070b14!important;overflow:auto!important;border-radius:0!important}
+ @media(max-width:600px){#rt-game-fullscreen{left:10px;bottom:12px;padding:11px 13px;font-size:12px}}
+ `;document.head.appendChild(css);
+
+ const $=(s,r=document)=>r.querySelector(s);
+ function notice(msg){
+   let n=$('#rt-game-mic-note');
+   if(!n){n=document.createElement('div');n.id='rt-game-mic-note';document.body.appendChild(n);}
+   n.textContent=msg;n.classList.add('show');clearTimeout(noticeTimer);
+   noticeTimer=setTimeout(()=>n.classList.remove('show'),4200);
+ }
+ function activeGame(){
+   const page=$('.page.active');
+   if(!page)return false;
+   return !!(page.id==='game-page' && page.querySelector('#rx-games') && page.querySelector('#rx-games').children.length) ||
+     !!page.querySelector('.bl3d,.g3,.arc-view,.ch-board,.tt-board,.pg-board,[data-game-root],.game-container,[data-game-instance]');
+ }
+ function ensureMic(){
+   let b=$('#rt-game-mic');
+   if(!b){b=document.createElement('button');b.id='rt-game-mic';b.type='button';b.setAttribute('aria-pressed','false');
+     b.innerHTML='<span class="rt-mic-dot"></span><i class="fas fa-microphone"></i><span>Mikrofon</span>';
+     b.addEventListener('click',async()=>{
+       if(micOn){micStream?.getTracks().forEach(t=>t.stop());micStream=null;micOn=false;b.setAttribute('aria-pressed','false');b.querySelector('span:last-child').textContent='Mikrofon';notice('Mikrofon dimatikan.');return;}
+       try{
+         if(!navigator.mediaDevices?.getUserMedia)throw new Error('Browser tidak mendukung akses mikrofon. Gunakan HTTPS.');
+         micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+         micOn=true;b.setAttribute('aria-pressed','true');b.querySelector('span:last-child').textContent='Mic aktif';
+         notice('Izin mikrofon aktif pada perangkat ini. Suara belum dikirim ke pemain lain; voice chat online memerlukan koneksi audio antar-pemain.');
+       }catch(e){notice('Mikrofon tidak dapat diaktifkan: '+(e.message||'izin ditolak'));}
+     });
+     document.body.appendChild(b);
+   }
+   document.body.classList.toggle('rt-game-active',activeGame());
+ }
+ function ensureGameFullscreen(){ const old=$('#rt-game-fullscreen'); if(old)old.remove(); }
+ function enhanceBilliard(root){ root.dataset.rtFullReady='1'; /* layar penuh kini otomatis saat game dimulai */ }
+ function enhanceMono(root){
+   if(root.dataset.rt2dReady)return;root.dataset.rt2dReady='1';
+   const b=document.createElement('button');b.type='button';b.className='rt-mono-view-btn';b.textContent='▦ Mode 2D';
+   b.addEventListener('click',()=>{
+     const on=root.classList.toggle('rt-mono-2d');
+     b.textContent=on?'◩ Kembali 3D':'▦ Mode 2D';
+     notice(on?'Mode papan 2D aktif.':'Mode papan 3D aktif.');
+   });
+   root.appendChild(b);
+ }
+ function scan(){
+   document.querySelectorAll('.bl3d').forEach(enhanceBilliard);
+   document.querySelectorAll('.g3').forEach(enhanceMono);
+   ensureMic();
+   ensureGameFullscreen();
+ }
+ let scanQueued=false;
+ const mo=new MutationObserver(()=>{if(scanQueued)return;scanQueued=true;requestAnimationFrame(()=>{scanQueued=false;scan();});});mo.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&micOn){micStream?.getTracks().forEach(t=>t.stop());micStream=null;micOn=false;const b=$('#rt-game-mic');if(b)b.setAttribute('aria-pressed','false');}});
+ window.addEventListener('pagehide',()=>micStream?.getTracks().forEach(t=>t.stop()));
+ scan();
+})();
+</script>
+
+</body>
+</html>
