@@ -57,82 +57,132 @@
     return c.c === color || c.v === top.v;
   }
   const CSS = `
-.uno{--cw:62px;--ch:92px;color:#f4f7f5;font-family:inherit;position:relative}
+.uno{color:#f4f7f5;font-family:inherit;position:relative}
 .uno *{box-sizing:border-box}
 .uno [hidden]{display:none!important}
-.uno-card-box{border-radius:18px;padding:16px;background:radial-gradient(ellipse at 50% 30%,#0f5a41,#07301f 70%);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.uno-box{border-radius:18px;padding:16px;background:radial-gradient(ellipse at 50% 20%,#c62828,#6d0b0b 75%);border:1px solid rgba(255,255,255,.15);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .uno h3{margin:0 0 4px;font-size:1.3rem;font-weight:800}
-.uno .u-mu{color:#b8d6c8;font-size:.82rem;line-height:1.45}
+.uno .u-mu{color:#ffd9d0;font-size:.82rem;line-height:1.45}
 .uno .u-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.uno .u-in{flex:1;min-width:120px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font:inherit;text-transform:none}
+.uno .u-in{flex:1;min-width:120px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font:inherit}
 .uno .u-in.code{text-transform:uppercase;letter-spacing:.25em;text-align:center;font-weight:800}
 .uno .u-btn{padding:10px 16px;border-radius:12px;border:0;font:700 .9rem inherit;font-family:inherit;cursor:pointer;color:#fff;background:linear-gradient(135deg,#e53935,#f59e0b);box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .uno .u-btn:active{transform:translateY(2px);box-shadow:none}
 .uno .u-btn.alt{background:linear-gradient(135deg,#1e88e5,#43a047)}
-.uno .u-btn.gh{background:rgba(255,255,255,.14);box-shadow:none}
+.uno .u-btn.gh{background:rgba(255,255,255,.16);box-shadow:none}
 .uno .u-btn:disabled{opacity:.45;cursor:not-allowed}
-.uno .u-sec{margin-top:16px;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#8fe0b5;font-weight:700}
+.uno .u-sec{margin-top:16px;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#ffcc80;font-weight:700}
 .uno .u-status{margin-top:10px;min-height:1.2em;font-size:.85rem;color:#ffd54f}
 .uno .u-code{font-size:2.2rem;font-weight:800;letter-spacing:.3em;text-align:center;padding:10px;border-radius:14px;background:rgba(0,0,0,.3);margin:10px 0}
 .uno .u-pl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
-.uno .u-pl li{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.08);font-weight:600}
-.uno .u-pl li small{color:#9dd9b8;font-weight:500}
-/* kartu */
-.uc{width:var(--cw);height:var(--ch);border-radius:10px;background:#fff;padding:4px;flex:0 0 auto;position:relative;user-select:none;box-shadow:0 3px 8px rgba(0,0,0,.45);transition:transform .15s,opacity .15s}
-.uc i{display:flex;position:absolute;inset:4px;border-radius:7px;align-items:center;justify-content:center;font-style:normal;color:#fff;font-weight:900;overflow:hidden}
-.uc i::before{content:"";position:absolute;width:78%;height:60%;background:rgba(255,255,255,.92);border-radius:50%;transform:rotate(-24deg)}
-.uc b{position:relative;font-size:calc(var(--cw)*.46);text-shadow:0 2px 0 rgba(0,0,0,.35);z-index:1}
-.uc em{position:absolute;font-style:normal;font-size:calc(var(--cw)*.2);font-weight:800;color:#fff;z-index:2;text-shadow:0 1px 1px rgba(0,0,0,.4)}
-.uc em.tl{top:4px;left:6px}.uc em.br{bottom:4px;right:6px;transform:rotate(180deg)}
-.uc.R i{background:#e53935}.uc.Y i{background:#fbc02d}.uc.G i{background:#43a047}.uc.B i{background:#1e88e5}
-.uc.W i{background:conic-gradient(#e53935 0 25%,#fbc02d 0 50%,#43a047 0 75%,#1e88e5 0)}
-.uc.R b{color:#e53935;text-shadow:none}.uc.Y b{color:#e0a000;text-shadow:none}.uc.G b{color:#2e7d32;text-shadow:none}.uc.B b{color:#1565c0;text-shadow:none}
-.uc.W b{color:#111;text-shadow:none}
-.uc.back i{background:#111}.uc.back i::before{background:#e53935;width:72%;height:48%}
-.uc.back b{color:#ffeb3b;font-size:calc(var(--cw)*.28);text-shadow:0 2px 0 #000;transform:rotate(-24deg)}
-.uc.sm{--cw:26px;--ch:38px;border-radius:5px;padding:2px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
-.uc.sm i{inset:2px;border-radius:3px}.uc.sm i::before{display:none}.uc.sm b{display:none}.uc.sm em{display:none}
-/* meja */
-.uno-top{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.uno-opp{min-width:96px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.28);border:2px solid transparent;text-align:center;transition:all .2s}
-.uno-opp.turn{border-color:#ffd54f;box-shadow:0 0 18px rgba(255,213,79,.55);background:rgba(255,213,79,.1)}
-.uno-opp .n{font-weight:700;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
-.uno-opp .c{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:4px;font-size:.78rem;color:#b8d6c8}
-.uno-opp .c .uc.sm{margin-right:-14px}
-.uno-opp .tag{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:99px;background:#e53935;color:#fff;font-size:.68rem;font-weight:800;animation:unopulse .8s infinite}
-@keyframes unopulse{50%{transform:scale(1.12)}}
-.uno-mid{display:flex;align-items:center;justify-content:center;gap:22px;margin:18px 0 10px;min-height:var(--ch)}
-.uno-mid .dk{cursor:pointer;position:relative}
-.uno-mid .dk.can{animation:unobob 1s infinite}
-@keyframes unobob{50%{transform:translateY(-6px)}}
-.uno-mid .dk small{position:absolute;bottom:-18px;left:0;right:0;text-align:center;color:#b8d6c8;font-size:.7rem}
-.uno-disc{position:relative;padding:6px;border-radius:16px;border:4px solid var(--ring,#888);box-shadow:0 0 22px var(--ring,#888);transition:border-color .3s,box-shadow .3s}
-.uno-dir{font-size:1.6rem;opacity:.8;transition:transform .4s}
-.uno-colname{position:absolute;top:-12px;left:50%;transform:translateX(-50%);padding:1px 10px;border-radius:99px;background:var(--ring,#888);color:#111;font-size:.68rem;font-weight:800}
-.uno-msg{text-align:center;min-height:1.5em;font-size:.9rem;color:#e8f5e9;margin:14px 0 4px;font-weight:600}
-.uno-msg.mine{color:#ffd54f}
-.uno-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:44px;margin-bottom:6px}
-.uno-hand{display:flex;overflow-x:auto;padding:16px 6px 8px;scrollbar-width:thin}
-.uno-hand .uc{margin-left:-16px;cursor:pointer;opacity:.5;transform:translateY(8px)}
-.uno-hand .uc:first-child{margin-left:0}
-.uno-hand.mine .uc.ok{opacity:1;transform:translateY(-8px)}
-.uno-hand.mine .uc.ok:hover{transform:translateY(-16px)}
-.uno-hand .uc.ok.pend{outline:3px solid #ffd54f}
-.uno-over,.uno-pick{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,10,6,.82);border-radius:18px;text-align:center;padding:16px}
+.uno .u-pl li{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:600}
+.uno .u-pl li small{color:#ffcc80;font-weight:500}
+
+/* ===== MEJA 3D ===== */
+.ut{--cw:56px;--ch:84px;--ring:#fbc02d;position:relative;height:clamp(540px,88vh,690px);border-radius:18px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  border:4px solid #ffd600;box-shadow:inset 0 0 0 3px #ff8f00,0 12px 34px rgba(0,0,0,.5);
+  background:radial-gradient(ellipse at 50% 40%,#ff7a45 0%,#e53935 36%,#a50e0e 70%,#4a0505 100%);perspective:1100px}
+@media(min-width:700px){.ut{--cw:70px;--ch:105px}}
+.ut::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 42%,rgba(255,255,255,.07) 0 6deg,transparent 6deg 18deg);pointer-events:none;animation:usun 60s linear infinite}
+@keyframes usun{to{transform:rotate(360deg) scale(1.4)}}
+.ut::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.55),transparent 55%),radial-gradient(ellipse at 50% -10%,rgba(0,0,0,.35),transparent 50%);pointer-events:none}
+.ut-floor{position:absolute;left:50%;top:44%;width:min(80%,440px);aspect-ratio:1;transform:translate(-50%,-50%) rotateX(62deg);pointer-events:none}
+.ut-floor .ring{position:absolute;inset:0;border-radius:50%;border:9px solid var(--ring);opacity:.9;box-shadow:0 0 36px var(--ring),inset 0 0 36px var(--ring);transition:border-color .6s,box-shadow .6s;animation:uspin 16s linear infinite}
+.ut-floor .ring.rev{animation-direction:reverse}
+.ut-floor .ring i{position:absolute;inset:0}
+.ut-floor .ring u{position:absolute;left:50%;top:-20px;transform:translateX(-50%);font-size:26px;text-decoration:none;color:var(--ring);text-shadow:0 0 10px #000}
+.ut-floor .ring.rev u{transform:translateX(-50%) scaleX(-1)}
+.ut-floor .logo{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-style:italic;font-size:min(24vw,120px);color:rgba(255,255,255,.14);transform:rotate(-14deg);letter-spacing:.04em}
+@keyframes uspin{to{transform:rotate(360deg)}}
+.ut-clock{position:absolute;left:10px;top:10px;display:flex;gap:6px;align-items:center;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.4);font-weight:800;font-size:.8rem;z-index:6}
+.ut-leave{position:absolute;right:10px;top:10px;z-index:6;width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.4);color:#fff;font-size:1rem;cursor:pointer}
+/* kursi lawan */
+.seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;transform:translate(-50%,-50%);z-index:3;width:84px}
+.seat.s-top{left:50%;top:15%}.seat.s-tl{left:29%;top:15%}.seat.s-tr{left:71%;top:15%}
+.seat.s-left{left:17%;top:42%}.seat.s-right{left:83%;top:42%}
+.seat .av,.ut-me .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.05rem;color:#fff;background:var(--bg,#555);border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.45);position:relative;transition:box-shadow .3s,border-color .3s,transform .3s}
+.seat.turn .av,.ut-me.turn .av{border-color:#ffe600;transform:scale(1.12);animation:uturn 1s ease-in-out infinite}
+@keyframes uturn{50%{box-shadow:0 0 0 7px rgba(255,230,0,.3),0 0 26px #ffe600}}
+.seat .cnt{position:absolute;right:-8px;bottom:-5px;min-width:21px;height:21px;border-radius:11px;background:#fff;color:#c62828;font:800 .72rem/21px inherit;font-family:inherit;text-align:center;padding:0 4px}
+.seat .cnt.pop{animation:upopc .4s}
+@keyframes upopc{40%{transform:scale(1.6);background:#ffe600}}
+.seat .nm,.ut-me .nm{font-size:.7rem;font-weight:700;background:#1565c0;border:1px solid rgba(255,255,255,.6);border-radius:6px;padding:1px 8px;max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .fan{position:relative;width:70px;height:38px;margin-top:1px;transition:opacity .3s}
+.ut.dealing .seat .fan{opacity:0}
+.mc{position:absolute;left:50%;top:0;width:24px;height:36px;margin-left:-12px;border-radius:4px;background:#111;border:2px solid #fff;transform-origin:50% 150%;transition:transform .4s cubic-bezier(.3,.7,.3,1);overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.mc i{position:absolute;left:15%;top:28%;width:70%;height:44%;background:#e53935;border-radius:50%;transform:rotate(-24deg)}
+.seat .tag{position:absolute;top:-6px;right:2px;padding:1px 7px;border-radius:99px;background:#ffe600;color:#b71c1c;font-size:.66rem;font-weight:900;animation:ubeat .6s infinite;z-index:2}
+@keyframes ubeat{50%{transform:scale(1.14)}}
+/* kartu 3D */
+.cd{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);transform-style:preserve-3d;will-change:transform}
+.cd::before{content:"";position:absolute;inset:0;border-radius:10px;background:#bdbdbd;transform:translateZ(-1px)}
+.cd .f,.cd .bk{position:absolute;inset:0;border-radius:10px;background:#fff;padding:4px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 5px 12px rgba(0,0,0,.45)}
+.cd .f{transform:translateZ(1px)}
+.cd .bk{transform:rotateY(180deg) translateZ(1px)}
+.cd.bkonly .bk{transform:translateZ(1px)}
+.cd .f i,.cd .bk i{position:absolute;inset:4px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-style:normal;color:#fff;font-weight:900;overflow:hidden}
+.cd .f i::before{content:"";position:absolute;width:78%;height:60%;background:rgba(255,255,255,.93);border-radius:50%;transform:rotate(-24deg)}
+.cd .f b{position:relative;font-size:calc(var(--cw)*.46);z-index:1}
+.cd .f em{position:absolute;font-style:normal;font-size:calc(var(--cw)*.2);font-weight:800;color:#fff;z-index:2;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+.cd .f em.tl{top:5px;left:7px}.cd .f em.br{bottom:5px;right:7px;transform:rotate(180deg)}
+.cd .f::after{content:"";position:absolute;inset:0;border-radius:10px;background:linear-gradient(115deg,rgba(255,255,255,.38) 0,rgba(255,255,255,0) 42%);pointer-events:none}
+.cd .f.R i{background:#e53935}.cd .f.Y i{background:#fbc02d}.cd .f.G i{background:#43a047}.cd .f.B i{background:#1e88e5}
+.cd .f.W i{background:conic-gradient(#e53935 0 25%,#fbc02d 0 50%,#43a047 0 75%,#1e88e5 0)}
+.cd .f.R b{color:#e53935}.cd .f.Y b{color:#d89b00}.cd .f.G b{color:#2e7d32}.cd .f.B b{color:#1565c0}.cd .f.W b{color:#111}
+.cd .bk i{background:#111}
+.cd .bk i::before{content:"";position:absolute;width:74%;height:50%;background:#e53935;border-radius:50%;transform:rotate(-24deg)}
+.cd .bk b{position:relative;z-index:1;color:#ffeb3b;font-size:calc(var(--cw)*.27);font-style:italic;transform:rotate(-24deg);text-shadow:0 2px 0 #000}
+.cd.fly{transition:none;pointer-events:none}
+.uno-fly{position:absolute;inset:0;z-index:9;pointer-events:none;perspective:900px}
+/* dek & tumpukan buang */
+.deck,.pile{position:absolute;top:44%;width:var(--cw);height:var(--ch);margin-top:calc(var(--ch)/-2);z-index:2}
+.deck{left:calc(50% - var(--cw)*1.15);cursor:pointer}
+.pile{left:calc(50% + var(--cw)*.15)}
+.deck .cd,.pile .cd{left:0;top:0}
+.deck .cd:nth-child(1){transform:translate(-4px,4px)}.deck .cd:nth-child(2){transform:translate(-2px,2px)}
+.deck.can .cd:last-of-type{animation:ubob 1s ease-in-out infinite}
+.deck.can .cd:last-of-type .bk{box-shadow:0 0 0 3px #ffe600,0 0 22px 4px rgba(255,230,0,.8)}
+@keyframes ubob{50%{transform:translateY(-8px)}}
+.deck small{position:absolute;left:-10px;right:-10px;bottom:-20px;text-align:center;font-size:.68rem;font-weight:700;color:#ffe;text-shadow:0 1px 2px #000}
+.pile .colname{position:absolute;top:-24px;left:50%;transform:translateX(-50%);padding:1px 10px;border-radius:99px;background:var(--ring);color:#111;font-size:.66rem;font-weight:800;transition:background .5s;z-index:3;white-space:nowrap}
+/* tangan */
+.ut-hand{position:absolute;left:0;right:0;bottom:0;height:calc(var(--ch) + 52px);z-index:4}
+.ut-hand .cd{left:50%;top:auto;bottom:16px;margin-left:calc(var(--cw)/-2);transform-origin:50% 100%;cursor:pointer;transition:transform .45s cubic-bezier(.3,.8,.3,1),translate .2s,filter .3s}
+.ut-hand .cd.dim{filter:brightness(.55) saturate(.8)}
+.ut-hand .cd.ok .f{box-shadow:0 0 0 3px #ffe600,0 0 20px 5px rgba(255,230,0,.85);animation:uglow 1.2s ease-in-out infinite}
+@keyframes uglow{50%{box-shadow:0 0 0 3px #fff59d,0 0 30px 9px rgba(255,230,0,.95)}}
+.ut-hand .cd.ok:hover{translate:0 -18px}
+.ut-hand .cd.ok.pend .f{box-shadow:0 0 0 4px #fff,0 0 26px 8px #00e5ff}
+.ut-me{position:absolute;left:10px;bottom:calc(var(--ch) + 50px);z-index:5;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ut-uno{position:absolute;right:10px;bottom:calc(var(--ch) + 46px);z-index:5;width:66px;height:66px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#ff8a80,#d50000);color:#fff;font-family:inherit;font-weight:900;line-height:1;box-shadow:0 5px 0 #7f0000,0 9px 14px rgba(0,0,0,.5);opacity:.5;cursor:pointer;transition:opacity .25s,transform .1s}
+.ut-uno span{display:block;font-size:.55rem;letter-spacing:.1em}.ut-uno b{font-size:1.2rem;font-style:italic}
+.ut-uno.on{opacity:1;animation:ubeat .6s infinite}
+.ut-uno.catch{background:radial-gradient(circle at 35% 30%,#fff59d,#f9a825);color:#5d2e00;box-shadow:0 5px 0 #8a5a00,0 9px 14px rgba(0,0,0,.5)}
+.ut-uno:active{transform:translateY(3px);box-shadow:none}
+.ut-msg{position:absolute;left:50%;top:calc(44% + var(--ch)*.62 + 18px);transform:translateX(-50%);z-index:5;padding:5px 14px;border-radius:99px;background:rgba(0,0,0,.45);font-weight:700;font-size:.82rem;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.ut-msg.mine{background:#ffe600;color:#7a1a00;animation:umine .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes umine{from{transform:translateX(-50%) scale(.3);opacity:0}}
+.ut-acts{position:absolute;left:0;right:0;top:calc(44% + var(--ch)*.62 + 56px);z-index:5;display:flex;justify-content:center;gap:8px}
+.uno-over,.uno-pick{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(20,0,0,.82);text-align:center;padding:16px;animation:ufade .3s}
+@keyframes ufade{from{opacity:0}}
+.uno-over h3{font-size:1.8rem;animation:umine .7s cubic-bezier(.2,1.6,.4,1)}
 .uno-pick .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.uno-pick .cols button{width:92px;height:62px;border-radius:14px;border:3px solid #fff;font-weight:800;color:#fff;cursor:pointer;font-family:inherit}
-@media(max-width:520px){.uno{--cw:54px;--ch:80px}.uno-mid{gap:14px}}
+.uno-pick .cols button{width:92px;height:62px;border-radius:14px;border:3px solid #fff;font-weight:800;color:#fff;cursor:pointer;font-family:inherit;transition:transform .15s}
+.uno-pick .cols button:hover{transform:scale(1.08)}
+@media(prefers-reduced-motion:reduce){.ut::before,.ut-floor .ring{animation:none}}
 `;
 
   function mount(root) {
     if (!document.getElementById('uno-css')) { const st = document.createElement('style'); st.id = 'uno-css'; st.textContent = CSS; document.head.appendChild(st); }
+    else document.getElementById('uno-css').textContent = CSS;
     const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches, SP = REDUCE ? .35 : 1;
     let myName = '';
     try { myName = localStorage.getItem('uno-name') || ''; } catch (e) { /* */ }
     if (!myName) myName = 'Pemain' + (100 + Math.floor(Math.random() * 900));
 
     root.innerHTML = `
-<div class="uno"><div class="uno-card-box">
+<div class="uno"><div class="uno-box">
   <div data-r="menu">
     <h3>UNO</h3>
     <p class="u-mu">Habiskan kartumu duluan! Main lawan bot atau mabar online dengan kode room (2-6 pemain).</p>
@@ -155,18 +205,22 @@
     <div class="u-status" data-r="lstatus"></div>
   </div>
   <div data-r="game" hidden>
-    <div class="uno-top" data-r="opps"></div>
-    <div class="uno-mid">
-      <div class="dk" data-r="deck"></div>
-      <div class="uno-dir" data-r="dir">↻</div>
-      <div class="uno-disc" data-r="disc"><span class="uno-colname" data-r="colname"></span><div data-r="topc"></div></div>
+    <div class="ut" data-r="stage">
+      <div class="ut-floor"><div class="ring" data-r="ring"><i><u>&#9654;</u></i><i style="transform:rotate(90deg)"><u>&#9654;</u></i><i style="transform:rotate(180deg)"><u>&#9654;</u></i><i style="transform:rotate(270deg)"><u>&#9654;</u></i></div><div class="logo">UNO</div></div>
+      <div class="ut-clock">&#9201; <b data-r="clock">00:00</b></div>
+      <button type="button" class="ut-leave" data-r="leave2" title="Keluar">&#10005;</button>
+      <div data-r="seats"></div>
+      <div class="deck" data-r="deck"></div>
+      <div class="pile" data-r="pile"><span class="colname" data-r="colname"></span></div>
+      <div class="ut-msg" data-r="msg"></div>
+      <div class="ut-acts" data-r="acts"></div>
+      <div class="ut-me" data-r="me"><div class="av" data-r="meav"></div><div class="nm" data-r="menm"></div></div>
+      <button type="button" class="ut-uno" data-r="unobtn"><span>CALL</span><b>UNO</b></button>
+      <div class="ut-hand" data-r="hand"></div>
+      <div class="uno-fly" data-r="fly"></div>
+      <div class="uno-pick" data-r="pick" hidden><b>Pilih warna</b><div class="cols"></div></div>
+      <div class="uno-over" data-r="over" hidden><h3 data-r="ovt"></h3><p class="u-mu" data-r="ovp"></p><div class="u-row"><button type="button" class="u-btn" data-r="again">Main Lagi</button><button type="button" class="u-btn gh" data-r="leave3">Menu</button></div></div>
     </div>
-    <div class="uno-msg" data-r="msg"></div>
-    <div class="uno-acts" data-r="acts"></div>
-    <div class="uno-hand" data-r="hand"></div>
-    <div class="u-row" style="justify-content:center"><button type="button" class="u-btn gh" data-r="leave2">Keluar</button></div>
-    <div class="uno-pick" data-r="pick" hidden><b>Pilih warna</b><div class="cols"></div></div>
-    <div class="uno-over" data-r="over" hidden><h3 data-r="ovt"></h3><p class="u-mu" data-r="ovp"></p><div class="u-row"><button type="button" class="u-btn" data-r="again">Main Lagi</button><button type="button" class="u-btn gh" data-r="leave3">Menu</button></div></div>
   </div>
 </div></div>`;
     const E = {};
@@ -175,10 +229,11 @@
     const HEXC = { R: '#e53935', Y: '#fbc02d', G: '#43a047', B: '#1e88e5' };
     E.pick.querySelector('.cols').innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" style="background:${HEXC[c]};${c === 'Y' ? 'color:#222' : ''}">${CNAME[c]}</button>`).join('');
 
-    let alive = true, peer = null, isHost = false, roomCode = '', joinTimer = 0, botTimer = 0, unoTimer = 0, viewTimer = 0;
+    let alive = true, peer = null, isHost = false, roomCode = '', joinTimer = 0, botTimer = 0, unoTimer = 0, viewTimer = 0, clockTimer = 0;
     let P = [];           // pemain (khusus host): {name, bot, conn, score}
     let G = null;         // state permainan (khusus host)
     let started = false, V = null, myConn = null, myPid = 0, pendingWild = null, wasOver = false;
+    let seatEls = {}, seatKey = '', pileIds = [], lastMyTurn = false, clockBase = 0, clockAt = 0;
 
     const show = which => { ['menu', 'lobby', 'game'].forEach(k => { E[k].hidden = k !== which; }); };
     const nm = () => { myName = (E.name.value || '').trim().slice(0, 14) || myName; try { localStorage.setItem('uno-name', myName); } catch (e) { /* */ } return myName; };
@@ -188,18 +243,20 @@
     const nPl = () => P.length;
     const nextIdx = () => ((G.turn + G.dir) % nPl() + nPl()) % nPl();
     function drawCards(pid, n) {
+      let got = 0;
       for (let i = 0; i < n; i++) {
         if (!G.deck.length) {
           const t = G.discard.pop(); G.deck = shuffle(G.discard); G.discard = [t];
-          if (!G.deck.length) return;
+          if (!G.deck.length) break;
         }
-        G.hands[pid].push(G.deck.pop());
+        G.hands[pid].push(G.deck.pop()); got++;
       }
+      if (got) G.events.push({ k: 'draw', pid, n: got });
     }
     function startRound() {
       clearTimeout(botTimer); clearTimeout(unoTimer);
       const deck = shuffle(buildDeck());
-      G = { deck, discard: [], hands: P.map(() => []), color: 'R', dir: 1, turn: Math.floor(Math.random() * nPl()), pending: null, uno: null, winner: null, log: 'Game dimulai!' };
+      G = { deck, discard: [], hands: P.map(() => []), color: 'R', dir: 1, turn: Math.floor(Math.random() * nPl()), pending: null, uno: null, winner: null, log: 'Game dimulai!', events: [{ k: 'deal' }], t0: Date.now() };
       for (let r = 0; r < 7; r++) for (let i = 0; i < nPl(); i++) G.hands[i].push(G.deck.pop());
       let first = G.deck.pop();
       while (!/^[0-9]$/.test(first.v)) { G.deck.unshift(first); first = G.deck.pop(); }
@@ -213,7 +270,7 @@
       if (G.pending && G.pending.id !== id) return;
       const c = h[i]; if (!canPlay(c, h, top(), G.color)) return;
       if (c.c === 'W' && !COLORS.includes(col)) return;
-      h.splice(i, 1); G.discard.push(c); G.color = c.c === 'W' ? col : c.c; G.pending = null; G.uno = null; clearTimeout(unoTimer);
+      h.splice(i, 1); G.discard.push(c); G.events.push({ k: 'play', pid, card: c }); G.color = c.c === 'W' ? col : c.c; G.pending = null; G.uno = null; clearTimeout(unoTimer);
       const who = P[pid].name, desc = (c.c === 'W' ? (c.v === 'F' ? 'Wild +4' : 'Wild') + ' → ' + CNAME[col] : CNAME[c.c] + ' ' + (SYM[c.v] && c.v !== 'D' && c.v !== 'F' ? { S: 'Skip', R: 'Reverse' }[c.v] : c.v === 'D' ? '+2' : c.v));
       G.log = who + ' main ' + desc;
       if (!h.length) {
@@ -288,12 +345,13 @@
         players: P.map((p, i) => ({ name: p.name, bot: p.bot, n: G.hands[i].length, score: p.score || 0 })),
         hand: G.hands[pid], top: top(), color: G.color, dir: G.dir, turn: G.turn, deckN: G.deck.length,
         pending: G.pending && G.pending.pid === pid ? G.pending.id : null, winner: G.winner, log: G.log,
+        ev: G.events, el: Math.floor((Date.now() - G.t0) / 1000),
         uno: G.uno ? { pid: G.uno.pid, called: G.uno.called, ms: Math.max(0, G.uno.until - Date.now()) } : null
       };
     }
     function broadcast() {
       P.forEach((p, i) => { if (p.conn && p.conn.open) { try { p.conn.send(viewFor(i)); } catch (e) { /* */ } } });
-      applyView(viewFor(0)); scheduleBot();
+      applyView(viewFor(0)); G.events = []; scheduleBot();
     }
     function lobbyBroadcast() {
       const pl = P.map(p => ({ name: p.name, bot: p.bot }));
@@ -313,7 +371,7 @@
     function toMenu(msg) {
       clearTimeout(botTimer); clearTimeout(unoTimer); clearTimeout(viewTimer);
       cleanupNet(); P = []; G = null; V = null; started = false; isHost = false; roomCode = '';
-      E.over.hidden = true; E.pick.hidden = true; show('menu'); E.status.textContent = msg || '';
+      resetBoard(); seatKey = ''; seatEls = {}; E.seats.innerHTML = ''; show('menu'); E.status.textContent = msg || '';
     }
     async function hostRoom() {
       nm(); E.status.textContent = 'Menyiapkan room…';
@@ -398,63 +456,225 @@
       if (isHost) onAct(0, m); else if (myConn && myConn.open) myConn.send(Object.assign({ t: 'act' }, m));
     }
 
-    /* ================= Tampilan ================= */
-    function cardHTML(c, extra) {
-      const s = SYM[c.v] || c.v;
-      return `<div class="uc ${c.c} ${extra || ''}" data-id="${c.id}"><i><b>${s}</b></i><em class="tl">${s}</em><em class="br">${s}</em></div>`;
-    }
-    const backHTML = '<div class="uc back"><i><b>UNO</b></i></div>';
     function renderLobby(pl) {
       E.plist.innerHTML = pl.map((p, i) => `<li><span>${esc(p.name)}</span><small>${i === 0 ? 'Host' : p.bot ? 'Bot' : 'Pemain'}</small></li>`).join('');
       if (isHost) { E.start.disabled = pl.length < 2; E.addbot.disabled = pl.length >= MAXP; E.lstatus.textContent = pl.length < 2 ? 'Butuh minimal 2 pemain — tambahkan bot atau tunggu teman.' : pl.length + ' pemain siap.'; }
       else E.lstatus.textContent = pl.length + ' pemain di room.';
     }
-    function applyView(v) {
-      V = v; V._at = Date.now(); myPid = v.me;
-      show('game'); render();
-      clearTimeout(viewTimer);
-      if (v.uno && v.uno.ms > 0) viewTimer = setTimeout(() => { if (alive && V === v) render(); }, v.uno.ms + 60);
+
+    /* ================= Tampilan 3D + animasi ================= */
+    const SLOTS = { 1: ['top'], 2: ['tl', 'tr'], 3: ['left', 'top', 'right'], 4: ['left', 'tl', 'tr', 'right'], 5: ['left', 'tl', 'top', 'tr', 'right'] };
+    const cardW = () => parseFloat(getComputedStyle(E.stage).getPropertyValue('--cw')) || 56;
+    const cardH = () => parseFloat(getComputedStyle(E.stage).getPropertyValue('--ch')) || 84;
+    const faceHTML = c => { const s = SYM[c.v] || c.v; return `<div class="f ${c.c}"><i><b>${s}</b></i><em class="tl">${s}</em><em class="br">${s}</em></div>`; };
+    const BACK = '<div class="bk"><i><b>UNO</b></i></div>';
+    function makeCard(c) { const d = document.createElement('div'); d.className = 'cd'; d.dataset.id = c.id; d.innerHTML = faceHTML(c) + BACK; return d; }
+    function ctr(el) { const r = el.getBoundingClientRect(), s = E.stage.getBoundingClientRect(); return { x: r.left - s.left - E.stage.clientLeft + r.width / 2, y: r.top - s.top - E.stage.clientTop + r.height / 2 }; }
+    const hue = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
+    const avBg = (name, bot) => bot ? 'linear-gradient(135deg,#607d8b,#263238)' : `linear-gradient(135deg,hsl(${hue(name)},70%,55%),hsl(${(hue(name) + 50) % 360},70%,35%))`;
+    const initial = (name, bot) => bot ? '\u{1F916}' : esc((name.trim()[0] || '?').toUpperCase());
+
+    /* kartu terbang: 3D (berputar, terangkat) dari titik A ke titik B */
+    function fly(o) {
+      const f = document.createElement('div'); f.className = 'cd fly';
+      f.innerHTML = (o.card ? faceHTML(o.card) : '') + BACK;
+      E.fly.appendChild(f);
+      const w = cardW(), h = cardH();
+      const T = (p, fl, z) => `translate3d(${p.x - w / 2}px,${p.y - h / 2}px,${z || 0}px) rotate(${p.r || 0}deg) rotateY(${fl}deg) scale(${p.s || 1})`;
+      const mid = { x: (o.from.x + o.to.x) / 2, y: Math.min(o.from.y, o.to.y) - (o.lift == null ? 46 : o.lift) + Math.abs(o.from.y - o.to.y) / 2, r: ((o.from.r || 0) + (o.to.r || 0)) / 2, s: Math.max(o.from.s || 1, o.to.s || 1) * 1.18 };
+      const dur = (o.dur || 520) * SP, delay = (o.delay || 0) * SP;
+      const a = f.animate([
+        { transform: T(o.from, o.f0), visibility: 'hidden', offset: 0 },
+        { transform: T(o.from, o.f0), visibility: 'visible', offset: .001 },
+        { transform: T(mid, (o.f0 + o.f1) / 2, 90), visibility: 'visible', offset: .5 },
+        { transform: T(o.to, o.f1), visibility: 'visible', offset: 1 }
+      ], { duration: dur, delay, easing: 'cubic-bezier(.35,.7,.25,1)', fill: 'both' });
+      let done = false;
+      const end = () => { if (done) return; done = true; f.remove(); if (o.onEnd) o.onEnd(); };
+      a.onfinish = end;
+      setTimeout(end, delay + dur + 120);
     }
-    function unoActive() { return !!(V && V.uno && Date.now() - V._at < V.uno.ms); }
-    function render() {
-      if (!V || !alive) return;
-      const me = V.me, myTurn = V.turn === me && V.winner == null;
-      E.opps.innerHTML = V.players.map((p, i) => {
-        if (i === me) return '';
-        const n = Math.min(p.n, 4);
-        return `<div class="uno-opp ${V.turn === i && V.winner == null ? 'turn' : ''}"><div class="n">${esc(p.name)}${p.bot ? ' 🤖' : ''}</div><div class="c"><span style="display:inline-flex;padding-right:14px">${'<div class="uc back sm"><i></i></div>'.repeat(n)}</span><b>${p.n}</b></div>${p.n === 1 ? '<span class="tag">UNO!</span>' : ''}</div>`;
-      }).join('');
-      E.deck.innerHTML = backHTML + `<small>${V.deckN} kartu</small>`;
-      E.deck.classList.toggle('can', myTurn && !V.pending);
-      E.topc.innerHTML = cardHTML(V.top);
-      E.disc.style.setProperty('--ring', HEXC[V.color]);
-      E.colname.textContent = CNAME[V.color];
-      E.dir.textContent = V.dir === 1 ? '↻' : '↺';
-      E.msg.textContent = V.winner != null ? V.log : (myTurn ? (V.pending ? 'Kartu tarikanmu bisa dimainkan — mainkan atau lewati.' : 'Giliranmu!') : 'Giliran ' + V.players[V.turn].name + '…');
-      E.msg.classList.toggle('mine', myTurn);
-      // tombol aksi
-      let acts = '';
-      if (myTurn && V.pending) acts += '<button type="button" class="u-btn gh" data-a="pass">Lewati</button>';
-      if (unoActive() && !V.uno.called) acts += V.uno.pid === me ? '<button type="button" class="u-btn" data-a="uno">UNO!</button>' : `<button type="button" class="u-btn" data-a="catch">Tangkap ${esc(V.players[V.uno.pid].name)}!</button>`;
-      E.acts.innerHTML = acts || '<span class="u-mu">' + esc(V.log || '') + '</span>';
-      // tangan
+
+    function resetBoard() {
+      E.hand.innerHTML = ''; E.fly.innerHTML = ''; E.pile.querySelectorAll('.cd').forEach(x => x.remove()); pileIds = [];
+      E.over.hidden = true; E.pick.hidden = true; wasOver = false;
+    }
+
+    function syncSeats() {
+      const n = V.players.length, me = V.me;
+      const key = n + ':' + me + ':' + V.players.map(p => p.name + (p.bot ? '*' : '')).join('|');
+      if (key !== seatKey) {
+        seatKey = key; E.seats.innerHTML = ''; seatEls = {};
+        const slots = SLOTS[n - 1] || [];
+        for (let k = 1; k < n; k++) {
+          const pid = (me + k) % n, p = V.players[pid];
+          const d = document.createElement('div'); d.className = 'seat s-' + (slots[k - 1] || 'top');
+          d.innerHTML = `<div class="av" style="--bg:${avBg(p.name, p.bot)}">${initial(p.name, p.bot)}<span class="cnt">0</span></div><div class="nm">${esc(p.name)}</div><div class="fan"></div>`;
+          E.seats.appendChild(d);
+          seatEls[pid] = { el: d, av: d.querySelector('.av'), cnt: d.querySelector('.cnt'), fan: d.querySelector('.fan'), n: -1, tag: null };
+        }
+      }
+      V.players.forEach((p, pid) => {
+        const s = seatEls[pid]; if (!s) return;
+        s.el.classList.toggle('turn', V.turn === pid && V.winner == null);
+        if (s.n !== p.n) {
+          s.cnt.textContent = p.n; if (s.n >= 0) { s.cnt.classList.remove('pop'); void s.cnt.offsetWidth; s.cnt.classList.add('pop'); }
+          const m = Math.min(7, p.n);
+          while (s.fan.children.length < m) { const d = document.createElement('div'); d.className = 'mc'; d.innerHTML = '<i></i>'; s.fan.appendChild(d); }
+          while (s.fan.children.length > m) s.fan.lastChild.remove();
+          [...s.fan.children].forEach((d, i) => { const t = i - (m - 1) / 2; d.style.transform = `translateX(${t * 9}px) rotate(${t * (m > 1 ? Math.min(14, 70 / m) : 0)}deg)`; });
+          s.n = p.n;
+        }
+        if (p.n === 1 && !s.tag) { s.tag = document.createElement('span'); s.tag.className = 'tag'; s.tag.textContent = 'UNO!'; s.el.appendChild(s.tag); }
+        else if (p.n !== 1 && s.tag) { s.tag.remove(); s.tag = null; }
+      });
+    }
+
+    function layoutHand(list) {
+      const n = list.length, W = E.hand.clientWidth || 300, cw = cardW();
+      const step = Math.min(cw * .68, (W - cw - 46) / Math.max(1, n - 1));
+      const ang = Math.min(6, 50 / Math.max(n, 1)), curve = n > 9 ? .6 : 1.1;
+      list.forEach((o, i) => {
+        const t = i - (n - 1) / 2, x = t * step, y = t * t * curve, r = t * ang;
+        o.el.dataset.rot = r; o.el.style.transform = `translate(${x}px,${y + (o.ok ? -28 : 0)}px) rotate(${r}deg)`; o.el.style.zIndex = i + 1;
+      });
+    }
+    function syncHand(myTurn) {
       const order = { R: 0, Y: 1, G: 2, B: 3, W: 4 };
       const hand = V.hand.slice().sort((a, b) => order[a.c] - order[b.c] || String(a.v).localeCompare(String(b.v)));
-      E.hand.classList.toggle('mine', myTurn);
-      E.hand.innerHTML = hand.map(c => cardHTML(c, (myTurn && (!V.pending || V.pending === c.id) && canPlay(c, V.hand, V.top, V.color)) ? 'ok' + (V.pending === c.id ? ' pend' : '') : '')).join('');
+      const have = new Map(); [...E.hand.children].forEach(el => have.set(+el.dataset.id, el));
+      const keep = new Set(hand.map(c => c.id)); have.forEach((el, id) => { if (!keep.has(id)) el.remove(); });
+      const fresh = [], list = [];
+      hand.forEach(c => {
+        let el = have.get(c.id);
+        if (!el) { el = makeCard(c); E.hand.appendChild(el); fresh.push(el); }
+        const ok = myTurn && (!V.pending || V.pending === c.id) && canPlay(c, V.hand, V.top, V.color);
+        el.classList.toggle('ok', ok); el.classList.toggle('dim', myTurn && !ok); el.classList.toggle('pend', ok && V.pending === c.id);
+        list.push({ el, ok });
+      });
+      layoutHand(list);
+      return fresh;
+    }
+    function setPile(card, hold) {
+      if (pileIds[pileIds.length - 1] === card.id) return null;
+      const el = makeCard(card), rot = Math.random() * 28 - 14;
+      el.style.transform = `rotate(${rot}deg)`; el.dataset.rot = rot; if (hold) el.style.visibility = 'hidden';
+      E.pile.appendChild(el); pileIds.push(card.id);
+      const all = E.pile.querySelectorAll('.cd'); for (let i = 0; i < all.length - 5; i++) all[i].remove();
+      return { el, rot };
+    }
+    const thud = (el, rot) => { el.style.visibility = ''; try { el.animate([{ transform: `rotate(${rot}deg) scale(1.1)` }, { transform: `rotate(${rot}deg) scale(1)` }], { duration: 180 * SP }); } catch (e) { /* */ } };
+
+    function runAnims(evs, fresh, prevRects, pileNew, deal) {
+      const me = V.me, W = E.stage.clientWidth, H = E.stage.clientHeight;
+      const deckC = ctr(E.deck), pileC = ctr(E.pile);
+      if (deal) {
+        const n = V.players.length, ST = 75, D = 480; let t = 0, ni = 0;
+        E.stage.classList.add('dealing');
+        fresh.forEach(el => { el.style.visibility = 'hidden'; });
+        for (let r = 0; r < 7; r++) for (let k = 0; k < n; k++) {
+          const pid = (me + k) % n;
+          if (pid === me) {
+            const el = fresh[ni++]; if (!el) continue; const c = V.hand.find(x => x.id === +el.dataset.id), tc = ctr(el);
+            fly({ from: { x: deckC.x, y: deckC.y, s: 1 }, to: { x: tc.x, y: tc.y, r: +el.dataset.rot, s: 1 }, card: c, f0: 180, f1: 0, delay: t, dur: D, lift: 30, onEnd: () => { el.style.visibility = ''; } });
+          } else {
+            const a = seatEls[pid] && ctr(seatEls[pid].av); if (!a) continue;
+            fly({ from: { x: deckC.x, y: deckC.y, s: 1 }, to: { x: a.x, y: a.y, s: .45 }, card: null, f0: 180, f1: 180, delay: t, dur: D, lift: 20 });
+          }
+          t += ST;
+        }
+        setTimeout(() => { E.stage.classList.remove('dealing'); }, (t + D) * SP);
+        if (pileNew) fly({ from: { x: deckC.x, y: deckC.y, s: 1 }, to: { x: pileC.x, y: pileC.y, r: pileNew.rot, s: 1 }, card: V.top, f0: 180, f1: 0, delay: t + 120, dur: D, onEnd: () => thud(pileNew.el, pileNew.rot) });
+        setTimeout(() => { if (pileNew) pileNew.el.style.visibility = ''; fresh.forEach(el => { el.style.visibility = ''; }); }, (t + D * 2 + 400) * SP);
+        return;
+      }
+      let t = 0, ni = 0;
+      evs.forEach(e => {
+        if (e.k === 'play') {
+          let from, f0;
+          if (e.pid === me) { const pr = prevRects[e.card.id] || { x: W / 2, y: H - 60, r: 0 }; from = { x: pr.x, y: pr.y, r: pr.r, s: 1 }; f0 = 0; }
+          else { const a = seatEls[e.pid] ? ctr(seatEls[e.pid].av) : { x: W / 2, y: 40 }; from = { x: a.x, y: a.y, r: 0, s: .5 }; f0 = 180; }
+          const rot = pileNew ? pileNew.rot : 0;
+          fly({ from, to: { x: pileC.x, y: pileC.y, r: rot, s: 1 }, card: e.card, f0, f1: 0, delay: t, dur: 520, onEnd: () => { if (pileNew) thud(pileNew.el, pileNew.rot); } });
+          if (pileNew) setTimeout(() => { pileNew.el.style.visibility = ''; }, (t + 700) * SP);
+          t += 300;
+        } else if (e.k === 'draw') {
+          if (e.pid === me) {
+            for (let j = 0; j < e.n; j++) {
+              const el = fresh[ni++]; if (!el) break; const c = V.hand.find(x => x.id === +el.dataset.id), tc = ctr(el);
+              el.style.visibility = 'hidden';
+              fly({ from: { x: deckC.x, y: deckC.y, s: 1 }, to: { x: tc.x, y: tc.y, r: +el.dataset.rot, s: 1 }, card: c, f0: 180, f1: 0, delay: t + j * 140, dur: 520, onEnd: () => { el.style.visibility = ''; } });
+              setTimeout(() => { el.style.visibility = ''; }, (t + j * 140 + 700) * SP);
+            }
+          } else {
+            const a = seatEls[e.pid] ? ctr(seatEls[e.pid].av) : null;
+            if (a) for (let j = 0; j < Math.min(e.n, 5); j++) fly({ from: { x: deckC.x, y: deckC.y, s: 1 }, to: { x: a.x, y: a.y, s: .45 }, card: null, f0: 180, f1: 180, delay: t + j * 120, dur: 480 });
+          }
+          t += e.n * 120;
+        }
+      });
+    }
+
+    function unoActive() { return !!(V && V.uno && Date.now() - V._at < V.uno.ms); }
+    function render(prev) {
+      if (!V || !alive) return;
+      const me = V.me, myTurn = V.turn === me && V.winner == null, evs = V.ev || [], deal = evs.some(e => e.k === 'deal');
+      if (deal) resetBoard();
+      const prevRects = {};
+      [...E.hand.children].forEach(el => { const c = ctr(el); prevRects[el.dataset.id] = { x: c.x, y: c.y, r: +el.dataset.rot || 0 }; });
+      const playEv = evs.find(e => e.k === 'play');
+      syncSeats();
+      // pusat meja
+      E.stage.style.setProperty('--ring', HEXC[V.color]);
+      E.ring.classList.toggle('rev', V.dir !== 1);
+      E.colname.textContent = CNAME[V.color];
+      E.deck.innerHTML = '<div class="cd bkonly">' + BACK + '</div><div class="cd bkonly">' + BACK + '</div><div class="cd bkonly">' + BACK + `</div><small>${V.deckN} kartu</small>`;
+      E.deck.classList.toggle('can', myTurn && !V.pending);
+      // diri sendiri
+      const mp = V.players[me];
+      E.meav.style.setProperty('--bg', avBg(mp.name, false)); E.meav.textContent = initial(mp.name, false); E.menm.textContent = mp.name;
+      E.me.classList.toggle('turn', myTurn);
+      // tangan & tumpukan
+      const fresh = syncHand(myTurn);
+      const pileNew = setPile(V.top, deal || !!(playEv && playEv.card.id === V.top.id));
+      // teks
+      E.msg.textContent = V.winner != null ? V.log : (myTurn ? (V.pending ? 'Kartu tarikanmu bisa dimainkan' : 'Giliranmu!') : 'Giliran ' + V.players[V.turn].name + '…');
+      E.msg.classList.remove('mine'); if (myTurn) { void E.msg.offsetWidth; E.msg.classList.add('mine'); }
+      lastMyTurn = myTurn;
+      E.acts.innerHTML = (myTurn && V.pending) ? '<button type="button" class="u-btn gh" data-a="pass">Lewati</button>' : '';
+      // tombol UNO / tangkap
+      const act = unoActive() && !V.uno.called;
+      E.unobtn.classList.toggle('on', act); E.unobtn.classList.toggle('catch', act && V.uno.pid !== me);
+      E.unobtn.dataset.a = act ? (V.uno.pid === me ? 'uno' : 'catch') : '';
+      E.unobtn.querySelector('span').textContent = act && V.uno.pid !== me ? 'TANGKAP' : 'CALL';
+      // jam
+      clockBase = V.el || 0; clockAt = Date.now();
+      // animasi
+      runAnims(evs, fresh, prevRects, pileNew, deal);
       // game selesai
       if (V.winner != null) {
-        const won = V.winner === me;
-        E.ovt.textContent = won ? '🎉 Kamu menang!' : V.players[V.winner].name + ' menang';
+        const won = V.winner === me, delay = 900;
+        E.ovt.textContent = won ? '\u{1F389} Kamu menang!' : V.players[V.winner].name + ' menang';
         E.ovp.innerHTML = V.players.map(p => esc(p.name) + ': ' + p.score + ' menang').join(' · ');
-        E.again.hidden = !isHost && false; E.again.textContent = isHost ? 'Main Lagi' : 'Tunggu host…'; E.again.disabled = !isHost && true;
-        E.over.hidden = false; wasOver = true;
+        E.again.textContent = isHost ? 'Main Lagi' : 'Tunggu host…'; E.again.disabled = !isHost;
+        if (!wasOver) { wasOver = true; setTimeout(() => { if (alive && V && V.winner != null) E.over.hidden = false; }, delay); }
       } else if (wasOver) { E.over.hidden = true; wasOver = false; }
     }
+    function applyView(v) {
+      const prev = V; V = v; V._at = Date.now(); myPid = v.me;
+      show('game'); render(prev);
+      clearTimeout(viewTimer);
+      if (v.uno && v.uno.ms > 0) viewTimer = setTimeout(() => { if (alive && V === v) render(null); }, v.uno.ms + 60);
+    }
+    clockTimer = setInterval(() => {
+      if (!alive || !V || V.winner != null) return;
+      const s = clockBase + Math.floor((Date.now() - clockAt) / 1000);
+      E.clock.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }, 500);
 
     /* ================= Event ================= */
     E.hand.addEventListener('click', e => {
-      const el = e.target.closest('.uc.ok'); if (!el || !V) return;
+      const el = e.target.closest('.cd.ok'); if (!el || !V) return;
       const id = +el.dataset.id, c = V.hand.find(x => x.id === id); if (!c) return;
       if (c.c === 'W') { pendingWild = id; E.pick.hidden = false; } else send({ a: 'play', card: id });
     });
@@ -464,6 +684,7 @@
     });
     E.deck.addEventListener('click', () => { if (V && V.turn === V.me && !V.pending && V.winner == null) send({ a: 'draw' }); });
     E.acts.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) send({ a: b.dataset.a }); });
+    E.unobtn.addEventListener('click', () => { const a = E.unobtn.dataset.a; if (a) send({ a }); });
     E.solo.addEventListener('click', () => {
       nm(); isHost = true; const n = +E.nbots.value || 3;
       P = [{ name: myName, bot: false, conn: null, score: 0 }];
@@ -481,7 +702,7 @@
 
     function destroy() {
       if (!alive) return; alive = false;
-      clearTimeout(botTimer); clearTimeout(unoTimer); clearTimeout(viewTimer); clearTimeout(joinTimer);
+      clearTimeout(botTimer); clearTimeout(unoTimer); clearTimeout(viewTimer); clearTimeout(joinTimer); clearInterval(clockTimer);
       cleanupNet();
     }
     const mo = new MutationObserver(() => { if (!root.isConnected) { destroy(); mo.disconnect(); } });
