@@ -2189,9 +2189,9 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
             sendAll({ t: 'lobby', n: net.conns.length + 1, max: net.max }); renderWait(); snd('tap'); toast('Pemain ' + (rec.seat + 1) + ' bergabung');
           });
           conn.on('data', d => {
-            if (gen !== net.gen || !S || !d || d.t !== 'act' || !d.a || (d.a.k !== 'roll' && d.a.k !== 'mv')) return;
+            if (gen !== net.gen || !S || !d || d.t !== 'act' || !d.a || (d.a.k !== 'roll' && d.a.k !== 'mv' && d.a.k !== 'mg')) return;
             const rec = net.conns.find(r => r.conn === conn);
-            if (rec && rec.seat === S.turn && !S.gone[S.turn] && Date.now() >= busyUntil) doAct({ k: d.a.k, i: d.a.i | 0 });
+            if (rec && rec.seat === actorOf() && !S.gone[actorOf()] && Date.now() >= busyUntil) doAct({ k: d.a.k, i: d.a.i | 0 });
           });
           conn.on('close', () => {
             if (gen !== net.gen) return;
@@ -2278,10 +2278,11 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       V = v;
       v.querySelector('[data-a=exit]').onclick = () => confirmBox('🚪', 'Keluar dari game?', local ? 'Permainan akan dihentikan.' : 'Room akan ditutup untuk kamu.', 'Keluar', lobby);
       v.querySelector('[data-roll]').onclick = v.querySelector('[data-dice]').onclick = () => { if (canRoll()) doAct({ k: 'roll' }); };
-      api = C.build(v.querySelector('[data-host]'), { S: () => S, snd, pickOk, pick: i => { if (pickOk()) doAct({ k: 'mv', i }); } });
+      api = C.build(v.querySelector('[data-host]'), { S: () => S, snd, pickOk, pick: i => { if (pickOk()) doAct({ k: 'mv', i }); }, act: a => { if (canRoll()) doAct(a); }, can: () => canRoll(), me: () => local ? S.turn : my });
       diceFace(S.dice, S.d2);
     }
-    const canAct = () => S && S.ph !== 'over' && (local || S.turn === my) && !wait && Date.now() >= busyUntil;
+    const actorOf = () => E.actor ? E.actor(S) : S.turn;
+    const canAct = () => S && S.ph !== 'over' && (local || actorOf() === my) && !wait && Date.now() >= busyUntil;
     const canRoll = () => canAct() && S.ph === 'roll';
     const pickOk = () => canAct() && S.ph === 'move';
     function diceFace(n, m) {
@@ -2359,14 +2360,16 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
   const CHN = [['Hadiah kejutan 🎁', 100], ['Bonus event 🎉', 150], ['Biaya servis 🔧', -60], ['Menang kuis 🧠', 80], ['Denda parkir 🅿️', -40], ['Jackpot sticker ⭐', 250]];
   const mm = (S, t) => { S.msg = (S.msg ? S.msg + ' · ' : '') + t; };
   const MSTART = 100; // uang awal tiap pemain
+  const JF = 20; // denda keluar penjara
   const MONO = {
-    init(n) { const seats = seatsFor(n); return { seats, turn: 0, pos: seats.map(() => 0), cash: seats.map(() => MSTART), pot: 0, jail: seats.map(() => 0), out: seats.map(() => false), own: {}, lvl: {}, dice: 1, ph: 'roll', rid: 0, win: -1, gone: {}, msg: '', mv: null, round: 1, dbl: 0 }; },
-    worth(S, j) { let w = S.cash[j]; Object.keys(S.own).forEach(i => { if (S.own[i] === j) w += MT[i][2] * (1 + .5 * (S.lvl[i] || 0)); }); return w; },
+    init(n) { const seats = seatsFor(n); return { seats, turn: 0, pos: seats.map(() => 0), cash: seats.map(() => MSTART), pot: 0, jail: seats.map(() => 0), jt: seats.map(() => 0), fj: seats.map(() => 0), out: seats.map(() => false), own: {}, lvl: {}, mort: {}, dice: 1, d2: 1, isd: false, ph: 'roll', rid: 0, win: -1, gone: {}, msg: '', mv: null, round: 1, dbl: 0, opt: null, optk: null, auc: null }; },
+    actor(S) { return S.ph === 'move' && S.auc ? S.auc.cur : S.turn; },
+    worth(S, j) { let w = S.cash[j]; Object.keys(S.own).forEach(i => { if (S.own[i] === j) w += S.mort[i] ? MT[i][2] / 2 : MT[i][2] * (1 + .5 * (S.lvl[i] || 0)); }); return w; },
     pay(S, j, amt, to) {
-      const sell = () => { const o = Object.keys(S.own).filter(i => S.own[i] === j).sort((a, b) => MT[a][2] - MT[b][2]); if (!o.length) return false; const i = o[0]; S.cash[j] += Math.round(MT[i][2] * (1 + .5 * (S.lvl[i] || 0)) / 2); mm(S, PNAME[S.seats[j]] + ' terpaksa menjual ' + MT[i][0] + ' 🏷️'); delete S.own[i]; delete S.lvl[i]; return true; };
+      const sell = () => { const o = Object.keys(S.own).filter(i => S.own[i] === j).sort((a, b) => MT[a][2] - MT[b][2]); if (!o.length) return false; const i = o[0]; S.cash[j] += S.mort[i] ? 0 : Math.round(MT[i][2] * (1 + .5 * (S.lvl[i] || 0)) / 2); mm(S, PNAME[S.seats[j]] + ' terpaksa menjual ' + MT[i][0] + ' 🏷️'); delete S.own[i]; delete S.lvl[i]; delete S.mort[i]; return true; };
       while (S.cash[j] < amt && sell());
       const p = Math.min(S.cash[j], amt); S.cash[j] -= p; if (to != null) S.cash[to] += p; else S.pot += p;
-      if (p < amt) { S.out[j] = true; Object.keys(S.own).forEach(i => { if (S.own[i] === j) { delete S.own[i]; delete S.lvl[i]; } }); mm(S, PNAME[S.seats[j]] + ' bangkrut! 💥'); }
+      if (p < amt) { S.out[j] = true; Object.keys(S.own).forEach(i => { if (S.own[i] === j) { delete S.own[i]; delete S.lvl[i]; delete S.mort[i]; } }); mm(S, PNAME[S.seats[j]] + ' bangkrut! 💥'); }
     },
     rent(S, i, sum) {
       const t = MT[i], o = S.own[i], c = MT.filter((x, k) => x[1] === t[1] && S.own[k] === o).length;
@@ -2375,66 +2378,143 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       const l = S.lvl[i] || 0, full = MT.every((x, k) => x[3] !== t[3] || S.own[k] === o);
       return Math.round(t[2] * .16 * MRENT[l]) * (l === 0 && full ? 2 : 1);
     },
+    grp(i) { const r = []; MT.forEach((x, k) => { if (x[1] === 'p' && x[3] === MT[i][3]) r.push(k); }); return r; },
+    canBuild(S, j, i) {
+      const t = MT[i]; if (t[1] !== 'p' || S.own[i] !== j || S.mort[i] || (S.lvl[i] || 0) >= 3 || S.cash[j] < Math.round(t[2] / 2)) return false;
+      const g = MONO.grp(i); if (!g.every(k => S.own[k] === j && !S.mort[k])) return false;
+      return (S.lvl[i] || 0) <= Math.min.apply(null, g.map(k => S.lvl[k] || 0));
+    },
+    canMort(S, i) { const t = MT[i]; if (S.mort[i] || (S.lvl[i] || 0) > 0) return false; return t[1] !== 'p' || MONO.grp(i).every(k => !(S.lvl[k] || 0)); },
+    redeem(i) { return Math.ceil(MT[i][2] / 2 * 1.1); },
+    jailOpts(S) {
+      const j = S.turn; if (!S.jail[j]) return; const o = [], k = [];
+      if (S.cash[j] >= JF) { o.push('🔓 Bayar $' + JF); k.push('pay'); }
+      if (S.fj[j] > 0) { o.push('🃏 Kartu Bebas'); k.push('card'); }
+      o.push('🎲 Coba kembar (' + (3 - S.jt[j]) + 'x)'); k.push('try');
+      S.ph = 'move'; S.opt = o; S.optk = k; S.msg = PNAME[S.seats[j]] + ' di penjara 🔒 — pilih cara keluar';
+    },
     next(S) {
-      S.dbl = 0; const n = S.seats.length, alive = S.out.map((o, j) => o ? -1 : j).filter(j => j >= 0);
+      S.dbl = 0; S.isd = false; S.opt = null; S.auc = null; const n = S.seats.length, alive = S.out.map((o, j) => o ? -1 : j).filter(j => j >= 0);
       if (alive.length === 1) { S.win = alive[0]; S.ph = 'over'; return; }
       do { S.turn = (S.turn + 1) % n; if (S.turn === 0) S.round++; } while (S.out[S.turn]);
       if (S.round > MAXR) { S.win = alive.reduce((b, j) => MONO.worth(S, j) > MONO.worth(S, b) ? j : b, alive[0]); S.ph = 'over'; S.msg = 'Ronde habis! Terkaya menang 💰'; return; }
-      S.ph = 'roll';
+      S.ph = 'roll'; MONO.jailOpts(S);
     },
     end(S) {
-      const j = S.turn;
-      if (!S.out[j] && S.dice === 6 && S.jail[j] === 0 && S.dbl < 2) { S.dbl++; mm(S, 'Angka 6, lempar lagi! 🎲'); S.ph = 'roll'; return; }
+      const j = S.turn; S.opt = null;
+      if (!S.out[j] && S.isd && !S.jail[j] && S.dbl < 3) { mm(S, 'Kembar! Lempar lagi 🎲'); S.ph = 'roll'; return; }
       MONO.next(S);
     },
+    toJail(S, j) { S.pos[j] = 10; S.jail[j] = 1; S.jt[j] = 0; },
     resolve(S) {
       const j = S.turn, i = S.pos[j], t = MT[i], ty = t[1];
-      if (ty === 'gj') { S.pos[j] = 10; S.jail[j] = 2; S.mv.jump = 10; mm(S, 'Masuk penjara! 🚔'); return MONO.end(S); }
+      if (ty === 'gj') { MONO.toJail(S, j); S.mv.jump = 10; mm(S, 'Masuk penjara! 🚔'); return MONO.end(S); }
       if (ty === 'c') { const ids = MCARDS.map((x, k) => k).sort(() => Math.random() - .5).slice(0, 3); S.cards = ids; S.ph = 'move'; mm(S, 'Pilih satu kartu! 🃏'); return; }
       if (ty === 't') { MONO.pay(S, j, t[2]); mm(S, 'Bayar pajak $' + t[2]); return MONO.end(S); }
       if (ty === 'f') { const g = Math.max(30, S.pot); S.cash[j] += g; S.pot = 0; mm(S, '🎰 JACKPOT Parkir +$' + g + '!'); return MONO.end(S); }
       if (ty === 'p' || ty === 's' || ty === 'u') {
         const o = S.own[i];
-        if (o == null) { if (S.cash[j] >= t[2]) { S.ph = 'move'; mm(S, 'Beli ' + t[0] + ' $' + t[2] + '?'); return; } mm(S, 'Uang kurang untuk membeli'); }
-        else if (o !== j) { const r = MONO.rent(S, i, S.dice); MONO.pay(S, j, r, o); mm(S, 'Sewa $' + r + ' ke ' + PNAME[S.seats[o]]); }
-        else if (ty === 'p' && (S.lvl[i] || 0) < 3 && S.cash[j] >= Math.round(t[2] / 2)) { S.ph = 'move'; mm(S, 'Upgrade ' + t[0] + '?'); return; }
+        if (o == null) {
+          if (S.cash[j] >= t[2]) { S.ph = 'move'; S.opt = ['🏠 Beli $' + t[2], '🔨 Lelang']; S.optk = ['buy', 'auc']; mm(S, t[0] + ' dijual $' + t[2]); return; }
+          mm(S, 'Uang kurang, ' + t[0] + ' dilelang 🔨'); return MONO.startAuc(S, i);
+        }
+        if (o !== j && !S.mort[i]) { const r = MONO.rent(S, i, S.dice + S.d2); MONO.pay(S, j, r, o); mm(S, 'Sewa $' + r + ' ke ' + PNAME[S.seats[o]]); }
       }
       MONO.end(S);
     },
+    startAuc(S, i) {
+      const n = S.seats.length, order = []; for (let k = 1; k <= n; k++) { const p = (S.turn + k) % n; if (!S.out[p]) order.push(p); }
+      S.auc = { i, bid: 0, top: -1, order, passed: {}, cur: order[0] }; S.ph = 'move'; MONO.aucOpts(S);
+    },
+    aucOpts(S) {
+      const a = S.auc, j = a.cur, nb = a.bid + 5, o = [], k = [];
+      if (S.cash[j] >= nb) { o.push('💰 Tawar $' + nb); k.push('bid'); }
+      o.push('Lewati'); k.push('pass'); S.opt = o; S.optk = k;
+      S.msg = '🔨 Lelang ' + MT[a.i][0] + ' · tertinggi: ' + (a.top >= 0 ? PNAME[S.seats[a.top]] + ' $' + a.bid : 'belum ada') + ' · giliran tawar: ' + PNAME[S.seats[j]];
+    },
+    bid(S, key) {
+      const a = S.auc, j = a.cur; if (key === 'bid' && S.cash[j] >= a.bid + 5) { a.bid += 5; a.top = j; } else a.passed[j] = 1;
+      const live = a.order.filter(p => !a.passed[p] && !S.out[p]);
+      if (!live.length || (live.length === 1 && a.top === live[0])) {
+        S.msg = '';
+        if (a.top >= 0) { S.cash[a.top] -= a.bid; S.own[a.i] = a.top; mm(S, PNAME[S.seats[a.top]] + ' menang lelang ' + MT[a.i][0] + ' $' + a.bid + ' 🔨'); }
+        else mm(S, 'Tidak ada yang menawar, ' + MT[a.i][0] + ' tetap kosong');
+        S.auc = null; S.opt = null; S.mv = null; return MONO.end(S);
+      }
+      const at = a.order.indexOf(j); let c = j; for (let k = 1; k <= a.order.length; k++) { const q = a.order[(at + k) % a.order.length]; if (live.indexOf(q) >= 0) { c = q; break; } }
+      a.cur = c; MONO.aucOpts(S);
+    },
+    choose(S, key) {
+      const j = S.turn, i = S.pos[j], t = MT[i];
+      if (S.auc) return MONO.bid(S, key);
+      S.msg = '';
+      if (key === 'buy') { S.cash[j] -= t[2]; S.own[i] = j; mm(S, 'Membeli ' + t[0] + ' 🏠'); S.opt = null; S.mv = null; return MONO.end(S); }
+      if (key === 'auc') { S.opt = null; return MONO.startAuc(S, i); }
+      if (key === 'pay') { MONO.pay(S, j, JF); S.jail[j] = 0; S.jt[j] = 0; mm(S, 'Bayar denda $' + JF + ' 🔓'); S.ph = 'roll'; S.opt = null; return; }
+      if (key === 'card') { S.fj[j]--; S.jail[j] = 0; S.jt[j] = 0; mm(S, 'Pakai kartu Bebas Penjara 🔓'); S.ph = 'roll'; S.opt = null; return; }
+      if (key === 'try') { S.ph = 'roll'; S.opt = null; mm(S, 'Lempar dadu — butuh angka kembar 🎲'); }
+    },
+    mg(S, a) {
+      const j = S.turn, i = a.i >> 1, ty = a.i & 1; if (S.own[i] !== j || !MT[i]) return;
+      if (ty === 0) { if (!MONO.canBuild(S, j, i)) return; S.cash[j] -= Math.round(MT[i][2] / 2); S.lvl[i] = (S.lvl[i] || 0) + 1; mm(S, MT[i][0] + ' naik ke Lv' + S.lvl[i] + ' ⬆️'); }
+      else if (S.mort[i]) { const c = MONO.redeem(i); if (S.cash[j] < c) return; S.cash[j] -= c; delete S.mort[i]; mm(S, MT[i][0] + ' ditebus 💵'); }
+      else { if (!MONO.canMort(S, i)) return; S.cash[j] += Math.round(MT[i][2] / 2); S.mort[i] = 1; mm(S, MT[i][0] + ' digadaikan 🏦'); }
+    },
     act(S, a) {
       const j = S.turn;
+      if (S.ph === 'roll' && a.k === 'mg') { S.msg = ''; return MONO.mg(S, a); }
       if (S.ph === 'roll' && a.k === 'roll') {
-        S.rid++; S.dice = 1 + rnd(6); S.msg = ''; S.mv = null;
-        if (S.jail[j] > 0) { if (S.dice === 6) { S.jail[j] = 0; mm(S, 'Angka 6! Bebas dari penjara 🎉'); } else { S.jail[j]--; mm(S, 'Masih di penjara 🚔'); return MONO.next(S); } }
-        const from = S.pos[j], to = (from + S.dice) % 40;
+        S.rid++; const d1 = 1 + rnd(6), d2 = 1 + rnd(6), sum = d1 + d2; S.dice = d1; S.d2 = d2; S.msg = ''; S.mv = null; S.opt = null;
+        let dbl = d1 === d2;
+        if (S.jail[j]) {
+          if (dbl) { S.jail[j] = 0; S.jt[j] = 0; mm(S, 'Kembar! Bebas dari penjara 🎉'); dbl = false; }
+          else {
+            S.jt[j]++;
+            if (S.jt[j] >= 3) { MONO.pay(S, j, JF); S.jail[j] = 0; S.jt[j] = 0; mm(S, '3x gagal, bayar denda $' + JF + ' lalu jalan 🔓'); if (S.out[j]) return MONO.next(S); }
+            else { mm(S, 'Gagal kembar (' + S.jt[j] + '/3) 🔒'); return MONO.next(S); }
+          }
+        } else if (dbl) {
+          S.dbl++;
+          if (S.dbl >= 3) { S.mv = { pl: j, from: S.pos[j], to: S.pos[j], rid: S.rid, jump: 10 }; MONO.toJail(S, j); mm(S, 'Kembar 3x berturut-turut → penjara! 🚔'); return MONO.next(S); }
+        }
+        S.isd = dbl;
+        const from = S.pos[j], to = (from + sum) % 40;
         if (to < from) { S.cash[j] += 150; mm(S, 'Lewat START +$150 💰'); }
         S.pos[j] = to; S.mv = { pl: j, from, to, rid: S.rid }; MONO.resolve(S);
       } else if (S.ph === 'move' && a.k === 'mv' && S.cards) {
         const sel = Math.max(0, Math.min(2, a.i | 0)), c = MCARDS[S.cards[sel]]; S.msg = ''; S.crn = (S.crn || 0) + 1; S.cr = { n: S.crn, all: S.cards.slice(), sel, pl: j };
         if (c.t === '$') { if (c.v > 0) S.cash[j] += c.v; else MONO.pay(S, j, -c.v); mm(S, c.n + ' ' + MCV(c)); }
-        else if (c.t === 'jail') { S.pos[j] = 10; S.jail[j] = 2; S.cr.jail = 1; mm(S, 'Razia polisi! Masuk penjara 🚔'); }
+        else if (c.t === 'jail') { MONO.toJail(S, j); S.cr.jail = 1; mm(S, 'Razia polisi! Masuk penjara 🚔'); }
+        else if (c.t === 'fj') { S.fj[j]++; mm(S, 'Dapat kartu Bebas Penjara 🔓'); }
         else if (c.t === 'steal') { S.seats.forEach((x, k) => { if (k !== j && !S.out[k]) MONO.pay(S, k, 30, j); }); mm(S, 'Pesta ulang tahun! Tiap lawan memberi $30 🎂'); }
-        else { const o = Object.keys(S.own).filter(i => S.own[i] === j && MT[i][1] === 'p' && (S.lvl[i] || 0) < 3); if (o.length) { const i = o[rnd(o.length)]; S.lvl[i] = (S.lvl[i] || 0) + 1; mm(S, MT[i][0] + ' direnovasi gratis ke Lv' + S.lvl[i] + ' 🏗️'); } else { S.cash[j] += 60; mm(S, 'Tak ada properti, dapat $60 🏗️'); } }
+        else { const o = Object.keys(S.own).filter(i => S.own[i] === j && MT[i][1] === 'p' && !S.mort[i] && (S.lvl[i] || 0) < 3); if (o.length) { const i = o[rnd(o.length)]; S.lvl[i] = (S.lvl[i] || 0) + 1; mm(S, MT[i][0] + ' direnovasi gratis ke Lv' + S.lvl[i] + ' 🏗️'); } else mm(S, 'Renovasi gratis (belum ada properti yang bisa dibangun)'); }
         S.cards = null; S.mv = null; MONO.end(S);
-      } else if (S.ph === 'move' && a.k === 'mv') {
-        const i = S.pos[j], t = MT[i]; S.msg = '';
-        if (a.i === 0) { if (S.own[i] == null) { S.cash[j] -= t[2]; S.own[i] = j; mm(S, 'Membeli ' + t[0] + ' 🏠'); } else { S.cash[j] -= Math.round(t[2] / 2); S.lvl[i] = (S.lvl[i] || 0) + 1; mm(S, t[0] + ' naik ke Lv' + S.lvl[i] + ' ⬆️'); } }
-        S.mv = null; MONO.end(S);
+      } else if (S.ph === 'move' && a.k === 'mv' && S.opt) {
+        MONO.choose(S, S.optk[Math.max(0, Math.min(S.optk.length - 1, a.i | 0))]);
       }
     },
     post(S) {
-      if (!S.gone[S.turn]) return null;
-      if (S.ph === 'roll') return { ms: 900, a: { k: 'roll' } };
-      if (S.ph === 'move' && S.cards) return { ms: 1200, a: { k: 'mv', i: rnd(3) } };
-      if (S.ph === 'move') { const i = S.pos[S.turn], c = S.own[i] == null ? MT[i][2] : Math.round(MT[i][2] / 2); return { ms: 800, a: { k: 'mv', i: S.cash[S.turn] - c >= 120 ? 0 : 1 } }; }
+      const w = MONO.actor(S); if (!S.gone[w]) return null;
+      if (S.ph === 'roll') {
+        const j = S.turn, i = Object.keys(S.own).find(k => S.own[k] === j && MONO.canBuild(S, j, +k) && S.cash[j] - Math.round(MT[k][2] / 2) >= 40);
+        if (i != null) return { ms: 600, a: { k: 'mg', i: (+i) * 2 } };
+        return { ms: 900, a: { k: 'roll' } };
+      }
+      if (S.ph === 'move' && S.cards) return { ms: 1000, a: { k: 'mv', i: rnd(3) } };
+      if (S.ph === 'move' && S.opt) {
+        const K = S.optk, ix = k => Math.max(0, K.indexOf(k)), j = S.turn;
+        if (S.auc) { const a = S.auc; return { ms: 700, a: { k: 'mv', i: K.indexOf('bid') >= 0 && a.bid + 5 <= Math.round(MT[a.i][2] * .85) && S.cash[w] - (a.bid + 5) >= 10 ? ix('bid') : ix('pass') } }; }
+        if (S.jail[j]) return { ms: 800, a: { k: 'mv', i: K.indexOf('pay') >= 0 && S.cash[j] >= JF + 40 ? ix('pay') : K.indexOf('card') >= 0 ? ix('card') : ix('try') } };
+        return { ms: 800, a: { k: 'mv', i: S.cash[j] - MT[S.pos[j]][2] >= 15 ? ix('buy') : ix('auc') } };
+      }
       return null;
     }
   };
   const MCARDS = [
     { i: '🎁', n: 'Hadiah Kejutan', t: '$', v: 60 }, { i: '🎉', n: 'Bonus Event', t: '$', v: 80 }, { i: '⭐', n: 'Jackpot Sticker', t: '$', v: 150 }, { i: '🧠', n: 'Menang Kuis', t: '$', v: 50 },
     { i: '🔧', n: 'Biaya Servis', t: '$', v: -40 }, { i: '🅿️', n: 'Denda Parkir', t: '$', v: -30 }, { i: '🚔', n: 'Razia Polisi', t: 'jail' },
-    { i: '🎂', n: 'Pesta Ulang Tahun', t: 'steal' }, { i: '🏗️', n: 'Renovasi Gratis', t: 'up' }];
-  const MCV = c => c.t === '$' ? (c.v > 0 ? '+$' + c.v : '−$' + -c.v) : c.t === 'steal' ? '+$30 / lawan' : c.t === 'up' ? 'Upgrade gratis' : 'Masuk penjara';
+    { i: '🎂', n: 'Pesta Ulang Tahun', t: 'steal' }, { i: '🏗️', n: 'Renovasi Gratis', t: 'up' }, { i: '🔓', n: 'Bebas Penjara', t: 'fj' }];
+  const MCV = c => c.t === '$' ? (c.v > 0 ? '+$' + c.v : '−$' + -c.v) : c.t === 'steal' ? '+$30 / lawan' : c.t === 'up' ? 'Upgrade gratis' : c.t === 'fj' ? 'Simpan kartu' : 'Masuk penjara';
   const MG_CSS = `
 @property --rx{syntax:'<angle>';inherits:true;initial-value:54deg}
 @property --rz{syntax:'<angle>';inherits:true;initial-value:0deg}
@@ -2444,7 +2524,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
 .mg-cash{display:flex;gap:6px;margin:10px 0}
 .mg-c{flex:1;min-width:0;display:flex;align-items:center;gap:4px;padding:6px 7px;border:var(--border-thin);border-bottom:4px solid var(--c);border-radius:var(--radius-md);background:#fff;color:#111;font-weight:800;font-size:.74rem;transition:transform .35s cubic-bezier(.34,1.56,.64,1),background .3s,opacity .3s}
 .mg-c.on{background:var(--yellow);transform:translateY(-3px)}.mg-c.out{opacity:.4;text-decoration:line-through}.mg-c b{margin-left:auto;font-family:var(--font-head)}
-.mg-dec{display:flex;gap:8px;margin-top:10px;max-height:0;opacity:0;overflow:hidden;transition:max-height .35s,opacity .3s}.mg-dec.show{max-height:70px;opacity:1}.mg-dec>*{flex:1}
+.mg-dec{position:absolute;left:8px;right:8px;bottom:8px;z-index:15;display:flex;gap:8px;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .25s,transform .25s}.mg-dec.show{opacity:1;pointer-events:auto;transform:none}.mg-dec>*{flex:1}.mg-dec .arc-btn{padding:9px 6px;font-size:.82rem}
 .g3{position:relative;width:100%;aspect-ratio:1/1.04;border:var(--border-thick);border-radius:16px;overflow:hidden;background:linear-gradient(#5db8ff 0%,#aee3ff 36%,#ffe6b0 60%,#6fcf97 100%);box-shadow:var(--shadow-solid);perspective:1100px;perspective-origin:50% 25%;touch-action:manipulation;user-select:none;--rx:54deg;--rz:0deg;--tx:0%;--ty:0%;--sc:1;transition:--rx 1.2s cubic-bezier(.22,1,.36,1),--rz 1.2s cubic-bezier(.22,1,.36,1),--tx 1.2s cubic-bezier(.22,1,.36,1),--ty 1.2s cubic-bezier(.22,1,.36,1),--sc 1.2s cubic-bezier(.22,1,.36,1)}
 .g3-sky{position:absolute;inset:0;pointer-events:none}.g3-sky .sun{position:absolute;right:8%;top:5%;width:16%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff9c4,#ffd54f 55%,#ffd54f00 72%);animation:g3Sun 4s ease-in-out infinite}
 .g3-sky .cl{position:absolute;height:5%;background:#fff;border-radius:99px;opacity:.85;box-shadow:12px -6px 0 -2px #fff;animation:g3Cl 40s linear infinite}
@@ -2492,11 +2572,11 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
 .mg-logo{font-family:var(--font-head);font-weight:800;font-size:calc(var(--u)*6);color:#111;text-align:center;line-height:1}.mg-logo b{display:inline-block;background:#ef4444;color:#fff;border:3px solid #111;border-radius:12px;padding:0 calc(var(--u)*1.5);transform:rotate(-4deg)}
 .mg-rd{font-weight:800;font-size:calc(var(--u)*2.2);color:#fff;background:#0007;border-radius:99px;padding:2px 10px;margin-top:calc(var(--u)*1)}
 .g3-cb{position:absolute;right:8px;top:8px;z-index:10;border:var(--border-thin);border-radius:99px;background:#fff;font-size:.85rem;padding:3px 9px;cursor:pointer;font-weight:800;box-shadow:var(--shadow-solid-sm)}
-.g3-cards{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(#2e1065cc,#000d);opacity:0;pointer-events:none;transition:opacity .4s}
-.g3-cards.on{opacity:1;pointer-events:auto}
-.kt{font-family:var(--font-head);font-weight:800;color:#fde047;font-size:clamp(15px,4.6vw,22px);text-shadow:0 3px 0 #000;animation:arcBounce 1.4s ease-in-out infinite}
-.kr{display:flex;gap:3%;width:92%;justify-content:center;perspective:900px}
-.kd{width:30%;aspect-ratio:2/3;animation:kDeal .7s cubic-bezier(.34,1.4,.64,1) backwards;animation-delay:var(--d)}
+.g3-cards{position:absolute;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 10px;background:linear-gradient(#0000,#000b 45%);opacity:0;pointer-events:none;transition:opacity .3s}
+.g3-cards.on{opacity:1}.g3-cards.can{pointer-events:auto}
+.kt{font-family:var(--font-head);font-weight:800;color:#fde047;font-size:clamp(12px,3.6vw,16px);text-shadow:0 2px 0 #000}
+.kr{display:flex;gap:3%;width:78%;justify-content:center;perspective:900px}
+.kd{width:24%;aspect-ratio:2/3;animation:kDeal .5s cubic-bezier(.34,1.4,.64,1) backwards;animation-delay:var(--d)}
 @keyframes kDeal{from{transform:translateY(160%) rotate(25deg) scale(.5)}}
 .ki{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.3,1.35,.5,1)}
 .kd.flip .ki{transform:rotateY(180deg)}
@@ -2518,6 +2598,13 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
 .tk .cn{position:absolute;left:50%;top:-38%;transform:translateX(-50%);z-index:9;background:#fde047;border:2px solid #111;border-radius:99px;padding:0 calc(var(--u)*.9);font-style:normal;font-weight:800;font-family:var(--font-head);font-size:calc(var(--u)*2.6);line-height:1.25;color:#111;white-space:nowrap;animation:g3Cn .22s cubic-bezier(.34,1.56,.64,1)}
 @keyframes g3Cn{from{transform:translateX(-50%) scale(.4)}}
 @media (prefers-reduced-motion:reduce){.g3 *{animation-duration:.01s!important;transition-duration:.01s!important}}
+.g3-mg{right:auto;left:8px}
+.tl.mort>.tp{filter:grayscale(1) brightness(.78)}
+.mg-pn{position:absolute;left:6px;right:6px;bottom:6px;max-height:50%;overflow:auto;z-index:25;background:#fffdf2;color:#111;border:var(--border-thin);border-radius:12px;padding:8px;box-shadow:var(--shadow-solid-sm);display:none}.mg-pn.on{display:block}
+.pn-h{display:flex;align-items:center;gap:8px;font-size:.78rem;margin-bottom:6px}.pn-h span{flex:1;opacity:.65;font-size:.7rem;line-height:1.1}.pn-h button{border:var(--border-thin);border-radius:99px;background:#fff;font-weight:800;padding:1px 8px}
+.pn-r{display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed #0002;font-size:.76rem;font-weight:800}.pn-r i{width:12px;height:12px;border-radius:3px;border:2px solid #111;flex:none}.pn-r span{flex:1;min-width:0}
+.pn-r button{border:var(--border-thin);border-radius:8px;background:#fde047;font-weight:800;font-size:.7rem;padding:3px 7px;color:#111}.pn-r button:disabled{opacity:.35}
+.pn-e{font-size:.76rem;opacity:.7;padding:6px 0}
 `;
   function buildMono(host, X) {
     if (!document.getElementById('mg-css')) { const s = document.createElement('style'); s.id = 'mg-css'; s.textContent = MG_CSS; document.head.appendChild(s); }
@@ -2555,14 +2642,25 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     h += '<div class="dec3">' + eiffel(50, 40);
     [[13, 13], [13, 50], [13, 82], [84, 13], [84, 50], [84, 82], [50, 13], [50, 84]].forEach(q => h += tree(q[0], q[1]));
     h += '</div>';
-    h += [[50, 60]].map((q, k) => '<div class="dc" style="left:' + q[0] + '%;top:' + q[1] + '%"><div class="dj" data-dj><div class="cb" data-cb="' + k + '">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="cf f' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('');
-    h += '</div></div><button class="g3-cb" data-cm type="button">🎥 Ikuti</button><button class="g3-cb g3-gx" data-gx type="button">⚙️ Grafis</button><div class="g3-cards" data-kc><div class="kt" data-kt></div><div class="kr" data-kr></div></div>';
-    host.innerHTML = '<div class="mg-cash" data-cs></div><div class="g3" data-sc>' + h + '</div><div class="mg-dec" data-dec><button class="arc-btn lime" data-y type="button"></button><button class="arc-btn" data-n type="button">Lewati</button></div>';
-    const $q = s => host.querySelector(s), sc = $q('[data-sc]'), bd = $q('[data-bd]'), cs = $q('[data-cs]'), dec = $q('[data-dec]'), by = $q('[data-y]'), rd = $q('[data-rd]'), kc = $q('[data-kc]'), kt = $q('[data-kt]'), kr = $q('[data-kr]'), cbs = host.querySelectorAll('[data-cb]'), djs = host.querySelectorAll('[data-dj]');
-    by.onclick = () => X.pick(0); $q('[data-n]').onclick = () => X.pick(1);
+    h += [[43, 60], [58, 60]].map((q, k) => '<div class="dc" style="left:' + q[0] + '%;top:' + q[1] + '%"><div class="dj" data-dj><div class="cb" data-cb="' + k + '">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="cf f' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('');
+    h += '</div></div><button class="g3-cb" data-cm type="button">🎥 Ikuti</button><button class="g3-cb g3-gx" data-gx type="button">⚙️ Grafis</button><button class="g3-cb g3-mg" data-mg type="button">🏗️ Properti</button><div class="g3-cards" data-kc><div class="kt" data-kt></div><div class="kr" data-kr></div></div><div class="mg-pn" data-pn></div><div class="mg-dec" data-dec></div>';
+    host.innerHTML = '<div class="mg-cash" data-cs></div><div class="g3" data-sc>' + h + '</div>';
+    const $q = s => host.querySelector(s), sc = $q('[data-sc]'), bd = $q('[data-bd]'), cs = $q('[data-cs]'), dec = $q('[data-dec]'), pn = $q('[data-pn]'), rd = $q('[data-rd]'), kc = $q('[data-kc]'), kt = $q('[data-kt]'), kr = $q('[data-kr]'), cbs = host.querySelectorAll('[data-cb]'), djs = host.querySelectorAll('[data-dj]');
+    dec.onclick = e => { const b = e.target.closest('[data-o]'); if (b) X.pick(+b.dataset.o); };
+    const pnHtml = S => {
+      const j = X.me(), ok = X.can() && S.turn === j && S.ph === 'roll', mine = Object.keys(S.own).filter(i => S.own[i] === j);
+      let r = '<div class="pn-h"><b>Properti saya</b><span>' + (ok ? 'Bangun / gadai sebelum melempar dadu' : 'Bisa dikelola saat giliranmu, sebelum lempar dadu') + '</span><button data-px type="button">✕</button></div>';
+      if (!mine.length) return r + '<div class="pn-e">Belum punya properti.</div>';
+      return r + mine.map(i => { const t = MT[i], l = S.lvl[i] || 0, m = S.mort[i], rd = MONO.redeem(i);
+        const b = t[1] === 'p' ? '<button data-mg-a="' + (i * 2) + '" type="button"' + (ok && MONO.canBuild(S, j, +i) ? '' : ' disabled') + '>⬆️ $' + Math.round(t[2] / 2) + '</button>' : '';
+        const g = m ? '<button data-mg-a="' + (i * 2 + 1) + '" type="button"' + (ok && S.cash[j] >= rd ? '' : ' disabled') + '>💵 Tebus $' + rd + '</button>' : '<button data-mg-a="' + (i * 2 + 1) + '" type="button"' + (ok && MONO.canMort(S, +i) ? '' : ' disabled') + '>🏦 +$' + Math.round(t[2] / 2) + '</button>';
+        return '<div class="pn-r"><i style="background:' + (t[3] || '#94a3b8') + '"></i><span>' + t[0] + (m ? ' · digadaikan' : t[1] === 'p' ? ' · Lv' + l : '') + '</span>' + b + g + '</div>'; }).join('');
+    };
+    pn.onclick = e => { if (e.target.closest('[data-px]')) { pn.classList.remove('on'); return; } const b = e.target.closest('[data-mg-a]'); if (b && !b.disabled) X.act({ k: 'mg', i: +b.dataset.mgA }); };
+    $q('[data-mg]').onclick = () => { pn.classList.toggle('on'); if (pn.classList.contains('on') && X.S()) pn.innerHTML = pnHtml(X.S()); };
     const setU = () => sc.style.setProperty('--u', (bd.offsetWidth / 100 || 3.4) + 'px'); setU();
     if (window.ResizeObserver) new ResizeObserver(setU).observe(sc); else addEventListener('resize', setU);
-    let follow = true, last = 0, tk = null, shown = null, anim = 0, dRid = 0, dk = 1, lastCr = 0, kcUntil = 0, tm = [], kT = [], cv = [], pO = {}, pL = {};
+    let follow = true, last = 0, tk = null, shown = null, anim = 0, dRid = 0, dk = 1, lastCr = 0, kcUntil = 0, tm = [], kT = [], cv = [], pO = {}, pL = {}, pM = {};
     const camXY = (px, py) => { const x = px - 50, y = py - 50; sc.style.setProperty('--tx', (-x * .62).toFixed(2) + '%'); sc.style.setProperty('--ty', (-y * .34).toFixed(2) + '%'); sc.style.setProperty('--sc', 1.28); sc.style.setProperty('--rz', (-x * .13).toFixed(2) + 'deg'); };
     const cam = i => { if (!follow) { sc.style.cssText += ';--tx:0%;--ty:0%;--sc:1;--rz:0deg'; return; } const p = P(i); camXY(p[0], p[1]); last = i; };
     const GQ = ['high', 'mid', 'low'], GN = { high: 'Tinggi', mid: 'Sedang', low: 'Rendah' };
@@ -2603,20 +2701,21 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     }
     const burst = (e, n, x, y) => { { const g = (typeof sc !== 'undefined' && sc) ? sc.className : ''; if (/q-low/.test(g)) n = Math.min(n, 2); else if (/q-mid/.test(g) || document.documentElement.classList.contains('rt-lite')) n = Math.ceil(n / 2); } for (let k = 0; k < n; k++) { const s = document.createElement('i'), a = Math.random() * 6.283, d = 40 + Math.random() * 90; s.className = 'fx'; s.textContent = e; s.style.cssText = 'left:' + x + '%;top:' + y + '%;--dx:' + Math.cos(a) * d + 'px;--dy:' + (Math.sin(a) * d - 30) + 'px;--r:' + (Math.random() * 360 - 180) + 'deg;animation-delay:' + k * .03 + 's'; sc.appendChild(s); setTimeout(() => s.remove(), 1500); } };
     function tween(el, a, b) { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / 650); el.textContent = '$' + Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); }
-    function roll(a) {
-      dk++; [a].forEach((n, k) => { const o = DF[n]; cbs[k].style.transform = 'rotateX(' + (o[0] + 720 * dk) + 'deg) rotateY(' + (o[1] + 720 * dk + k * 360) + 'deg)'; });
+    function roll(a, b) {
+      dk++; [a, b || a].forEach((n, k) => { const o = DF[n]; cbs[k].style.transform = 'rotateX(' + (o[0] + 720 * dk) + 'deg) rotateY(' + (o[1] + 720 * dk + k * 360) + 'deg)'; });
       djs.forEach((e, k) => { e.classList.remove('th'); void e.offsetWidth; e.style.animationDelay = k * .08 + 's'; e.classList.add('th'); }); X.snd('dice');
     }
     function build(S) {
       bd.querySelectorAll('.tk').forEach(e => e.remove());
       tk = S.seats.map((ci, j) => { const e = document.createElement('b'); e.className = 'tk'; e.style.setProperty('--c', PCOL[ci]); e.innerHTML = '<i class="rg"></i><i class="sh"></i><i class="bb"><i class="bi"><i class="ba"></i><i class="bo"></i><i class="hd">' + MAVA[ci] + '</i></i></i>'; bd.appendChild(e); return e; });
-      shown = S.pos.map(() => 0); S.pos.forEach((n, j) => place(j, n)); anim = S.rid; dRid = S.rid; cv = S.seats.map(() => MSTART); pO = {}; pL = {}; lastCr = 0;
+      shown = S.pos.map(() => 0); S.pos.forEach((n, j) => place(j, n)); anim = S.rid; dRid = S.rid; cv = S.seats.map(() => MSTART); pO = {}; pL = {}; pM = {}; lastCr = 0;
       bd.querySelectorAll('.bl').forEach(e => e.innerHTML = ''); bd.querySelectorAll('.ow').forEach(e => e.style.background = 'transparent');
       cs.innerHTML = S.seats.map((ci, j) => '<div class="mg-c" data-c="' + j + '" style="--c:' + PCOL[ci] + '"><span>' + MAVA[ci] + '</span><b>$' + MSTART + '</b></div>').join(''); cam(0);
     }
+    let tl0 = null;
     function sync(S) {
       MT.forEach((t, i) => { if (!/[psu]/.test(t[1])) return; const o = S.own[i], l = S.lvl[i] || 0;
-        if (pO[i] === o && pL[i] === l) return; const col = o == null ? null : PCOL[S.seats[o]], tl = bd.querySelector('.tl[data-i="' + i + '"]');
+        const mo = !!S.mort[i]; if (pO[i] === o && pL[i] === l && pM[i] === mo) return; pM[i] = mo; tl0 = bd.querySelector('.tl[data-i="' + i + '"]'); if (tl0) tl0.classList.toggle('mort', mo); const col = o == null ? null : PCOL[S.seats[o]], tl = bd.querySelector('.tl[data-i="' + i + '"]');
         tl.querySelector('.ow').style.background = col || 'transparent'; const b = bd.querySelector('.bl[data-b="' + i + '"]'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; b.innerHTML = col ? bld(t[1], col, l) : '';
         if (col) { burst(l > (pL[i] || 0) && pO[i] === o ? '⭐' : '✨', 10, 50, 55); X.snd('buy'); } pO[i] = o; pL[i] = l; });
       S.seats.forEach((ci, j) => { const c = cs.querySelector('[data-c="' + j + '"]'); if (!c) return; c.classList.toggle('on', S.turn === j && S.ph !== 'over'); c.classList.toggle('out', !!S.out[j]); tk[j].classList.toggle('on', S.turn === j && S.ph !== 'over');
@@ -2631,10 +2730,10 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     function cardsUI(ids) { const key = ids.join(); if (kr.dataset.ids !== key) { kr.dataset.ids = key; kr.innerHTML = ids.map(cardHtml).join(''); kr.querySelectorAll('.kd').forEach(e => e.onclick = () => { if (kc.classList.contains('can')) X.pick(+e.dataset.k); }); } }
     function showCards(S) { kT.forEach(clearTimeout); kT = []; cardsUI(S.cards); kt.textContent = 'Pilih satu kartu! 🃏'; kc.classList.add('on'); kcUntil = Date.now() + 99999; X.snd('card'); }
     function reveal(S) {
-      kT.forEach(clearTimeout); kT = []; const r = S.cr; cardsUI(r.all); kc.classList.add('on'); kc.classList.remove('can'); kcUntil = Date.now() + 2700; const ks = kr.querySelectorAll('.kd'); kt.textContent = PNAME[S.seats[r.pl]] + ' memilih…';
+      kT.forEach(clearTimeout); kT = []; const r = S.cr; cardsUI(r.all); kc.classList.add('on'); kc.classList.remove('can'); kcUntil = Date.now() + 1700; const ks = kr.querySelectorAll('.kd'); kt.textContent = PNAME[S.seats[r.pl]] + ' memilih…';
       kT.push(setTimeout(() => { ks[r.sel].classList.add('flip', 'sel'); kt.textContent = MCARDS[r.all[r.sel]].n + '!'; X.snd('card'); burst(MCARDS[r.all[r.sel]].i, 12, 50, 50); }, 250));
-      kT.push(setTimeout(() => ks.forEach((e, k) => { if (k !== r.sel) e.classList.add('flip', 'dim'); }), 1250));
-      kT.push(setTimeout(() => kc.classList.remove('on'), 2500));
+      kT.push(setTimeout(() => ks.forEach((e, k) => { if (k !== r.sel) e.classList.add('flip', 'dim'); }), 800));
+      kT.push(setTimeout(() => kc.classList.remove('on'), 1500));
     }
     return {
       render(S) {
@@ -2642,25 +2741,26 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         endWalk(true); tm.forEach(clearTimeout); tm = [];
         const m = S.mv, newCr = S.cr && S.cr.n !== lastCr; let ms = 0, d0 = 0;
         S.pos.forEach((n, j) => { if ((!m || m.pl !== j) && !(newCr && S.cr.jail && S.cr.pl === j) && shown[j] !== n) place(j, n); });
-        if (S.rid !== dRid) { dRid = S.rid; roll(S.dice); d0 = 1050; ms = 1100; }
+        if (S.rid !== dRid) { dRid = S.rid; roll(S.dice, S.d2); d0 = 1050; ms = 1100; }
         if (m && S.rid !== anim) {
-          anim = S.rid; const j = m.pl, n = (m.to - m.from + 40) % 40, sm = 320, t = d0 + n * sm; walk(j, m.from, n, d0, sm);
+          anim = S.rid; const j = m.pl, n = (m.to - m.from + 40) % 40, sm = 320, t = d0 + n * sm; if (n > 0) walk(j, m.from, n, d0, sm);
           ms = t + 180; const tl = bd.querySelector('.tl[data-i="' + m.to + '"]');
           tm.push(setTimeout(() => { tl.classList.remove('land'); void tl.offsetWidth; tl.classList.add('land'); }, t));
           if (m.jump != null) { tm.push(setTimeout(() => { tk[j].classList.add('slide'); place(j, m.jump); cam(m.jump); X.snd('whoosh'); setTimeout(() => tk[j].classList.remove('slide'), 900); }, ms)); ms += 1000; }
         } else if (m && shown[m.pl] !== S.pos[m.pl]) place(m.pl, S.pos[m.pl]);
         if (S.cards && S.ph === 'move') { tm.push(setTimeout(() => showCards(S), ms)); ms += 600; }
-        else if (newCr) { lastCr = S.cr.n; reveal(S); ms = Math.max(ms, 2700);
-          if (S.cr.jail) tm.push(setTimeout(() => { const j = S.cr.pl; tk[j].classList.add('slide'); place(j, 10); cam(10); X.snd('jail'); setTimeout(() => tk[j].classList.remove('slide'), 900); }, 2500));
+        else if (newCr) { lastCr = S.cr.n; reveal(S); ms = Math.max(ms, 1700);
+          if (S.cr.jail) tm.push(setTimeout(() => { const j = S.cr.pl; tk[j].classList.add('slide'); place(j, 10); cam(10); X.snd('jail'); setTimeout(() => tk[j].classList.remove('slide'), 900); }, 1500));
           if (S.cr.jail) ms += 1000; }
         else if (Date.now() > kcUntil) kc.classList.remove('on');
         if (S.ph === 'over') burst('🏆', 18, 50, 45);
         tm.push(setTimeout(() => sync(S), ms)); return ms;
       },
       mark() {
-        const S = X.S(); if (!S) return; const ok = S.ph === 'move' && X.pickOk();
-        dec.classList.toggle('show', ok && !S.cards); kc.classList.toggle('can', ok && !!S.cards);
-        if (ok && !S.cards) { const i = S.pos[S.turn], t = MT[i]; by.innerHTML = S.own[i] == null ? '🏠 Beli $' + t[2] : '⬆️ Upgrade $' + Math.round(t[2] / 2); }
+        const S = X.S(); if (!S) return; const ok = S.ph === 'move' && X.pickOk(), so = ok && !S.cards && !!S.opt;
+        dec.classList.toggle('show', so); kc.classList.toggle('can', ok && !!S.cards);
+        if (so) { const key = S.opt.join('|'); if (dec.dataset.k !== key) { dec.dataset.k = key; dec.innerHTML = S.opt.map((o, k) => '<button class="arc-btn' + (k === 0 ? ' lime' : '') + '" data-o="' + k + '" type="button">' + o + '</button>').join(''); } } else dec.dataset.k = '';
+        if (pn.classList.contains('on')) pn.innerHTML = pnHtml(S);
         if (S.cards && !ok && kc.classList.contains('on')) kt.textContent = PNAME[S.seats[S.turn]] + ' sedang memilih kartu…';
       }
     };
