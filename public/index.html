@@ -404,7 +404,7 @@
     <script src="js/app.js?v=20261203-fix2"></script>
 <script src="js/tools-baru.js?v=20261202-fix1"></script>
 <script src="js/games-baru.js?v=20261202-bil2"></script>
-<script src="js/fitur.js?v=20261203-fix2"></script>
+<script src="js/fitur.js?v=20261203-fix3"></script>
 <script src="js/keamanan.js?v=20261202-ux2"></script>
 <script type="module" src="js/voice-chat.js?v=20261202-mickiri"></script>
 
@@ -582,7 +582,7 @@ function shell(sec) {
       <p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Diskusi, teman, dan reputasi komunitas · Supabase Online</p></div>
       <div id="sb-account"></div>
     </div>
-    <div class="rt-card" id="sb-status" style="font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid #22c55e">
+    <div class="rt-card" id="sb-status" style="display:none;font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid #22c55e">
       <i class="fas fa-plug-circle-check" style="color:#4ade80"></i> Menghubungkan ke Supabase…
     </div>
     <div class="rt-chip-row" style="margin-bottom:14px">
@@ -863,11 +863,23 @@ async function renderBoard(sec) {
       <span style="flex:1">${esc(p.id===currentUser.id ? (localMe()?.displayName||localMe()?.username||p.display_name||p.username) : (p.display_name||p.username||"Pengguna"))} ${p.id===currentUser.id?"(Anda)":""}</span>
       <b>${Number(p.reputation||0)} XP</b></div>`).join("")||"Belum ada peringkat."}</div>`;
 }
+/* Leaderboard di halaman Profil/Rewards: data yang sama dengan tab Global Chat */
+window.rtLeaderboard = async host => {
+  try {
+    if (linking) await linking;
+    const {data}=await sb.auth.getUser();
+    if (!data.user) { host.innerHTML=`<div class="rt-card">Masuk dan sambungkan akun di Community Center untuk melihat leaderboard.</div>`; return; }
+    currentUser=data.user;
+    await renderBoard({ querySelector: () => host });
+  } catch (e) { host.innerHTML=`<div class="rt-card">Leaderboard gagal dimuat: ${esc(e.message)}</div>`; }
+};
+window.dispatchEvent(new Event("rt:board-ready"));
 async function renderTab(sec) {
   sec.querySelectorAll("[data-sb-tab]").forEach(b=>b.classList.toggle("active",b.dataset.sbTab===currentTab));
   const status=sec.querySelector("#sb-status");
+  status.style.display=currentUser?"none":"";
   status.innerHTML=currentUser
-    ? `<i class="fas fa-check-circle" style="color:#4ade80"></i> Terhubung ke Supabase · ${esc(currentUser.email)}`
+    ? ""
     : localMe()
       ? `<i class="fas fa-link" style="color:#fbbf24"></i> Akun Profil terdeteksi. Sambungkan sekali ke komunitas.`
       : `<i class="fas fa-info-circle" style="color:#fbbf24"></i> Masuk lewat Profil untuk menggunakan komunitas.`;
