@@ -39,6 +39,94 @@
   const CNAME = { R: 'Merah', Y: 'Kuning', G: 'Hijau', B: 'Biru' };
   const SYM = { S: '⊘', R: '⇄', D: '+2', F: '+4', W: 'W' };
   const MAXP = 6, UNO_MS = 3500;
+  const MAPS = [['red', 'Klasik Merah'], ['island', 'Pulau Hijau'], ['party', 'Pesta Ungu'], ['night', 'Kota Malam'], ['snow', 'Salju Biru']];
+  const BOT_EM = ['\u{1F60E}', '\u{1F920}', '\u{1F98A}', '\u{1F431}', '\u{1F43C}', '\u{1F981}'];
+  const BOT_NAMES = ['Rani', 'Budi', 'Sari', 'Dimas', 'Tika'];
+
+  /* ---------------- Efek suara (WebAudio, tanpa file) ---------------- */
+  const SFX = (function () {
+    let ac = null, on = true;
+    try { on = localStorage.getItem('uno-snd') !== '0'; } catch (e) { /* */ }
+    function ctx() {
+      if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+      if (ac.state === 'suspended') { try { ac.resume(); } catch (e) { /* */ } }
+      return ac;
+    }
+    function tone(f, t0, d, type, vol, f2) {
+      const a = ctx(); if (!a || !on) return;
+      const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .2, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .05);
+    }
+    function noise(t0, d, vol, f0, f1) {
+      const a = ctx(); if (!a || !on) return;
+      const len = Math.max(1, Math.floor(a.sampleRate * d)), buf = a.createBuffer(1, len, a.sampleRate), ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = a.createBufferSource(); src.buffer = buf;
+      const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .9; const t = a.currentTime + t0;
+      bp.frequency.setValueAtTime(f0 || 2500, t); if (f1) bp.frequency.exponentialRampToValueAtTime(f1, t + d);
+      const g = a.createGain(); g.gain.value = vol || .25;
+      src.connect(bp); bp.connect(g); g.connect(a.destination); src.start(t);
+    }
+    const api = {
+      get on() { return on; },
+      set(v) { on = !!v; try { localStorage.setItem('uno-snd', on ? '1' : '0'); } catch (e) { /* */ } if (on) { ctx(); api.click(); } },
+      unlock() { ctx(); },
+      click() { tone(660, 0, .07, 'triangle', .14); },
+      swish() { noise(0, .13, .18, 3200, 1400); },
+      deal() { noise(0, .09, .12, 3600, 1800); tone(220, 0, .05, 'square', .03); },
+      play() { noise(0, .12, .2, 2800, 1200); tone(150, .07, .1, 'sine', .3, 70); },
+      draw() { noise(0, .16, .2, 2200, 3600); },
+      skip() { api.play(); tone(520, .08, .12, 'square', .1, 300); tone(300, .2, .18, 'square', .1, 160); },
+      reverse() { api.play(); tone(300, .08, .3, 'triangle', .16, 900); tone(900, .38, .2, 'triangle', .12, 400); },
+      plus2() { api.play(); tone(180, .08, .16, 'sawtooth', .12); tone(140, .22, .22, 'sawtooth', .13); },
+      plus4() { api.play(); [0, .12, .24, .36].forEach((d, i) => tone(240 - i * 25, .08 + d, .2, 'sawtooth', .13)); tone(70, .5, .5, 'sine', .3, 40); },
+      wild() { api.play(); [523, 659, 784, 1046].forEach((f, i) => tone(f, .08 + i * .07, .2, 'triangle', .14)); },
+      turn() { tone(880, 0, .12, 'sine', .16); tone(1175, .1, .16, 'sine', .14); },
+      uno() { [392, 523, 659].forEach((f, i) => tone(f, i * .09, .22, 'square', .1)); tone(784, .3, .35, 'square', .1); say('UNO!'); },
+      catch() { tone(900, 0, .1, 'square', .14, 300); tone(300, .12, .22, 'sawtooth', .14, 120); },
+      win() { [523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(f, i * .13, .24, 'triangle', .2)); tone(1318, .8, .5, 'triangle', .2); },
+      lose() { [392, 349, 311, 262].forEach((f, i) => tone(f, i * .18, .3, 'sine', .2)); },
+      card(c) {
+        if (!c) return api.play();
+        if (c.v === 'S') api.skip(); else if (c.v === 'R') api.reverse(); else if (c.v === 'D') api.plus2();
+        else if (c.v === 'F') api.plus4(); else if (c.c === 'W') api.wild(); else api.play();
+      }
+    };
+    function say(t) {
+      if (!on) return;
+      try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 1.1; u.pitch = 1.5; u.volume = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* */ }
+    }
+    return api;
+  })();
+
+  /* ---------------- Profil (nama + foto) ---------------- */
+  function getProfile() {
+    try {
+      const m = window.RT && window.RT.auth && window.RT.auth.me && window.RT.auth.me();
+      if (m) return { name: String(m.displayName || m.username || '').trim().slice(0, 14), av: String(m.avatar || '') };
+    } catch (e) { /* */ }
+    return null;
+  }
+  const okAv = a => typeof a === 'string' && a.length < 24000 && /^(data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/)/i.test(a);
+  function makeThumb(src) {
+    return new Promise(res => {
+      if (!okAv(src) && !/^https?:|^data:image|^\//.test(src || '')) return res('');
+      if (/^data:image/.test(src) && src.length < 12000) return res(src);
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
+          const m = Math.min(im.width, im.height), sx = (im.width - m) / 2, sy = (im.height - m) / 2;
+          x.drawImage(im, sx, sy, m, m, 0, 0, 96, 96); res(c.toDataURL('image/jpeg', .72));
+        } catch (e) { res(/^https:\/\//.test(src) && src.length < 400 ? src : ''); }
+      };
+      im.onerror = () => res(/^https:\/\//.test(src) && src.length < 400 ? src : '');
+      im.src = src;
+    });
+  }
 
   /* ---------------- Aturan (dipakai host & tampilan) ---------------- */
   function buildDeck() {
@@ -169,6 +257,33 @@
 .uno-pick .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .uno-pick .cols button{width:92px;height:62px;border-radius:14px;border:3px solid #fff;font-weight:800;color:#fff;cursor:pointer;font-family:inherit;transition:transform .15s}
 .uno-pick .cols button:hover{transform:scale(1.08)}
+.ut-snd{position:absolute;right:50px;top:10px;z-index:6;width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.4);color:#fff;font-size:.95rem;cursor:pointer}
+.seat .av .ini,.ut-me .av .ini{position:relative;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.seat .av.ph .ini,.ut-me .av.ph .ini{display:none}
+.ut-deco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.ut-deco::before,.ut-deco::after{content:"";position:absolute;display:none}
+.ut:not([data-map="red"])::before{display:none}
+/* --- Map: Pulau Hijau --- */
+.ut[data-map="island"]{border-color:#fff59d;box-shadow:inset 0 0 0 3px #29b6f6,0 12px 34px rgba(0,0,0,.45);background:linear-gradient(180deg,#00a8ff 0%,#3fd0ff 45%,#9af0ff 100%)}
+.ut[data-map="island"]::after{background:radial-gradient(ellipse at 50% 120%,rgba(0,40,0,.4),transparent 55%)}
+.ut[data-map="island"] .ut-deco::before{display:block;left:50%;top:22%;width:150%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 50% 22%,#d4f86a 0,#8fd13f 38%,#4aa72c 72%,#2e7d1e 100%);box-shadow:0 -8px 40px rgba(255,255,255,.55)}
+.ut[data-map="island"] .ut-deco::after{display:block;left:0;top:0;width:200%;height:30%;background:radial-gradient(ellipse 70px 24px at 15% 40%,rgba(255,255,255,.9),transparent 72%),radial-gradient(ellipse 90px 28px at 45% 70%,rgba(255,255,255,.8),transparent 72%),radial-gradient(ellipse 60px 20px at 80% 30%,rgba(255,255,255,.85),transparent 72%);background-size:50% 100%;background-repeat:repeat-x;animation:ucloud 70s linear infinite}
+@keyframes ucloud{to{transform:translateX(-50%)}}
+/* --- Map: Pesta Ungu --- */
+.ut[data-map="party"]{border-color:#ea80fc;box-shadow:inset 0 0 0 3px #aa00ff,0 12px 34px rgba(0,0,0,.55);background:radial-gradient(ellipse at 50% 38%,#a93cd1 0%,#5e1a9a 42%,#220a47 80%,#10041f 100%)}
+.ut[data-map="party"] .ut-deco::before{display:block;left:50%;top:14%;width:150%;height:86%;transform:translateX(-50%) perspective(520px) rotateX(58deg);background:conic-gradient(#d84cf5 25%,#7b1fa2 0 50%,#d84cf5 0 75%,#7b1fa2 0) 0 0/64px 64px;opacity:.5;-webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 30%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 50%,#000 30%,transparent 72%)}
+.ut[data-map="party"] .ut-deco::after{display:block;inset:0;background:linear-gradient(104deg,transparent 18%,rgba(255,255,255,.2) 24%,transparent 30%),linear-gradient(76deg,transparent 68%,rgba(0,229,255,.22) 74%,transparent 80%),radial-gradient(circle at 12% 70%,rgba(255,64,129,.5) 0 3px,transparent 4px),radial-gradient(circle at 88% 25%,rgba(255,235,59,.6) 0 3px,transparent 4px),radial-gradient(circle at 70% 85%,rgba(0,229,255,.6) 0 3px,transparent 4px),radial-gradient(circle at 30% 20%,rgba(255,255,255,.6) 0 2px,transparent 3px);animation:ustrobe 3s ease-in-out infinite alternate}
+@keyframes ustrobe{from{opacity:.55}to{opacity:1}}
+/* --- Map: Kota Malam --- */
+.ut[data-map="night"]{border-color:#90caf9;box-shadow:inset 0 0 0 3px #1565c0,0 12px 34px rgba(0,0,0,.55);background:linear-gradient(180deg,#050a1f 0%,#122456 55%,#26407f 100%)}
+.ut[data-map="night"] .ut-deco::before{display:block;inset:0;background:radial-gradient(circle at 82% 14%,#fff8d6 0 18px,rgba(255,248,214,.25) 19px 34px,transparent 36px),radial-gradient(1.5px 1.5px at 12% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 28% 30%,#fff,transparent),radial-gradient(1px 1px at 45% 10%,#fff,transparent),radial-gradient(1.5px 1.5px at 60% 24%,#fff,transparent),radial-gradient(1px 1px at 72% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 36%,#fff,transparent),radial-gradient(1px 1px at 20% 48%,#fff,transparent),radial-gradient(1px 1px at 52% 44%,#fff,transparent)}
+.ut[data-map="night"] .ut-deco::after{display:block;left:0;right:0;bottom:0;height:42%;background:linear-gradient(#070d26,#070d26) 4% 100%/9% 62% no-repeat,linear-gradient(#0a1233,#0a1233) 15% 100%/8% 85% no-repeat,linear-gradient(#070d26,#070d26) 26% 100%/11% 55% no-repeat,linear-gradient(#0a1233,#0a1233) 40% 100%/9% 95% no-repeat,linear-gradient(#070d26,#070d26) 52% 100%/10% 60% no-repeat,linear-gradient(#0a1233,#0a1233) 64% 100%/8% 78% no-repeat,linear-gradient(#070d26,#070d26) 75% 100%/11% 58% no-repeat,linear-gradient(#0a1233,#0a1233) 88% 100%/9% 88% no-repeat,radial-gradient(2px 2px at 18% 60%,#ffd54f,transparent),radial-gradient(2px 2px at 42% 40%,#ffd54f,transparent),radial-gradient(2px 2px at 66% 55%,#ffd54f,transparent),radial-gradient(2px 2px at 90% 45%,#ffd54f,transparent);opacity:.9}
+/* --- Map: Salju Biru --- */
+.ut[data-map="snow"]{border-color:#e1f5fe;box-shadow:inset 0 0 0 3px #4fc3f7,0 12px 34px rgba(0,0,0,.45);background:linear-gradient(180deg,#3f8fd8 0%,#7cc4f2 55%,#d4efff 100%)}
+.ut[data-map="snow"] .ut-deco::before{display:block;left:50%;top:40%;width:150%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 50% 20%,#fff 0,#eaf6ff 50%,#b9dcf5 100%)}
+.ut[data-map="snow"] .ut-deco::after{display:block;inset:0;background:radial-gradient(3px 3px at 10% 20%,#fff,transparent),radial-gradient(2px 2px at 30% 60%,#fff,transparent),radial-gradient(4px 4px at 55% 35%,#fff,transparent),radial-gradient(2px 2px at 75% 75%,#fff,transparent),radial-gradient(3px 3px at 90% 15%,#fff,transparent),radial-gradient(2px 2px at 45% 90%,#fff,transparent);background-size:220px 220px;animation:usnow 9s linear infinite}
+@keyframes usnow{to{background-position:-40px 220px}}
+@media(prefers-reduced-motion:reduce){.ut-deco::before,.ut-deco::after{animation:none!important}}
 @media(prefers-reduced-motion:reduce){.ut::before,.ut-floor .ring{animation:none}}
 `;
 
@@ -177,7 +292,7 @@
     else document.getElementById('uno-css').textContent = CSS;
     const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches, SP = REDUCE ? .35 : 1;
-    let myName = '';
+    let myName = '', myAv = '', fromProfile = false;
     try { myName = localStorage.getItem('uno-name') || ''; } catch (e) { /* */ }
     if (!myName) myName = 'Pemain' + (100 + Math.floor(Math.random() * 900));
 
@@ -187,6 +302,9 @@
     <h3>UNO</h3>
     <p class="u-mu">Habiskan kartumu duluan! Main lawan bot atau mabar online dengan kode room (2-6 pemain).</p>
     <div class="u-row"><input class="u-in" data-r="name" maxlength="14" placeholder="Namamu"></div>
+    <p class="u-mu" data-r="nhint" style="margin-top:4px"></p>
+    <div class="u-sec">Map / Arena</div>
+    <div class="u-row"><select class="u-in" data-r="map">${MAPS.map(m => `<option value="${m[0]}">${m[1]}</option>`).join('')}<option value="rand">Acak tiap ronde</option></select></div>
     <div class="u-sec">Lawan Bot</div>
     <div class="u-row"><select class="u-in" data-r="nbots"><option value="1">1 bot</option><option value="2">2 bot</option><option value="3" selected>3 bot</option><option value="4">4 bot</option><option value="5">5 bot</option></select><button type="button" class="u-btn" data-r="solo">Mulai</button></div>
     <div class="u-sec">Mabar Online (kode room)</div>
@@ -206,15 +324,17 @@
   </div>
   <div data-r="game" hidden>
     <div class="ut" data-r="stage">
+      <div class="ut-deco" data-r="deco"></div>
       <div class="ut-floor"><div class="ring" data-r="ring"><i><u>&#9654;</u></i><i style="transform:rotate(90deg)"><u>&#9654;</u></i><i style="transform:rotate(180deg)"><u>&#9654;</u></i><i style="transform:rotate(270deg)"><u>&#9654;</u></i></div><div class="logo">UNO</div></div>
       <div class="ut-clock">&#9201; <b data-r="clock">00:00</b></div>
+      <button type="button" class="ut-snd" data-r="snd" title="Suara">&#128266;</button>
       <button type="button" class="ut-leave" data-r="leave2" title="Keluar">&#10005;</button>
       <div data-r="seats"></div>
       <div class="deck" data-r="deck"></div>
       <div class="pile" data-r="pile"><span class="colname" data-r="colname"></span></div>
       <div class="ut-msg" data-r="msg"></div>
       <div class="ut-acts" data-r="acts"></div>
-      <div class="ut-me" data-r="me"><div class="av" data-r="meav"></div><div class="nm" data-r="menm"></div></div>
+      <div class="ut-me" data-r="me"><div class="av" data-r="meav"><span class="ini"></span></div><div class="nm" data-r="menm"></div></div>
       <button type="button" class="ut-uno" data-r="unobtn"><span>CALL</span><b>UNO</b></button>
       <div class="ut-hand" data-r="hand"></div>
       <div class="uno-fly" data-r="fly"></div>
@@ -226,6 +346,25 @@
     const E = {};
     root.querySelectorAll('[data-r]').forEach(el => { E[el.dataset.r] = el; });
     E.name.value = myName;
+    async function refreshMe() {
+      const pr = getProfile();
+      if (pr && pr.name) {
+        fromProfile = true; myName = pr.name; E.name.value = myName; E.name.disabled = true;
+        E.nhint.textContent = 'Nama & foto diambil dari profilmu.';
+        myAv = await makeThumb(pr.av);
+      } else {
+        fromProfile = false; E.name.disabled = false; myAv = '';
+        E.nhint.textContent = 'Login agar nama & foto profilmu dipakai di game.';
+      }
+    }
+    refreshMe();
+    const onProf = () => { if (alive) refreshMe(); };
+    window.addEventListener('rt:supabase-auth', onProf); window.addEventListener('rt:profile-updated', onProf);
+    const setSnd = () => { E.snd.innerHTML = SFX.on ? '&#128266;' : '&#128263;'; };
+    setSnd();
+    E.snd.addEventListener('click', () => { SFX.set(!SFX.on); setSnd(); });
+    root.addEventListener('pointerdown', () => SFX.unlock(), { passive: true });
+    let mapSel = 'red', lastLog = '';
     const HEXC = { R: '#e53935', Y: '#fbc02d', G: '#43a047', B: '#1e88e5' };
     E.pick.querySelector('.cols').innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" style="background:${HEXC[c]};${c === 'Y' ? 'color:#222' : ''}">${CNAME[c]}</button>`).join('');
 
@@ -236,7 +375,7 @@
     let seatEls = {}, seatKey = '', pileIds = [], lastMyTurn = false, clockBase = 0, clockAt = 0;
 
     const show = which => { ['menu', 'lobby', 'game'].forEach(k => { E[k].hidden = k !== which; }); };
-    const nm = () => { myName = (E.name.value || '').trim().slice(0, 14) || myName; try { localStorage.setItem('uno-name', myName); } catch (e) { /* */ } return myName; };
+    const nm = () => { if (!fromProfile) myName = (E.name.value || '').trim().slice(0, 14) || myName; try { localStorage.setItem('uno-name', myName); } catch (e) { /* */ } return myName; };
 
     /* ================= HOST: mesin permainan ================= */
     const top = () => G.discard[G.discard.length - 1];
@@ -256,7 +395,9 @@
     function startRound() {
       clearTimeout(botTimer); clearTimeout(unoTimer);
       const deck = shuffle(buildDeck());
-      G = { deck, discard: [], hands: P.map(() => []), color: 'R', dir: 1, turn: Math.floor(Math.random() * nPl()), pending: null, uno: null, winner: null, log: 'Game dimulai!', events: [{ k: 'deal' }], t0: Date.now() };
+      const mp0 = (E.map && E.map.value) || mapSel; mapSel = mp0;
+      const mapId = mp0 === 'rand' ? MAPS[Math.floor(Math.random() * MAPS.length)][0] : mp0;
+      G = { map: mapId, deck, discard: [], hands: P.map(() => []), color: 'R', dir: 1, turn: Math.floor(Math.random() * nPl()), pending: null, uno: null, winner: null, log: 'Game dimulai!', events: [{ k: 'deal' }], t0: Date.now() };
       for (let r = 0; r < 7; r++) for (let i = 0; i < nPl(); i++) G.hands[i].push(G.deck.pop());
       let first = G.deck.pop();
       while (!/^[0-9]$/.test(first.v)) { G.deck.unshift(first); first = G.deck.pop(); }
@@ -342,7 +483,7 @@
     function viewFor(pid) {
       return {
         t: 'view', me: pid,
-        players: P.map((p, i) => ({ name: p.name, bot: p.bot, n: G.hands[i].length, score: p.score || 0 })),
+        map: G.map, players: P.map((p, i) => ({ name: p.name, bot: p.bot, av: p.av || '', em: p.em || '', n: G.hands[i].length, score: p.score || 0 })),
         hand: G.hands[pid], top: top(), color: G.color, dir: G.dir, turn: G.turn, deckN: G.deck.length,
         pending: G.pending && G.pending.pid === pid ? G.pending.id : null, winner: G.winner, log: G.log,
         ev: G.events, el: Math.floor((Date.now() - G.t0) / 1000),
@@ -371,13 +512,13 @@
     function toMenu(msg) {
       clearTimeout(botTimer); clearTimeout(unoTimer); clearTimeout(viewTimer);
       cleanupNet(); P = []; G = null; V = null; started = false; isHost = false; roomCode = '';
-      resetBoard(); seatKey = ''; seatEls = {}; E.seats.innerHTML = ''; show('menu'); E.status.textContent = msg || '';
+      resetBoard(); seatKey = ''; seatEls = {}; lastLog = ''; lastMyTurn = false; E.seats.innerHTML = ''; show('menu'); E.status.textContent = msg || '';
     }
     async function hostRoom() {
-      nm(); E.status.textContent = 'Menyiapkan room…';
+      await refreshMe(); nm(); SFX.click(); E.status.textContent = 'Menyiapkan room…';
       try { await loadPeer(); } catch (e) { E.status.textContent = 'Gagal memuat modul online. Cek koneksi internet.'; return; }
       if (!alive) return;
-      isHost = true; started = false; P = [{ name: myName, bot: false, conn: null, score: 0 }]; let tries = 0;
+      isHost = true; started = false; P = [{ name: myName, bot: false, av: myAv, conn: null, score: 0 }]; let tries = 0;
       const open = () => {
         roomCode = genCode();
         const p = new window.Peer(PREFIX + roomCode, { debug: 0 }); peer = p;
@@ -405,7 +546,7 @@
           joined = true;
           let name = String(m.name || 'Tamu').slice(0, 14) || 'Tamu';
           if (P.some(p => p.name === name)) name += ' ' + (P.length + 1);
-          P.push({ name, bot: false, conn: c, score: 0 }); lobbyBroadcast();
+          P.push({ name, bot: false, av: okAv(m.av) ? m.av : '', conn: c, score: 0 }); lobbyBroadcast();
         } else if (m.t === 'act' && joined) onAct(P.findIndex(p => p.conn === c), m);
       });
       c.on('close', () => {
@@ -416,7 +557,7 @@
       c.on('error', () => { /* ditangani close */ });
     }
     async function joinRoom() {
-      nm();
+      await refreshMe(); nm(); SFX.click();
       const code = String(E.code.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (code.length < 4) { E.status.textContent = 'Masukkan kode room dari temanmu.'; return; }
       E.status.textContent = 'Menghubungkan…';
@@ -427,7 +568,7 @@
       p.on('open', () => {
         if (peer !== p) return;
         const c = p.connect(PREFIX + code, { reliable: true }); myConn = c;
-        c.on('open', () => { clearTimeout(joinTimer); c.send({ t: 'join', name: myName }); });
+        c.on('open', () => { clearTimeout(joinTimer); c.send({ t: 'join', name: myName, av: myAv }); });
         c.on('data', clientMsg);
         c.on('close', () => { if (myConn === c) onHostGone(); });
         c.on('error', () => { /* */ });
@@ -472,7 +613,13 @@
     function ctr(el) { const r = el.getBoundingClientRect(), s = E.stage.getBoundingClientRect(); return { x: r.left - s.left - E.stage.clientLeft + r.width / 2, y: r.top - s.top - E.stage.clientTop + r.height / 2 }; }
     const hue = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
     const avBg = (name, bot) => bot ? 'linear-gradient(135deg,#607d8b,#263238)' : `linear-gradient(135deg,hsl(${hue(name)},70%,55%),hsl(${(hue(name) + 50) % 360},70%,35%))`;
-    const initial = (name, bot) => bot ? '\u{1F916}' : esc((name.trim()[0] || '?').toUpperCase());
+    const initial = (name, bot, em) => bot ? (em || '\u{1F916}') : esc((name.trim()[0] || '?').toUpperCase());
+    function setAv(el, p) {
+      let ini = el.querySelector('.ini'); if (!ini) { ini = document.createElement('span'); ini.className = 'ini'; el.insertBefore(ini, el.firstChild); }
+      el.style.setProperty('--bg', avBg(p.name, p.bot));
+      if (p.av && okAv(p.av)) { el.style.backgroundImage = 'url("' + p.av.replace(/["\\\n\r]/g, '') + '")'; el.style.backgroundSize = 'cover'; el.style.backgroundPosition = 'center'; el.classList.add('ph'); ini.textContent = ''; }
+      else { el.style.backgroundImage = ''; el.style.backgroundSize = ''; el.classList.remove('ph'); ini.innerHTML = initial(p.name, p.bot, p.em); }
+    }
 
     /* kartu terbang: 3D (berputar, terangkat) dari titik A ke titik B */
     function fly(o) {
@@ -502,14 +649,15 @@
 
     function syncSeats() {
       const n = V.players.length, me = V.me;
-      const key = n + ':' + me + ':' + V.players.map(p => p.name + (p.bot ? '*' : '')).join('|');
+      const key = n + ':' + me + ':' + V.players.map(p => p.name + (p.bot ? '*' : '') + (p.av ? p.av.length : 0) + (p.em || '')).join('|');
       if (key !== seatKey) {
         seatKey = key; E.seats.innerHTML = ''; seatEls = {};
         const slots = SLOTS[n - 1] || [];
         for (let k = 1; k < n; k++) {
           const pid = (me + k) % n, p = V.players[pid];
           const d = document.createElement('div'); d.className = 'seat s-' + (slots[k - 1] || 'top');
-          d.innerHTML = `<div class="av" style="--bg:${avBg(p.name, p.bot)}">${initial(p.name, p.bot)}<span class="cnt">0</span></div><div class="nm">${esc(p.name)}</div><div class="fan"></div>`;
+          d.innerHTML = `<div class="av"><span class="ini"></span><span class="cnt">0</span></div><div class="nm">${esc(p.name)}</div><div class="fan"></div>`;
+          setAv(d.querySelector('.av'), p);
           E.seats.appendChild(d);
           seatEls[pid] = { el: d, av: d.querySelector('.av'), cnt: d.querySelector('.cnt'), fan: d.querySelector('.fan'), n: -1, tag: null };
         }
@@ -577,9 +725,11 @@
           if (pid === me) {
             const el = fresh[ni++]; if (!el) continue; const c = V.hand.find(x => x.id === +el.dataset.id), tc = ctr(el);
             fly({ from: { x: deckC.x, y: deckC.y, s: 1 }, to: { x: tc.x, y: tc.y, r: +el.dataset.rot, s: 1 }, card: c, f0: 180, f1: 0, delay: t, dur: D, lift: 30, onEnd: () => { el.style.visibility = ''; } });
+            setTimeout(() => SFX.deal(), t * SP);
           } else {
             const a = seatEls[pid] && ctr(seatEls[pid].av); if (!a) continue;
             fly({ from: { x: deckC.x, y: deckC.y, s: 1 }, to: { x: a.x, y: a.y, s: .45 }, card: null, f0: 180, f1: 180, delay: t, dur: D, lift: 20 });
+            setTimeout(() => SFX.deal(), t * SP);
           }
           t += ST;
         }
@@ -597,8 +747,10 @@
           const rot = pileNew ? pileNew.rot : 0;
           fly({ from, to: { x: pileC.x, y: pileC.y, r: rot, s: 1 }, card: e.card, f0, f1: 0, delay: t, dur: 520, onEnd: () => { if (pileNew) thud(pileNew.el, pileNew.rot); } });
           if (pileNew) setTimeout(() => { pileNew.el.style.visibility = ''; }, (t + 700) * SP);
+          { const cc = e.card; setTimeout(() => SFX.card(cc), (t + 380) * SP); }
           t += 300;
         } else if (e.k === 'draw') {
+          for (let j = 0; j < Math.min(e.n, 5); j++) setTimeout(() => SFX.draw(), (t + j * 130) * SP);
           if (e.pid === me) {
             for (let j = 0; j < e.n; j++) {
               const el = fresh[ni++]; if (!el) break; const c = V.hand.find(x => x.id === +el.dataset.id), tc = ctr(el);
@@ -619,6 +771,9 @@
     function render(prev) {
       if (!V || !alive) return;
       const me = V.me, myTurn = V.turn === me && V.winner == null, evs = V.ev || [], deal = evs.some(e => e.k === 'deal');
+      const wasMyTurn = lastMyTurn;
+      if (V.map && E.stage.dataset.map !== V.map) E.stage.dataset.map = V.map;
+      if (V.log !== lastLog) { if (/teriak UNO/.test(V.log || '')) SFX.uno(); else if (/menangkap/.test(V.log || '')) SFX.catch(); lastLog = V.log; }
       if (deal) resetBoard();
       const prevRects = {};
       [...E.hand.children].forEach(el => { const c = ctr(el); prevRects[el.dataset.id] = { x: c.x, y: c.y, r: +el.dataset.rot || 0 }; });
@@ -632,7 +787,7 @@
       E.deck.classList.toggle('can', myTurn && !V.pending);
       // diri sendiri
       const mp = V.players[me];
-      E.meav.style.setProperty('--bg', avBg(mp.name, false)); E.meav.textContent = initial(mp.name, false); E.menm.textContent = mp.name;
+      setAv(E.meav, mp); E.menm.textContent = mp.name;
       E.me.classList.toggle('turn', myTurn);
       // tangan & tumpukan
       const fresh = syncHand(myTurn);
@@ -641,6 +796,7 @@
       E.msg.textContent = V.winner != null ? V.log : (myTurn ? (V.pending ? 'Kartu tarikanmu bisa dimainkan' : 'Giliranmu!') : 'Giliran ' + V.players[V.turn].name + '…');
       E.msg.classList.remove('mine'); if (myTurn) { void E.msg.offsetWidth; E.msg.classList.add('mine'); }
       lastMyTurn = myTurn;
+      if (myTurn && !wasMyTurn && !deal) setTimeout(() => SFX.turn(), 350);
       E.acts.innerHTML = (myTurn && V.pending) ? '<button type="button" class="u-btn gh" data-a="pass">Lewati</button>' : '';
       // tombol UNO / tangkap
       const act = unoActive() && !V.uno.called;
@@ -657,7 +813,7 @@
         E.ovt.textContent = won ? '\u{1F389} Kamu menang!' : V.players[V.winner].name + ' menang';
         E.ovp.innerHTML = V.players.map(p => esc(p.name) + ': ' + p.score + ' menang').join(' · ');
         E.again.textContent = isHost ? 'Main Lagi' : 'Tunggu host…'; E.again.disabled = !isHost;
-        if (!wasOver) { wasOver = true; setTimeout(() => { if (alive && V && V.winner != null) E.over.hidden = false; }, delay); }
+        if (!wasOver) { SFX[won ? 'win' : 'lose'](); wasOver = true; setTimeout(() => { if (alive && V && V.winner != null) E.over.hidden = false; }, delay); }
       } else if (wasOver) { E.over.hidden = true; wasOver = false; }
     }
     function applyView(v) {
@@ -680,22 +836,22 @@
     });
     E.pick.addEventListener('click', e => {
       const b = e.target.closest('button[data-c]'); if (!b) return;
-      E.pick.hidden = true; if (pendingWild != null) send({ a: 'play', card: pendingWild, color: b.dataset.c }); pendingWild = null;
+      SFX.click(); E.pick.hidden = true; if (pendingWild != null) send({ a: 'play', card: pendingWild, color: b.dataset.c }); pendingWild = null;
     });
     E.deck.addEventListener('click', () => { if (V && V.turn === V.me && !V.pending && V.winner == null) send({ a: 'draw' }); });
     E.acts.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) send({ a: b.dataset.a }); });
-    E.unobtn.addEventListener('click', () => { const a = E.unobtn.dataset.a; if (a) send({ a }); });
-    E.solo.addEventListener('click', () => {
-      nm(); isHost = true; const n = +E.nbots.value || 3;
-      P = [{ name: myName, bot: false, conn: null, score: 0 }];
-      for (let i = 0; i < n; i++) P.push({ name: ['Rani', 'Budi', 'Sari', 'Dimas', 'Tika'][i] || 'Bot' + (i + 1), bot: true, conn: null, score: 0 });
+    E.unobtn.addEventListener('click', () => { const a = E.unobtn.dataset.a; if (a) { SFX.click(); send({ a }); } });
+    E.solo.addEventListener('click', async () => {
+      await refreshMe(); nm(); SFX.click(); isHost = true; const n = +E.nbots.value || 3;
+      P = [{ name: myName, bot: false, av: myAv, conn: null, score: 0 }];
+      for (let i = 0; i < n; i++) P.push({ name: BOT_NAMES[i] || 'Bot' + (i + 1), bot: true, em: BOT_EM[i % BOT_EM.length], conn: null, score: 0 });
       startRound();
     });
     E.host.addEventListener('click', hostRoom);
     E.join.addEventListener('click', joinRoom);
     E.code.addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
     E.copy.addEventListener('click', () => { try { navigator.clipboard.writeText(roomCode); E.copy.textContent = 'Tersalin!'; setTimeout(() => { E.copy.textContent = 'Salin kode'; }, 1400); } catch (e) { /* */ } });
-    E.addbot.addEventListener('click', () => { if (isHost && !started && P.length < MAXP) { P.push({ name: ['Rani', 'Budi', 'Sari', 'Dimas', 'Tika'][P.filter(p => p.bot).length % 5], bot: true, conn: null, score: 0 }); lobbyBroadcast(); } });
+    E.addbot.addEventListener('click', () => { if (isHost && !started && P.length < MAXP) { const bi = P.filter(p => p.bot).length; P.push({ name: BOT_NAMES[bi % 5], bot: true, em: BOT_EM[bi % BOT_EM.length], conn: null, score: 0 }); SFX.click(); lobbyBroadcast(); } });
     E.start.addEventListener('click', () => { if (isHost && P.length >= 2) startRound(); });
     E.again.addEventListener('click', () => { if (isHost) send({ a: 'again' }); });
     [E.leave1, E.leave2, E.leave3].forEach(b => b.addEventListener('click', () => toMenu('')));
@@ -703,6 +859,7 @@
     function destroy() {
       if (!alive) return; alive = false;
       clearTimeout(botTimer); clearTimeout(unoTimer); clearTimeout(viewTimer); clearTimeout(joinTimer); clearInterval(clockTimer);
+      window.removeEventListener('rt:supabase-auth', onProf); window.removeEventListener('rt:profile-updated', onProf);
       cleanupNet();
     }
     const mo = new MutationObserver(() => { if (!root.isConnected) { destroy(); mo.disconnect(); } });
