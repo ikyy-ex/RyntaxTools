@@ -1,0 +1,31 @@
+// GET /api/health -> { ok, time, services:{ <nama>:{ configured } } }
+// "configured" = environment variable yang dibutuhkan sudah terisi (tanpa membocorkan nilainya).
+import { storageMode } from '../lib/storage.mjs';
+const has = (...k) => k.every(x => Boolean((process.env[x] || '').trim()));
+
+export default async () =>
+  new Response(JSON.stringify({
+    ok: true, time: new Date().toISOString(), storage: storageMode(),
+    services: {
+      gemini: { configured: has('GEMINI_API_KEY') },
+      tts: { configured: has('GEMINI_API_KEY') },
+      resep: { configured: true, note: has('GEMINI_API_KEY') ? 'gemini' : 'themealdb' },
+      rembg: { configured: has('REMOVEBG_API_KEY') },
+      proxy: { configured: true },
+      tiktok: { configured: true },
+      youtube: { configured: has('COBALT_API_URL') },
+      instagram: { configured: has('COBALT_API_URL') },
+      facebook: { configured: has('COBALT_API_URL') },
+      twitter: { configured: has('COBALT_API_URL') },
+      audio: { configured: true },
+      nokos: { configured: has('FIVESIM_API_KEY') },
+      upload: { configured: true },
+      deploy: { configured: has('DEPLOY_PASSWORD', 'NETLIFY_TOKEN') },
+      qris: { configured: has('MIDTRANS_SERVER_KEY') },
+      wacheck: { configured: has('WA_CHECK_API_URL') },
+      tube: { configured: true, note: has('YOUTUBE_API_KEY') ? 'youtube-api' : 'scrape' },
+      bilibili: { configured: true }, pinterest: { configured: true }, manga: { configured: true },
+      bola: { configured: true }, berita: { configured: true }, npsn: { configured: true },
+      music: { configured: true }, katalog: { configured: true }
+    }
+  }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
