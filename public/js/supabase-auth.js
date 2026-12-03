@@ -200,6 +200,44 @@ if (!window.RT?.auth) {
 
   // Modal Masuk / Daftar / Lanjutkan dengan Google (kode Gmail) / Lupa sandi.
   const GOOGLE_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+  // CSS transisi kaca (disisipkan sekali) — tidak perlu mengubah style.css
+  (() => { if (document.getElementById('rt-au-fx-css')) return; const st = document.createElement('style'); st.id = 'rt-au-fx-css'; st.textContent = String.raw`
+/* =====================================================================
+   AUTH — transisi kaca antar layar (Masuk <-> Daftar, dst.)
+   Urutan: isi memudar+blur -> 2 kepingan biru menyatu jadi ikon -> cincin gelombang -> form baru masuk
+   ===================================================================== */
+.rt-supa-auth.au-lock{ transition:height .45s cubic-bezier(.22,.9,.3,1), border-color .5s, box-shadow .5s }
+.rt-supa-auth.au-out{ border-color:rgba(150,215,255,.85); box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 46px rgba(70,170,255,.38), inset 0 1px 0 rgba(255,255,255,.3) }
+.rt-supa-auth>:not(.rt-supa-close):not(.au-fx){ transition:opacity .32s ease, filter .32s ease, transform .32s ease }
+.rt-supa-auth.au-out>:not(.rt-supa-close):not(.au-fx){ opacity:0; filter:blur(10px); transform:scale(.96); pointer-events:none }
+.rt-supa-auth.au-out .rt-supa-close{ pointer-events:none }
+.rt-supa-auth.au-in>:not(.rt-supa-close):not(.au-fx){ animation:auIn .55s cubic-bezier(.22,.9,.3,1) both }
+.rt-supa-auth.au-in>:nth-child(3){ animation-delay:.06s }
+.rt-supa-auth.au-in>:nth-child(4){ animation-delay:.14s }
+.rt-supa-auth.au-in>:nth-child(5){ animation-delay:.18s }
+.rt-supa-auth.au-in>:nth-child(6){ animation-delay:.24s }
+@keyframes auIn{ from{ opacity:0; filter:blur(12px); transform:translateY(10px) scale(.97) } to{ opacity:1; filter:none; transform:none } }
+.au-fx{ position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; z-index:5; border-radius:inherit; overflow:visible }
+.au-fx.au-end{ opacity:0; transition:opacity .35s ease }
+.au-fx>i{ grid-area:1/1; display:block }
+.au-chip{ width:34px; height:34px; background:linear-gradient(135deg,#9be0ff,#1f7cff); opacity:0 }
+.au-chip.a{ clip-path:polygon(0 0,100% 0,0 100%); animation:auChipA .6s cubic-bezier(.3,.8,.3,1) forwards, auChipOut .2s ease .62s forwards }
+.au-chip.b{ clip-path:polygon(100% 0,100% 100%,0 100%); animation:auChipB .6s cubic-bezier(.3,.8,.3,1) forwards, auChipOut .2s ease .62s forwards }
+@keyframes auChipA{ 0%{ opacity:0; transform:translate(-96px,-74px) rotate(-45deg) scale(.4) } 35%{ opacity:1 } 100%{ opacity:1; transform:translate(-2px,-2px) rotate(0) scale(1) } }
+@keyframes auChipB{ 0%{ opacity:0; transform:translate(96px,74px) rotate(45deg) scale(.4) } 35%{ opacity:1 } 100%{ opacity:1; transform:translate(2px,2px) rotate(0) scale(1) } }
+@keyframes auChipOut{ to{ opacity:0 } }
+.au-core{ position:relative; width:38px; height:38px; border-radius:11px; opacity:0; background:linear-gradient(135deg,#9be0ff,#1f7cff);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.4), 0 0 28px rgba(60,160,255,.9); animation:auCore .6s ease .52s forwards }
+.au-core::after{ content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(135deg,transparent 46%,rgba(4,16,40,.6) 47.5%,rgba(4,16,40,.6) 52.5%,transparent 54%) }
+@keyframes auCore{ 0%{ opacity:0; transform:scale(.75) rotate(-20deg) } 30%{ opacity:1; transform:scale(1) rotate(0) } 75%{ opacity:1; transform:scale(1.1) rotate(45deg) } 100%{ opacity:0; transform:scale(.5) rotate(90deg) } }
+.au-ring{ width:46px; height:46px; border-radius:50%; border:2px solid rgba(135,212,255,.9); opacity:0;
+  box-shadow:0 0 18px rgba(60,160,255,.7), inset 0 0 18px rgba(60,160,255,.5); animation:auRing .8s cubic-bezier(.2,.7,.3,1) .62s forwards }
+.au-ring.r2{ border-color:rgba(70,150,255,.75); animation-delay:.8s }
+@keyframes auRing{ 0%{ opacity:.95; transform:scale(.8) } 100%{ opacity:0; transform:scale(5.4) } }
+.au-glow{ width:240px; height:240px; border-radius:50%; opacity:0; background:radial-gradient(circle,rgba(60,160,255,.5),transparent 65%); animation:auGlow 1s ease .3s forwards }
+@keyframes auGlow{ 0%{ opacity:0; transform:scale(.5) } 50%{ opacity:1; transform:scale(1) } 100%{ opacity:0; transform:scale(1.4) } }
+@media (prefers-reduced-motion:reduce){ .au-fx{ display:none } .rt-supa-auth.au-in>*{ animation:none } }
+`; document.head.appendChild(st); })();
   window.RT.authModal = function (mode) {
     const modal = RT.modal(
       '<div class="rt-supa-auth">' +
@@ -288,14 +326,38 @@ if (!window.RT?.auth) {
       const first = fields.querySelector('input'); if (first && matchMedia('(pointer:fine)').matches) first.focus();
       const otp = $('#rt-supa-otp'); if (otp) { otp.focus(); otp.addEventListener('input', () => { otp.value = otp.value.replace(/\D/g, '').slice(0, 8); }); }
     };
-    const go = m => { currentMode = m; render(); };
+    /* Transisi kaca: isi kartu memudar -> dua kepingan biru menyatu jadi ikon -> gelombang cincin -> form baru muncul.
+       fx=true hanya untuk pindah layar oleh pengguna (Daftar/Masuk/Lupa sandi/Google). Perpindahan otomatis (mis. ke layar kode) tanpa jeda. */
+    let fxBusy = false;
+    const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const authCard = () => modal.querySelector('.rt-supa-auth');
+    const playIn = c => { if (!c || reduceMotion()) return; c.classList.remove('au-in'); void c.offsetWidth; c.classList.add('au-in'); setTimeout(() => c.classList.remove('au-in'), 900); };
+    const go = (m, fx) => {
+      const c = authCard();
+      if (fxBusy) return;
+      if (!fx || !c || reduceMotion()) { currentMode = m; render(); playIn(c); return; }
+      fxBusy = true;
+      const h0 = c.offsetHeight; let layer = null;
+      c.style.height = h0 + 'px'; c.classList.add('au-lock', 'au-out');
+      setTimeout(() => {
+        layer = document.createElement('div'); layer.className = 'au-fx'; layer.setAttribute('aria-hidden', 'true');
+        layer.innerHTML = '<i class="au-glow"></i><i class="au-chip a"></i><i class="au-chip b"></i><i class="au-core"></i><i class="au-ring"></i><i class="au-ring r2"></i>';
+        c.appendChild(layer);
+      }, 120);
+      setTimeout(() => {                                   // ganti isi saat kartu kosong, lalu animasikan tinggi kartu
+        currentMode = m; render();
+        c.style.height = 'auto'; const h1 = c.offsetHeight; c.style.height = h0 + 'px'; void c.offsetHeight; c.style.height = h1 + 'px';
+      }, 950);
+      setTimeout(() => { c.classList.remove('au-out'); c.classList.add('au-in'); if (layer) layer.classList.add('au-end'); }, 1100);
+      setTimeout(() => { if (layer) layer.remove(); c.classList.remove('au-lock', 'au-in'); c.style.height = ''; fxBusy = false; }, 1800);
+    };
 
     foot.addEventListener('click', async e => {
       const id = e.target.closest('button')?.id;
-      if (id === 'rt-go-register') go('register');
-      else if (id === 'rt-go-login') go('login');
-      else if (id === 'rt-go-reset') go('reset');
-      else if (id === 'rt-supa-back') go(backMode);
+      if (id === 'rt-go-register') go('register', true);
+      else if (id === 'rt-go-login') go('login', true);
+      else if (id === 'rt-go-reset') go('reset', true);
+      else if (id === 'rt-supa-back') go(backMode, true);
       else if (id === 'rt-supa-resend') {
         if (cd > 0) return;
         const b = e.target.closest('button'); b.disabled = true;
@@ -305,7 +367,7 @@ if (!window.RT?.auth) {
         } catch (er) { message(errorText(er)); b.disabled = false; }
       }
     });
-    $('#rt-supa-google').onclick = () => go('google');
+    $('#rt-supa-google').onclick = () => go('google', true);
     $('#rt-supa-close').onclick = () => RT.closeModal();
     fields.addEventListener('click', e => {
       const eye = e.target.closest('[data-eye]'); if (!eye) return;
