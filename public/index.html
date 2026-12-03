@@ -404,7 +404,7 @@
     <script src="js/app.js?v=20261203-fix2"></script>
 <script src="js/tools-baru.js?v=20261202-fix1"></script>
 <script src="js/games-baru.js?v=20261202-bil2"></script>
-<script src="js/fitur.js?v=20261203-toko1"></script>
+<script src="js/fitur.js?v=20261203-prof1"></script>
 <script src="js/keamanan.js?v=20261202-ux2"></script>
 <script type="module" src="js/voice-chat.js?v=20261202-mickiri"></script>
 
@@ -705,10 +705,15 @@ async function renderChat(sec) {
       .order("created_at",{ascending:true}).limit(60);
     if (error) { list.textContent = "Gagal memuat pesan: " + error.message; return; }
     const rows = (data||[]).filter(m => !blockedIds.has(m.user_id) && (m.user_id === currentUser.id || onlineIds.has(m.user_id)));
-    await loadStyles(rows.map(m => m.user_id));
-    list.innerHTML = rows.map(m => `<div class="rt-msg" style="max-width:82%;${m.user_id===currentUser.id?"margin-left:auto;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:white":"background:var(--rt-surface2,rgba(255,255,255,.06))"};padding:9px 13px;border-radius:14px">
-      <small style="display:block;opacity:.8;font-size:.68rem">${styledName(m.user_id, m.user_id===currentUser.id ? (localMe()?.displayName || localMe()?.username || m.profiles?.display_name) : (m.profiles?.display_name || m.profiles?.username || "Pengguna"))} · ${dateText(m.created_at)}</small>
-      <span style="font-size:.86rem;white-space:pre-wrap">${esc(m.content)}</span></div>`).join("") || `<p style="color:var(--rt-muted);text-align:center">Belum ada pesan. Mulai percakapan!</p>`;
+    await Promise.all([loadStyles(rows.map(m => m.user_id)), loadAvatars(rows.map(m => m.user_id))]);
+    const nameOf = m => (m.user_id===currentUser.id && (localMe()?.displayName || localMe()?.username)) || m.profiles?.display_name || m.profiles?.username || "Pengguna";
+    list.innerHTML = rows.map((m, i) => {
+      const mine = m.user_id === currentUser.id;
+      return `<div style="display:flex;gap:8px;align-items:flex-end;flex-shrink:0;${mine ? "flex-direction:row-reverse" : ""}">
+        <button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}" style="border:0;background:none;padding:0;cursor:pointer;flex-shrink:0">${avatarImg(m.user_id, nameOf(m), 34)}</button>
+        <div class="rt-msg" style="white-space:normal;max-width:78%;${mine ? "background:linear-gradient(135deg,#0ea5e9,#6366f1);color:white" : "background:var(--rt-surface2,rgba(255,255,255,.06))"};padding:8px 12px;border-radius:14px"><small style="display:block;opacity:.8;font-size:.68rem">${styledName(m.user_id, nameOf(m))} · ${dateText(m.created_at)}</small><span style="font-size:.86rem;white-space:pre-wrap">${esc(m.content)}</span></div></div>`;
+    }).join("") || `<p style="color:var(--rt-muted);text-align:center">Belum ada pesan. Mulai percakapan!</p>`;
+    list.querySelectorAll("[data-profile]").forEach(b => b.onclick = () => { const m = rows[+b.dataset.profile]; showProfile(m.user_id, nameOf(m), m.profiles?.username); });
     list.scrollTop = list.scrollHeight;
   }
   async function send() {
@@ -933,6 +938,61 @@ async function renderShop(sec) {
   }
   await refresh();
 }
+/* ===== Statistik beranda ===== */
+let userCount = null;
+window.rtHomeStats = async () => {
+  const el = document.getElementById("st-users");
+  if (!el) return;
+  try {
+    if (userCount === null) { const { data, error } = await sb.rpc("site_user_count"); if (error) throw error; userCount = Number(data); }
+    el.textContent = userCount.toLocaleString("id-ID");
+  } catch (e) { el.textContent = "-"; }
+  try {
+    const { data } = await sb.auth.getUser();
+    if (!data?.user) return;
+    const w = await sb.from("coin_wallets").select("coins").eq("user_id", data.user.id).maybeSingle();
+    const c = document.getElementById("st-coins");
+    if (c && !w.error) c.textContent = Number(w.data?.coins || 0);
+  } catch (e) { }
+};
+window.rtHomeStats();
+
+/* ===== Foto profil di Global Chat ===== */
+let avatars = {};
+const safeAvatar = a => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a || "") ? a : "";
+async function loadAvatars(ids) {
+  avatars = {};
+  if (!ids.length) return;
+  const { data } = await sb.from("user_avatars").select("user_id,avatar,bio").in("user_id", [...new Set(ids)]);
+  (data || []).forEach(x => { avatars[x.user_id] = x; });
+}
+function avatarImg(id, name, size) {
+  const src = safeAvatar(avatars[id]?.avatar);
+  const box = `width:${size}px;height:${size}px;border-radius:50%;flex-shrink:0;`;
+  return src ? `<img src="${src}" alt="" style="${box}object-fit:cover">`
+    : `<span style="${box}display:grid;place-items:center;background:linear-gradient(145deg,#38bdf8,#8b5cf6);color:#fff;font-weight:700;font-size:${Math.round(size * .42)}px">${esc(String(name || "?").trim().charAt(0).toUpperCase())}</span>`;
+}
+function showProfile(id, name, username) {
+  const src = safeAvatar(avatars[id]?.avatar), bio = avatars[id]?.bio;
+  const back = document.createElement("div");
+  back.className = "sbd-back";
+  back.innerHTML = `<div class="sbd-card" role="dialog" aria-label="Profil pengguna">
+    <div style="display:flex;justify-content:center;margin-bottom:12px">${src ? `<img src="${src}" alt="Foto profil" style="width:220px;max-width:100%;aspect-ratio:1;border-radius:18px;object-fit:cover">` : avatarImg(id, name, 120)}</div>
+    <h3 class="sbd-title">${styledName(id, name)}</h3>
+    ${username ? `<p class="sbd-msg">@${esc(username)}</p>` : ""}
+    ${bio ? `<p class="sbd-msg" style="margin-top:8px">${esc(bio)}</p>` : ""}
+    <button class="sbd-btn" type="button">Tutup</button></div>`;
+  back.onclick = e => { if (e.target === back || e.target.closest(".sbd-btn")) back.remove(); };
+  document.body.appendChild(back);
+}
+async function syncAvatar() {
+  const me = localMe();
+  if (!currentUser || !me) return;
+  const row = { user_id: currentUser.id, bio: String(me.bio || "").slice(0, 300) };
+  if (safeAvatar(me.avatar)) row.avatar = me.avatar; /* jangan hapus foto yang sudah ada dari perangkat lain */
+  const { error } = await sb.from("user_avatars").upsert(row);
+  if (error) console.warn("Sinkron foto profil gagal:", error.message);
+}
 async function renderTab(sec) {
   sec.querySelectorAll("[data-sb-tab]").forEach(b=>b.classList.toggle("active",b.dataset.sbTab===currentTab));
   const status=sec.querySelector("#sb-status");
@@ -961,6 +1021,7 @@ async function renderCommunity(sec) {
   }
   await loadBlocked();
   await syncProfileName();
+  await syncAvatar();
   accountUI(sec);
   await renderTab(sec);
 }
