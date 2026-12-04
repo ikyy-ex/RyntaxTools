@@ -3,10 +3,11 @@
   "appName": "RyntaxTools",
   "webDir": "public",
   "server": {
-    "url": "https://ryntaxtools.my.id",
+    "url": "https://www.ryntaxtools.my.id",
     "cleartext": false,
     "allowNavigation": [
       "ryntaxtools.my.id",
+      "www.ryntaxtools.my.id",
       "*.ryntaxtools.my.id"
     ]
   }
