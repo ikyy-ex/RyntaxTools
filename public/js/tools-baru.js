@@ -33,10 +33,21 @@ const num = (n, d = 1) => Number(n).toLocaleString('id-ID', { maximumFractionDig
 const rp = n => (n < 0 ? '-Rp ' : 'Rp ') + Math.round(Math.abs(n)).toLocaleString('id-ID');
 const toast = m => { try { (window.Util && Util.toast) ? Util.toast(m) : console.log(m); } catch (e) { } };
 const stats = a => '<div class="tb-grid">' + a.map(([k, v]) => `<div class="tb-stat"><span>${k}</span><b>${v}</b></div>`).join('') + '</div>';
-function download(blob, name) {
+function downloadWeb(blob, name) {
   const u = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+/* Di APK (WebView) <a download> dari blob sering diam-diam gagal -> simpan lewat plugin native bila ada */
+function download(blob, name) {
+  const W = TBX.WAN;
+  if (W && W.ok()) {
+    W.blobB64(blob).then(data => W.call('saveFile', { name, mime: blob.type || 'application/octet-stream', data }))
+      .then(r => toast('Tersimpan di ' + ((r && r.where) || 'folder Download') + ': ' + name))
+      .catch(() => downloadWeb(blob, name));   /* APK lama tanpa saveFile */
+    return;
+  }
+  downloadWeb(blob, name);
 }
 function loadImage(file) {
   return new Promise((ok, no) => {
@@ -1008,6 +1019,15 @@ function getMeta(root, p) {
   return { name, publisher, emojis: ['😀'] };
 }
 async function shareFiles(files, title) {
+  /* APK: lembar bagikan Android lewat plugin native (navigator.share di WebView tidak mendukung file) */
+  try {
+    const W = TBX.WAN;
+    if (W && W.ok() && files && files[0]) {
+      const f = files[0];
+      await W.call('shareFile', { name: f.name, mime: f.type || 'application/octet-stream', title: title || '', data: await W.blobB64(f) });
+      return true;
+    }
+  } catch (e) { /* APK lama tanpa shareFile -> coba cara web */ }
   try {
     if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title }); return true; }
   } catch (e) { if (e && e.name === 'AbortError') return true; }
@@ -1073,7 +1093,8 @@ const WAN = {
     if (C && C.nativePromise) return C.nativePromise('WaSticker', m, o || {});
     return Promise.reject(new Error('Plugin WaSticker tidak tersedia'));
   },
-  b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+  b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); },
+  async blobB64(b) { return WAN.b64(new Uint8Array(await b.arrayBuffer())); }
 };
 TBX.WAN = WAN;
 const PACKS = TBX.stPacks = TBX.stPacks || { static: [], anim: [] };
@@ -1100,7 +1121,7 @@ function packBind(root, p, kind) {
   q('#' + p + '-pk').style.display = 'block';
   function render() {
     const n = items.length;
-    q('#' + p + '-pc').textContent = n + '/30' + (n < 3 ? ' · minimal 3' : '');
+    q('#' + p + '-pc').textContent = n + '/30' + (n > 0 && n < 3 ? ' · diisi otomatis sampai 3' : '');
     const l = q('#' + p + '-pl'); l.innerHTML = '';
     items.forEach((it, i) => {
       const d = document.createElement('div'); d.className = 'tb-chk'; d.style.cssText = 'position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden';
@@ -1108,28 +1129,30 @@ function packBind(root, p, kind) {
       d.querySelector('button').onclick = () => { URL.revokeObjectURL(it.url); items.splice(i, 1); render(); };
       l.appendChild(d);
     });
-    q('#' + p + '-wa').disabled = n < 3; q('#' + p + '-clr').disabled = !n;
+    q('#' + p + '-wa').disabled = n < 1; q('#' + p + '-clr').disabled = !n;
   }
   q('#' + p + '-clr').onclick = () => { items.forEach(i => URL.revokeObjectURL(i.url)); items.length = 0; packId(kind, true); msg(''); render(); };
   q('#' + p + '-wa').onclick = async () => {
-    const btn = q('#' + p + '-wa'); if (items.length < 3) return;
+    const btn = q('#' + p + '-wa'); if (!items.length) return;
     btn.disabled = true;
+    /* WhatsApp mewajibkan minimal 3 stiker per pack: kalau baru 1-2, salin yang ada sampai genap 3 */
+    const list = items.slice(); for (let k = 0; list.length < 3; k++) list.push(items[k % items.length]);
     try {
       const st = await WAN.call('status');
       if (!st.whatsapp && !st.business) { msg('⚠ WhatsApp belum terpasang di HP ini.'); return; }
       const m = getMeta(root, p), id = packId(kind), files = [];
-      for (let i = 0; i < items.length; i++) {
-        msg('Menyiapkan pack… ' + (i + 1) + '/' + items.length);
+      for (let i = 0; i < list.length; i++) {
+        msg('Menyiapkan pack… ' + (i + 1) + '/' + list.length);
         const name = 's' + (i + 1) + '.webp'; files.push({ file: name, emojis: ['😀'] });
-        await WAN.call('writeFile', { identifier: id, name, data: WAN.b64(items[i].u8) });
+        await WAN.call('writeFile', { identifier: id, name, data: WAN.b64(list[i].u8) });
       }
-      await WAN.call('writeFile', { identifier: id, name: 'tray.png', data: WAN.b64(items[0].tray) });
+      await WAN.call('writeFile', { identifier: id, name: 'tray.png', data: WAN.b64(list[0].tray) });
       await WAN.call('commitPack', { identifier: id, name: m.name, publisher: m.publisher, animated: kind === 'anim', tray: 'tray.png', stickers: files });
       msg('Membuka WhatsApp…');
       const r = await WAN.call('addToWhatsApp', { identifier: id, name: m.name });
       msg(r && r.added ? '✓ Pack masuk ke WhatsApp.' : r && r.error ? '⚠ WhatsApp menolak: ' + r.error : 'Dibatalkan.');
     } catch (e) { msg('⚠ ' + (e && e.message || e)); }
-    finally { btn.disabled = items.length < 3; }
+    finally { btn.disabled = items.length < 1; }
   };
   render();
   return {
@@ -1606,7 +1629,7 @@ registerTool({
       const row = d.querySelector('.tb-row');
       const b1 = document.createElement('button'); b1.className = 'tb-btn'; b1.textContent = 'Unduh'; b1.onclick = () => download(blob, name);
       const b2 = document.createElement('button'); b2.className = 'tb-btn alt'; b2.textContent = 'Bagikan ke WhatsApp';
-      b2.onclick = async () => { const f = new File([blob], name, { type: blob.type }); if (!(await shareFiles([f], title))) { download(blob, name); toast('Perangkat tidak mendukung bagikan langsung, file diunduh'); } };
+      b2.onclick = async () => { const f = new File([blob], name, { type: blob.type }); if (!(await shareFiles([f], title))) { download(blob, name); toast('Bagikan langsung tidak tersedia, file disimpan. Buka WhatsApp lalu lampirkan file-nya.'); } };
       row.append(b1); if (blob.type !== 'image/webp') row.append(b2); q('#sv-res').appendChild(d); return d;
     }
     q('#sv-go').onclick = async () => {
@@ -1629,6 +1652,13 @@ registerTool({
             showStart();
           };
           sRow.insertBefore(ab, sRow.firstChild);
+          const go = document.createElement('button'); go.className = 'tb-btn'; go.textContent = '📲 Jadikan stiker WhatsApp';
+          go.onclick = async () => {
+            if (!w.ok) { toast('Stiker di atas 500 KB, WhatsApp akan menolaknya'); return; }
+            if (!ab.disabled) { await seekTo(start); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d')); if (pk.add(w.u8, await u8of(await trayPng(t)))) ab.disabled = true; showStart(); }
+            const wa = q('#sv-wa'); if (wa) { wa.scrollIntoView({ block: 'center' }); wa.click(); }
+          };
+          sRow.insertBefore(go, sRow.firstChild);
         }
         notes.push(`Stiker: ${num(w.dur, 1)} dtk, ${w.fps} fps, ${WA.kb(w.u8.length)}${w.ok ? ' ✓' : ' ⚠ di atas 500 KB, pendekkan durasi'}.`);
         let aBlob = null;
