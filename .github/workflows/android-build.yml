@@ -6,6 +6,8 @@ on:
     branches: [main, master]
     paths:
       - 'public/**'
+      - 'android-native/**'
+      - 'scripts/**'
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/android-build.yml'
@@ -36,6 +38,9 @@ jobs:
 
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Pasang plugin stiker WhatsApp
+        run: node scripts/patch-android.mjs
 
       - name: Sync Capacitor
         run: npx cap sync android
