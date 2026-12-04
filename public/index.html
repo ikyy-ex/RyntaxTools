@@ -1134,16 +1134,7 @@ sb.auth.onAuthStateChange((_event,session)=>{
  }
  function ensureGameFullscreen(){ const old=$('#rt-game-fullscreen'); if(old)old.remove(); }
  function enhanceBilliard(root){ root.dataset.rtFullReady='1'; /* layar penuh kini otomatis saat game dimulai */ }
- function enhanceMono(root){
-   if(root.dataset.rt2dReady)return;root.dataset.rt2dReady='1';
-   const b=document.createElement('button');b.type='button';b.className='rt-mono-view-btn';b.textContent='▦ Mode 2D';
-   b.addEventListener('click',()=>{
-     const on=root.classList.toggle('rt-mono-2d');
-     b.textContent=on?'◩ Kembali 3D':'▦ Mode 2D';
-     notice(on?'Mode papan 2D aktif.':'Mode papan 3D aktif.');
-   });
-   (root.parentNode&&root.parentNode.querySelector('.mg-bar')||root).appendChild(b);
- }
+ function enhanceMono(root){ root.dataset.rt2dReady='1'; /* tampilan 3D isometrik, tanpa tombol mode */ }
  function scan(){
    document.querySelectorAll('.bl3d').forEach(enhanceBilliard);
    document.querySelectorAll('.g3').forEach(enhanceMono);
