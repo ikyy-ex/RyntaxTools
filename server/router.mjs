@@ -24,6 +24,7 @@ import * as m_tube from './handlers/tube.mjs';
 import * as m_twitter from './handlers/twitter.mjs';
 import * as m_upload from './handlers/upload.mjs';
 import * as m_wacheck from './handlers/wacheck.mjs';
+import * as m_wasticker from './handlers/wasticker.mjs';
 import * as m_youtube from './handlers/youtube.mjs';
 const MODS = {
   'audio': m_audio,
@@ -51,6 +52,7 @@ const MODS = {
   'twitter': m_twitter,
   'upload': m_upload,
   'wacheck': m_wacheck,
+  'wasticker': m_wasticker,
   'youtube': m_youtube,
 };
 
