@@ -29,8 +29,8 @@ export default wrap(async req => {
       }
       return json({ chapters }, 200, { 'Cache-Control': 'public, max-age=900' });
     }
-    if (!q) return fail('Parameter q, id, atau chapter wajib.', 400);
-    const d = await getJson(`${MD}/manga?title=${encodeURIComponent(q.slice(0, 80))}&limit=24&includes[]=cover_art&order[relevance]=desc&contentRating[]=safe&contentRating[]=suggestive&availableTranslatedLanguage[]=id&availableTranslatedLanguage[]=en`);
+    const sort = q ? 'order[relevance]=desc' : 'order[followedCount]=desc';
+    const d = await getJson(`${MD}/manga?${q ? 'title=' + encodeURIComponent(q.slice(0, 80)) + '&' : ''}limit=24&includes[]=cover_art&${sort}&contentRating[]=safe&contentRating[]=suggestive&availableTranslatedLanguage[]=id&availableTranslatedLanguage[]=en`);
     const items = (d.data || []).map(m => {
       const cover = (m.relationships || []).find(r => r.type === 'cover_art');
       const file = cover && cover.attributes && cover.attributes.fileName;
