@@ -963,7 +963,33 @@ const WA = (() => {
     return { u8: await tryQ(0.02), ok: false };
   }
   const kb = n => (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
-  return { isWebp, parse, exif, buildStatic, buildAnim, toWebp, bytes, fitStatic, kb, uuid };
+  /* ZIP tanpa kompresi (cukup untuk .wastickers) */
+  const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {
+    const parts = [], cen = []; let off = 0;
+    for (const f of files) {
+      const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+      const lh = new Uint8Array(30 + nm.length), dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true); dv.setUint16(12, 0x21, true);
+      dv.setUint32(14, crc, true); dv.setUint32(18, sz, true); dv.setUint32(22, sz, true); dv.setUint16(26, nm.length, true); lh.set(nm, 30);
+      const ch = new Uint8Array(46 + nm.length), cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint16(14, 0x21, true);
+      cv.setUint32(16, crc, true); cv.setUint32(20, sz, true); cv.setUint32(24, sz, true); cv.setUint16(28, nm.length, true); cv.setUint32(42, off, true); ch.set(nm, 46);
+      parts.push(lh, f.data); cen.push(ch); off += lh.length + sz;
+    }
+    const cd = cat(cen), end = new Uint8Array(22), ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true); ev.setUint32(12, cd.length, true); ev.setUint32(16, off, true);
+    return cat([...parts, cd, end]);
+  }
+  /* paket .wastickers (zip datar: author.txt, title.txt, stiker .webp, cover .png 96x96) — format yang dibaca aplikasi Sticker Maker */
+  function wastickers(stickers, title, author, cover) {
+    const ts = Math.floor(Date.now() / 1000), files = [{ name: 'author.txt', data: enc.encode(author) }, { name: 'title.txt', data: enc.encode(title) }];
+    stickers.forEach((u8, i) => files.push({ name: (ts + i) + '.webp', data: u8 }));
+    files.push({ name: ts + '.png', data: cover });
+    return new Blob([zip(files)], { type: 'application/octet-stream' });
+  }
+  return { zip, wastickers, isWebp, parse, exif, buildStatic, buildAnim, toWebp, bytes, fitStatic, kb, uuid };
 })();
 TBX.WA = WA;
 
@@ -999,11 +1025,13 @@ async function trayPng(cv) {
   const t = document.createElement('canvas'); t.width = t.height = 96; t.getContext('2d').drawImage(cv, 0, 0, 96, 96);
   return new Promise(ok => t.toBlob(ok, 'image/png'));
 }
-const HOWTO = `<details class="tb-note"><summary style="cursor:pointer;font-weight:600">Cara memasukkan ke WhatsApp</summary>
+const HOWTO = `<details class="tb-note" open><summary style="cursor:pointer;font-weight:600">Cara memasukkan ke WhatsApp (penting)</summary>
+  <p style="margin:6px 0">WhatsApp <b>tidak</b> menjadikan file WebP kiriman biasa sebagai stiker — file yang dibagikan/dilampirkan selalu tampil sebagai foto/video. Stiker hanya masuk lewat <b>pack stiker</b>:</p>
   <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6">
-  <li><b>Bagikan ke WhatsApp</b> (HP): pilih WhatsApp lalu sebuah chat (boleh chat dengan diri sendiri). File WebP 512×512 dengan metadata sticker dikenali WhatsApp sebagai stiker; ketuk stikernya &rarr; <i>Tambahkan ke favorit</i>.</li>
-  <li><b>Lewat aplikasi pembuat pack</b> (mis. Sticker Maker): unduh file .webp, impor ke aplikasinya, lalu tekan <i>Tambahkan ke WhatsApp</i>. Pack WhatsApp butuh minimal 3 stiker dan ikon tray 96×96 (tersedia tombol unduhnya).</li>
-  <li><b>WhatsApp Web / Desktop</b>: Lampirkan &rarr; Stiker &rarr; pilih file .webp.</li></ol></details>`;
+  <li>Pasang aplikasi <b>Sticker Maker</b> (Android/iOS) dari toko aplikasi.</li>
+  <li>Di sini, tekan <b>Tambah ke pack</b> sampai minimal 3 stiker, lalu <b>Unduh pack (.wastickers)</b>. Buka file itu dengan Sticker Maker (Impor), lalu tekan <i>Tambahkan ke WhatsApp</i>.</li>
+  <li>Alternatif: unduh file .webp, lalu tambahkan manual ke pack di Sticker Maker lewat tombol tambah stiker (galeri/file).</li>
+  <li>Setelah masuk, stiker muncul di tab stiker WhatsApp.</li></ol></details>`;
 
 /* =====================================================================
    8. PEMBUAT STICKER (512x512, WebP < 100KB + metadata WhatsApp)
@@ -1030,7 +1058,7 @@ TBX.removeBg = removeBg;
 
 registerTool({
   id: 'pembuat-sticker', name: 'Pembuat Sticker', category: 'Creative', badge: 'BARU',
-  description: 'Buat sticker dari foto: hapus latar, garis tepi, teks. Hasil WebP 512×512 (<100 KB, berisi metadata WhatsApp), siap dibagikan ke WhatsApp.',
+  description: 'Buat sticker dari foto: hapus latar, garis tepi, teks. Hasil WebP 512×512 (<100 KB, metadata WhatsApp) dan paket .wastickers untuk diimpor ke WhatsApp.',
   keywords: 'sticker stiker whatsapp wa telegram hapus latar background remover meme teks webp png',
   icon: '<path d="M20 12V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6l8-8z"/><path d="M14 20v-4a2 2 0 0 1 2-2h4"/>',
   mount(root) {
@@ -1049,13 +1077,17 @@ registerTool({
         ${metaHtml('st')}
       </div></div>
     <div class="tb-card"><div class="tb-chk" style="width:100%;max-width:360px;margin:0 auto;border-radius:12px;overflow:hidden"><canvas id="st-cv" width="512" height="512" style="width:100%;display:block"></canvas></div>
-      <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn" id="st-share" disabled>Bagikan ke WhatsApp</button><button class="tb-btn alt" id="st-webp" disabled>Unduh WebP (WhatsApp)</button><button class="tb-btn alt" id="st-png" disabled>Unduh PNG</button><button class="tb-btn alt" id="st-tray" disabled>Ikon tray 96×96</button></div>
-      <p id="st-info" class="tb-note" style="text-align:center">Pilih gambar untuk mulai.</p>${HOWTO}</div>`;
+      <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn" id="st-add" disabled>➕ Tambah ke pack</button><button class="tb-btn alt" id="st-webp" disabled>Unduh WebP</button><button class="tb-btn alt" id="st-png" disabled>Unduh PNG</button><button class="tb-btn alt" id="st-tray" disabled>Ikon tray 96×96</button></div>
+      <p id="st-info" class="tb-note" style="text-align:center">Pilih gambar untuk mulai.</p></div>
+    <div class="tb-card"><b>Pack stiker WhatsApp</b> <span id="st-pc" class="tb-note">0 stiker</span>
+      <div id="st-pl" class="tb-row" style="margin:8px 0"></div>
+      <div class="tb-row"><button class="tb-btn" id="st-pack" disabled>Unduh pack (.wastickers)</button><button class="tb-btn alt" id="st-clr" disabled>Kosongkan pack</button></div>
+      <p class="tb-note">Tambahkan gambar satu per satu (ganti gambar/teks, lalu “Tambah ke pack”). WhatsApp butuh minimal 3 stiker per pack, maksimal 30.</p>${HOWTO}</div>`;
     const q = s => root.querySelector(s), cv = q('#st-cv'), c = cv.getContext('2d');
     const base = document.createElement('canvas'), cut = document.createElement('canvas'), L = document.createElement('canvas'), O = document.createElement('canvas');
     L.width = L.height = O.width = O.height = 512;
     const lc = L.getContext('2d'), oc = O.getContext('2d'); let ready = false;
-    const btns = ['#st-png', '#st-webp', '#st-share', '#st-tray'].map(q);
+    const btns = ['#st-png', '#st-webp', '#st-add', '#st-tray'].map(q);
     const setBusy = b => btns.forEach(x => x.disabled = b || !ready);
     function rebuild() {
       if (!ready) return;
@@ -1100,11 +1132,24 @@ registerTool({
     }
     q('#st-png').onclick = () => cv.toBlob(b => b && download(b, 'sticker.png'), 'image/png');
     q('#st-webp').onclick = async () => { const r = await makeWebp(); if (r) download(new Blob([r.u8], { type: 'image/webp' }), 'sticker.webp'); };
-    q('#st-share').onclick = async () => {
+    const pack = []; let cover = null;
+    function renderPack() {
+      q('#st-pc').textContent = pack.length + ' stiker' + (pack.length && pack.length < 3 ? ' (tambah sampai minimal 3)' : '');
+      const l = q('#st-pl'); l.innerHTML = '';
+      pack.forEach((it, i) => { const d = document.createElement('div'); d.className = 'tb-chk'; d.style.cssText = 'position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden';
+        d.innerHTML = `<img src="${it.url}" style="width:100%;height:100%;display:block"><button style="position:absolute;top:0;right:0;border:0;background:#000a;color:#fff;font-size:12px;line-height:1;padding:3px 5px;cursor:pointer" title="Hapus">✕</button>`;
+        d.querySelector('button').onclick = () => { URL.revokeObjectURL(it.url); pack.splice(i, 1); if (!pack.length) cover = null; renderPack(); }; l.appendChild(d); });
+      q('#st-pack').disabled = q('#st-clr').disabled = !pack.length;
+    }
+    q('#st-add').onclick = async () => {
+      if (pack.length >= 30) return toast('Maksimal 30 stiker per pack');
       const r = await makeWebp(); if (!r) return;
-      const file = new File([r.u8], 'sticker.webp', { type: 'image/webp' });
-      if (!(await shareFiles([file], 'Sticker'))) { download(file, 'sticker.webp'); toast('Perangkat tidak mendukung bagikan langsung — file diunduh, kirim lewat WhatsApp secara manual'); }
+      if (!r.ok) toast('Stiker ini masih di atas 100 KB — WhatsApp bisa menolaknya');
+      if (!pack.length) cover = new Uint8Array(await (await trayPng(cv)).arrayBuffer());
+      pack.push({ u8: r.u8, url: URL.createObjectURL(new Blob([r.u8], { type: 'image/webp' })) }); renderPack(); toast('Ditambahkan ke pack (' + pack.length + ')');
     };
+    q('#st-clr').onclick = () => { pack.forEach(i => URL.revokeObjectURL(i.url)); pack.length = 0; cover = null; renderPack(); };
+    q('#st-pack').onclick = () => { const m = getMeta(root, 'st'); download(WA.wastickers(pack.map(i => i.u8), m.name, m.publisher, cover), (m.name.replace(/[^\p{L}\p{N}._ -]/gu, '') || 'pack') + '.wastickers'); };
     q('#st-tray').onclick = async () => { const b = await trayPng(cv); b && download(b, 'tray.png'); };
     draw();
   }
@@ -1162,7 +1207,7 @@ registerTool({
     const rg = (id, l, mn, mx, v, st = 1) => `<div><label class="tb-lbl">${l}: <b id="sv-${id}-o">${v}</b></label><input id="sv-${id}" class="tb-rng" type="range" min="${mn}" max="${mx}" step="${st}" value="${v}"></div>`;
     root.innerHTML = `
     <div class="tb-card" style="margin-top:0">
-      <p class="tb-note" style="margin:0 0 8px"><b>Catatan jujur:</b> WhatsApp tidak mendukung suara di dalam stiker. Tool ini membuat <b>stiker animasi</b> + <b>audio</b> yang pas durasinya + <b>video MP4 bersuara</b>. Kirim stiker lalu audionya, atau kirim MP4-nya sebagai video.</p>
+      <p class="tb-note" style="margin:0 0 8px"><b>Catatan jujur:</b> WhatsApp tidak mendukung suara di dalam stiker. Tool ini membuat <b>stiker animasi</b> + <b>audio</b> yang pas durasinya + <b>video MP4 bersuara</b>. Masukkan stiker lewat <b>pack</b> (lihat panduan di bawah), lalu kirim audionya, atau kirim MP4-nya sebagai video.</p>
       <label class="tb-lbl">Video sumber</label><input id="sv-f" type="file" accept="video/*" class="field">
       <div class="tb-grid">
         ${rg('s', 'Mulai (detik)', 0, 0, 0, .1)}${rg('l', 'Durasi (detik, maks 10)', 1, 10, 5, .5)}
@@ -1320,7 +1365,7 @@ registerTool({
       const b1 = document.createElement('button'); b1.className = 'tb-btn'; b1.textContent = 'Unduh'; b1.onclick = () => download(blob, name);
       const b2 = document.createElement('button'); b2.className = 'tb-btn alt'; b2.textContent = 'Bagikan ke WhatsApp';
       b2.onclick = async () => { const f = new File([blob], name, { type: blob.type }); if (!(await shareFiles([f], title))) { download(blob, name); toast('Perangkat tidak mendukung bagikan langsung — file diunduh'); } };
-      row.append(b1, b2); q('#sv-res').appendChild(d); return d;
+      row.append(b1); if (blob.type !== 'image/webp') row.append(b2); q('#sv-res').appendChild(d); return d;
     }
     q('#sv-go').onclick = async () => {
       if (!D || busy) return; setBusy(true); urls.forEach(URL.revokeObjectURL); urls = []; q('#sv-res').innerHTML = '';
@@ -1333,6 +1378,9 @@ registerTool({
         const sd = item('1. Stiker animasi', wb, 'sticker-animasi.webp', u => `<div class="tb-chk" style="width:200px;border-radius:10px;overflow:hidden"><img id="sv-img" src="${u}" style="width:100%;display:block" alt="stiker animasi"></div>`);
         const sRow = sd.querySelector('.tb-row'), tb = document.createElement('button'); tb.className = 'tb-btn alt'; tb.textContent = 'Ikon tray 96×96';
         tb.onclick = async () => { await seekTo(start); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d')); const b = await trayPng(t); b && download(b, 'tray.png'); }; sRow.appendChild(tb);
+        const pk = document.createElement('button'); pk.className = 'tb-btn'; pk.textContent = 'Unduh pack (.wastickers)';
+        pk.onclick = async () => { await seekTo(start); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d')); const cvr = new Uint8Array(await (await trayPng(t)).arrayBuffer()); download(WA.wastickers([w.u8], meta.name, meta.publisher, cvr), (meta.name.replace(/[^\p{L}\p{N}._ -]/gu, '') || 'pack') + '.wastickers'); };
+        sRow.insertBefore(pk, sRow.children[1]);
         notes.push(`Stiker: ${num(w.dur, 1)} dtk, ${w.fps} fps, ${WA.kb(w.u8.length)}${w.ok ? ' ✓ di bawah 500 KB' : ' ⚠ masih di atas 500 KB — pendekkan durasi atau perbesar zoom'}.`);
         let aBlob = null;
         if (audio) {
