@@ -19,6 +19,52 @@
   window.RtLoadBar = { start: noop, done: noop, flash: noop };
   const old = D.getElementById('rt-loadbar'); if (old) old.remove();
 
+  /* ---------- 1b. UNDUH FILE DI APK ----------
+     WebView Android tidak bisa mengunduh <a download> berisi blob:/data:, jadi tombol "Unduh"
+     di banyak tool diam-diam tidak berbuat apa-apa. Di APK, semua klik pada <a download>
+     dialihkan ke plugin native WaSticker.saveFile (simpan ke folder Download).
+     Tautan https biasa dicoba disimpan juga; bila server menolak (CORS), dibuka di browser sistem. */
+  const nat = () => {
+    const C = window.Capacitor; if (!C) return false;
+    const n = C.isNativePlatform ? C.isNativePlatform() : (C.getPlatform && C.getPlatform() !== 'web');
+    return !!n && (!C.isPluginAvailable || C.isPluginAvailable('WaSticker'));
+  };
+  const plug = () => {
+    const C = window.Capacitor;
+    return (C.Plugins && C.Plugins.WaSticker) || (plug._p || (plug._p = C.registerPlugin('WaSticker')));
+  };
+  const b64 = async blob => {
+    const u8 = new Uint8Array(await blob.arrayBuffer()); let s = '';
+    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const toastMsg = m => { try { (window.Util && Util.toast) ? Util.toast(m) : console.log(m); } catch (e) { } };
+  const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'video/mp4': 'mp4', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'application/pdf': 'pdf', 'text/plain': 'txt', 'application/json': 'json', 'application/zip': 'zip' };
+  const takeable = a => a && a.hasAttribute && a.hasAttribute('download') && !a.hasAttribute('data-rt-web') && /^(blob:|data:|https?:)/i.test(a.href || '') && nat();
+  async function saveAnchor(a) {
+    const href = a.href; let name = a.getAttribute('download') || '';
+    try {
+      const resp = await fetch(href); if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const blob = await resp.blob();
+      if (!name) name = (href.split('?')[0].split('/').pop() || 'file') ;
+      if (!/\.[A-Za-z0-9]{2,5}$/.test(name)) name += '.' + (EXT[blob.type] || 'bin');
+      const r = await plug().saveFile({ name, mime: blob.type || 'application/octet-stream', data: await b64(blob) });
+      toastMsg('Tersimpan di ' + ((r && r.where) || 'folder Download') + ': ' + name);
+    } catch (e) {
+      if (/^https?:/i.test(href)) { toastMsg('Membuka di browser untuk mengunduh…'); window.open(href, '_blank'); }
+      else toastMsg('Gagal menyimpan file: ' + ((e && (e.message || e.errorMessage)) || e));
+    }
+  }
+  const origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (takeable(this)) { saveAnchor(this); return; }
+    return origClick.apply(this, arguments);
+  };
+  addEventListener('click', function (e) {
+    const a = e.target && e.target.closest && e.target.closest('a[download]');
+    if (a && takeable(a)) { e.preventDefault(); e.stopPropagation(); saveAnchor(a); }
+  }, true);
+
   /* ---------- 2. TOMBOL KEMBALI (dipanggil APK) ---------- */
   let lastBack = 0;
   const visible = n => !!(n && (n.offsetWidth || n.offsetHeight || n.getClientRects().length) && getComputedStyle(n).visibility !== 'hidden');

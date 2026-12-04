@@ -35,7 +35,7 @@ const toast = m => { try { (window.Util && Util.toast) ? Util.toast(m) : console
 const stats = a => '<div class="tb-grid">' + a.map(([k, v]) => `<div class="tb-stat"><span>${k}</span><b>${v}</b></div>`).join('') + '</div>';
 function downloadWeb(blob, name) {
   const u = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  a.href = u; a.download = name; a.setAttribute('data-rt-web', '1'); document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 4000);
 }
 /* Di APK (WebView) <a download> dari blob sering diam-diam gagal -> simpan lewat plugin native bila ada */
