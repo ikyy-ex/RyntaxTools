@@ -15,8 +15,8 @@
      5. untung-rugi          (Calculators) Penghitung untung & rugi
      6. perbaiki-chord       (Music)      Perbaiki / transpose chord gitar
      7. sketsa-gambar        (Creative)   Ubah gambar apa saja jadi sketsa
-     8. pembuat-sticker      (Creative)   Buat sticker (PNG/WebP 512x512, metadata WhatsApp)
-     9. sticker-suara        (Creative)   Video -> stiker animasi WA + audio + MP4 bersuara
+     8. pembuat-sticker      (Creative)   Stiker foto: editor geser/cubit + tulis kata, pack WhatsApp (APK)
+     9. sticker-suara        (Creative)   Video -> stiker animasi + tulis kata, audio, MP4, pack WhatsApp (APK)
     10. cek-nomor-sim        (Utilities)  Cek operator & validitas nomor kartu SIM
    Model 3D memakai Three.js: dipakai yang sudah ada di halaman, kalau belum
    ada otomatis dimuat dari cdnjs (butuh internet saat pertama kali).
@@ -70,6 +70,8 @@ function css() {
 .tb-ch{color:#f59e0b;font-weight:700}
 .tb-good{color:#22c55e}.tb-bad{color:#ef4444}
 input[type=range].tb-rng{width:100%}
+.st-dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(127,127,127,.55);cursor:pointer;padding:0;flex:none}
+.st-dot.on{outline:3px solid #6366f1;outline-offset:2px}
 textarea.tb-ta{width:100%;min-height:170px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
 `;
   document.head.appendChild(s);
@@ -173,7 +175,6 @@ registerTool({
       </div>
       <div class="tb-row" style="margin-top:12px"><button id="sv-go" class="tb-btn" disabled>Mulai Stabilkan</button><span id="sv-st" class="tb-note" style="margin:0">Pilih video dulu.</span></div>
       <div style="height:6px;border-radius:6px;background:rgba(127,127,127,.25);margin-top:10px;overflow:hidden"><div id="sv-bar" style="height:100%;width:0;background:#6366f1"></div></div>
-      <p class="tb-note">Tahap 1: video dianalisis (cepat). Tahap 2: video dirender ulang dengan kecepatan normal (lama = durasi video), jadi biarkan tab tetap terbuka. Zoom disesuaikan otomatis seperlunya agar tidak ada tepi hitam. Suara asli tetap dipertahankan.</p>
     </div>
     <div class="tb-card"><canvas id="sv-cv" style="width:100%;border-radius:10px;background:#000;display:none"></canvas><div id="sv-res"></div></div>`;
     const q = s => root.querySelector(s);
@@ -420,8 +421,7 @@ function coach(cfg) {
       <div class="tb-card"><b>Mode Sesi Latihan</b>
         <div class="tb-grid"><div><label class="tb-lbl">Kerja (detik)</label><input id="c-w" class="field" type="number" value="${cfg.work}"></div><div><label class="tb-lbl">Istirahat (detik)</label><input id="c-r" class="field" type="number" value="15"></div></div>
         <div id="c-sess" style="text-align:center;margin:10px 0"></div>
-        <button id="c-go" class="tb-btn">Mulai Sesi</button>
-        <p class="tb-note">Sesi menjalankan semua gerakan berurutan dengan hitung mundur dan bunyi beep.</p></div>
+        <button id="c-go" class="tb-btn">Mulai Sesi</button></div>
       <div class="tb-card"><b>${cfg.calc.title}</b><div id="c-calc">${cfg.calc.html}</div><div id="c-out" style="margin-top:10px"></div></div>
       <p class="tb-note">${cfg.note}</p>`;
       const q = s => root.querySelector(s);
@@ -994,27 +994,18 @@ const WA = (() => {
 })();
 TBX.WA = WA;
 
-/* meta pack (nama, pembuat, emoji) — disimpan di browser supaya tidak mengetik ulang */
+/* meta pack (nama & pembuat) — disimpan di browser supaya tidak mengetik ulang */
 const META_KEY = 'ryntax_wa_meta';
 function metaHtml(p) {
   let m = {}; try { m = JSON.parse(localStorage.getItem(META_KEY) || '{}'); } catch (e) { }
   return `<div><label class="tb-lbl">Nama pack</label><input id="${p}-pn" class="field" type="text" maxlength="40" value="${esc(m.name || 'RyntaxTools')}"></div>
-    <div><label class="tb-lbl">Pembuat</label><input id="${p}-pp" class="field" type="text" maxlength="40" value="${esc(m.publisher || 'RyntaxTools')}"></div>
-    <div><label class="tb-lbl">Emoji (maks 3)</label><input id="${p}-em" class="field" type="text" maxlength="12" value="${esc(m.emoji || '😀')}"></div>`;
+    <div><label class="tb-lbl">Pembuat</label><input id="${p}-pp" class="field" type="text" maxlength="40" value="${esc(m.publisher || 'RyntaxTools')}"></div>`;
 }
 function getMeta(root, p) {
   const v = id => (root.querySelector('#' + p + '-' + id) || {}).value || '';
-  const name = v('pn').trim() || 'RyntaxTools', publisher = v('pp').trim() || 'RyntaxTools', emoji = v('em').trim() || '😀';
-  try { localStorage.setItem(META_KEY, JSON.stringify({ name, publisher, emoji })); } catch (e) { }
-  const seg = (window.Intl && Intl.Segmenter) ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(emoji)].map(x => x.segment) : Array.from(emoji);
-  const emojis = seg.filter(x => /\p{Extended_Pictographic}/u.test(x)).slice(0, 3);
-  return { name, publisher, emojis: emojis.length ? emojis : ['😀'] };
-}
-/* teks meme + komposisi 512x512 yang sama untuk sticker biasa & bersuara */
-function stText(c, s, y, bl, color) {
-  if (!s) return; let fs = 64; const f = () => c.font = `900 ${fs}px Impact, 'Arial Black', sans-serif`; f();
-  while (c.measureText(s).width > 480 && fs > 16) { fs -= 2; f(); }
-  c.textAlign = 'center'; c.textBaseline = bl; c.lineJoin = 'round'; c.lineWidth = fs / 4; c.strokeStyle = '#000'; c.strokeText(s, 256, y); c.fillStyle = color; c.fillText(s, 256, y);
+  const name = v('pn').trim() || 'RyntaxTools', publisher = v('pp').trim() || 'RyntaxTools';
+  try { localStorage.setItem(META_KEY, JSON.stringify({ name, publisher })); } catch (e) { }
+  return { name, publisher, emojis: ['😀'] };
 }
 async function shareFiles(files, title) {
   try {
@@ -1026,6 +1017,8 @@ async function trayPng(cv) {
   const t = document.createElement('canvas'); t.width = t.height = 96; t.getContext('2d').drawImage(cv, 0, 0, 96, 96);
   return new Promise(ok => t.toBlob(ok, 'image/png'));
 }
+const u8of = async b => b ? new Uint8Array(await b.arrayBuffer()) : null;
+
 /* ---- Kirim langsung ke chat WhatsApp (server /api/wasticker -> WhatsApp Cloud API). Kotak hanya muncul bila server sudah dikonfigurasi. ---- */
 let waCfg = null;
 async function waStatus() {
@@ -1033,9 +1026,8 @@ async function waStatus() {
   try { const r = await fetch('/api/wasticker', { signal: AbortSignal.timeout(8000) }); waCfg = r.ok ? await r.json() : { configured: false }; } catch (e) { waCfg = { configured: false }; }
   return waCfg;
 }
-const waSendHtml = p => `<div class="tb-card" id="${p}-wbox" style="display:none"><b>Kirim langsung ke WhatsApp</b> <span class="tb-note">(masuk sebagai stiker, tanpa aplikasi tambahan)</span>
-  <ol class="tb-note" style="margin:6px 0 8px 18px;padding:0;line-height:1.6"><li>Kirim pesan apa saja (mis. “hi”) ke nomor bot lewat tombol di bawah — ini wajib dari aturan WhatsApp, berlaku 24 jam.</li><li>Masukkan nomor WhatsApp kamu, tekan <b>Kirim sebagai stiker</b>.</li><li>Di WhatsApp, ketuk stikernya &rarr; <b>Tambahkan ke favorit</b>.</li></ol>
-  <div class="tb-row"><a id="${p}-wbot" class="tb-btn alt" target="_blank" rel="noopener" style="text-decoration:none;display:none">1. Buka chat bot</a>
+const waSendHtml = p => `<div class="tb-card" id="${p}-wbox" style="display:none"><b>Kirim langsung ke WhatsApp</b>
+  <div class="tb-row" style="margin-top:8px"><a id="${p}-wbot" class="tb-btn alt" target="_blank" rel="noopener" style="text-decoration:none;display:none">1. Buka chat bot</a>
   <input id="${p}-wph" class="field" type="tel" inputmode="tel" autocomplete="tel" placeholder="Nomor WA kamu, mis. 0812xxxx" style="max-width:240px"><button class="tb-btn" id="${p}-wsend">2. Kirim sebagai stiker</button></div>
   <p class="tb-note" id="${p}-wmsg"></p></div>`;
 async function waBind(root, p, getBlob) {
@@ -1050,7 +1042,7 @@ async function waBind(root, p, getBlob) {
     try { localStorage.setItem('ryntax_wa_phone', phone); } catch (e) { }
     btn.disabled = true; msg.textContent = 'Menyiapkan stiker…';
     try {
-      const blob = await getBlob(); if (!blob) { msg.textContent = 'Stiker belum siap atau melebihi batas ukuran WhatsApp. Lihat info di atas.'; return; }
+      const blob = await getBlob(); if (!blob) { msg.textContent = 'Stiker belum siap atau melebihi batas ukuran WhatsApp.'; return; }
       msg.textContent = 'Mengirim ke WhatsApp…';
       const fd = new FormData(); fd.set('phone', phone); fd.set('sticker', new File([blob], 'sticker.webp', { type: 'image/webp' }));
       const r = await fetch('/api/wasticker', { method: 'POST', body: fd }), j = await r.json().catch(() => ({}));
@@ -1060,24 +1052,236 @@ async function waBind(root, p, getBlob) {
   };
 }
 
-/* Jalur TANPA aplikasi tambahan: fitur "Buat stiker" bawaan WhatsApp (Android, iPhone, WhatsApp Web) */
-const HOWTO_BUILTIN = `<details class="tb-note" open><summary style="cursor:pointer;font-weight:600">Cara memasukkan ke WhatsApp — tanpa aplikasi tambahan</summary>
-  <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6">
-  <li>Kalau kotak <b>Kirim langsung ke WhatsApp</b> muncul di bawah, pakai itu: stiker masuk otomatis ke chat. Kalau tidak, ikuti langkah ini. Tekan <b>Simpan PNG untuk WhatsApp</b> di atas (file masuk ke Unduhan/Galeri).</li>
-  <li>Buka WhatsApp &rarr; buka chat mana saja (boleh chat dengan diri sendiri) &rarr; ketuk ikon <b>emoji</b> &rarr; tab <b>Stiker</b> &rarr; <b>Buat</b>.</li>
-  <li>Pilih gambar PNG tadi, rapikan jika perlu, lalu ketuk <b>Kirim</b>. Ketuk stikernya &rarr; <b>Tambahkan ke favorit</b> agar tersimpan.</li>
-  <li><b>WhatsApp Web/Desktop</b>: ikon emoji &rarr; Stiker &rarr; Buat &rarr; pilih file PNG.</li></ol>
-  <p style="margin:6px 0 0">WhatsApp tidak mengizinkan situs web menambahkan stiker ke akunmu secara langsung, jadi langkah “Buat” dari WhatsApp itu yang memasukkannya. Jangan lampirkan file lewat tombol Foto/Dokumen: itu selalu terkirim sebagai gambar biasa, bukan stiker.</p></details>`;
-const HOWTO = `<details class="tb-note"><summary style="cursor:pointer;font-weight:600">Opsional: lewat aplikasi Sticker Maker (untuk pack banyak stiker / stiker animasi)</summary>
-  <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6">
-  <li>Pasang <b>Sticker Maker</b> (Android/iOS).</li>
-  <li>Unduh file <b>.wastickers</b> dari tool ini, buka dengan Sticker Maker (Impor), lalu <i>Tambahkan ke WhatsApp</i>. Pack butuh minimal 3 stiker.</li>
-  <li>Alternatif: unduh .webp lalu tambahkan manual ke pack di aplikasi itu.</li></ol></details>`;
-const HOWTO_ANIM = `<details class="tb-note" open><summary style="cursor:pointer;font-weight:600">Cara mengirim ke WhatsApp — tanpa aplikasi tambahan</summary>
-  <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6">
-  <li>Paling mudah: unduh <b>video bersuara (MP4)</b>, lalu kirim di WhatsApp lewat lampiran Galeri/Video. Gambar dan suaranya menyatu dan langsung diputar di chat.</li>
-  <li>Kalau ingin gaya stiker + suara terpisah: kirim audionya (MP3) lewat lampiran <i>Audio</i> atau <i>Dokumen</i>.</li>
-  <li>Stiker animasi (.webp): kalau kotak <b>Kirim langsung ke WhatsApp</b> muncul setelah hasil jadi, pakai itu. Kalau tidak, WhatsApp hanya menerima stiker animasi lewat pack, jadi pakai opsi Sticker Maker di bawah.</li></ol></details>`;
+/* =====================================================================
+   STIKER DI APLIKASI ANDROID (tanpa aplikasi tambahan)
+   Di APK RyntaxTools ada plugin native "WaSticker" + ContentProvider, jadi
+   aplikasi ini sendiri yang menyerahkan pack ke WhatsApp (dialog resmi
+   "Tambahkan ke WhatsApp"). Aturan WhatsApp: 3–30 stiker per pack, statis
+   dan animasi tidak boleh dicampur, ikon tray 96x96 PNG.
+   Di browser biasa bagian pack disembunyikan.
+   ===================================================================== */
+const WAN = {
+  ok() {
+    const C = window.Capacitor; if (!C) return false;
+    const nat = C.isNativePlatform ? C.isNativePlatform() : (C.getPlatform && C.getPlatform() !== 'web');
+    return !!nat && (!C.isPluginAvailable || C.isPluginAvailable('WaSticker'));
+  },
+  call(m, o) {
+    const C = window.Capacitor, P = C && C.Plugins && C.Plugins.WaSticker;
+    if (P && typeof P[m] === 'function') return P[m](o || {});
+    if (C && C.registerPlugin) return (WAN._p || (WAN._p = C.registerPlugin('WaSticker')))[m](o || {});
+    if (C && C.nativePromise) return C.nativePromise('WaSticker', m, o || {});
+    return Promise.reject(new Error('Plugin WaSticker tidak tersedia'));
+  },
+  b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+};
+TBX.WAN = WAN;
+const PACKS = TBX.stPacks = TBX.stPacks || { static: [], anim: [] };
+const packId = (kind, fresh) => {
+  const k = 'ryntax_wa_pack_' + kind; let id = '';
+  try { id = fresh ? '' : localStorage.getItem(k) || ''; } catch (e) { }
+  if (!id) { id = 'ryntax_' + kind + '_' + Date.now().toString(36); try { localStorage.setItem(k, id); } catch (e) { } }
+  return id;
+};
+const packHtml = p => `<div class="tb-card" id="${p}-pk" style="display:none">
+  <div class="tb-row" style="justify-content:space-between"><b>Pack stiker</b><span id="${p}-pc" class="tb-note" style="margin:0"></span></div>
+  <div id="${p}-pl" class="tb-row" style="margin:8px 0"></div>
+  <div class="tb-row"><button class="tb-btn" id="${p}-wa" disabled>Tambahkan ke WhatsApp</button><button class="tb-btn alt" id="${p}-clr" disabled>Kosongkan</button></div>
+  <p id="${p}-pm" class="tb-note"></p></div>`;
+function packBind(root, p, kind) {
+  const q = s => root.querySelector(s), items = PACKS[kind], on = WAN.ok();
+  const msg = t => q('#' + p + '-pm').textContent = t || '';
+  if (!on) return { on, add() { } };
+  q('#' + p + '-pk').style.display = 'block';
+  function render() {
+    const n = items.length;
+    q('#' + p + '-pc').textContent = n + '/30' + (n < 3 ? ' · minimal 3' : '');
+    const l = q('#' + p + '-pl'); l.innerHTML = '';
+    items.forEach((it, i) => {
+      const d = document.createElement('div'); d.className = 'tb-chk'; d.style.cssText = 'position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden';
+      d.innerHTML = `<img src="${it.url}" style="width:100%;height:100%;display:block" alt=""><button type="button" style="position:absolute;top:0;right:0;border:0;background:#000a;color:#fff;font-size:12px;line-height:1;padding:3px 5px;cursor:pointer" aria-label="Hapus">✕</button>`;
+      d.querySelector('button').onclick = () => { URL.revokeObjectURL(it.url); items.splice(i, 1); render(); };
+      l.appendChild(d);
+    });
+    q('#' + p + '-wa').disabled = n < 3; q('#' + p + '-clr').disabled = !n;
+  }
+  q('#' + p + '-clr').onclick = () => { items.forEach(i => URL.revokeObjectURL(i.url)); items.length = 0; packId(kind, true); msg(''); render(); };
+  q('#' + p + '-wa').onclick = async () => {
+    const btn = q('#' + p + '-wa'); if (items.length < 3) return;
+    btn.disabled = true;
+    try {
+      const st = await WAN.call('status');
+      if (!st.whatsapp && !st.business) { msg('⚠ WhatsApp belum terpasang di HP ini.'); return; }
+      const m = getMeta(root, p), id = packId(kind), files = [];
+      for (let i = 0; i < items.length; i++) {
+        msg('Menyiapkan pack… ' + (i + 1) + '/' + items.length);
+        const name = 's' + (i + 1) + '.webp'; files.push({ file: name, emojis: ['😀'] });
+        await WAN.call('writeFile', { identifier: id, name, data: WAN.b64(items[i].u8) });
+      }
+      await WAN.call('writeFile', { identifier: id, name: 'tray.png', data: WAN.b64(items[0].tray) });
+      await WAN.call('commitPack', { identifier: id, name: m.name, publisher: m.publisher, animated: kind === 'anim', tray: 'tray.png', stickers: files });
+      msg('Membuka WhatsApp…');
+      const r = await WAN.call('addToWhatsApp', { identifier: id, name: m.name });
+      msg(r && r.added ? '✓ Pack masuk ke WhatsApp.' : r && r.error ? '⚠ WhatsApp menolak: ' + r.error : 'Dibatalkan.');
+    } catch (e) { msg('⚠ ' + (e && e.message || e)); }
+    finally { btn.disabled = items.length < 3; }
+  };
+  render();
+  return {
+    on,
+    add(u8, tray) {
+      if (items.length >= 30) { toast('Maksimal 30 stiker per pack'); return false; }
+      items.push({ u8, tray, url: URL.createObjectURL(new Blob([u8], { type: 'image/webp' })) }); render();
+      toast('Ditambahkan ke pack (' + items.length + ')'); return true;
+    }
+  };
+}
+
+/* =====================================================================
+   EDITOR STIKER (dipakai Pembuat Sticker & Sticker Bersuara)
+   - Gambar/video: geser dengan 1 jari, cubit (2 jari) / scroll untuk zoom.
+   - Tulis kata: muncul di stiker dengan ukuran otomatis pas, bisa digeser,
+     dicubit untuk ubah ukuran & putar, ganti warna, atau dihapus.
+   ===================================================================== */
+const ST_COLORS = ['#ffffff', '#000000', '#facc15', '#ef4444', '#22c55e', '#3b82f6', '#ec4899', '#a855f7'];
+const stFont = s => `900 ${Math.round(s)}px Impact, 'Arial Black', 'Segoe UI', sans-serif`;
+const ST_WRAP = 470;
+function stLayout(c, it) {
+  c.font = stFont(it.size);
+  const lines = [];
+  for (const para of String(it.t).split('\n')) {
+    const words = para.split(/\s+/).filter(Boolean); let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (!line || c.measureText(t).width <= ST_WRAP) line = t; else { lines.push(line); line = w; } }
+    lines.push(line);
+  }
+  const lh = it.size * 1.08, w = Math.max(10, ...lines.map(l => c.measureText(l).width)) + it.size * .3;
+  return { lines, lh, w, h: lines.length * lh + it.size * .15 };
+}
+function stDrawText(c, it) {
+  const L = stLayout(c, it), y0 = -(L.lines.length - 1) * L.lh / 2;
+  const hex = it.color.replace('#', ''), lum = (parseInt(hex.slice(0, 2), 16) * .299 + parseInt(hex.slice(2, 4), 16) * .587 + parseInt(hex.slice(4, 6), 16) * .114) / 255;
+  c.save(); c.translate(it.x, it.y); c.rotate(it.rot || 0);
+  c.font = stFont(it.size); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.lineWidth = Math.max(3, it.size / 5); c.strokeStyle = lum < .35 ? '#fff' : '#000';
+  L.lines.forEach((l, i) => c.strokeText(l, 0, y0 + i * L.lh));
+  c.fillStyle = it.color; L.lines.forEach((l, i) => c.fillText(l, 0, y0 + i * L.lh));
+  c.restore(); return L;
+}
+const stTextUi = (p, chips) => `
+  <div class="tb-row" style="margin-top:10px;flex-wrap:nowrap"><input id="${p}-tx" class="field" type="text" maxlength="80" enterkeyhint="done" placeholder="Tulis kata…" style="flex:1;min-width:0"><button id="${p}-ta" class="tb-btn" type="button">＋ Teks</button></div>
+  <div class="tb-row" style="margin-top:8px">${ST_COLORS.map(c => `<button type="button" class="st-dot" data-col="${c}" style="background:${c}" aria-label="Warna ${c}"></button>`).join('')}<button type="button" class="tb-chip" id="${p}-td" style="display:none">🗑 Hapus teks</button></div>
+  <div class="tb-row" style="margin-top:8px">${chips || ''}</div>`;
+
+function stEditor(root, p, o) {
+  const q = s => root.querySelector(s), cv = q('#' + p + '-cv'), c = cv.getContext('2d');
+  const T = { x: 256, y: 256, s: 1 }, texts = [];
+  let sel = -1, color = '#ffffff', locked = false, raf = 0, mode = o.mode || 'contain';
+  const tx = q('#' + p + '-tx'), ta = q('#' + p + '-ta'), td = q('#' + p + '-td'), dots = [...root.querySelectorAll('.st-dot')];
+
+  function place(w, h) {
+    const s = (mode === 'cover' ? Math.max(512 / w, 512 / h) : Math.min(470 / w, 470 / h)) * T.s;
+    return [T.x - w * s / 2, T.y - h * s / 2, w * s, h * s];
+  }
+  function paint(ctx, withSel) {
+    ctx.clearRect(0, 0, 512, 512); o.draw(ctx, place);
+    texts.forEach((it, i) => {
+      const L = stDrawText(ctx, it);
+      if (withSel && i === sel) {
+        ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot || 0);
+        ctx.setLineDash([10, 7]); ctx.lineWidth = 3; ctx.strokeStyle = '#6366f1'; ctx.strokeRect(-L.w / 2 - 8, -L.h / 2 - 8, L.w + 16, L.h + 16); ctx.restore();
+      }
+    });
+  }
+  function redraw() {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; if (!o.canDraw || o.canDraw()) paint(c, true); });
+  }
+  /* ukuran teks otomatis pas di stiker & tidak keluar dari bidang 512x512 */
+  function fit(it) { for (let s = 110; s >= 18; s -= 2) { it.size = s; const L = stLayout(c, it); if (L.w <= 480 && L.h <= 230) return; } }
+  /* kotak luar teks setelah diputar */
+  const bbox = it => { const L = stLayout(c, it), cs = Math.abs(Math.cos(it.rot || 0)), sn = Math.abs(Math.sin(it.rot || 0)); return [L.w * cs + L.h * sn, L.w * sn + L.h * cs]; };
+  function shrink(it) { let [w, h] = bbox(it); while ((w > 504 || h > 504) && it.size > 14) { it.size -= 2; [w, h] = bbox(it); } }
+  function keepIn(it) {
+    const [w, h] = bbox(it), hw = Math.min(w / 2, 256), hh = Math.min(h / 2, 256);
+    it.x = clamp(it.x, hw, 512 - hw); it.y = clamp(it.y, hh, 512 - hh);
+  }
+  function syncUi() {
+    ta.textContent = sel >= 0 ? '✓ Selesai' : '＋ Teks'; td.style.display = sel >= 0 ? '' : 'none';
+    const cur = sel >= 0 ? texts[sel].color : color; dots.forEach(d => d.classList.toggle('on', d.dataset.col === cur));
+  }
+  function select(i) { sel = i; tx.value = i >= 0 ? texts[i].t : ''; syncUi(); redraw(); }
+  ta.onclick = () => {
+    if (sel >= 0) { if (!texts[sel].t.trim()) texts.splice(sel, 1); select(-1); return; }
+    const t = tx.value.trim(); if (!t) { tx.focus(); toast('Tulis kata dulu'); return; }
+    const n = texts.length, it = { t, x: 256, y: 256, rot: 0, size: 64, color };
+    fit(it); const L = stLayout(c, it);
+    if (n === 0) it.y = 512 - L.h / 2 - 10; else if (n === 1) it.y = L.h / 2 + 10;
+    keepIn(it); texts.push(it); select(texts.length - 1);
+  };
+  tx.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ta.click(); } };
+  tx.oninput = () => { if (sel < 0) return; const it = texts[sel]; it.t = tx.value; shrink(it); keepIn(it); redraw(); };
+  dots.forEach(d => d.onclick = () => { color = d.dataset.col; if (sel >= 0) texts[sel].color = color; syncUi(); redraw(); });
+  td.onclick = () => { if (sel >= 0) { texts.splice(sel, 1); select(-1); } };
+
+  /* ---- sentuh / mouse ---- */
+  const pts = new Map(); let g = null;
+  const P = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * 512 / r.width, y: (e.clientY - r.top) * 512 / r.height }; };
+  const hit = pt => {
+    for (let i = texts.length - 1; i >= 0; i--) {
+      const it = texts[i], L = stLayout(c, it), a = -(it.rot || 0), dx = pt.x - it.x, dy = pt.y - it.y;
+      const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+      if (Math.abs(lx) <= L.w / 2 + 14 && Math.abs(ly) <= L.h / 2 + 14) return i;
+    }
+    return -1;
+  };
+  const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x), m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }; };
+  function begin() {
+    if (pts.size >= 2) {
+      const t = two(), tgt = sel >= 0 ? texts[sel] : T;
+      g = { two: true, t0: t, o: { ...tgt } };
+    } else if (pts.size === 1) {
+      const pt = [...pts.values()][0];
+      if (!g || !g.keep) { const h = hit(pt); if (h !== sel) select(h); }
+      g = { two: false, p0: pt, o: { ...(sel >= 0 ? texts[sel] : T) } };
+    } else g = null;
+  }
+  cv.addEventListener('pointerdown', e => {
+    if (locked || !o.ready()) return;
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+    pts.set(e.pointerId, P(e)); begin();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId) || !g) return;
+    pts.set(e.pointerId, P(e));
+    const it = sel >= 0 ? texts[sel] : null;
+    if (g.two && pts.size >= 2) {
+      const t = two(), k = t.d / g.t0.d, mx = t.m.x - g.t0.m.x, my = t.m.y - g.t0.m.y;
+      if (it) { it.size = clamp(g.o.size * k, 14, 220); it.rot = g.o.rot + (t.a - g.t0.a); it.x = g.o.x + mx; it.y = g.o.y + my; shrink(it); keepIn(it); }
+      else { T.s = clamp(g.o.s * k, .15, 8); T.x = g.o.x + mx; T.y = g.o.y + my; }
+    } else if (!g.two) {
+      const pt = P(e), dx = pt.x - g.p0.x, dy = pt.y - g.p0.y;
+      if (it) { it.x = g.o.x + dx; it.y = g.o.y + dy; keepIn(it); } else { T.x = g.o.x + dx; T.y = g.o.y + dy; }
+    }
+    redraw();
+  });
+  const end = e => { if (!pts.delete(e.pointerId)) return; g = pts.size ? { keep: true } : null; if (pts.size) begin(); o.onChange && o.onChange(); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', e => {
+    if (locked || !o.ready()) return; e.preventDefault();
+    const k = Math.exp(-e.deltaY * .0015);
+    if (sel >= 0) { const it = texts[sel]; it.size = clamp(it.size * k, 14, 220); shrink(it); keepIn(it); } else T.s = clamp(T.s * k, .15, 8);
+    redraw();
+  }, { passive: false });
+
+  syncUi();
+  return {
+    paint, redraw, select,
+    set locked(v) { locked = v; if (v && sel >= 0) select(-1); },
+    reset(m) { if (m) mode = m; T.x = T.y = 256; T.s = 1; redraw(); },
+    /* render bersih (tanpa kotak pilihan) */
+    clean(ctx) { paint(ctx, false); }
+  };
+}
 
 /* =====================================================================
    8. PEMBUAT STICKER (512x512, WebP < 100KB + metadata WhatsApp)
@@ -1102,105 +1306,90 @@ function removeBg(canvas, tol) {
 }
 TBX.removeBg = removeBg;
 
+
 registerTool({
   id: 'pembuat-sticker', name: 'Pembuat Sticker', category: 'Creative', badge: 'BARU',
-  description: 'Buat sticker dari foto: hapus latar, garis tepi, teks. PNG 512×512 transparan siap dimasukkan lewat fitur “Buat stiker” bawaan WhatsApp (tanpa aplikasi tambahan).',
-  keywords: 'sticker stiker whatsapp wa telegram hapus latar background remover meme teks webp png',
+  description: 'Buat stiker WhatsApp dari foto: hapus latar, garis tepi, dan tulis kata yang bisa digeser.',
+  keywords: 'sticker stiker whatsapp wa telegram hapus latar background remover meme teks tulisan kata webp png pack',
   icon: '<path d="M20 12V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6l8-8z"/><path d="M14 20v-4a2 2 0 0 1 2-2h4"/>',
   mount(root) {
     css();
-    const rg = (id, l, mn, mx, v) => `<div><label class="tb-lbl">${l}: <b id="st-${id}-o">${v}</b></label><input id="st-${id}" class="tb-rng" type="range" min="${mn}" max="${mx}" value="${v}"></div>`;
     root.innerHTML = `
     <div class="tb-card" style="margin-top:0">
       <input id="st-f" type="file" accept="image/*" class="field">
-      <label class="tb-lbl"><input id="st-bg" type="checkbox" checked> Hapus latar otomatis (cocok untuk latar polos)</label>
-      <div class="tb-grid">
-        ${rg('t', 'Toleransi latar', 5, 150, 45)}${rg('z', 'Zoom (%)', 40, 250, 100)}${rg('x', 'Geser X', -50, 50, 0)}${rg('y', 'Geser Y', -50, 50, 0)}${rg('o', 'Garis tepi', 0, 30, 8)}
-        <div><label class="tb-lbl">Warna garis tepi</label><input id="st-oc" type="color" value="#ffffff" style="width:100%;height:38px"></div>
-        <div><label class="tb-lbl">Teks atas</label><input id="st-tt" class="field" type="text" maxlength="40"></div>
-        <div><label class="tb-lbl">Teks bawah</label><input id="st-tb" class="field" type="text" maxlength="40"></div>
-        <div><label class="tb-lbl">Warna teks</label><input id="st-tc" type="color" value="#ffffff" style="width:100%;height:38px"></div>
-        ${metaHtml('st')}
-      </div></div>
-    <div class="tb-card"><div class="tb-chk" style="width:100%;max-width:360px;margin:0 auto;border-radius:12px;overflow:hidden"><canvas id="st-cv" width="512" height="512" style="width:100%;display:block"></canvas></div>
-      <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn" id="st-png" disabled>Simpan PNG untuk WhatsApp</button><button class="tb-btn alt" id="st-webp" disabled>Unduh WebP</button><button class="tb-btn alt" id="st-tray" disabled>Ikon tray 96×96</button></div>
-      <p id="st-info" class="tb-note" style="text-align:center">Pilih gambar untuk mulai.</p>${HOWTO_BUILTIN}</div>
-    ${waSendHtml('st')}
-    <details class="tb-card"><summary style="cursor:pointer;font-weight:600">Opsional: pack stiker (.wastickers) untuk aplikasi Sticker Maker</summary>
-      <div style="margin-top:8px"><button class="tb-btn" id="st-add" disabled>➕ Tambah ke pack</button> <span id="st-pc" class="tb-note">0 stiker</span></div>
-      <div id="st-pl" class="tb-row" style="margin:8px 0"></div>
-      <div class="tb-row"><button class="tb-btn" id="st-pack" disabled>Unduh pack (.wastickers)</button><button class="tb-btn alt" id="st-clr" disabled>Kosongkan pack</button></div>
-      <p class="tb-note">Tambahkan gambar satu per satu (ganti gambar/teks, lalu “Tambah ke pack”). WhatsApp butuh minimal 3 stiker per pack, maksimal 30.</p>${HOWTO}</details>`;
-    const q = s => root.querySelector(s), cv = q('#st-cv'), c = cv.getContext('2d');
-    const base = document.createElement('canvas'), cut = document.createElement('canvas'), L = document.createElement('canvas'), O = document.createElement('canvas');
-    L.width = L.height = O.width = O.height = 512;
+      <div class="tb-chk" style="width:100%;max-width:380px;margin:10px auto 0;border-radius:12px;overflow:hidden"><canvas id="st-cv" width="512" height="512" style="width:100%;display:block;touch-action:none;cursor:grab"></canvas></div>
+      ${stTextUi('st', '<button type="button" class="tb-chip on" id="st-bg">Hapus latar</button><button type="button" class="tb-chip on" id="st-ol">Garis tepi</button><button type="button" class="tb-chip" id="st-rs">Reset posisi</button>')}
+      <div class="tb-grid" style="margin-top:4px">${metaHtml('st')}</div>
+    </div>
+    <div class="tb-card">
+      <div class="tb-row" style="justify-content:center"><button class="tb-btn" id="st-add" disabled style="display:none">➕ Tambah ke pack</button><button class="tb-btn alt" id="st-png" disabled>Simpan PNG</button><button class="tb-btn alt" id="st-webp" disabled>Unduh WebP</button></div>
+      <p id="st-info" class="tb-note" style="text-align:center"></p></div>
+    ${packHtml('st')}
+    ${waSendHtml('st')}`;
+    const q = s => root.querySelector(s);
+    const base = document.createElement('canvas'), cut = document.createElement('canvas'), L = document.createElement('canvas'), O = document.createElement('canvas'), X = document.createElement('canvas');
+    L.width = L.height = O.width = O.height = X.width = X.height = 512;
     const lc = L.getContext('2d'), oc = O.getContext('2d'); let ready = false;
-    const btns = ['#st-png', '#st-webp', '#st-add', '#st-tray', '#st-wsend'].map(q);
-    const setBusy = b => btns.forEach(x => x.disabled = b || !ready);
+    const bgOn = () => q('#st-bg').classList.contains('on'), olOn = () => q('#st-ol').classList.contains('on');
+    const ed = stEditor(root, 'st', {
+      mode: 'contain', ready: () => ready,
+      draw(c, place) {
+        if (!ready) return;
+        const [x, y, w, h] = place(cut.width, cut.height);
+        lc.clearRect(0, 0, 512, 512); lc.drawImage(cut, x, y, w, h);
+        if (olOn()) {
+          const r = 8; oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, 512, 512);
+          for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2; oc.drawImage(L, Math.cos(a) * r, Math.sin(a) * r); }
+          oc.globalCompositeOperation = 'source-in'; oc.fillStyle = '#ffffff'; oc.fillRect(0, 0, 512, 512);
+          c.drawImage(O, 0, 0);
+        }
+        c.drawImage(L, 0, 0);
+      }
+    });
+    const pk = packBind(root, 'st', 'static');
+    if (pk.on) { q('#st-add').style.display = ''; q('#st-png').style.display = q('#st-webp').style.display = 'none'; }
+    const btns = ['#st-png', '#st-webp', '#st-add', '#st-wsend'].map(q).filter(Boolean);
+    const setBusy = b => { btns.forEach(x => x.disabled = b || !ready); ed.locked = b; };
+    const info = t => q('#st-info').textContent = t || '';
+    /* render bersih (tanpa kotak pilihan teks) ke kanvas ekspor */
+    const clean = () => { ed.clean(X.getContext('2d')); return X; };
     function rebuild() {
       if (!ready) return;
       cut.width = base.width; cut.height = base.height; const x = cut.getContext('2d'); x.clearRect(0, 0, cut.width, cut.height); x.drawImage(base, 0, 0);
-      if (q('#st-bg').checked) removeBg(cut, +q('#st-t').value);
-      draw();
-    }
-    function draw() {
-      c.clearRect(0, 0, 512, 512); if (!ready) return;
-      const z = +q('#st-z').value / 100, dw = cut.width * z, dh = cut.height * z, r = +q('#st-o').value;
-      lc.clearRect(0, 0, 512, 512); lc.drawImage(cut, 256 - dw / 2 + (+q('#st-x').value) * 5.12, 256 - dh / 2 + (+q('#st-y').value) * 5.12, dw, dh);
-      if (r > 0) {
-        oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, 512, 512);
-        const steps = Math.max(24, r * 3);
-        for (let i = 0; i < steps; i++) { const a = i / steps * PI * 2; oc.drawImage(L, Math.cos(a) * r, Math.sin(a) * r); }
-        oc.globalCompositeOperation = 'source-in'; oc.fillStyle = q('#st-oc').value; oc.fillRect(0, 0, 512, 512);
-        c.drawImage(O, 0, 0);
-      }
-      c.drawImage(L, 0, 0); const col = q('#st-tc').value; stText(c, q('#st-tt').value, 14, 'top', col); stText(c, q('#st-tb').value, 498, 'bottom', col);
+      if (bgOn()) removeBg(cut, 45);
+      ed.redraw();
     }
     q('#st-f').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       try {
-        const img = await loadImage(f), sc = Math.min(470 / img.width, 470 / img.height);
+        const img = await loadImage(f), sc = Math.min(1, 900 / Math.max(img.width, img.height));
         base.width = Math.max(1, Math.round(img.width * sc)); base.height = Math.max(1, Math.round(img.height * sc));
-        base.getContext('2d').clearRect(0, 0, base.width, base.height); base.getContext('2d').drawImage(img, 0, 0, base.width, base.height);
-        ready = true; setBusy(false); q('#st-info').textContent = 'Atur zoom, garis tepi, dan teks sesuai selera.'; rebuild();
+        const bx = base.getContext('2d'); bx.clearRect(0, 0, base.width, base.height); bx.drawImage(img, 0, 0, base.width, base.height);
+        ready = true; setBusy(false); info(''); ed.reset(); rebuild();
       } catch (err) { toast(err.message); }
-      e.target.value = ''; /* pilih file yang sama lagi tetap memicu onchange */
+      e.target.value = '';
     };
-    ['t', 'z', 'x', 'y', 'o'].forEach(id => q('#st-' + id).addEventListener('input', e => { q('#st-' + id + '-o').textContent = e.target.value; id === 't' ? rebuild() : draw(); }));
-    q('#st-bg').onchange = rebuild;
-    ['oc', 'tt', 'tb', 'tc'].forEach(id => q('#st-' + id).addEventListener('input', draw));
+    q('#st-bg').onclick = () => { q('#st-bg').classList.toggle('on'); rebuild(); };
+    q('#st-ol').onclick = () => { q('#st-ol').classList.toggle('on'); ed.redraw(); };
+    q('#st-rs').onclick = () => ed.reset();
     async function makeWebp() {
-      setBusy(true); q('#st-info').textContent = 'Membuat WebP…';
+      setBusy(true); info('Membuat WebP…');
       try {
-        const r = await WA.fitStatic(cv, getMeta(root, 'st'));
-        if (!r) { q('#st-info').textContent = 'Browser ini tidak bisa membuat WebP (mis. Safari). Pakai Chrome/Edge/Firefox terbaru, atau unduh PNG.'; toast('Browser tidak mendukung WebP'); return null; }
-        q('#st-info').textContent = 'WebP 512×512: ' + WA.kb(r.u8.length) + (r.ok ? ' ✓ di bawah 100 KB, berisi metadata sticker WhatsApp' : ' ⚠ masih di atas 100 KB — kecilkan zoom / garis tepi / teks');
+        const r = await WA.fitStatic(clean(), getMeta(root, 'st'));
+        if (!r) { info('Browser ini tidak bisa membuat WebP. Pakai Chrome/Edge/Firefox terbaru, atau simpan PNG.'); return null; }
+        info('WebP 512×512: ' + WA.kb(r.u8.length) + (r.ok ? ' ✓' : ' ⚠ di atas 100 KB, perkecil gambar atau teks'));
         return r;
       } catch (err) { toast('Gagal membuat WebP: ' + err.message); return null; } finally { setBusy(false); }
     }
-    q('#st-png').onclick = () => cv.toBlob(b => { if (!b) return; download(b, 'sticker.png'); q('#st-info').textContent = 'sticker.png (' + WA.kb(b.size) + ') tersimpan. Sekarang di WhatsApp: emoji → Stiker → Buat → pilih gambar ini.'; }, 'image/png');
+    q('#st-png').onclick = () => clean().toBlob(b => { if (!b) return; download(b, 'sticker.png'); info('sticker.png (' + WA.kb(b.size) + ') tersimpan.'); }, 'image/png');
     q('#st-webp').onclick = async () => { const r = await makeWebp(); if (r) download(new Blob([r.u8], { type: 'image/webp' }), 'sticker.webp'); };
-    const pack = []; let cover = null;
-    function renderPack() {
-      q('#st-pc').textContent = pack.length + ' stiker' + (pack.length && pack.length < 3 ? ' (tambah sampai minimal 3)' : '');
-      const l = q('#st-pl'); l.innerHTML = '';
-      pack.forEach((it, i) => { const d = document.createElement('div'); d.className = 'tb-chk'; d.style.cssText = 'position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden';
-        d.innerHTML = `<img src="${it.url}" style="width:100%;height:100%;display:block"><button style="position:absolute;top:0;right:0;border:0;background:#000a;color:#fff;font-size:12px;line-height:1;padding:3px 5px;cursor:pointer" title="Hapus">✕</button>`;
-        d.querySelector('button').onclick = () => { URL.revokeObjectURL(it.url); pack.splice(i, 1); if (!pack.length) cover = null; renderPack(); }; l.appendChild(d); });
-      q('#st-pack').disabled = q('#st-clr').disabled = !pack.length;
-    }
     q('#st-add').onclick = async () => {
-      if (pack.length >= 30) return toast('Maksimal 30 stiker per pack');
       const r = await makeWebp(); if (!r) return;
-      if (!r.ok) toast('Stiker ini masih di atas 100 KB — WhatsApp bisa menolaknya');
-      if (!pack.length) cover = new Uint8Array(await (await trayPng(cv)).arrayBuffer());
-      pack.push({ u8: r.u8, url: URL.createObjectURL(new Blob([r.u8], { type: 'image/webp' })) }); renderPack(); toast('Ditambahkan ke pack (' + pack.length + ')');
+      if (!r.ok) { toast('Stiker di atas 100 KB, WhatsApp akan menolaknya'); return; }
+      pk.add(r.u8, await u8of(await trayPng(clean())));
     };
-    q('#st-clr').onclick = () => { pack.forEach(i => URL.revokeObjectURL(i.url)); pack.length = 0; cover = null; renderPack(); };
-    q('#st-pack').onclick = () => { const m = getMeta(root, 'st'); download(WA.wastickers(pack.map(i => i.u8), m.name, m.publisher, cover), (m.name.replace(/[^\p{L}\p{N}._ -]/gu, '') || 'pack') + '.wastickers'); };
     waBind(root, 'st', async () => { const r = await makeWebp(); return r && r.ok ? new Blob([r.u8], { type: 'image/webp' }) : null; });
-    q('#st-tray').onclick = async () => { const b = await trayPng(cv); b && download(b, 'tray.png'); };
-    draw();
+    ed.redraw();
   }
 });
 
@@ -1248,46 +1437,47 @@ function mp3Blob(L, a) {
 
 registerTool({
   id: 'sticker-suara', name: 'Sticker Bersuara', category: 'Creative', badge: 'BARU',
-  description: 'Ubah video jadi stiker animasi WhatsApp lengkap dengan audio-nya (MP3) dan video MP4 bersuara.',
-  keywords: 'sticker stiker bersuara suara audio animasi video whatsapp wa webp mp4 mp3 gif',
+  description: 'Ubah video jadi stiker animasi WhatsApp dengan tulisan yang bisa digeser, plus audio (MP3) dan video MP4 bersuara.',
+  keywords: 'sticker stiker bersuara suara audio animasi video whatsapp wa webp mp4 mp3 gif teks tulisan kata pack',
   icon: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
   mount(root) {
     css();
     const rg = (id, l, mn, mx, v, st = 1) => `<div><label class="tb-lbl">${l}: <b id="sv-${id}-o">${v}</b></label><input id="sv-${id}" class="tb-rng" type="range" min="${mn}" max="${mx}" step="${st}" value="${v}"></div>`;
     root.innerHTML = `
     <div class="tb-card" style="margin-top:0">
-      <p class="tb-note" style="margin:0 0 8px"><b>Catatan jujur:</b> WhatsApp tidak mendukung suara di dalam stiker. Tool ini membuat <b>stiker animasi</b> + <b>audio</b> yang pas durasinya + <b>video MP4 bersuara</b>. Cara paling mudah tanpa aplikasi tambahan: kirim <b>MP4</b>-nya sebagai video (gambar + suara menyatu).</p>
-      <label class="tb-lbl">Video sumber</label><input id="sv-f" type="file" accept="video/*" class="field">
-      <div class="tb-grid">
+      <input id="sv-f" type="file" accept="video/*" class="field">
+      <div class="tb-chk" style="width:100%;max-width:340px;margin:10px auto 0;border-radius:12px;overflow:hidden"><canvas id="sv-cv" width="512" height="512" style="width:100%;display:block;touch-action:none;cursor:grab"></canvas></div>
+      ${stTextUi('sv', '<button type="button" class="tb-chip on" data-fit="cover">Penuh</button><button type="button" class="tb-chip" data-fit="contain">Muat semua</button>')}
+      <div class="tb-grid" style="margin-top:4px">
         ${rg('s', 'Mulai (detik)', 0, 0, 0, .1)}${rg('l', 'Durasi (detik, maks 10)', 1, 10, 5, .5)}
-        ${rg('z', 'Zoom (%)', 40, 250, 100)}${rg('x', 'Geser X', -50, 50, 0)}${rg('y', 'Geser Y', -50, 50, 0)}
-        <div><label class="tb-lbl">Pas bingkai</label><select id="sv-fit" class="field"><option value="cover">Isi penuh (potong sisi)</option><option value="contain">Muat semua (latar transparan)</option></select></div>
-        <div><label class="tb-lbl">Teks atas</label><input id="sv-tt" class="field" type="text" maxlength="40"></div>
-        <div><label class="tb-lbl">Teks bawah</label><input id="sv-tb" class="field" type="text" maxlength="40"></div>
-        <div><label class="tb-lbl">Warna teks</label><input id="sv-tc" type="color" value="#ffffff" style="width:100%;height:38px"></div>
         ${metaHtml('sv')}
         <div><label class="tb-lbl">Sumber suara</label><select id="sv-am" class="field"><option value="video">Suara dari video</option><option value="file">File audio sendiri</option><option value="none">Tanpa suara</option></select></div>
         <div id="sv-afw" style="display:none"><label class="tb-lbl">File audio</label><input id="sv-af" type="file" accept="audio/*" class="field"></div>
         ${rg('v', 'Volume (%)', 0, 200, 100)}
       </div>
-      <label class="tb-lbl"><input id="sv-mp4" type="checkbox" checked> Buat juga video MP4 bersuara (direkam real-time, biarkan tab terbuka)</label>
-    </div>
-    <div class="tb-card"><div class="tb-chk" style="width:100%;max-width:300px;margin:0 auto;border-radius:12px;overflow:hidden"><canvas id="sv-cv" width="512" height="512" style="width:100%;display:block"></canvas></div>
+      <label class="tb-lbl"><input id="sv-mp4" type="checkbox" checked> Buat juga video MP4 bersuara</label>
       <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn alt" id="sv-prev" disabled>▶ Pratinjau + suara</button><button class="tb-btn" id="sv-go" disabled>Buat sticker bersuara</button></div>
-      <p id="sv-info" class="tb-note" style="text-align:center">Pilih video untuk mulai.</p></div>
-    <div id="sv-res"></div>${HOWTO_ANIM}${HOWTO}`;
+      <p id="sv-info" class="tb-note" style="text-align:center"></p></div>
+    <div id="sv-res"></div>
+    ${packHtml('sv')}`;
     const q = s => root.querySelector(s), cv = q('#sv-cv'), c = cv.getContext('2d');
     const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'auto';
     let vfile = null, vurl = '', D = 0, busy = false, previewing = false, urls = [];
-    const info = t => q('#sv-info').textContent = t;
-    const ctl = () => ({ z: +q('#sv-z').value / 100, x: +q('#sv-x').value, y: +q('#sv-y').value, fit: q('#sv-fit').value, tt: q('#sv-tt').value, tb: q('#sv-tb').value, col: q('#sv-tc').value });
-    function compose(ctx) {
-      const o = ctl(), sw = vid.videoWidth || 1, sh = vid.videoHeight || 1;
-      ctx.clearRect(0, 0, 512, 512);
-      const s = (o.fit === 'cover' ? Math.max(512 / sw, 512 / sh) : Math.min(512 / sw, 512 / sh)) * o.z, dw = sw * s, dh = sh * s;
-      try { ctx.drawImage(vid, 256 - dw / 2 + o.x * 5.12, 256 - dh / 2 + o.y * 5.12, dw, dh); } catch (e) { }
-      stText(ctx, o.tt, 14, 'top', o.col); stText(ctx, o.tb, 498, 'bottom', o.col);
-    }
+    const info = t => q('#sv-info').textContent = t || '';
+    const ed = stEditor(root, 'sv', {
+      mode: 'cover', ready: () => !!D, canDraw: () => !previewing && !busy,
+      draw(ctx, place) {
+        const sw = vid.videoWidth, sh = vid.videoHeight; if (!sw || !sh) return;
+        const [x, y, w, h] = place(sw, sh);
+        try { ctx.drawImage(vid, x, y, w, h); } catch (e) { }
+      }
+    });
+    const pk = packBind(root, 'sv', 'anim');
+    /* frame bersih (tanpa kotak pilihan teks) */
+    const compose = ctx => ed.clean(ctx);
+    root.querySelectorAll('[data-fit]').forEach(b => b.onclick = () => {
+      root.querySelectorAll('[data-fit]').forEach(x => x.classList.toggle('on', x === b)); ed.reset(b.dataset.fit);
+    });
     const seekTo = t => new Promise(ok => {
       t = clamp(t, 0, Math.max(0, D - 0.04));
       if (Math.abs(vid.currentTime - t) < 0.001 && vid.readyState >= 2) return ok();
@@ -1295,8 +1485,8 @@ registerTool({
       const to = setTimeout(fin, 4000); vid.addEventListener('seeked', fin); vid.currentTime = t;
     });
     const lenNow = () => clamp(+q('#sv-l').value, .5, Math.max(.5, Math.min(10, D - (+q('#sv-s').value))));
-    const setBusy = b => { busy = b; q('#sv-go').disabled = b || !D; q('#sv-prev').disabled = b || !D; };
-    async function showStart() { if (!D) return; await seekTo(+q('#sv-s').value); compose(c); }
+    const setBusy = b => { busy = b; ed.locked = b; q('#sv-go').disabled = b || !D; q('#sv-prev').disabled = b || !D; };
+    async function showStart() { if (!D) return; await seekTo(+q('#sv-s').value); ed.redraw(); }
 
     q('#sv-f').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
@@ -1304,20 +1494,18 @@ registerTool({
       vfile = f; vurl = URL.createObjectURL(f); D = 0; setBusy(true); info('Membaca video…');
       vid.src = vurl;
       try {
-        await new Promise((ok, no) => { vid.onloadedmetadata = ok; vid.onerror = () => no(new Error('Video tidak bisa dibaca di browser ini')); });
+        await new Promise((ok, no) => { vid.onloadedmetadata = ok; vid.onerror = () => no(new Error('Video tidak bisa dibaca di perangkat ini')); });
         D = vid.duration; if (!isFinite(D) || D <= 0) throw new Error('Durasi video tidak terbaca');
         const sEl = q('#sv-s'); sEl.max = Math.max(0, Math.floor((D - 0.5) * 10) / 10); sEl.value = 0; q('#sv-s-o').textContent = '0';
         const lEl = q('#sv-l'); lEl.max = Math.min(10, Math.max(1, Math.floor(D * 2) / 2)); lEl.value = Math.min(5, lEl.max); q('#sv-l-o').textContent = lEl.value;
-        setBusy(false); await showStart(); info('Durasi video ' + num(D, 1) + ' dtk. Atur lalu tekan “Buat sticker bersuara”.');
+        setBusy(false); ed.reset(); await showStart(); info('');
       } catch (err) { D = 0; setBusy(false); q('#sv-go').disabled = q('#sv-prev').disabled = true; info(err.message); toast(err.message); }
       e.target.value = '';
     };
-    ['s', 'l', 'z', 'x', 'y', 'v'].forEach(id => q('#sv-' + id).addEventListener('input', e => {
+    ['s', 'l', 'v'].forEach(id => q('#sv-' + id).addEventListener('input', e => {
       q('#sv-' + id + '-o').textContent = e.target.value;
       if (id === 's') { clearTimeout(q('#sv-s')._t); q('#sv-s')._t = setTimeout(showStart, 120); const l = q('#sv-l'); l.max = Math.min(10, Math.max(1, Math.floor((D - (+e.target.value)) * 2) / 2)); if (+l.value > +l.max) { l.value = l.max; q('#sv-l-o').textContent = l.value; } }
-      else if (id !== 'l' && id !== 'v' && D && !previewing) compose(c);
     }));
-    ['fit', 'tt', 'tb', 'tc'].forEach(id => q('#sv-' + id).addEventListener('input', () => D && !previewing && compose(c)));
     q('#sv-am').onchange = () => q('#sv-afw').style.display = q('#sv-am').value === 'file' ? 'block' : 'none';
 
     /* ---------- audio ---------- */
@@ -1406,38 +1594,44 @@ registerTool({
     };
 
     /* ---------- hasil ---------- */
-    function item(title, blob, name, preview, extra) {
+    function item(title, blob, name, preview) {
       const u = URL.createObjectURL(blob); urls.push(u);
       const d = document.createElement('div'); d.className = 'tb-card';
-      d.innerHTML = `<b>${esc(title)}</b> <span class="tb-note">${esc(name)} · ${WA.kb(blob.size)}</span><div style="margin:8px 0" class="sv-pv">${preview(u)}</div><div class="tb-row"></div>${extra || ''}`;
+      d.innerHTML = `<b>${esc(title)}</b> <span class="tb-note">${esc(name)} · ${WA.kb(blob.size)}</span><div style="margin:8px 0" class="sv-pv">${preview(u)}</div><div class="tb-row"></div>`;
       const row = d.querySelector('.tb-row');
       const b1 = document.createElement('button'); b1.className = 'tb-btn'; b1.textContent = 'Unduh'; b1.onclick = () => download(blob, name);
       const b2 = document.createElement('button'); b2.className = 'tb-btn alt'; b2.textContent = 'Bagikan ke WhatsApp';
-      b2.onclick = async () => { const f = new File([blob], name, { type: blob.type }); if (!(await shareFiles([f], title))) { download(blob, name); toast('Perangkat tidak mendukung bagikan langsung — file diunduh'); } };
+      b2.onclick = async () => { const f = new File([blob], name, { type: blob.type }); if (!(await shareFiles([f], title))) { download(blob, name); toast('Perangkat tidak mendukung bagikan langsung, file diunduh'); } };
       row.append(b1); if (blob.type !== 'image/webp') row.append(b2); q('#sv-res').appendChild(d); return d;
     }
     q('#sv-go').onclick = async () => {
-      if (!D || busy) return; setBusy(true); urls.forEach(URL.revokeObjectURL); urls = []; q('#sv-res').innerHTML = '';
+      if (!D || busy) return; ed.select(-1); setBusy(true); urls.forEach(URL.revokeObjectURL); urls = []; q('#sv-res').innerHTML = '';
       const start = +q('#sv-s').value, len = lenNow(), meta = getMeta(root, 'sv'), notes = [];
       try {
         info('Menyiapkan audio…'); const audio = await prepareAudio(start, len);
-        if (q('#sv-am').value !== 'none' && !audio) notes.push('Audio tidak bisa dibaca/di-decode dari sumber ini (video tanpa suara atau format tidak didukung), jadi hasil tanpa audio.');
+        if (q('#sv-am').value !== 'none' && !audio) notes.push('Audio tidak bisa dibaca dari sumber ini, jadi hasil tanpa audio.');
         const w = await buildAnimated(start, len, meta, info);
         const wb = new Blob([w.u8], { type: 'image/webp' });
         const sd = item('1. Stiker animasi', wb, 'sticker-animasi.webp', u => `<div class="tb-chk" style="width:200px;border-radius:10px;overflow:hidden"><img id="sv-img" src="${u}" style="width:100%;display:block" alt="stiker animasi"></div>`);
         const wd = document.createElement('div'); wd.innerHTML = waSendHtml('sv'); q('#sv-res').appendChild(wd.firstElementChild); waBind(root, 'sv', async () => w.ok ? wb : null);
-        const sRow = sd.querySelector('.tb-row'), tb = document.createElement('button'); tb.className = 'tb-btn alt'; tb.textContent = 'Ikon tray 96×96';
-        tb.onclick = async () => { await seekTo(start); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d')); const b = await trayPng(t); b && download(b, 'tray.png'); }; sRow.appendChild(tb);
-        const pk = document.createElement('button'); pk.className = 'tb-btn'; pk.textContent = 'Unduh pack (.wastickers)';
-        pk.onclick = async () => { await seekTo(start); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d')); const cvr = new Uint8Array(await (await trayPng(t)).arrayBuffer()); download(WA.wastickers([w.u8], meta.name, meta.publisher, cvr), (meta.name.replace(/[^\p{L}\p{N}._ -]/gu, '') || 'pack') + '.wastickers'); };
-        sRow.insertBefore(pk, sRow.children[1]);
-        notes.push(`Stiker: ${num(w.dur, 1)} dtk, ${w.fps} fps, ${WA.kb(w.u8.length)}${w.ok ? ' ✓ di bawah 500 KB' : ' ⚠ masih di atas 500 KB — pendekkan durasi atau perbesar zoom'}.`);
+        const sRow = sd.querySelector('.tb-row');
+        if (pk.on) {
+          const ab = document.createElement('button'); ab.className = 'tb-btn'; ab.textContent = '➕ Tambah ke pack';
+          ab.onclick = async () => {
+            if (!w.ok) { toast('Stiker di atas 500 KB, WhatsApp akan menolaknya'); return; }
+            await seekTo(start); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d'));
+            if (pk.add(w.u8, await u8of(await trayPng(t)))) ab.disabled = true;
+            showStart();
+          };
+          sRow.insertBefore(ab, sRow.firstChild);
+        }
+        notes.push(`Stiker: ${num(w.dur, 1)} dtk, ${w.fps} fps, ${WA.kb(w.u8.length)}${w.ok ? ' ✓' : ' ⚠ di atas 500 KB, pendekkan durasi'}.`);
         let aBlob = null;
         if (audio) {
           info('Membuat file audio…');
-          try { aBlob = mp3Blob(await loadLame(), audio); } catch (e) { aBlob = wavBlob(audio); notes.push('Library MP3 tidak bisa dimuat (butuh internet), audio disimpan sebagai WAV.'); }
+          try { aBlob = mp3Blob(await loadLame(), audio); } catch (e) { aBlob = wavBlob(audio); }
           item('2. Audio', aBlob, aBlob.type === 'audio/mpeg' ? 'suara-sticker.mp3' : 'suara-sticker.wav', u => `<audio controls src="${u}" style="width:100%"></audio>`);
-          const play = document.createElement('button'); play.className = 'tb-btn'; play.textContent = '▶ Putar stiker + suara bersamaan';
+          const play = document.createElement('button'); play.className = 'tb-btn alt'; play.textContent = '▶ Putar stiker + suara';
           play.onclick = () => { const holder = q('#sv-img').parentNode, im = document.createElement('img'); im.style.cssText = 'width:100%;display:block'; im.src = URL.createObjectURL(wb); urls.push(im.src); holder.innerHTML = ''; holder.appendChild(im); const au = q('#sv-res audio'); au.currentTime = 0; au.play(); };
           sRow.appendChild(play);
         }
@@ -1445,13 +1639,13 @@ registerTool({
           const r = await recordVideo(start, len, audio, info);
           if (r) {
             item('3. Video bersuara', r.blob, 'sticker-bersuara.' + r.ext, u => `<video controls playsinline src="${u}" style="width:220px;border-radius:10px"></video>`);
-            if (r.ext !== 'mp4') notes.push('Browser ini hanya bisa merekam WebM; WhatsApp butuh MP4. Gunakan Chrome/Edge/Safari terbaru untuk keluaran MP4.');
-          } else notes.push('Browser ini tidak mendukung perekaman video (MediaRecorder), bagian MP4 dilewati.');
+            if (r.ext !== 'mp4') notes.push('Perangkat ini hanya bisa merekam WebM, bukan MP4.');
+          } else notes.push('Perangkat ini tidak mendukung perekaman video, bagian MP4 dilewati.');
         }
         const nt = document.createElement('p'); nt.className = 'tb-note'; nt.innerHTML = notes.map(esc).join('<br>'); q('#sv-res').appendChild(nt);
         info('Selesai ✓'); q('#sv-res').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } catch (err) {
-        const m = err.message === 'NOWEBP' ? 'Browser ini tidak bisa membuat WebP (mis. Safari). Pakai Chrome/Edge/Firefox terbaru.' : 'Gagal: ' + err.message;
+        const m = err.message === 'NOWEBP' ? 'Perangkat ini tidak bisa membuat WebP. Pakai Chrome/Edge/Firefox terbaru.' : 'Gagal: ' + err.message;
         info(m); toast(m);
       }
       setBusy(false); showStart();
@@ -1536,11 +1730,8 @@ registerTool({
       </div>
     </div>
     <div class="tb-card"><b>Lupa nomor sendiri?</b>
-      <p class="tb-note" style="margin-top:4px">Ketuk kode di bawah untuk membuka aplikasi Telepon (dari HP yang kartunya ingin dicek). Menu USSD bisa berubah sewaktu-waktu dari operator.</p>
-      <div id="sc-ussd" class="tb-grid" style="margin-top:8px"></div>
-      <p class="tb-note">Cara lain yang selalu bisa: Pengaturan HP &gt; Tentang ponsel &gt; Status SIM, atau lihat nomor di profil WhatsApp.</p></div>
-    <div class="tb-card"><b>Daftar prefix operator</b><div id="sc-pre" style="margin-top:8px"></div>
-      <p class="tb-note">Operator ditebak dari prefix (4 digit awal). Indonesia tidak memiliki layanan pindah operator dengan nomor tetap, jadi prefix menunjukkan operator penerbit kartu. Tool ini tidak bisa memastikan nomor masih aktif atau siapa pemiliknya. Semua dicek di perangkatmu, tidak ada nomor yang dikirim ke server.</p></div>`;
+      <div id="sc-ussd" class="tb-grid" style="margin-top:8px"></div></div>
+    <div class="tb-card"><b>Daftar prefix operator</b><div id="sc-pre" style="margin-top:8px"></div></div>`;
     const q = s => root.querySelector(s);
     const tag = r => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${r.c || '#94a3b8'};margin-right:6px;vertical-align:middle"></span>`;
 
