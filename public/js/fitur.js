@@ -5896,7 +5896,7 @@ RT.page_admin = function (sec) {
 
   const MAP = {
     downloader: 'tiktok-dl instagram-dl youtube-dl applemusic-dl fb-video-dl mediafire-dl sfile-dl snackvideo-dl twitter-x-dl spotify-dl yt-thumbnail audio-downloader universal-url-dl',
-    media: 'ryntax-music pencari-lagu ryntax-tube ryntax-bilibili ryntax-drama ryntax-manga ryntax-pinterest ryntax-clips ryntax-resep soundboard-indonesia anime-quote alight-preset am-tools',
+    media: 'ryntax-music pencari-lagu ryntax-tube ryntax-bilibili ryntax-drama ryntax-pinterest ryntax-clips ryntax-resep soundboard-indonesia anime-quote alight-preset am-tools',
     gambar: 'image-compressor image-resizer image-converter image-cropper image-editor color-picker palette-generator remove-bg ryntax-remini structure-designer-3d',
     kreatif: 'brat-generator brat-anime iphone-quotly fake-story fake-lobby-ff fake-lobby-ml sertifikat-tolol komik-generator majalah-cover tts-customizer',
     dokumen: 'image-to-pdf pdf-merge pdf-split pdf-rotate pdf-to-image docx-to-pdf text-to-pdf template-makalah cv-generator',
@@ -6211,7 +6211,7 @@ RT.page_admin = function (sec) {
   // Tool yang TIDAK punya cara kerja lain selain backend milik sendiri.
   const NEEDS_BACKEND = {
     'ryntax-nokos': 'nokos', 'foto-ke-link': 'foto', 'file-ke-link': 'file',
-    'ryntax-clips': 'clips', 'ryntax-bilibili': 'bilibili', 'ryntax-pinterest': 'pinterest', 'ryntax-manga': 'manga'
+    'ryntax-clips': 'clips', 'ryntax-bilibili': 'bilibili', 'ryntax-pinterest': 'pinterest'
   };
   const probe = url => {
     if (!url) return Promise.resolve(false);

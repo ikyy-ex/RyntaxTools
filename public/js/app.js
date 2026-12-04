@@ -1491,42 +1491,79 @@ window.AIFormat = (function () {
   return { format: format, esc: esc };
 })();
 
-/* ---------- Ryntax AI ---------- */
+/* ---------- Ryntax AI (gaya satu pertanyaan -> hasil) ---------- */
 registerTool({
   id: 'ryntax-ai', name: 'Ryntax AI', category: 'AI', badge: 'PREMIUM',
-  description: 'Chat dan template siap pakai. Pilih Gemini atau hubungkan API sendiri.', keywords: 'ai chat asisten gpt caption ringkas ide konten ryntax',
+  description: 'Tanya apa saja, jawaban langsung muncul. Pakai Gemini atau API sendiri.', keywords: 'ai chat asisten gpt caption ringkas ide konten ryntax tanya jawab pertanyaan',
   icon: '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>',
   mount(root) {
+    if (!document.getElementById('rxq-css')) {
+      const st = document.createElement('style'); st.id = 'rxq-css';
+      st.textContent = `.rxq{display:grid;gap:14px}
+.rxq-head{display:flex;align-items:center;gap:14px}
+.rxq-ico{width:56px;height:56px;border-radius:14px;background:rgba(224,98,59,.14);color:#e0623b;display:flex;align-items:center;justify-content:center;flex:none}
+.rxq-ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rxq-head h3{margin:0;font-size:1.45rem;font-weight:800;line-height:1.15}
+.rxq-head p{margin:2px 0 0;opacity:.65;font-size:1rem}
+.rxq-lbl{font-size:.92rem;font-weight:600;opacity:.7;margin-bottom:6px;display:block}
+.rxq-in{width:100%;border-radius:12px;padding:14px;font-size:1rem;min-height:52px;resize:vertical}
+.rxq-go{width:100%;border:0;border-radius:12px;padding:16px;font-size:1.05rem;font-weight:700;background:#33312c;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.rxq-go:disabled{opacity:.9;cursor:progress}
+.rxq-spin{width:18px;height:18px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:rxqs .8s linear infinite}
+@keyframes rxqs{to{transform:rotate(360deg)}}
+.rxq-sk{height:170px;border-radius:14px;background:linear-gradient(90deg,rgba(127,127,127,.18),rgba(127,127,127,.08),rgba(127,127,127,.18));background-size:200% 100%;animation:rxqk 1.3s linear infinite}
+@keyframes rxqk{to{background-position:-200% 0}}
+.rxq-out{border:1px solid rgba(127,127,127,.3);border-radius:14px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;max-height:60vh;overflow:auto}
+.rxq-err{border:1px solid rgba(217,58,58,.4);color:#d93a3a;border-radius:14px;padding:14px}
+.rxq-row{display:flex;gap:8px;flex-wrap:wrap}
+.rxq-chips{display:flex;gap:6px;flex-wrap:wrap}
+.rxq details{border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:10px 12px}
+.rxq summary{cursor:pointer;font-weight:600;font-size:.92rem}`;
+      document.head.appendChild(st);
+    }
     const TPL = [['Caption', 'Buatkan 3 caption singkat untuk: '], ['Ringkas', 'Ringkas teks berikut: '], ['Ide konten', 'Beri 5 ide konten tentang: '], ['Perbaiki kalimat', 'Perbaiki tata bahasa: '], ['Terjemahkan', 'Terjemahkan ke bahasa Inggris: ']];
-    root.innerHTML = '<section class="rxai-shell">' +
-      '<div class="rxai-top"><div><span class="rxai-eyebrow">ASISTEN DIGITAL</span><h3>Ryntax AI</h3><p>Tanyakan sesuatu atau pilih pintasan.</p></div>' +
-      '<div class="rxai-mode">' + ctl({ id: 'mode', label: 'Mode', opts: [['gemini', 'Gemini AI'], ['api', 'API sendiri']] }, 'ai-') + '</div></div>' +
-      '<div class="api-box hidden rxai-api"><div class="grid sm:grid-cols-3 gap-2">' + ctl({ id: 'url', label: 'Endpoint', attr: 'value="https://api.openai.com/v1/chat/completions"' }, 'ai-') + ctl({ id: 'key', label: 'API key', attr: 'type="password" autocomplete="off"' }, 'ai-') + ctl({ id: 'model', label: 'Model', attr: 'value="gpt-4o-mini"' }, 'ai-') + '</div><p class="text-xs muted mt-2">Untuk situs publik, gunakan backend/proxy agar API key tidak terekspos.</p></div>' +
-      '<div class="rxai-shortcuts" id="ai-tpl">' + TPL.map((t, i) => '<button type="button" class="chip" data-i="' + i + '">' + t[0] + '</button>').join('') + '</div>' +
-      '<div id="ai-log" class="rxai-log" aria-live="polite"></div>' +
-      '<div class="rxai-compose"><textarea id="ai-in" class="field" rows="2" placeholder="Tulis pesan untuk Ryntax AI..."></textarea><div class="rxai-actions"><span class="rxai-hint">Enter untuk baris baru · Ctrl+Enter untuk kirim</span><div class="rxai-btns"><button id="ai-clear" class="btn" type="button">Bersihkan</button><button id="ai-send" class="btn btn-primary" type="button">Kirim ↗</button></div></div></div></section>';
-    const $ = s => Util.$(s, root); const hist = [];
-    const add = (who, text, rich) => { const d = document.createElement('div'); d.className = 'rxai-message ' + (who === 'user' ? 'is-user' : 'is-ai'); const b = document.createElement('b'); b.className = 'rxai-sender'; b.textContent = who === 'user' ? 'Anda' : 'Ryntax AI'; const p = document.createElement('div'); p.className = 'rxai-message-text'; p.style.whiteSpace = 'pre-wrap'; p.style.overflowWrap = 'anywhere'; if (rich) p.innerHTML = window.AIFormat.format(text); else p.textContent = text; d.appendChild(b); d.appendChild(p); $('#ai-log').appendChild(d); $('#ai-log').scrollTop = 1e6; return p; };
+    root.innerHTML = '<section class="rxq">' +
+      '<div class="rxq-head"><div class="rxq-ico"><svg viewBox="0 0 24 24">' + '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>' + '</svg></div><div><h3>Ryntax AI</h3><p>AI</p></div></div>' +
+      '<div><label class="rxq-lbl" for="ai-in">Pertanyaan</label><textarea id="ai-in" class="field rxq-in" rows="2" placeholder="Tulis pertanyaan, mis. apa itu API key"></textarea></div>' +
+      '<div class="rxq-chips" id="ai-tpl">' + TPL.map((t, i) => '<button type="button" class="chip" data-i="' + i + '">' + t[0] + '</button>').join('') + '</div>' +
+      '<button id="ai-send" class="rxq-go" type="button">Kirim</button>' +
+      '<div id="ai-res" aria-live="polite"></div>' +
+      '<div class="rxq-row hidden" id="ai-act"><button id="ai-copy" class="btn" type="button">Salin</button><button id="ai-clear" class="btn" type="button">Bersihkan</button></div>' +
+      '<details><summary>Pengaturan (opsional)</summary><div style="display:grid;gap:8px;margin-top:10px">' + ctl({ id: 'mode', label: 'Mode', opts: [['gemini', 'Gemini AI'], ['api', 'API sendiri']] }, 'ai-') +
+      '<div class="api-box hidden"><div class="grid sm:grid-cols-3 gap-2">' + ctl({ id: 'url', label: 'Endpoint', attr: 'value="https://api.openai.com/v1/chat/completions"' }, 'ai-') + ctl({ id: 'key', label: 'API key', attr: 'type="password" autocomplete="off"' }, 'ai-') + ctl({ id: 'model', label: 'Model', attr: 'value="gpt-4o-mini"' }, 'ai-') + '</div><p class="text-xs muted mt-2">Untuk situs publik, gunakan backend/proxy agar API key tidak terekspos.</p></div></div></details></section>';
+    const $ = s => Util.$(s, root); let last = '', busy = false;
+    const res = $('#ai-res'), btn = $('#ai-send');
+    function setBusy(b) {
+      busy = b; btn.disabled = b;
+      btn.innerHTML = b ? '<span class="rxq-spin"></span>Memproses...' : 'Kirim';
+      if (b) { res.innerHTML = '<div class="rxq-sk"></div>'; $('#ai-act').classList.add('hidden'); }
+    }
     async function send() {
-      if ($('#ai-send').disabled) return; const text = $('#ai-in').value.trim(); if (!text) return;
-      add('user', text); $('#ai-in').value = ''; hist.push({ role: 'user', content: text });
-      let reply;
-      if ($('#ai-mode').value === 'gemini') {
-        try { reply = await Gemini.ask(hist); } catch (e) { add('ai', 'Gemini: ' + e.message); hist.pop(); return; }
-      } else if ($('#ai-mode').value === 'api') {
-        try {
-          const r = await fetch($('#ai-url').value.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + $('#ai-key').value.trim() }, body: JSON.stringify({ model: $('#ai-model').value.trim(), messages: hist }) });
-          const d = await r.json(); reply = d.choices[0].message.content;
-        } catch (e) { add('ai', 'Gagal menghubungi API. Periksa endpoint, API key, dan izin CORS.'); hist.pop(); return; }
-      }
-      hist.push({ role: 'assistant', content: reply }); add('ai', reply, true);
+      if (busy) return; const text = $('#ai-in').value.trim();
+      if (!text) { Util.toast('Tulis pertanyaan dulu'); $('#ai-in').focus(); return; }
+      setBusy(true); let reply = '';
+      try {
+        const msgs = [{ role: 'user', content: text }];
+        if ($('#ai-mode').value === 'gemini') reply = await Gemini.ask(msgs);
+        else {
+          const r = await fetch($('#ai-url').value.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + $('#ai-key').value.trim() }, body: JSON.stringify({ model: $('#ai-model').value.trim(), messages: msgs }) });
+          const d = await r.json(); if (!r.ok) throw new Error((d.error && d.error.message) || 'HTTP ' + r.status);
+          reply = d.choices[0].message.content;
+        }
+        reply = String(reply || '').trim(); if (!reply) throw new Error('Jawaban kosong, coba lagi.');
+        last = reply; res.innerHTML = '<div class="rxq-out"></div>';
+        const o = res.firstChild; if (window.AIFormat && AIFormat.format) { o.style.whiteSpace = 'normal'; o.innerHTML = AIFormat.format(reply); } else o.textContent = reply;
+        $('#ai-act').classList.remove('hidden');
+      } catch (e) {
+        res.innerHTML = '<div class="rxq-err"></div>'; res.firstChild.textContent = ($('#ai-mode').value === 'gemini' ? 'Gemini: ' : 'API: ') + (e.message || 'Gagal menghubungi layanan.');
+      } finally { setBusy(false); if (!last || res.querySelector('.rxq-err')) $('#ai-act').classList.add('hidden'); }
     }
     $('#ai-mode').addEventListener('input', () => Util.$('.api-box', root).classList.toggle('hidden', $('#ai-mode').value !== 'api'));
     Util.$$('#ai-tpl .chip', root).forEach(b => b.addEventListener('click', () => { $('#ai-in').value = TPL[+b.dataset.i][1]; $('#ai-in').focus(); }));
-    $('#ai-send').addEventListener('click', send);
+    btn.addEventListener('click', send);
     $('#ai-in').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send(); });
-    $('#ai-clear').addEventListener('click', () => { hist.length = 0; $('#ai-log').innerHTML = ''; });
-    add('ai', 'Halo! Saya Ryntax AI. Pilih template atau tulis pesan. Kirim dengan Ctrl+Enter.');
+    $('#ai-copy').addEventListener('click', () => { if (last) Util.copy(last); });
+    $('#ai-clear').addEventListener('click', () => { last = ''; res.innerHTML = ''; $('#ai-in').value = ''; $('#ai-act').classList.add('hidden'); });
   }
 });
 
@@ -3294,8 +3331,9 @@ registerTool({
     $('#np-web').addEventListener('click', () => { if (valid()) window.open('https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/' + inp.value, '_blank', 'noopener,noreferrer'); });
   }
 });
-/* ---------- Ryntax Donghua (ID internal tetap 'ryntax-drama') ---------- */
-registerTool({
+/* ---------- Ryntax Donghua (digabung dengan Komik jadi satu tool bertab; ID internal tetap 'ryntax-drama') ---------- */
+const DK_SUB = {};
+DK_SUB.drama = ({
   id: 'ryntax-drama',
   name: 'Ryntax Donghua',
   category: 'Media',
@@ -5023,8 +5061,8 @@ registerTool({
   }
 });
 
-/* ---------- Ryntax Manga ---------- */
-registerTool({
+/* ---------- Ryntax Manga (jadi tab Komik) ---------- */
+DK_SUB.manga = ({
   id: 'ryntax-manga', name: 'Ryntax Manga', category: 'Media', description: 'Baca manga • sumber pihak ke-3.', keywords: 'manga komik baca chapter reader webtoon manhwa',
   icon: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
   mount(root) {
@@ -5058,6 +5096,34 @@ registerTool({
       } catch (e) { setSt($('#mg-st'), 'Gagal memuat halaman.', '#d93a3a'); }
     }
     $('#mg-go').addEventListener('click', search); $('#mg-q').addEventListener('keydown', e => { if (e.key === 'Enter') search(); }); search();
+  }
+});
+
+/* ---------- Donghua & Komik (gabungan, bertab) ---------- */
+registerTool({
+  id: 'ryntax-drama', name: 'Donghua & Komik', category: 'Media', badge: 'TERPOPULER',
+  description: 'Nonton anime & donghua sub Indo dan baca komik/manga/manhwa dalam satu tempat.',
+  keywords: 'donghua anime streaming sub indo episode tonton katalog komik manga manhwa webtoon baca chapter reader ryntax',
+  icon: DK_SUB.drama.icon,
+  mount(root) {
+    if (!document.getElementById('dk-css')) {
+      const st = document.createElement('style'); st.id = 'dk-css';
+      st.textContent = '.dk-tabs{display:flex;gap:4px;padding:4px;border:1px solid rgba(127,127,127,.3);border-radius:12px;background:rgba(127,127,127,.1);margin-bottom:12px}.dk-tab{flex:1;border:0;background:transparent;color:inherit;padding:10px 6px;border-radius:9px;font-weight:700;font-size:.9rem;cursor:pointer;white-space:nowrap}.dk-tab.on{background:#1f1d1a;color:#fff}.dk-pane[hidden]{display:none}';
+      document.head.appendChild(st);
+    }
+    root.innerHTML = '<div class="dk-tabs" role="tablist"><button type="button" class="dk-tab on" data-t="drama">🐉 Donghua / Anime</button><button type="button" class="dk-tab" data-t="manga">📖 Komik</button></div><div class="dk-pane" data-p="drama"></div><div class="dk-pane" data-p="manga" hidden></div>';
+    const mounted = {};
+    function show(k) {
+      root.querySelectorAll('.dk-tab').forEach(b => b.classList.toggle('on', b.dataset.t === k));
+      root.querySelectorAll('.dk-pane').forEach(p => { p.hidden = p.dataset.p !== k; });
+      if (!mounted[k]) {
+        mounted[k] = true;
+        const pane = root.querySelector('.dk-pane[data-p="' + k + '"]');
+        try { DK_SUB[k].mount(pane); } catch (e) { pane.textContent = 'Gagal memuat tab: ' + e.message; }
+      }
+    }
+    root.querySelectorAll('.dk-tab').forEach(b => b.addEventListener('click', () => show(b.dataset.t)));
+    show('drama');
   }
 });
 

@@ -1336,7 +1336,9 @@ function removeBg(canvas, tol) {
 TBX.removeBg = removeBg;
 
 
-registerTool({
+const STK_SUB = {};
+const registerSub = (k, t) => { STK_SUB[k] = t; };
+registerSub('foto', {
   id: 'pembuat-sticker', name: 'Pembuat Sticker', category: 'Creative', badge: 'BARU',
   description: 'Buat stiker WhatsApp dari foto: hapus latar, garis tepi, dan tulis kata yang bisa digeser.',
   keywords: 'sticker stiker whatsapp wa telegram hapus latar background remover meme teks tulisan kata webp png pack',
@@ -1464,7 +1466,7 @@ function mp3Blob(L, a) {
   return new Blob(parts, { type: 'audio/mpeg' });
 }
 
-registerTool({
+registerSub('video', {
   id: 'sticker-suara', name: 'Sticker Bersuara', category: 'Creative', badge: 'BARU',
   description: 'Ubah video jadi stiker animasi WhatsApp dengan tulisan yang bisa digeser, plus audio (MP3) dan video MP4 bersuara.',
   keywords: 'sticker stiker bersuara suara audio animasi video whatsapp wa webp mp4 mp3 gif teks tulisan kata pack',
@@ -1742,6 +1744,103 @@ function simCheck(raw) {
   return { ...base, ...o, ok: true, len: n, pretty: local.replace(/^(\d{4})(\d{4})(\d+)$/, '$1-$2-$3'), msg: 'Format valid' };
 }
 TBX.simCheck = simCheck;
+
+
+/* =====================================================================
+   PEMBUAT STICKER GABUNGAN: tab Teks (Brat) | Foto | Video
+   ===================================================================== */
+registerTool({
+  id: 'pembuat-sticker', name: 'Membuat Sticker', category: 'Creative', badge: 'BARU',
+  description: 'Satu tempat untuk stiker WhatsApp: teks gaya Brat, foto, dan video (animasi + suara).',
+  keywords: 'sticker stiker whatsapp wa brat teks foto video gambar gif animasi suara audio webp png pack hapus latar meme',
+  icon: STK_SUB.foto.icon,
+  mount(root) {
+    css();
+    if (!document.getElementById('stk-tabs-css')) {
+      const s = document.createElement('style'); s.id = 'stk-tabs-css';
+      s.textContent = `.stk-tabs{display:flex;gap:4px;padding:4px;border:1px solid rgba(127,127,127,.3);border-radius:12px;background:rgba(127,127,127,.1);margin-bottom:6px}
+.stk-tab{flex:1;border:0;background:transparent;color:inherit;padding:10px 6px;border-radius:9px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.stk-tab.on{background:#1f1d1a;color:#fff}
+.stk-pane[hidden]{display:none}
+.stk-brat{width:100%;max-width:340px;aspect-ratio:1;margin:10px auto;border-radius:14px;border:1px solid rgba(127,127,127,.3);overflow:hidden;display:block;background:#fff}
+.stk-brat canvas{width:100%;height:100%;display:block}`;
+      document.head.appendChild(s);
+    }
+    root.innerHTML = `<div class="stk-tabs" role="tablist">
+      <button type="button" class="stk-tab on" data-t="brat">T Teks (Brat)</button>
+      <button type="button" class="stk-tab" data-t="foto">🖼 Foto</button>
+      <button type="button" class="stk-tab" data-t="video">🎬 Video</button></div>
+      <div class="stk-pane" data-p="brat"></div><div class="stk-pane" data-p="foto" hidden></div><div class="stk-pane" data-p="video" hidden></div>`;
+    const mounted = {};
+    const pane = k => root.querySelector('.stk-pane[data-p="' + k + '"]');
+    function mountBrat(r) {
+      r.innerHTML = `<div class="tb-card" style="margin-top:0">
+        <div class="stk-brat"><canvas id="br-cv" width="512" height="512"></canvas></div>
+        <label class="tb-lbl">Gaya</label>
+        <select id="br-st" class="field"><option value="brat">Brat (putih, hitam, blur)</option><option value="green">Brat hijau</option><option value="dark">Gelap</option><option value="pink">Pink</option></select>
+        <label class="tb-lbl">Teks <span id="br-n" style="float:right;font-weight:400">0/250</span></label>
+        <textarea id="br-tx" class="field" rows="3" maxlength="250" placeholder="halo nexa"></textarea>
+        <div class="tb-grid" style="margin-top:6px">${metaHtml('br')}</div>
+        <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn alt" id="br-png">Simpan PNG</button><button class="tb-btn" id="br-webp">Unduh WebP</button></div>
+        <p id="br-info" class="tb-note" style="text-align:center"></p></div>`;
+      const q = s => r.querySelector(s), cv = q('#br-cv'), cx = cv.getContext('2d');
+      const THEME = { brat: ['#ffffff', '#000000', 1.5], green: ['#8ACE00', '#000000', 1.5], dark: ['#111111', '#ffffff', 0], pink: ['#ffb3d9', '#3a0a24', 1] };
+      function wrap(text, maxW, font) {
+        cx.font = font; const out = [];
+        text.split('\n').forEach(par => {
+          let line = '';
+          par.split(/\s+/).filter(Boolean).forEach(w => {
+            const t = line ? line + ' ' + w : w;
+            if (cx.measureText(t).width <= maxW) line = t; else { if (line) out.push(line); line = w; }
+          });
+          out.push(line);
+        });
+        return out;
+      }
+      function draw(target, blurOn) {
+        const c = target, x = c.getContext('2d'), th = THEME[q('#br-st').value] || THEME.brat, S = 512, pad = 36;
+        const text = (q('#br-tx').value || '').trim() || 'halo nexa';
+        x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = th[0]; x.fillRect(0, 0, S, S);
+        let size = 220, lines;
+        for (; size >= 28; size -= 4) {
+          const font = '500 ' + size + 'px "Arial Narrow", Arial, "Helvetica Neue", sans-serif';
+          cx.font = font; lines = wrap(text, S - pad * 2, font);
+          if (lines.length * size * 1.02 <= S - pad * 2 && lines.every(l => cx.measureText(l).width <= S - pad * 2)) break;
+        }
+        const font = '500 ' + size + 'px "Arial Narrow", Arial, "Helvetica Neue", sans-serif';
+        const off = document.createElement('canvas'); off.width = off.height = S; const ox = off.getContext('2d');
+        ox.fillStyle = th[1]; ox.font = font; ox.textBaseline = 'top';
+        const lh = size * 1.02, y0 = pad;
+        lines.forEach((l, i) => ox.fillText(l, pad, y0 + i * lh));
+        x.save(); if (th[2] && blurOn) x.filter = 'blur(' + th[2] + 'px)'; x.drawImage(off, 0, 0); x.restore();
+      }
+      const redraw = () => { q('#br-n').textContent = q('#br-tx').value.length + '/250'; draw(cv, true); };
+      q('#br-tx').oninput = redraw; q('#br-st').onchange = redraw; redraw();
+      const info = t => q('#br-info').textContent = t || '';
+      q('#br-png').onclick = () => cv.toBlob(b => { if (!b) return; download(b, 'brat.png'); info('brat.png diunduh.'); }, 'image/png');
+      q('#br-webp').onclick = async () => {
+        info('Membuat WebP…');
+        try {
+          const rr = await WA.fitStatic(cv, getMeta(r, 'br'));
+          if (!rr) { info('Browser ini tidak bisa membuat WebP. Simpan PNG saja.'); return; }
+          download(new Blob([rr.u8], { type: 'image/webp' }), 'brat-sticker.webp');
+          info('WebP ' + WA.kb(rr.u8.length) + (rr.ok ? ' ✓' : ' ⚠ di atas 100 KB'));
+        } catch (e) { info('Gagal: ' + e.message); }
+      };
+    }
+    function show(k) {
+      root.querySelectorAll('.stk-tab').forEach(b => b.classList.toggle('on', b.dataset.t === k));
+      root.querySelectorAll('.stk-pane').forEach(p => p.hidden = p.dataset.p !== k);
+      if (!mounted[k]) {
+        mounted[k] = true;
+        try { k === 'brat' ? mountBrat(pane(k)) : STK_SUB[k].mount(pane(k)); }
+        catch (e) { pane(k).innerHTML = '<p class="tb-bad">Gagal memuat tab: ' + esc(e.message) + '</p>'; }
+      }
+    }
+    root.querySelectorAll('.stk-tab').forEach(b => b.onclick = () => show(b.dataset.t));
+    show('brat');
+  }
+});
 
 registerTool({
   id: 'cek-nomor-sim', name: 'Cek Nomor Kartu SIM', category: 'Utilities', badge: 'BARU',
