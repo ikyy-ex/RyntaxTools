@@ -288,7 +288,18 @@
 .uno-portal .ut{flex:1;width:100%;height:100%!important;border-radius:0;border:0;box-shadow:none}
 .uno-portal .ut-clock,.uno-portal .ut-snd,.uno-portal .ut-leave{margin-top:env(safe-area-inset-top,0px)}
 .uno-portal .ut-hand{padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(max-height:480px){.uno-portal .ut{--cw:44px;--ch:66px}}
+@media (orientation:landscape) and (max-height:520px){
+.uno-portal .ut{--cw:46px;--ch:69px}
+.uno-portal .ut-floor{top:42%;width:min(50%,320px)}
+.uno-portal .deck,.uno-portal .pile{top:42%}
+.uno-portal .seat.s-top{top:14%}.uno-portal .seat.s-tl{left:32%;top:14%}.uno-portal .seat.s-tr{left:68%;top:14%}
+.uno-portal .seat.s-left{left:11%;top:40%}.uno-portal .seat.s-right{left:89%;top:40%}
+.uno-portal .ut-hand{height:calc(var(--ch) + 30px)}.uno-portal .ut-hand .cd{bottom:6px}
+.uno-portal .ut-me{bottom:calc(var(--ch) + 30px);left:8px}
+.uno-portal .ut-uno{bottom:calc(var(--ch) + 26px);right:8px;width:56px;height:56px}
+.uno-portal .ut-msg{top:calc(42% + var(--ch)*.62 + 6px);font-size:.74rem}
+.uno-portal .ut-acts{top:calc(42% + var(--ch)*.62 + 34px)}
+}
 .uno-cf{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,14,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:ufade .18s}
 .uno-cf .card{width:100%;max-width:340px;border-radius:22px;padding:24px 20px 18px;text-align:center;color:#fff;background:linear-gradient(180deg,rgba(30,38,62,.98),rgba(15,20,36,.98));border:1px solid rgba(148,163,255,.28);box-shadow:0 24px 60px rgba(0,0,0,.55);animation:umine .3s cubic-bezier(.2,1.4,.4,1)}
 .uno-cf .ico{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;background:rgba(239,68,68,.15);box-shadow:0 0 0 6px rgba(239,68,68,.08)}
@@ -390,21 +401,24 @@
 
     /* ---- layar penuh: panggung dipindah ke lapisan di atas seluruh halaman ---- */
     const portal = document.createElement('div'); portal.className = 'uno uno-portal';
-    let fsTried = false, prevOv = '';
+    let fsTried = false, prevOv = '', hintOff = null;
     const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
     function enterFull() {
       if (portal.isConnected) return;
       document.body.appendChild(portal); portal.appendChild(E.stage);
       prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden'; fsTried = false;
+      if (window.RxLandscape) hintOff = window.RxLandscape.watchHint(portal);
       setTimeout(relayout, 60);
     }
     function exitFull() {
+      if (portal.isConnected && window.RxLandscape) window.RxLandscape.unlock();
+      if (hintOff) { hintOff(); hintOff = null; }
       try { if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } } catch (e) { /* */ }
       if (portal.isConnected) { E.game.appendChild(E.stage); portal.remove(); document.body.style.overflow = prevOv; }
     }
     function tryFs() {
       if (fsTried || fsEl()) return; fsTried = true;
-      try { const f = portal.requestFullscreen || portal.webkitRequestFullscreen; if (f) { const r = f.call(portal, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => { /* tetap layar penuh via CSS */ }); } } catch (e) { /* */ }
+      try { const f = portal.requestFullscreen || portal.webkitRequestFullscreen; if (f) { const r = f.call(portal, { navigationUI: 'hide' }); if (r && r.then) r.then(() => { if (window.RxLandscape) window.RxLandscape.lock(); }).catch(() => { /* tetap layar penuh via CSS */ }); } } catch (e) { /* */ }
     }
     portal.addEventListener('pointerdown', tryFs, { passive: true });
     const show = which => { ['menu', 'lobby', 'game'].forEach(k => { E[k].hidden = k !== which; }); if (which === 'game') { enterFull(); tryFs(); } else exitFull(); };

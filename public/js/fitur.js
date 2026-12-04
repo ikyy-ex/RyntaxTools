@@ -485,9 +485,10 @@ html.dark .arc{color:#f1f5f9}
   window.RyntaxSfx = SFX;
   function snd(type) { SFX.play(type); }
 
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
   function modal(inner, onMount, onBackdrop) {
     const m = h('<div class="arc-modal"><div class="arc-card">' + inner + '</div></div>');
-    document.body.appendChild(m);
+    (fsEl() || document.body).appendChild(m); /* saat layar penuh, dialog harus berada di dalam elemen layar penuh */
     const close = () => { if (!m.isConnected || m.classList.contains('closing')) return; m.classList.add('closing'); setTimeout(() => m.remove(), 210); };
     m.close = close;
     const t0 = Date.now(); // abaikan klik latar dalam 0,45 dtk pertama (sentuhan yang memicu dialog bisa 'tembus' ke latar)
@@ -2789,6 +2790,15 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
   /* [RTX] Game baru dari js/games-baru.js (registerGame) ikut terdaftar di pembuka game */
   EXTRA_GAMES.forEach(function (g) {
     if (!GAMES[g.id]) GAMES[g.id] = { id: g.id + '-baru', name: g.name, desc: g.desc || '', badges: [], _tool: { mount: g.mount } };
+  });
+  /* Game mabar dimainkan dalam mode LANDSCAPE layar penuh (js/landscape.js). UNO & Biliar punya layar penuh sendiri. */
+  ['chess', 'ttt', 'ludo', 'mono', 'snake'].forEach(function (k) {
+    const g = GAMES[k]; if (!g || !g._tool || g._tool._land) return;
+    const m0 = g._tool.mount; g._tool._land = true;
+    g._tool.mount = function (root) {
+      try { if (window.RxLandscape) window.RxLandscape.start(root, g.name); } catch (e) { /* */ }
+      return m0.apply(this, arguments);
+    };
   });
   function open(key) {
     const g = GAMES[key]; if (!g) return;

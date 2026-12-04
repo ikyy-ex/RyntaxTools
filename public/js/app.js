@@ -534,7 +534,7 @@ window.RyntaxConfirm = function (o) {
     back.querySelector('.rcf-no').onclick = function () { done(false); };
     back.querySelector('.rcf-yes').onclick = function () { done(true); };
     document.addEventListener('keydown', onKey);
-    document.body.appendChild(back);
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(back);
     back.querySelector('.rcf-no').focus();
   });
 };
@@ -2190,7 +2190,7 @@ registerTool({
       if (!file) { st('Pilih gambar dulu.', '#d93a3a'); return; }
       if (!ENDPOINTS.rembg) { st('Endpoint API belum diatur (isi ENDPOINTS.rembg). Sementara gunakan Hapus (lokal).', '#b86b00'); return; }
       st('Memproses lewat API...');
-      try { const fd = new FormData(); fd.append('image_file', file); const r = await fetch(ENDPOINTS.rembg, { method: 'POST', body: fd }); if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.message || d.error || 'HTTP ' + r.status); } const bm = await createImageBitmap(await r.blob()), b = $('#rb-b'); b.width = bm.width; b.height = bm.height; b.getContext('2d').drawImage(bm, 0, 0); st('Selesai (API).', '#1f8a4c'); } catch (e) { st('API gagal: ' + e.message + ' Sementara gunakan Hapus (lokal).', '#d93a3a'); }
+      try { const fd = new FormData(); fd.append('image_file', file); const r = await fetch(ENDPOINTS.rembg, { method: 'POST', body: fd }); if (!r.ok) { let msg = 'Permintaan ditolak server.'; try { const d = await r.json(); msg = d.message || d.error || msg; } catch {} throw new Error('HTTP ' + r.status + ': ' + msg); } const bm = await createImageBitmap(await r.blob()), b = $('#rb-b'); b.width = bm.width; b.height = bm.height; b.getContext('2d').drawImage(bm, 0, 0); st('Selesai (API).', '#1f8a4c'); } catch (e) { st('API gagal: ' + (e?.message || 'Periksa endpoint dan CORS.'), '#d93a3a'); }
     });
     $('#rb-dl').addEventListener('click', () => saveCanvas($('#rb-b'), 'tanpa-background.png'));
   }
