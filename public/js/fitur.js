@@ -2300,36 +2300,8 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       if (C.throw) setupThrow(v);
       diceFace(S.dice, S.d2);
     }
-    /* Lempar dadu dengan gestur: tahan dadu, geser, lalu lepaskan dengan sentakan. Tap saja tidak melempar. */
-    function setupThrow(v) {
-      v.classList.add('pg-throw');
-      const dice = v.querySelector('[data-dice]'); let g = null;
-      const reset = (ms) => { dice.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.2,.8,.3,1.2)' : 'none'; dice.style.transform = ''; dice.style.opacity = ''; };
-      const down = e => {
-        if (e.button != null && e.button > 0) return;
-        if (!canRoll()) { if (S && S.ph === 'roll' && !canAct()) toast('Tunggu giliranmu 🎲'); return; }
-        e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { }
-        g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
-        dice.style.transition = 'none'; dice.classList.add('grab'); dice.classList.remove('ready');
-      };
-      const move = e => {
-        if (!g || e.pointerId !== g.id) return;
-        const t = performance.now(); g.pts.push({ x: e.clientX, y: e.clientY, t }); while (g.pts.length > 2 && t - g.pts[0].t > 130) g.pts.shift();
-        const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
-        dice.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + (dx * .8) + 'deg) scale(1.12)';
-      };
-      const up = e => {
-        if (!g || e.pointerId !== g.id) return;
-        const a = g.pts[0], b = g.pts[g.pts.length - 1], dt = Math.max(16, b.t - a.t), vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt, sp = Math.hypot(vx, vy);
-        const dx = e.clientX - g.x0, dy = e.clientY - g.y0, dist = Math.hypot(dx, dy); g = null; dice.classList.remove('grab');
-        if (e.type !== 'pointercancel' && ((sp > .55 && dist > 24) || dist > 110) && canRoll()) {
-          const n = sp > .01 ? sp : 1, ux = sp > .01 ? vx / n : dx / dist, uy = sp > .01 ? vy / n : dy / dist, far = 150 + Math.min(220, sp * 130);
-          dice.style.transition = 'transform .5s cubic-bezier(.15,.7,.3,1),opacity .5s'; dice.style.transform = 'translate(' + (ux * far) + 'px,' + (uy * far) + 'px) rotate(' + (720 + sp * 200) + 'deg) scale(.7)'; dice.style.opacity = '.15';
-          doAct({ k: 'roll' }); setTimeout(() => reset(0), 520); setTimeout(() => { dice.style.transition = ''; }, 560);
-        } else { reset(260); setTimeout(() => { dice.style.transition = ''; }, 300); if (canRoll()) toast(dist < 12 ? 'Geser lalu lepaskan dadu untuk melempar 🎲' : 'Lempar lebih kuat! 🎲'); }
-      };
-      [dice, ...v.querySelectorAll('.dc')].forEach(el => { el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('dragstart', e => e.preventDefault()); });
-    }
+    /* Monopoli: dadu 3D di papan dilempar dengan gestur (lihat DICE di buildMono). Panel dadu & tombol disembunyikan. */
+    function setupThrow(v) { v.classList.add('pg-throw'); }
     const actorOf = () => E.actor ? E.actor(S) : S.turn;
     const canAct = () => S && S.ph !== 'over' && (local || actorOf() === my) && !wait && Date.now() >= busyUntil;
     const canRoll = () => canAct() && S.ph === 'roll';
@@ -2697,18 +2669,42 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
 .tk.on .hd{animation:tkBob 1.1s ease-in-out infinite}@keyframes tkBob{50%{transform:translateY(-8%)}}
 .mg-c .mav{display:inline-block;flex:none;width:24px;height:24px;border-radius:50%;background:#e5e7eb center/cover no-repeat;text-align:center;font-style:normal;font-size:14px;line-height:20px;border:2px solid var(--c)}
 .mg-c .mav.pic{font-size:0}.mg-c .crn{font-style:normal;margin-left:1px}
-.arc.pg:has(.g3){max-width:none}
+.arc.pg:has(.g3){max-width:none!important;width:100%;margin:0;padding:0;background:#0b1220;overflow:hidden;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;height:100%;overscroll-behavior:none;touch-action:none}
+#tool-detail-page .arc.pg:has(.g3){position:fixed;inset:0;z-index:3001;height:auto;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.rx-land-body:has(.arc.pg .g3){display:flex!important;flex-direction:column;overflow:hidden!important;padding:0!important;touch-action:none}
+.rx-land-body:has(.arc.pg .g3)>*{max-width:none!important;width:100%;margin:0!important;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.arc.pg:has(.g3)>.arc-view{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.arc.pg:has(.g3) .arc-stack{flex:1;min-height:0;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;position:relative}
+.arc.pg:has(.g3) .arc-stack>*+*{margin-top:0}
+.arc.pg:has(.g3) .arc-stack>.arc-row{position:absolute;left:6px;bottom:40px;z-index:25;width:auto;margin:0}
+.arc.pg:has(.g3) .arc-stack>.arc-row .arc-btn{padding:4px 10px;font-size:.72rem;opacity:.9}
+.arc.pg:has(.g3) .ch-net{display:none}
 .arc.pg:has(.g3) .pg-pls{display:none}
-.arc.pg:has(.g3) .arc-stack{gap:8px}
-.arc.pg:has(.g3) .mg-cash{margin:2px 0}
-.arc.pg .g3{aspect-ratio:1/1.04;width:min(100%,calc((100dvh - 215px)/1.04));min-width:min(100%,290px);margin:0 auto;border-width:3px;border-radius:12px}
-body.game-full #tool-detail-page .tool-panel:has(.g3){max-width:none!important}
-.pg-throw [data-roll]{display:none!important}
-.pg-throw .pg-dice,.pg-throw .dc{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
-.pg-throw .pg-dice.grab{cursor:grabbing;z-index:50;box-shadow:0 10px 0 #0004;position:relative}
-.pg-throw .pg-dice.ready{animation:pgReady 1.3s ease-in-out infinite}
-@keyframes pgReady{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-6px) rotate(-6deg)}60%{transform:translateY(0) rotate(5deg)}}
-.pg-throw .pg-ctl{position:relative;z-index:30}
+.arc.pg:has(.g3) [data-host]{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.arc.pg:has(.g3) .mg-cash{position:absolute;left:6px;right:6px;top:5px;z-index:14;margin:0;gap:5px;pointer-events:none}
+.arc.pg:has(.g3) .mg-c{padding:1px 6px;font-size:.64rem;border-bottom-width:3px;opacity:.95;line-height:1.1}
+.arc.pg:has(.g3) .mg-c .mav{width:18px;height:18px;line-height:14px;font-size:11px}
+.arc.pg:has(.g3) .g3{flex:1;min-height:0;width:100%;aspect-ratio:auto;margin:0;border:0;border-radius:0;box-shadow:none;perspective-origin:50% 42%;touch-action:none}
+.arc.pg:has(.g3) .pg-ctl{position:absolute;left:0;right:0;bottom:4px;z-index:14;justify-content:center;padding:0 8px;gap:8px;pointer-events:none}
+.arc.pg:has(.g3) .pg-st{flex:none;text-align:center;font-size:.8rem;line-height:1.2;color:#fff;background:#000a;border-radius:12px;padding:3px 16px;text-shadow:0 1px 2px #000}
+.arc.pg:has(.g3) .pg-st small{display:block;font-size:.68rem;font-weight:700;opacity:.9}
+html.dark .arc.pg:has(.g3) .pg-st{color:#fff}
+.mg-dec{bottom:44px!important}
+body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
+.pg-throw [data-roll],.pg-throw .pg-dice{display:none!important}
+.dc{display:none!important}
+.thr{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}
+.td{position:absolute;left:0;top:0;width:var(--ds,44px);height:var(--ds,44px);margin:calc(var(--ds,44px)/-2) 0 0 calc(var(--ds,44px)/-2);opacity:0;perspective:520px;will-change:transform}
+.td.on{opacity:1}
+.td .sd{position:absolute;left:8%;top:62%;width:84%;height:44%;border-radius:50%;background:radial-gradient(#000a,#0000 70%)}
+.td .lf{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.td .tcb{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.tf{position:absolute;inset:0;background:linear-gradient(135deg,#fff,#d5dae2);border-radius:calc(var(--ds,44px)*.17);display:grid;grid:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--ds,44px)*.13);backface-visibility:hidden;box-shadow:inset 0 0 0 1px #0003,inset 0 -3px 6px #0002}
+.tf span{margin:auto;width:64%;aspect-ratio:1;border-radius:50%}.tf span.p{background:radial-gradient(circle at 35% 30%,#555,#000)}.tf.a1 span.p{background:radial-gradient(circle at 35% 30%,#f87171,#b91c1c)}
+.tf.a1{transform:translateZ(calc(var(--ds,44px)/2))}.tf.a6{transform:rotateY(180deg) translateZ(calc(var(--ds,44px)/2))}.tf.a2{transform:rotateY(90deg) translateZ(calc(var(--ds,44px)/2))}.tf.a5{transform:rotateY(-90deg) translateZ(calc(var(--ds,44px)/2))}.tf.a3{transform:rotateX(90deg) translateZ(calc(var(--ds,44px)/2))}.tf.a4{transform:rotateX(-90deg) translateZ(calc(var(--ds,44px)/2))}
+.thr-h{position:absolute;left:50%;bottom:50px;transform:translateX(-50%);z-index:13;background:#000a;color:#fde047;font:800 .78rem var(--font-head);padding:3px 12px;border-radius:99px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
+.thr-h.on{opacity:1;animation:thrH 1.4s ease-in-out infinite}
+@keyframes thrH{50%{transform:translateX(-50%) translateY(-4px)}}
 `;
   function buildMono(host, X) {
     if (!document.getElementById('mg-css')) { const s = document.createElement('style'); s.id = 'mg-css'; s.textContent = MG_CSS; document.head.appendChild(s); }
@@ -2770,7 +2766,7 @@ body.game-full #tool-detail-page .tool-panel:has(.g3){max-width:none!important}
     h += bx(44, 22, .8, 12, 10, 4, '#f1f5f9', 'win') + bx(43, 21, 4.8, 14, 12, .8, '#38bdf8') + bx(48, 25, 5.6, 4, 4, 2, '#e0f2fe', 'win');
     h += bx(41, 70, .8, 17, 12, .7, '#f1f5f9') + bx(42, 71, 1.5, 15, 10, .9, '#f97316', 'dk', '?');
     h += [[43, 60], [58, 60]].map((q, k) => '<div class="dc" style="left:' + q[0] + '%;top:' + q[1] + '%"><div class="dj" data-dj><div class="cb" data-cb="' + k + '">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="cf f' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('');
-    h += '</div></div><div class="g3-cards" data-kc><div class="kt" data-kt></div><div class="kr" data-kr></div></div><div class="mg-pn" data-pn></div><div class="mg-dec" data-dec></div>';
+    h += '</div></div><div class="g3-cards" data-kc><div class="kt" data-kt></div><div class="kr" data-kr></div></div><div class="mg-pn" data-pn></div><div class="mg-dec" data-dec></div><div class="thr" data-thr>' + [0, 1].map(k => '<div class="td" data-td="' + k + '"><i class="sd"></i><div class="lf"><div class="tcb">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="tf a' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('') + '</div><div class="thr-h" data-th>🎲 Geser lalu lepas dadu untuk melempar</div>';
     host.innerHTML = '<div class="mg-cash" data-cs></div><div class="g3" data-sc>' + h + '</div>';
     const $q = s => host.querySelector(s), sc = $q('[data-sc]'), bd = $q('[data-bd]'), cs = $q('[data-cs]'), dec = $q('[data-dec]'), pn = $q('[data-pn]'), rd = $q('[data-rd]'), kc = $q('[data-kc]'), kt = $q('[data-kt]'), kr = $q('[data-kr]'), cbs = host.querySelectorAll('[data-cb]'), djs = host.querySelectorAll('[data-dj]');
     dec.onclick = e => { const b = e.target.closest('[data-o]'); if (b) X.pick(+b.dataset.o); };
@@ -2778,7 +2774,117 @@ body.game-full #tool-detail-page .tool-panel:has(.g3){max-width:none!important}
     { const S0 = X.S && X.S(); mapK = (S0 && MAPS3.some(m => m[0] === S0.mp)) ? S0.mp : MAPS3[Math.floor(Math.random() * MAPS3.length)][0]; }
     const applyMap = () => { sc.dataset.map = mapK; scn.innerHTML = scene(mapK); };
     applyMap();
-    const setU = () => sc.style.setProperty('--u', (bd.offsetWidth / 100 || 3.4) + 'px'); setU();
+    const cam3 = $q('.g3-cam'), thr = $q('[data-thr]'), thH = $q('[data-th]'), TD = Array.from(thr.querySelectorAll('.td'));
+    /* Dadu 3D yang dilempar dengan gestur: tahan, geser, lepas. Dadu terbang, memantul, berguling lalu berhenti sesuai hasil. */
+    const DICE = (() => {
+      let W = 0, H = 0, ds = 44, raf = 0, drag = null, atReady = false, sT = 0, minT = 0, hT = 0;
+      const D = TD.map((e, k) => ({ e, k, lf: e.querySelector('.lf'), cb: e.querySelector('.tcb'), sd: e.querySelector('.sd'), x: 0, y: 0, z: 0, rx: -28, ry: -32, rz: 0, st: 'hide', last: 0 }));
+      const where = () => D.some(d => d.st === 'still' && d.at === 'rest') ? 'rest' : 'ready';
+      const rest = k => [W / 2 + (k ? 1 : -1) * ds * .85, H / 2 + (k ? .25 : -.25) * ds];
+      const rdy = k => [W / 2 + (k ? 1 : -1) * ds * .85, H - ds * 1.95];
+      const busy = () => D.some(d => d.st !== 'still' && d.st !== 'hide');
+      const rnd2 = () => (Math.random() < .5 ? -1 : 1) * (.45 + Math.random() * .6);
+      const paint = d => {
+        d.e.style.transform = 'translate(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px)';
+        d.lf.style.transform = 'translateY(' + (-d.z).toFixed(1) + 'px)';
+        d.sd.style.transform = 'scale(' + Math.max(.55, 1 - d.z / (ds * 5)).toFixed(2) + ')'; d.sd.style.opacity = Math.max(.3, .9 - d.z / (ds * 4)).toFixed(2);
+        d.cb.style.transform = 'rotateX(' + d.rx.toFixed(1) + 'deg) rotateY(' + d.ry.toFixed(1) + 'deg) rotateZ(' + d.rz.toFixed(1) + 'deg)';
+      };
+      const dims = () => {
+        W = sc.clientWidth; H = sc.clientHeight; if (!W || !H) return false;
+        ds = Math.max(38, Math.round(Math.min(W, H) * .125)); sc.style.setProperty('--ds', ds + 'px');
+        const S = Math.min(W * .96, H * 1.42); cam3.style.cssText += ';left:50%;top:50%;width:' + S + 'px;height:' + S + 'px;margin:' + (-S / 2) + 'px 0 0 ' + (-S / 2) + 'px';
+        sc.style.setProperty('--u', (S / 100) + 'px');
+        D.forEach(d => { if (d.st === 'still') { const q = d.at === 'rest' ? rest(d.k) : rdy(d.k); d.x = q[0]; d.y = q[1]; paint(d); } });
+        return true;
+      };
+      const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+      function loop(now) {
+        raf = 0; let live = false;
+        D.forEach(d => {
+          const dt = Math.min(40, now - (d.last || now)); d.last = now;
+          if (d.st === 'fly') {
+            live = true; const t = now - d.t0; if (t < 0) return;
+            if (t < d.D1) { const p = t / d.D1, q = 1 - Math.pow(1 - p, 3); d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - p) + 4 * d.h * p * (1 - p); }
+            else if (t < d.D1 + d.D2) { if (!d.hit) { d.hit = 1; X.snd('dice'); } const p = (t - d.D1) / d.D2; d.x = d.x1 + d.dx2 * p; d.y = d.y1 + d.dy2 * p; d.z = 4 * d.h2 * p * (1 - p); }
+            else { d.st = 'tumble'; d.tu = now; d.z = 0; d.x = d.x1 + d.dx2; d.y = d.y1 + d.dy2; }
+            d.rx += d.wx * dt; d.ry += d.wy * dt; d.rz += d.wz * dt; paint(d);
+          } else if (d.st === 'tumble') {
+            live = true; d.rx += d.wx * .3 * dt; d.ry += d.wy * .3 * dt; d.rz += d.wz * .3 * dt; paint(d);
+            if (now - d.tu > 7000) { d.st = 'still'; d.at = 'rest'; }
+          } else if (d.st === 'settle') {
+            live = true; const p = Math.min(1, (now - d.t0) / 460), q = 1 - Math.pow(1 - p, 3);
+            d.rx = d.rx0 + (d.rxf - d.rx0) * q; d.ry = d.ry0 + (d.ryf - d.ry0) * q; d.rz = d.rz0 + (d.rzf - d.rz0) * q;
+            d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = 4 * ds * .22 * p * (1 - p); paint(d);
+            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.z = 0; paint(d); }
+          } else if (d.st === 'move') {
+            live = true; const p = Math.min(1, (now - d.t0) / 360), q = 1 - Math.pow(1 - p, 3);
+            d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - q); d.rx = d.rx0 + (-28 - d.rx0) * q; d.ry = d.ry0 + (-32 - d.ry0) * q; d.rz = d.rz0 * (1 - q); paint(d);
+            if (p >= 1) { d.st = 'still'; d.at = 'ready'; }
+          }
+        });
+        if (!busy() && !drag) { const r = D.every(d => d.st === 'still' && d.at === 'ready'); if (r !== atReady) { atReady = r; } }
+        if (live) kick();
+      }
+      const show = () => D.forEach(d => d.e.classList.add('on'));
+      function fly(sx, sy, vx, vy, auto) {
+        const now = performance.now(), sp = Math.min(3, Math.hypot(vx, vy)); atReady = false; show(); clearTimeout(hT); thH.classList.remove('on');
+        D.forEach((d, k) => {
+          const q = rest(k), x0 = auto ? rdy(k)[0] : sx + (k ? 1 : -1) * ds * .7, y0 = auto ? rdy(k)[1] : sy;
+          d.st = 'fly'; d.hit = 0; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : d.z; d.x = x0; d.y = y0;
+          d.x1 = q[0] + Math.max(-ds, Math.min(ds, vx * ds * .45)); d.y1 = q[1] + Math.max(-ds * .6, Math.min(ds * .6, vy * ds * .35));
+          d.h = ds * (1.5 + Math.min(1.5, sp)); d.D1 = auto ? 520 : 560 + Math.random() * 80; d.D2 = 240; d.h2 = ds * .45; d.dx2 = (Math.random() - .5) * ds * .5; d.dy2 = (Math.random() - .5) * ds * .3;
+          d.wx = rnd2(); d.wy = rnd2(); d.wz = rnd2() * .5; minT = Math.max(minT, d.t0 + d.D1 + 120);
+        });
+        kick();
+      }
+      function toReady() {
+        if (!W && !dims()) return; const now = performance.now(); show();
+        D.forEach(d => { const q = rdy(d.k);
+          if (d.st === 'hide') { d.x = q[0]; d.y = q[1]; d.z = 0; d.rx = -28; d.ry = -32; d.rz = 0; d.st = 'still'; d.at = 'ready'; paint(d); }
+          else { d.st = 'move'; d.t0 = now; d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.x1 = q[0]; d.y1 = q[1]; d.rx0 = d.rx; d.ry0 = d.ry; d.rz0 = d.rz; } });
+        kick();
+      }
+      function beginSettle(d, n) {
+        const b = DF[n] || [0, 0], now = performance.now(), q = rest(d.k);
+        d.st = 'settle'; d.t0 = now; d.rx0 = d.rx; d.ry0 = d.ry; d.rz0 = d.rz; d.x0 = d.x; d.y0 = d.y; d.x1 = q[0]; d.y1 = q[1];
+        d.rxf = b[0] + 360 * Math.ceil((d.rx + 200 - b[0]) / 360); d.ryf = b[1] + 360 * Math.ceil((d.ry + 200 - b[1]) / 360); d.rzf = 360 * Math.ceil((d.rz + 200) / 360);
+      }
+      const onDown = e => {
+        if ((e.button != null && e.button > 0) || !X.can() || busy()) return;
+        if (e.target.closest('.kd,[data-o],.mg-dec.show,.g3-cards.on')) return;
+        if (!atReady) { if (!W && !dims()) return; }
+        e.preventDefault(); try { sc.setPointerCapture(e.pointerId); } catch (x) { }
+        drag = { id: e.pointerId, r: sc.getBoundingClientRect(), pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], x0: e.clientX, y0: e.clientY, px: e.clientX };
+        show(); atReady = false; thH.classList.remove('on');
+        D.forEach(d => { d.st = 'drag'; d.at = ''; }); follow(e);
+      };
+      function follow(e) {
+        const px = e.clientX - drag.r.left, py = e.clientY - drag.r.top, dx = e.clientX - drag.px; drag.px = e.clientX;
+        D.forEach((d, k) => { d.x = px + (k ? 1 : -1) * ds * .7; d.y = py; d.z = ds * .55; d.ry += dx * .9 * (k ? 1 : -1); d.rx += dx * .4; paint(d); });
+      }
+      const onMove = e => {
+        if (!drag || e.pointerId !== drag.id) return; const t = performance.now(); drag.pts.push({ x: e.clientX, y: e.clientY, t }); while (drag.pts.length > 2 && t - drag.pts[0].t > 130) drag.pts.shift(); follow(e);
+      };
+      const onUp = e => {
+        if (!drag || e.pointerId !== drag.id) return; const a = drag.pts[0], b = drag.pts[drag.pts.length - 1], dt = Math.max(16, b.t - a.t);
+        const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt, sp = Math.hypot(vx, vy), dist = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0), r = drag.r, sx = e.clientX - r.left, sy = e.clientY - r.top; drag = null;
+        if (e.type !== 'pointercancel' && ((sp > .6 && dist > 30) || dist > 130) && X.can()) { X.act({ k: 'roll' }); fly(sx, sy, vx, vy, false); }
+        else { toReady(); if (e.type !== 'pointercancel') { thH.textContent = '💪 Lempar lebih kuat!'; thH.classList.add('on'); clearTimeout(hT); hT = setTimeout(() => { thH.classList.remove('on'); }, 1500); } }
+      };
+      sc.addEventListener('pointerdown', onDown); sc.addEventListener('pointermove', onMove); sc.addEventListener('pointerup', onUp); sc.addEventListener('pointercancel', onUp);
+      return {
+        dims,
+        settle(a, b) {
+          if (!D.some(d => d.st === 'fly' || d.st === 'tumble')) fly(0, 0, 0, -1.2, true);
+          clearTimeout(sT); sT = setTimeout(() => { D.forEach((d, k) => beginSettle(d, k ? b : a)); kick(); }, Math.max(0, minT - performance.now()));
+        },
+        sync() {
+          const can = X.can(); if (can && !atReady && !busy() && !drag) { toReady(); atReady = true; }
+        }
+      };
+    })();
+    const setU = () => DICE.dims(); setU();
     if (window.ResizeObserver) new ResizeObserver(setU).observe(sc); else addEventListener('resize', setU);
     let follow = false, last = 0, tk = null, shown = null, anim = 0, dRid = 0, dk = 1, lastCr = 0, kcUntil = 0, tm = [], kT = [], cv = [], pO = {}, pL = {}, pM = {};
     const camXY = (px, py) => { const x = px - 50, y = py - 50, c = Math.SQRT1_2, rx = (x - y) * c, ry = (x + y) * c; sc.style.setProperty('--tx', (-rx * 1).toFixed(2) + '%'); sc.style.setProperty('--ty', (-ry * .55).toFixed(2) + '%'); sc.style.setProperty('--sc', 1.2); sc.style.setProperty('--rz', '45deg'); };
@@ -2820,6 +2926,7 @@ body.game-full #tool-detail-page .tool-panel:has(.g3){max-width:none!important}
     const burst = (e, n, x, y) => { { const g = (typeof sc !== 'undefined' && sc) ? sc.className : ''; if (/q-low/.test(g)) n = Math.min(n, 2); else if (/q-mid/.test(g) || document.documentElement.classList.contains('rt-lite')) n = Math.ceil(n / 2); } for (let k = 0; k < n; k++) { const s = document.createElement('i'), a = Math.random() * 6.283, d = 40 + Math.random() * 90; s.className = 'fx'; s.textContent = e; s.style.cssText = 'left:' + x + '%;top:' + y + '%;--dx:' + Math.cos(a) * d + 'px;--dy:' + (Math.sin(a) * d - 30) + 'px;--r:' + (Math.random() * 360 - 180) + 'deg;animation-delay:' + k * .03 + 's'; sc.appendChild(s); setTimeout(() => s.remove(), 1500); } };
     function tween(el, a, b) { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / 650); el.textContent = '$' + Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); }
     function roll(a, b) {
+      DICE.settle(a, b || a);
       dk++; [a, b || a].forEach((n, k) => { const o = DF[n]; cbs[k].style.transform = 'rotateX(' + (o[0] + 720 * dk) + 'deg) rotateY(' + (o[1] + 720 * dk + k * 360) + 'deg)'; });
       djs.forEach((e, k) => { e.classList.remove('th'); void e.offsetWidth; e.style.animationDelay = k * .08 + 's'; e.classList.add('th'); }); X.snd('dice');
     }
@@ -2884,7 +2991,7 @@ body.game-full #tool-detail-page .tool-panel:has(.g3){max-width:none!important}
         tm.push(setTimeout(() => sync(S), ms)); return ms;
       },
       mark() {
-        const S = X.S(); if (!S) return; const ok = S.ph === 'move' && X.pickOk(), so = ok && !S.cards && !!S.opt;
+        DICE.sync(); const S = X.S(); if (!S) return; const ok = S.ph === 'move' && X.pickOk(), so = ok && !S.cards && !!S.opt;
         dec.classList.toggle('show', so); kc.classList.toggle('can', ok && !!S.cards);
         if (so) { const key = S.opt.join('|'); if (dec.dataset.k !== key) { dec.dataset.k = key; dec.innerHTML = S.opt.map((o, k) => '<button class="arc-btn' + (k === 0 ? ' lime' : '') + '" data-o="' + k + '" type="button">' + o + '</button>').join(''); } } else dec.dataset.k = '';
         if (S.cards && !ok && kc.classList.contains('on')) kt.textContent = PNAME[S.seats[S.turn]] + ' sedang memilih kartu…';
