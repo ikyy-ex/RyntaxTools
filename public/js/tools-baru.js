@@ -1022,12 +1022,13 @@ async function shareFiles(files, title) {
   /* APK: lembar bagikan Android lewat plugin native (navigator.share di WebView tidak mendukung file) */
   try {
     const W = TBX.WAN;
+    if (!(W && W.ok())) toast('Plugin native tidak terdeteksi (' + (window.Capacitor ? 'Capacitor ada, plugin WaSticker tidak ada' : 'bukan aplikasi Capacitor') + ')');
     if (W && W.ok() && files && files[0]) {
       const f = files[0];
       await W.call('shareFile', { name: f.name, mime: f.type || 'application/octet-stream', title: title || '', data: await W.blobB64(f) });
       return true;
     }
-  } catch (e) { /* APK lama tanpa shareFile -> coba cara web */ }
+  } catch (e) { toast('Native gagal: ' + (e && (e.message || e.errorMessage || e.code) || e)); /* APK lama tanpa shareFile -> coba cara web */ }
   try {
     if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title }); return true; }
   } catch (e) { if (e && e.name === 'AbortError') return true; }
