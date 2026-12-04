@@ -1539,6 +1539,18 @@ html.dark .pg-st{color:#f1f5f9}
   const ensurePg = () => { ensureCss(); if (document.getElementById('pg-css')) return; const s = document.createElement('style'); s.id = 'pg-css'; s.textContent = PG_CSS; document.head.appendChild(s); };
 
   const PCOL = ['#ef4444', '#22c55e', '#eab308', '#3b82f6'], PNAME = ['Merah', 'Hijau', 'Kuning', 'Biru'], LNAME = ['Naruto', 'Kakashi', 'Minato', 'Sasuke'], LSKILL = ['Rasengan', 'Raikiri', 'Hiraishin', 'Amaterasu'];
+  /* Foto profil (thumbnail 96px) dipakai sebagai pion 3D di Monopoli GO */
+  let PAV = '';
+  function thumbOf(src) {
+    return new Promise(res => {
+      if (!src) return res('');
+      if (/^data:image\/(jpeg|png|webp);base64,/.test(src) && src.length < 12000) return res(src);
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 96; const m = Math.min(im.width, im.height); c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 96, 96); res(c.toDataURL('image/jpeg', .72)); } catch (e) { res(''); } };
+      im.onerror = () => res(''); im.src = src;
+    });
+  }
+  function refreshPav() { try { const m = window.RT && RT.auth && RT.auth.me && RT.auth.me(); thumbOf(m && m.avatar || '').then(v => { PAV = v || ''; }); } catch (e) { } }
   const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
   const seatsFor = n => n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3];
   const rnd = n => Math.random() * n | 0;
@@ -2098,33 +2110,15 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
   }
 
   /* ---------- Kerangka bersama (menu, room kode, giliran) ---------- */
-  /* Foto profil pengguna yang sedang login, diperkecil agar ringan dikirim lewat room online */
-  function cleanProf(p) {
-    if (!p || typeof p !== 'object') return null;
-    const n = String(p.n || '').slice(0, 24), a = typeof p.a === 'string' && p.a.length < 120000 && /^(data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/)/i.test(p.a) ? p.a : '';
-    return n || a ? { n, a } : null;
-  }
-  function myProfile() {
-    let me = null; try { me = window.RT && RT.auth && RT.auth.me && RT.auth.me(); } catch (e) { }
-    if (!me) return Promise.resolve(null);
-    const n = me.displayName || me.username || '', a = me.avatar || '';
-    if (!a) return Promise.resolve(cleanProf({ n }));
-    if (!/^data:/i.test(a) || a.length < 40000) return Promise.resolve(cleanProf({ n, a }));
-    return new Promise(res => {
-      const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'), z = 128, k = Math.max(z / im.width, z / im.height); c.width = c.height = z; c.getContext('2d').drawImage(im, (z - im.width * k) / 2, (z - im.height * k) / 2, im.width * k, im.height * k); res(cleanProf({ n, a: c.toDataURL('image/jpeg', .82) })); } catch (e) { res(cleanProf({ n })); } };
-      im.onerror = () => res(cleanProf({ n })); im.src = a;
-    });
-  }
   function mountParty(root, E, C) {
     ensurePg();
     root.innerHTML = '<div class="arc pg"></div>';
     const app = root.firstChild;
-    const net = { gen: 0, peer: null, conns: [], host: false, code: '', joinT: null, max: 4 };
+    const net = { gen: 0, peer: null, conns: [], host: false, code: '', joinT: null, max: 4, av: {} };
+    const AVOK = v => typeof v === 'string' && v.length < 30000 && /^data:image\/(jpeg|png|webp);base64,/.test(v);
+    const avm = () => { const o = { 0: PAV }; net.conns.forEach(r => { if (r.av) o[r.seat] = r.av; }); return o; };
+    refreshPav();
     let S = null, my = 0, local = true, localN = 2, api = null, destroyed = false, timer = null, renderT = null, lastRid = 0, busyUntil = 0, over = false, wait = false, V = null;
-    /* Profil pemain (nama + foto) untuk pion foto 3D. profs[j] = { n, a } per kursi j */
-    let profs = [], myProf = null;
-    myProfile().then(p => { myProf = p; if (local || net.host) { profs[0] = p; pushProfs(); } else { try { net.conns[0] && net.conns[0].conn.open && net.conns[0].conn.send({ t: 'prof', p }); } catch (e) { } } });
-    function pushProfs() { if (!local && net.host) sendAll({ t: 'profs', p: profs }); api && api.prof && api.prof(); }
     const life = setInterval(() => { if (!root.isConnected) { clearInterval(life); destroy(); } }, 700);
     function destroy() { destroyed = true; resetNet(); clearTimeout(timer); clearTimeout(renderT); closeModals(); }
     const sendAll = o => net.conns.forEach(r => { try { r.conn.open && r.conn.send(o); } catch (e) { } });
@@ -2133,7 +2127,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       const cs = net.conns.slice(), p = net.peer;
       cs.forEach(r => { try { r.conn.open && r.conn.send({ t: 'bye' }); } catch (e) { } });
       setTimeout(() => { cs.forEach(r => { try { r.conn.close(); } catch (e) { } }); try { p && p.destroy(); } catch (e) { } }, 150);
-      net.conns = []; net.peer = null; net.code = ''; net.host = false;
+      net.conns = []; net.peer = null; net.code = ''; net.host = false; net.av = {};
     }
     function view(html) { closeModals(); app.innerHTML = ''; const v = h('<div class="arc-view">' + html + '</div>'); app.appendChild(v); return v; }
     const BACK = '<button class="arc-btn sm" data-a="back" type="button"><i class="fas fa-arrow-left"></i> Menu ' + C.name + '</button>';
@@ -2211,7 +2205,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
             sendAll({ t: 'lobby', n: net.conns.length + 1, max: net.max }); renderWait(); snd('tap'); toast('Pemain ' + (rec.seat + 1) + ' bergabung');
           });
           conn.on('data', d => {
-            if (gen === net.gen && d && d.t === 'prof') { const rec = net.conns.find(r => r.conn === conn); if (rec) { rec.prof = cleanProf(d.p); profs[rec.seat] = rec.prof; renderWait(); if (S) pushProfs(); } return; }
+            if (gen === net.gen && d && d.t === 'av') { const rc = net.conns.find(r => r.conn === conn); if (rc && AVOK(d.a)) { rc.av = d.a; sendAll({ t: 'avs', av: avm() }); } return; }
             if (gen !== net.gen || !S || !d || d.t !== 'act' || !d.a || (d.a.k !== 'roll' && d.a.k !== 'mv' && d.a.k !== 'mg')) return;
             const rec = net.conns.find(r => r.conn === conn);
             if (rec && rec.seat === actorOf() && !S.gone[actorOf()] && Date.now() >= busyUntil) doAct({ k: d.a.k, i: d.a.i | 0 });
@@ -2219,7 +2213,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
           conn.on('close', () => {
             if (gen !== net.gen) return;
             const i = net.conns.findIndex(r => r.conn === conn); if (i < 0) return;
-            if (!S) { net.conns.splice(i, 1); net.conns.forEach((r, k) => r.seat = k + 1); profs = [myProf].concat(net.conns.map(r => r.prof || null)); sendAll({ t: 'lobby', n: net.conns.length + 1, max: net.max }); renderWait(); return; }
+            if (!S) { net.conns.splice(i, 1); net.conns.forEach((r, k) => r.seat = k + 1); sendAll({ t: 'lobby', n: net.conns.length + 1, max: net.max }); renderWait(); return; }
             S.gone[net.conns[i].seat] = true; toast('Pemain ' + (net.conns[i].seat + 1) + ' keluar, digantikan bot'); afterApply();
           });
         });
@@ -2234,7 +2228,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     }
     function renderWait() {
       if (!V || !V.isConnected) return; const wl = V.querySelector('[data-wl]'); if (!wl) return;
-      let s = ''; for (let i = 0; i < net.max; i++) s += i <= net.conns.length ? '<div><i class="fas fa-circle-user"></i> ' + (i ? esc((net.conns[i - 1] && net.conns[i - 1].prof && net.conns[i - 1].prof.n) || 'Pemain ' + (i + 1)) + ' siap' : 'Kamu (host)') + '</div>' : '<div class="e"><i class="fas fa-hourglass-half"></i> Menunggu pemain…</div>';
+      let s = ''; for (let i = 0; i < net.max; i++) s += i <= net.conns.length ? '<div><i class="fas fa-circle-user"></i> ' + (i ? 'Pemain ' + (i + 1) + ' siap' : 'Kamu (host)') + '</div>' : '<div class="e"><i class="fas fa-hourglass-half"></i> Menunggu pemain…</div>';
       wl.innerHTML = s; V.querySelector('[data-a=start]').disabled = !net.conns.length;
     }
 
@@ -2262,7 +2256,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         peer.on('open', () => {
           if (gen !== net.gen) return;
           const conn = peer.connect(C.prefix + code, { reliable: true });
-          conn.on('open', () => { if (gen !== net.gen) return; net.conns = [{ conn, seat: 0 }]; if (myProf) { try { conn.send({ t: 'prof', p: myProf }); } catch (e) { } } btn.innerHTML = '<span class="arc-spin"></span> Terhubung! Menunggu host…'; });
+          conn.on('open', () => { if (gen !== net.gen) return; net.conns = [{ conn, seat: 0 }]; if (PAV) { try { conn.send({ t: 'av', a: PAV }); } catch (e) { } } btn.innerHTML = '<span class="arc-spin"></span> Terhubung! Menunggu host…'; });
           conn.on('data', d => { if (gen === net.gen && d && typeof d === 'object') onGuest(d); });
           conn.on('close', () => { if (gen === net.gen) lost('Host menutup room.'); });
           conn.on('error', () => { });
@@ -2275,7 +2269,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       if (d.t === 'full') { const e = app.querySelector('[data-err]'); resetNet(); if (e) e.textContent = 'Room penuh atau game sudah dimulai.'; const b = app.querySelector('[data-a=go]'); if (b) { b.disabled = false; b.innerHTML = '<i class="fas fa-right-to-bracket"></i> Gabung'; } const i = app.querySelector('[data-in]'); if (i) i.disabled = false; }
       else if (d.t === 'lobby') { const b = app.querySelector('[data-a=go]'); if (b && !S) b.innerHTML = '<span class="arc-spin"></span> Di room: ' + d.n + '/' + d.max + ' pemain. Menunggu host…'; }
       else if (d.t === 'state') { const first = !S || d.you != null; S = d.s; wait = false; if (d.you != null) { my = d.you; local = false; game(); } update(); }
-      else if (d.t === 'profs' && Array.isArray(d.p)) { profs = d.p.slice(0, 4).map(cleanProf); api && api.prof && api.prof(); }
+      else if (d.t === 'avs') { const o = {}; if (d.av && typeof d.av === 'object') Object.keys(d.av).forEach(k => { if (/^[0-3]$/.test(k) && AVOK(d.av[k])) o[k] = d.av[k]; }); net.av = o; if (S) update(); }
       else if (d.t === 'bye') lost('Host keluar dari room.');
     }
     function lost(msg) {
@@ -2287,8 +2281,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     function begin() {
       const n = local ? localN : net.conns.length + 1;
       S = E.init(n); over = false; lastRid = 0; my = 0; wait = false;
-      profs = local ? [myProf] : [myProf].concat(net.conns.slice().sort((a, b) => a.seat - b.seat).map(r => r.prof || null));
-      if (!local) { sendAll({ t: 'profs', p: profs }); net.conns.forEach(r => { try { r.conn.send({ t: 'state', s: S, you: r.seat }); } catch (e) { } }); }
+      if (!local) { sendAll({ t: 'avs', av: avm() }); net.conns.forEach(r => { try { r.conn.send({ t: 'state', s: S, you: r.seat }); } catch (e) { } }); }
       game(); update();
     }
     function game() {
@@ -2303,7 +2296,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       V = v;
       v.querySelector('[data-a=exit]').onclick = () => confirmBox('🚪', 'Keluar dari game?', local ? 'Permainan akan dihentikan.' : 'Room akan ditutup untuk kamu.', 'Keluar', lobby);
       v.querySelector('[data-roll]').onclick = v.querySelector('[data-dice]').onclick = () => { if (canRoll()) doAct({ k: 'roll' }); };
-      api = C.build(v.querySelector('[data-host]'), { S: () => S, snd, pickOk, pick: i => { if (pickOk()) doAct({ k: 'mv', i }); }, act: a => { if (canRoll()) doAct(a); }, can: () => canRoll(), me: () => local ? S.turn : my, prof: j => profs[j] || null, local: () => local, my: () => my });
+      api = C.build(v.querySelector('[data-host]'), { S: () => S, snd, pickOk, pick: i => { if (pickOk()) doAct({ k: 'mv', i }); }, act: a => { if (canRoll()) doAct(a); }, can: () => canRoll(), me: () => local ? S.turn : my, av: j => (local ? (j === 0 ? PAV : '') : ((net.host ? avm() : net.av)[j] || '')) });
       diceFace(S.dice, S.d2);
     }
     const actorOf = () => E.actor ? E.actor(S) : S.turn;
@@ -2381,7 +2374,8 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     ['Parkir','f'],['Mal','p',220,'#ef4444'],['Kejutan','c'],['Stadion','p',220,'#ef4444'],['Arena','p',240,'#ef4444'],['Stasiun C','s',200],['Hotel','p',260,'#eab308'],['Resort','p',260,'#eab308'],['Air','u',150],['Villa','p',280,'#eab308'],
     ['Ke Penjara','gj'],['Pelabuhan','p',300,'#22c55e'],['Bandara','p',300,'#22c55e'],['Kejutan','c'],['Menara','p',320,'#22c55e'],['Stasiun D','s',200],['Kejutan','c'],['Istana','p',350,'#3b82f6'],['Pajak Mewah','t',150],['Kerajaan','p',400,'#3b82f6']];
   MT.forEach(t => { if (t[2]) t[2] = Math.round(t[2] / 10) * 5; });
-  const MICON = { go: '🏁', c: '🎲', t: '💸', j: '🔒', gj: '🚔', f: '🅿️', s: '🚉', u: '💡' }, MAVA = ['🎩', '🚗', '🐕', '👑'], MRENT = [1, 3, 6, 10], MAXR = 20;
+  [2, 17, 33].forEach(i => { MT[i][0] = 'Dana Umum'; MT[i][4] = 'cc'; }); [7, 22, 36].forEach(i => { MT[i][0] = 'Kesempatan'; MT[i][4] = 'ch'; });
+  const MICON = { go: '🏁', c: '🎲', t: '💸', j: '🔒', gj: '👮', f: '🚗', s: '🚂', u: '💡' }, MTI = { 4: '🧾', 38: '💍', 28: '🚰', 7: '<b class="qm">?</b>', 22: '<b class="qm">?</b>', 36: '<b class="qm">?</b>', 2: '🧰', 17: '🧰', 33: '🧰' }, MAVA = ['🎩', '🚗', '🐕', '👑'], MRENT = [1, 3, 6, 10], MAXR = 20;
   const CHN = [['Hadiah kejutan 🎁', 100], ['Bonus event 🎉', 150], ['Biaya servis 🔧', -60], ['Menang kuis 🧠', 80], ['Denda parkir 🅿️', -40], ['Jackpot sticker ⭐', 250]];
   const mm = (S, t) => { S.msg = (S.msg ? S.msg + ' · ' : '') + t; };
   const MSTART = 100; // uang awal tiap pemain
@@ -2637,134 +2631,104 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
 .pn-r{display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed #0002;font-size:.76rem;font-weight:800}.pn-r i{width:12px;height:12px;border-radius:3px;border:2px solid #111;flex:none}.pn-r span{flex:1;min-width:0}
 .pn-r button{border:var(--border-thin);border-radius:8px;background:#fde047;font-weight:800;font-size:.7rem;padding:3px 7px;color:#111}.pn-r button:disabled{opacity:.35}
 .pn-e{font-size:.76rem;opacity:.7;padding:6px 0}
-`;
-  /* ===== Map isometrik bertema + pion foto profil 3D ===== */
-  const MG_MAP_CSS = `
-.g3.mp{aspect-ratio:1/1.02;perspective:2800px;perspective-origin:50% 40%;--rx:56deg;--rz:45deg;background:linear-gradient(100deg,#2aaecb 0 34%,#f6cfd2 34%)}
-.g3.mp[data-th=park]{background:#6cbf5a}.g3.mp[data-th=city]{background:#aab3bf}
-.g3.mp .g3-cam{left:17%;top:21%;width:66%}
-@media (orientation:landscape) and (max-height:700px){.arc .g3.mp,:fullscreen .arc .g3.mp{aspect-ratio:auto;height:max(260px,min(76vh,76dvh))!important}}
-.g3.mp.q-mid .dec3{display:block}
-.gnd,.rdr{position:absolute;pointer-events:none}
-.gnd{left:-80%;top:-80%;width:260%;height:260%;transform:translateZ(calc(var(--u)*-1.5))}
-.rdr{left:-14%;top:-14%;width:128%;height:128%;border-radius:9%;transform:translateZ(calc(var(--u)*-1.45))}
-[data-th=beach] .gnd{background:linear-gradient(225deg,#f6cfd2 0 58.1%,#f9dfb4 58.1% 66.7%,#fff7e8 66.7% 68%,#7fe0e6 68% 70.1%,#3fc5d8 73.1%,#2aaecb 82%)}
-[data-th=beach] .rdr{background:repeating-linear-gradient(45deg,#f3b9c4 0 2.4%,#f7c7cf 2.4% 4.8%);box-shadow:0 0 0 calc(var(--u)*1.2) #fbe3e6,inset 0 0 0 calc(var(--u)*1.1) #e9a6b4}
-[data-th=park] .gnd{background:radial-gradient(circle at 50% 50%,#8fd16f 0 24%,#79c35f 24% 36%,#64b24e 36%),#64b24e;background-image:radial-gradient(circle at 50% 50%,#8fd16f 0 24%,#0000 24%),repeating-linear-gradient(45deg,#6fbd57 0 3%,#66b450 3% 6%)}
-[data-th=park] .rdr{border-radius:4%;background:repeating-linear-gradient(0deg,#e6d3a6 0 3.2%,#d9c391 3.2% 3.5%),#e6d3a6;box-shadow:0 0 0 calc(var(--u)*1.4) #b99a62,inset 0 0 0 calc(var(--u)*.8) #c9ad78}
-[data-th=city] .gnd{background:repeating-linear-gradient(90deg,#0000 0 15%,#5b6471 15% 16.6%,#0000 16.6% 33.3%),repeating-linear-gradient(0deg,#0000 0 15%,#5b6471 15% 16.6%,#0000 16.6% 33.3%),#c3c9d2}
-[data-th=city] .rdr{border-radius:3%;background:#5b6471;box-shadow:0 0 0 calc(var(--u)*1.6) #d7dce3,inset 0 0 0 calc(var(--u)*5.4) #5b6471,inset 0 0 0 calc(var(--u)*5.75) #f8fafc}
-.bx.rim>.tp{background:transparent;box-shadow:inset 0 0 0 calc(var(--u)*12) #efe3c2}
-.bx.fld>.tp{background:repeating-linear-gradient(45deg,#4cae63 0 7%,#43a35a 7% 14%);overflow:hidden}
-.bx.fld>.tp svg{position:absolute;inset:0;width:100%;height:100%}
-.mg-lg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-45deg);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.6)}
-.mg-lg .mg-logo{background:#fffdf2;border:calc(var(--u)*.35) solid #111;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*.5) calc(var(--u)*1.6);box-shadow:0 calc(var(--u)*.6) 0 #0005;white-space:nowrap}
-.bx.dk>.tp{display:grid;place-items:center;font-family:var(--font-head);font-weight:800;color:#fff;font-size:calc(var(--u)*5);text-shadow:0 calc(var(--u)*.3) 0 #9a3412;background:linear-gradient(135deg,#fb923c,#ea580c);box-shadow:inset 0 0 0 calc(var(--u)*.45) #fff}
-.bx.dk>.tp span{transform:rotate(-45deg)}
-.bx.lv>.tp{background:radial-gradient(circle at 30% 30%,#86efac,var(--c) 70%)}
-.bx.um>.tp{border-radius:50%;background:repeating-conic-gradient(var(--c) 0 45deg,#fff 45deg 90deg)}
-.bx.um>i:not(.tp){display:none}
-.bx.wt>.tp{background:#fff}
-.bx.rf>.tp{background:linear-gradient(135deg,#fff3,#0000),var(--c)}
-.tl .tw{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center}
-.tl .tw .ic{font-size:calc(var(--u)*3.6)}
-.tl>.tp{background:linear-gradient(135deg,#fffdf4,#f3e9cc)}
-/* Pion: figur 3D dengan foto profil */
-.g3.mp .tk .bi{width:calc(var(--u)*8);height:calc(var(--u)*13)}
-.tk .mpw>i{position:absolute;display:block}
-.tk .mpw .pb{left:4%;bottom:0;width:92%;height:17%;border-radius:50%;background:radial-gradient(ellipse at 40% 35%,#fff9,var(--c) 60%);border:2px solid #111;box-shadow:0 calc(var(--u)*.45) 0 color-mix(in srgb,var(--c) 55%,#000),0 calc(var(--u)*.45) 0 2px #111}
-.tk .mpw .pg{bottom:11%;width:17%;height:14%;background:linear-gradient(90deg,#334155,#1e293b);border:2px solid #111;border-radius:30% 30% 45% 45%}
-.tk .mpw .pg.l{left:30%}.tk .mpw .pg.r{right:30%}
-.tk .mpw .pt{left:20%;top:47%;width:60%;height:31%;border-radius:46% 46% 28% 28%;border:2px solid #111;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 60%,#000),var(--c) 30%,color-mix(in srgb,var(--c) 55%,#fff) 48%,var(--c) 66%,color-mix(in srgb,var(--c) 60%,#000))}
-.tk .mpw .pt::before,.tk .mpw .pt::after{content:'';position:absolute;top:12%;width:22%;height:70%;border:2px solid #111;border-radius:99px;background:var(--c)}
-.tk .mpw .pt::before{left:-16%;transform:rotate(14deg)}.tk .mpw .pt::after{right:-16%;transform:rotate(-14deg)}
-.tk .mpw .ph{left:2%;top:0;width:96%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#fff;border:calc(var(--u)*.42) solid var(--c);box-shadow:0 0 0 2px #111,0 calc(var(--u)*.55) 0 1px color-mix(in srgb,var(--c) 50%,#000),0 calc(var(--u)*.55) 0 3px #111;display:grid;place-items:center;font-style:normal;font-size:calc(var(--u)*3.4)}
-.tk .mpw .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.tk .mpw .ph::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 24%,#fffc 0 9%,#fff0 26%),linear-gradient(160deg,#0000 55%,#0003);pointer-events:none}
-.tk.on .mpw .ph{animation:pwBob 1.4s ease-in-out infinite}@keyframes pwBob{50%{transform:translateY(-6%) rotate(-3deg)}}
-.tk .mpw .nt{left:50%;bottom:-24%;transform:translateX(-50%);padding:0 calc(var(--u)*.6);border-radius:99px;background:#111d;color:#fff;font-style:normal;font-weight:800;font-size:calc(var(--u)*1.7);line-height:1.5;white-space:nowrap;max-width:calc(var(--u)*14);overflow:hidden;text-overflow:ellipsis}
-.g3.q-low .tk .mpw .nt{display:none}
-.g3.rt-mono-2d .tk .bb{transform:none!important}
-.g3.mp.rt-mono-2d .mg-lg{transform:translate(-50%,-50%)}.g3.mp.rt-mono-2d .gnd,.g3.mp.rt-mono-2d .rdr{display:none}
-/* Cegah aturan global mode-3D (pion Ludo/Ular Tangga) ikut memiringkan pion Monopoli */
-html .g3 .tk{rotate:none!important;background-image:none!important;box-shadow:none!important}
-.g3.mp .tk .bb{transform-style:preserve-3d}
-.mg-c .av{width:22px;height:22px;flex:none;border-radius:50%;overflow:hidden;border:2px solid var(--c);box-shadow:0 0 0 1px #111;display:grid;place-items:center;font-style:normal;font-size:.8rem;background:#fff}
-.mg-c .av img{width:100%;height:100%;object-fit:cover}
-.mg-c em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;font-size:.66rem}
-.mg-c .cr:empty{display:none}
+/* ===== Tampilan isometrik ala Monopoly GO: map Pantai / Kuil / Kota, pion foto profil ===== */
+.g3{--rz:45deg;--sc:.74}
+.g3[data-map=beach]{background:linear-gradient(#78dcef 0%,#c4f0f4 38%,#ffdbe3 100%)}
+.g3[data-map=temple]{background:linear-gradient(#63bff7 0%,#c8ebff 50%,#e4f9c8 100%)}
+.g3[data-map=city]{background:linear-gradient(#8fa8c0 0%,#cfdae6 55%,#e6ebf1 100%)}
+.scn{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
+.q-low .scn .sx{display:none}
+.bx.sea>.tp{background:linear-gradient(135deg,#3ccbdc,#1fa7c4)}
+.bx.dk>.tp{display:grid;place-items:center;color:#fff;font:800 calc(var(--u)*7)/1 var(--font-head);text-shadow:0 calc(var(--u)*.3) 0 #9a3412}
+.tl>.tp{display:block;background:linear-gradient(135deg,#f4efd9,#e2dabb);box-shadow:inset 0 0 0 calc(var(--u)*.14) #0003}
+.ti{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;line-height:1.05}
+.ti .nm{margin-top:auto;padding:0 2%;font-size:calc(var(--u)*1.35)}
+.ti .pr{margin-bottom:auto;font-size:calc(var(--u)*1.5);color:#14532d;opacity:1}
+.ti .ic{font-size:calc(var(--u)*3.6);margin:auto 0 0}
+.ti .lb{margin:0 0 auto;padding:0 2%;font-size:calc(var(--u)*1.2);opacity:.85}
+.qm{font:800 calc(var(--u)*5)/1 var(--font-head);color:#f97316;text-shadow:0 calc(var(--u)*.25) 0 #7c2d12}
+.tl.k-go>.tp{background:linear-gradient(135deg,#fff,#cdeed3)}.tl.k-j>.tp{background:linear-gradient(135deg,#ffe0b8,#ffb066)}
+.tl.k-f>.tp{background:linear-gradient(135deg,#ffe1e1,#ff9b9b)}.tl.k-gj>.tp{background:linear-gradient(135deg,#dbeafe,#93c5fd)}
+.tl.k-ch>.tp{background:linear-gradient(135deg,#fff3dd,#ffd49a)}.tl.k-cc>.tp{background:linear-gradient(135deg,#e1f1ff,#a9d4ff)}
+.tl.k-t>.tp{background:linear-gradient(135deg,#f3e8ff,#e2c9fb)}
+.bx.pl>.tp{background:radial-gradient(circle at 50% 50%,#0000 0 22%,#fffc 22.4% 23.6%,#0000 24%),linear-gradient(90deg,#0000 0 6%,#ffffffb3 6% 7%,#0000 7% 93%,#ffffffb3 93% 94%,#0000 94%),linear-gradient(0deg,#3e9b55,#58b86d);display:grid;place-items:center}
+.mg-ban{background:#e11d2e;color:#fff;font-family:var(--font-head);font-weight:800;letter-spacing:.04em;font-size:calc(var(--u)*5.4);line-height:1;padding:calc(var(--u)*.8) calc(var(--u)*2.4);border:calc(var(--u)*.35) solid #fff;box-shadow:0 calc(var(--u)*.7) 0 #7f1d1d;text-align:center}
+.tk .bb{transform-style:preserve-3d}
+.tk .bi{width:calc(var(--u)*6.4);height:calc(var(--u)*9.6)}
+.tk .rg{left:calc(var(--u)*-3.6);top:calc(var(--u)*-3.6);width:calc(var(--u)*7.2);height:calc(var(--u)*7.2)}
+.tk .sh{left:calc(var(--u)*-3);top:calc(var(--u)*-1.4);width:calc(var(--u)*6);height:calc(var(--u)*3)}
+.tk .ba{height:11%;box-shadow:0 calc(var(--u)*.5) calc(var(--u)*.6) #0006}
+.tk .bo{left:22%;top:50%;width:56%;height:42%;clip-path:polygon(16% 0,84% 0,100% 100%,0 100%);background:linear-gradient(90deg,#0005,var(--c) 30%,#fffa 47%,var(--c) 68%,#0006)}
+.tk .hd{left:5%;top:0;width:90%;border-radius:50%;border:calc(var(--u)*.35) solid #fff;box-shadow:0 0 0 calc(var(--u)*.3) var(--c),0 calc(var(--u)*.6) calc(var(--u)*.8) #0006;overflow:hidden;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 75%);display:block}
+.tk .hd .ph{position:absolute;inset:0;background-size:cover;background-position:center;display:none}.tk .hd.pic .ph{display:block}
+.tk .hd .em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:calc(var(--u)*2.4)}.tk .hd.pic .em{display:none}
+.tk .hd .gl{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff9 0,#fff0 34%),radial-gradient(circle at 72% 82%,#0005 0,#0000 55%)}
+.tk.on .hd{animation:tkBob 1.1s ease-in-out infinite}@keyframes tkBob{50%{transform:translateY(-8%)}}
+.mg-c .mav{display:inline-block;flex:none;width:24px;height:24px;border-radius:50%;background:#e5e7eb center/cover no-repeat;text-align:center;font-style:normal;font-size:14px;line-height:20px;border:2px solid var(--c)}
+.mg-c .mav.pic{font-size:0}.mg-c .crn{font-style:normal;margin-left:1px}
 `;
   function buildMono(host, X) {
     if (!document.getElementById('mg-css')) { const s = document.createElement('style'); s.id = 'mg-css'; s.textContent = MG_CSS; document.head.appendChild(s); }
-    if (!document.getElementById('mg-css2')) { const s = document.createElement('style'); s.id = 'mg-css2'; s.textContent = MG_MAP_CSS; document.head.appendChild(s); }
     const H = 1.6, W = '#fff1d0', P = i => { let c, r; if (i <= 10) { c = 10 - i; r = 10; } else if (i <= 20) { c = 0; r = 20 - i; } else if (i <= 30) { c = i - 20; r = 0; } else { c = 10; r = i - 30; } return [c * 9.0909 + 4.545, r * 9.0909 + 4.545]; };
-    const OF = [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]], DF = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
+    const OF = [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]], DF = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
     const bx = (x, y, z, w, d, h, c, cls, tp) => '<div class="bx ' + (cls || '') + '" style="--x:' + x + ';--y:' + y + ';--z:' + z + ';--w:' + w + ';--d:' + d + ';--h:' + h + ';--c:' + c + '"><i class="tp">' + (tp || '') + '</i><i class="fr"></i><i class="rt"></i><i class="lf"></i><i class="bk"></i></div>';
-    /* ---- Lingkungan map (Pantai / Taman / Kota) dari balok voxel ---- */
-    const G = -1.45; // tinggi permukaan tanah
-    const palm = (x, y, k) => { k = k || 1; return bx(x, y, G, .8, .8, 6 * k, '#a16207') + bx(x - 2.4, y + .1, G + 6 * k, 5.6, .7, .45, '#22c55e') + bx(x + .05, y - 2.4, G + 6 * k, .7, 5.6, .45, '#16a34a') + bx(x - .6, y - .6, G + 6 * k + .2, 2, 2, .9, '#15803d'); };
-    const bush = (x, y, c, s2) => { s2 = s2 || 3; return bx(x, y, G, s2, s2, s2 * .7, c || '#22c55e', 'lv'); };
-    const ctree = (x, y, c) => bx(x, y, G, .7, .7, 2.6, '#7c4a1e') + bx(x - 1.4, y - 1.4, G + 2.4, 3.5, 3.5, 2.6, c, 'lv') + bx(x - .7, y - .7, G + 5, 2.1, 2.1, 1.2, c, 'lv');
-    const umb = (x, y, c) => bx(x, y, G, .3, .3, 3.6, '#e5e7eb') + bx(x - 2.1, y - 2.1, G + 3.6, 4.5, 4.5, .35, c, 'um');
-    const chair = (x, y, c) => bx(x, y, G, 1.8, 3.6, .7, c) + bx(x, y - .2, G + .7, 1.8, .5, 1.1, c);
-    const boat = (x, y) => bx(x, y, G - .2, 3, 8, 1.3, '#f8fafc') + bx(x + .5, y + 2.5, G + 1.1, 2, 3, 1, '#e2e8f0', 'win') + bx(x + 1.3, y + .3, G + 1.1, .3, .3, 5, '#cbd5e1') + bx(x + 1.45, y + .6, G + 2.6, .1, 2.6, 3, '#fff1f2');
-    const hs = (x, y, w, d, h2, c, r) => bx(x, y, G, w, d, h2, c, 'win') + bx(x - .4, y - .4, G + h2, w + .8, d + .8, .8, r || '#f1f5f9', 'rf');
-    const car = (x, y, c, v) => v ? bx(x, y, G, 2, 3.6, 1.1, c) + bx(x + .25, y + .8, G + 1.1, 1.5, 1.8, .8, '#bae6fd') : bx(x, y, G, 3.6, 2, 1.1, c) + bx(x + .8, y + .25, G + 1.1, 1.8, 1.5, .8, '#bae6fd');
-    const lamp = (x, y) => bx(x, y, G, .3, .3, 4, '#334155') + bx(x - .3, y - .3, G + 4, .9, .9, .5, '#fde68a');
-    const temple = (x, y) => bx(x - 4, y - 4, G, 8, 8, 2.2, '#d6c08f') + bx(x - 3.2, y - 3.2, G + 2.2, 6.4, 6.4, 3.2, '#e7d6a9', 'win') + bx(x - 3.8, y - 3.8, G + 5.4, 7.6, 7.6, .8, '#2dd4bf', 'rf') + bx(x - 2.2, y - 2.2, G + 6.2, 4.4, 4.4, 1.6, '#e7d6a9') + bx(x - 2.8, y - 2.8, G + 7.8, 5.6, 5.6, .7, '#14b8a6', 'rf');
-    const tower = (x, y) => bx(x - 4, y - 4, G, 8, 8, 9, '#a7a29a', 'win') + bx(x - 3.2, y - 3.2, G + 9, 6.4, 6.4, 8, '#c4b9a5', 'win') + bx(x - 2.3, y - 2.3, G + 17, 4.6, 4.6, 6, '#d8c9ad', 'win') + bx(x - 1.4, y - 1.4, G + 23, 2.8, 2.8, 4, '#e8c56b') + bx(x - .25, y - .25, G + 27, .5, .5, 3, '#9ca3af') + bx(x - .3, y - .3, G + 30, .6, .6, .6, '#ef4444');
-    const ENV = {
-      beach() {
-        let t = '';
-        [[0, -36, 16, 12, 10, '#86efac', '#16a34a'], [20, -34, 14, 11, 7, '#fda4af', '#e11d48'], [38, -38, 18, 14, 13, '#fde68a', '#f59e0b'], [60, -34, 14, 11, 8, '#93c5fd', '#2563eb'], [78, -36, 16, 12, 11, '#c4b5fd', '#7c3aed'], [118, -30, 13, 12, 9, '#fecdd3', '#fb7185'], [-30, -30, 13, 12, 7, '#bbf7d0', '#22c55e']].forEach(q => t += hs(q[0], q[1], q[2], q[3], q[4], q[5], q[6]));
-        [[-19, 6], [-19, 30], [-19, 56], [-19, 80], [116, 4], [116, 26], [-6, -20], [104, -20], [16, -20], [86, -20]].forEach(q => t += palm(q[0], q[1], .9 + ((q[0] + q[1]) % 3) * .08));
-        [[124, 48, '#ef4444'], [132, 62, '#f97316'], [124, 76, '#3b82f6'], [134, 90, '#ef4444'], [122, 104, '#f97316'], [136, 112, '#ef4444']].forEach(q => t += umb(q[0], q[1], q[2]) + chair(q[0] + 3, q[1] + 1, '#38bdf8'));
-        [[34, 128], [-34, 92], [-48, 50], [70, 142]].forEach(q => t += boat(q[0], q[1]));
-        [[-24, 116], [-26, -14], [118, 116]].forEach(q => t += bush(q[0], q[1], '#34d399', 4));
-        return t;
-      },
-      park() {
-        let t = '';
-        [[-9, -9], [109, -9], [-9, 109], [109, 109]].forEach(q => t += temple(q[0], q[1]));
-        [[38, -22, 24, 5], [38, 117, 24, 5]].forEach(q => { for (let k = 0; k < 4; k++) t += bx(q[0] + k * 1.5, q[1] + (q[1] < 0 ? -k * 1.6 : k * 1.6), G - .1 - k * .45, q[2] - k * 3, 1.8, .55, k % 2 ? '#d9c391' : '#e7d6a9'); });
-        [[-22, 38, 5, 24], [117, 38, 5, 24]].forEach(q => { for (let k = 0; k < 4; k++) t += bx(q[0] + (q[0] < 0 ? -k * 1.6 : k * 1.6), q[1] + k * 1.5, G - .1 - k * .45, 1.8, q[3] - k * 3, .55, k % 2 ? '#d9c391' : '#e7d6a9'); });
-        [[-26, 6], [-26, 72], [124, 6], [124, 72], [6, -26], [72, -26], [6, 124], [72, 124], [-34, 30], [130, 92], [96, 134], [-30, 124]].forEach((q, k) => t += bush(q[0], q[1], k % 3 ? '#22c55e' : '#16a34a', 4 + (k % 2)));
-        [[-40, -10], [140, 20], [20, 140], [-12, -40]].forEach(q => t += ctree(q[0], q[1], '#4ade80'));
-        return t;
-      },
-      city() {
-        let t = '';
-        t += tower(-30, -30);
-        [[0, -40, 16, 14, 12, '#b45309', '#78350f'], [22, -38, 12, 12, 8, '#d6a77a', '#92400e'], [40, -42, 18, 16, 16, '#94a3b8', '#475569'], [64, -38, 12, 12, 9, '#0f766e', '#134e4a'], [82, -40, 16, 14, 13, '#c2410c', '#7c2d12'],
-          [-42, 0, 14, 16, 10, '#a8a29e', '#57534e'], [-40, 24, 12, 14, 7, '#e7b98a', '#9a3412'], [-44, 46, 16, 16, 14, '#64748b', '#334155'], [-40, 72, 12, 14, 8, '#b45309', '#78350f'],
-          [118, 0, 14, 14, 9, '#d6a77a', '#92400e'], [120, 22, 12, 14, 12, '#0f766e', '#134e4a'], [118, 72, 14, 14, 8, '#c2410c', '#7c2d12'], [120, 94, 12, 12, 11, '#94a3b8', '#475569'], [2, 120, 14, 12, 9, '#a8a29e', '#57534e'], [70, 120, 14, 12, 12, '#e7b98a', '#9a3412']].forEach(q => t += hs(q[0], q[1], q[2], q[3], q[4], q[5], q[6]));
-        [[-20, -20], [-20, 20], [-20, 60], [-20, 100], [120, 50], [110, -20], [30, 120], [50, 120], [100, 120], [-20, 120]].forEach(q => t += ctree(q[0], q[1], '#fb923c'));
-        [[-8, -8], [108, -8], [-8, 108], [108, 108], [50, -10], [50, 110]].forEach(q => t += lamp(q[0], q[1]));
-        t += car(30, -11, '#facc15') + car(96, 111, '#facc15') + car(-11.6, 70, '#ef4444', 1) + car(110, 20, '#3b82f6', 1);
-        return t;
-      }
-    };
-    const MAPS = ['beach', 'park', 'city'], MAPN = { beach: 'Pantai', park: 'Taman', city: 'Kota' };
-    let th = 'beach'; try { th = localStorage.getItem('rtyn-mono-map') || 'beach'; } catch (e) { } if (MAPS.indexOf(th) < 0) th = 'beach';
-    const fieldSvg = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="#fff" stroke-width=".9" fill="none" opacity=".92"><path d="M1 99L99 1"/><circle cx="50" cy="50" r="17"/><circle cx="50" cy="50" r="6"/>' + [0, 60, 120, 180, 240, 300].map(d => { const r = (d + 45) * Math.PI / 180; return '<path d="M' + (50 + 6 * Math.cos(r)).toFixed(1) + ' ' + (50 + 6 * Math.sin(r)).toFixed(1) + 'L' + (50 + 17 * Math.cos(r)).toFixed(1) + ' ' + (50 + 17 * Math.sin(r)).toFixed(1) + '"/>'; }).join('') + '<path d="M9 30L30 9L46 25L25 46Z"/><path d="M54 75L75 54L91 70L70 91Z"/></g></svg>';
+    const tree = (x, y) => bx(x, y, 0, .9, .9, 2, '#92400e') + bx(x - 1, y - 1, 2, 2.9, 2.9, 2.4, '#16a34a') + bx(x - .4, y - .4, 4.4, 1.7, 1.7, 1.4, '#4ade80');
+    const hs = (x, y) => bx(x, y, H, 2.2, 2.2, 1.6, '#22c55e', 'win') + bx(x - .25, y - .25, H + 1.6, 2.7, 2.7, .5, '#15803d');
     const bld = (ty, o, l) => ty !== 'p' ? bx(6.9, 1, H, .35, .35, 3.4, '#475569') + bx(7.2, 1.05, H + 2, 2.1, .15, 1.3, o) + bx(1.4, 4, H, 5, 3.6, 1.6, '#e2e8f0', 'win') + bx(1.2, 3.8, H + 1.6, 5.4, 4, .6, o)
       : l === 0 ? bx(4.3, 4.3, H, .35, .35, 3.4, '#475569') + bx(4.65, 4.35, H + 1.9, 2.3, .15, 1.4, o)
-      : l === 1 ? bx(2.2, 4.3, H, 4.6, 3.6, 2.4, W, 'win') + bx(1.8, 3.9, H + 2.4, 5.4, 4.4, .9, o) + bx(5.4, 4.5, H + 3.3, .8, .8, 1.3, '#7c2d12')
-      : l === 2 ? bx(1.6, 3.7, H, 5.8, 4.6, 4.2, W, 'win') + bx(1.3, 3.4, H + 4.2, 6.4, 5.2, .9, o) + bx(5.8, 4, H + 5.1, .9, .9, 1.4, '#7c2d12')
-      : bx(1.4, 3.5, H, 6.2, 5, 2.6, W, 'win') + bx(2.2, 4, H + 2.6, 4.6, 4, 3, o, 'win') + bx(3.2, 4.5, H + 5.6, 2.6, 3, 2.4, '#fbbf24', 'win') + bx(4.3, 5.6, H + 8, .35, .35, 2.2, '#ef4444');
-    let h = '<div class="g3-cam"><div class="g3-bd" data-bd>';
-    h += '<i class="gnd"></i><i class="rdr"></i>' + bx(-2.6, -2.6, -1.4, 105.2, 105.2, 1.4, '#efe3c2', 'rim');
-    const ROT = i => i % 10 === 0 ? -45 : i < 10 ? 0 : i < 20 ? 90 : i < 30 ? 180 : -90;
-    MT.forEach((t, i) => { const p = P(i), c = t[3] ? '<b class="bd" style="background:' + t[3] + '"></b>' : '', tp = '<div class="tw" style="transform:rotate(' + ROT(i) + 'deg)">' + c + (MICON[t[1]] ? '<span class="ic">' + MICON[t[1]] + '</span>' : '<span>' + t[0] + '</span><span class="pr">$' + t[2] + '</span>') + '<em class="ow"></em></div>';
-      h += bx((p[0] - 4.545).toFixed(2), (p[1] - 4.545).toFixed(2), 0, 9.09, 9.09, H, '#e8d9a8', 'tl" data-i="' + i + '', tp) + '<div class="bl" data-b="' + i + '" style="left:' + (p[0] - 4.545) + '%;top:' + (p[1] - 4.545) + '%"></div>'; });
-    h += bx(9.09, 9.09, 0, 81.82, 81.82, .3, '#3e9f59', 'fld', fieldSvg + '<div class="mg-lg"><div class="mg-logo" style="font-size:calc(var(--u)*4.4)">MONOPOLI <b>GO!</b></div><div class="mg-rd" data-rd></div></div>');
-    /* Bank di sisi atas, tumpukan kartu Kejutan di sisi bawah */
-    h += bx(22, 22, .3, 13, 13, 4.6, '#e8f0f9', 'win') + bx(21.3, 21.3, 4.9, 14.4, 14.4, .9, '#7aa7d6', 'rf') + bx(24.5, 24.5, 5.8, 8, 8, 1.4, '#f1f5f9') + bx(26.8, 26.8, 7.2, 3.4, 3.4, .9, '#fbbf24');
-    h += bx(64, 64, .3, 13, 13, 1.1, '#fdba74') + bx(64, 64, 1.4, 13, 13, 1.1, '#fb923c', 'dk', '<span>?</span>');
-    h += '<div class="dec3" data-env>' + ENV[th]() + '</div>';
-    h += [[33, 51], [51, 33]].map((q, k) => '<div class="dc" style="left:' + q[0] + '%;top:' + q[1] + '%"><div class="dj" data-dj><div class="cb" data-cb="' + k + '">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="cf f' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('');
+      : bx(.9, .9, H, .3, .3, 2.6, '#475569') + bx(1.2, .95, H + 1.5, 1.7, .12, 1.1, o) + (l === 1 ? hs(3.4, 5.4) : l === 2 ? hs(1.8, 5.4) + hs(5, 5.4) : bx(2.3, 4.5, H, 4.8, 3.6, 3.4, '#ef4444', 'win') + bx(2, 4.2, H + 3.4, 5.4, 4.2, .7, '#b91c1c') + bx(3.6, 5.2, H + 4.1, 1.6, 1.6, 1.2, '#fde047'));
+    /* ---- Map isometrik ala Monopoly GO ---- */
+    const MAPS3 = [['beach', 'Pantai', '🏖️'], ['temple', 'Kuil', '🏛️'], ['city', 'Kota', '🏙️']];
+    const palm = (x, y) => bx(x, y, 0, 1, 1, 6, '#a16207') + bx(x - 3.2, y - .5, 6, 7.4, 2, .5, '#16a34a', 'sx') + bx(x - .5, y - 3.2, 6, 2, 7.4, .5, '#22c55e', 'sx') + bx(x - 2, y - 2, 6.5, 5, 5, .5, '#4ade80', 'sx') + bx(x - .2, y - .2, 5.2, 1.4, 1.4, .8, '#7c2d12', 'sx');
+    const umb = (x, y, c) => bx(x, y, 0, .4, .4, 4, '#e5e7eb', 'sx') + bx(x - 2.4, y - 2.4, 4, 5.2, 5.2, .7, c, 'sx') + bx(x + 3.2, y, 0, 3, 1.4, 1, '#f8fafc', 'sx');
+    const boat = (x, y) => bx(x, y, .3, 7, 3, 1.3, '#fbcfe8', 'sx') + bx(x + 1, y + .6, 1.6, 4, 1.8, .9, '#f9a8d4', 'sx') + bx(x + 3.3, y + 1.3, 2.5, .35, .35, 4, '#e2e8f0', 'sx');
+    const car = (x, y, c) => bx(x, y, .3, 6, 3, 1.6, c, 'sx') + bx(x + 1.4, y + .3, 1.9, 3, 2.4, 1.2, '#fde68a', 'win sx');
+    const tower = (x, y, w, d, hh, c) => bx(x, y, 0, w, d, hh, c, 'win') + bx(x - .4, y - .4, hh, w + .8, d + .8, .8, '#e2e8f0');
+    const tree2 = (x, y, c) => bx(x, y, 0, .9, .9, 2, '#92400e', 'sx') + bx(x - 1.2, y - 1.2, 2, 3.3, 3.3, 2.6, c, 'sx') + bx(x - .5, y - .5, 4.6, 1.9, 1.9, 1.2, c, 'sx');
+    const stairs = (x, y, c) => [0, 1, 2, 3].map(k => bx(x + k * 1.6, y + k * 1.6, 0, 20 - k * 3.2, 20 - k * 3.2, (k + 1) * 1.5, c, 'sx')).join('');
+    const turret = (x, y) => bx(x, y, 0, 10, 10, 10, '#e2b57a', 'win') + bx(x - 1, y - 1, 10, 12, 12, 1.5, '#14b8a6') + bx(x + 3, y + 3, 11.5, 4, 4, 3, '#0d9488');
+    function scene(k) {
+      const Pm = { beach: ['#f6d9bd', '#f3bccb', '#f5b0c2'], temple: ['#6cc84a', '#d6aa66', '#e8cd96'], city: ['#5f6874', '#c6cdd7', '#b9c2ce'] }[k];
+      let t = bx(-70, -70, -3, 240, 240, 3, Pm[0], 'g0') + bx(-16, -16, 0, 132, 132, .3, Pm[2], 'g0') + bx(-3.5, -3.5, 0, 107, 107, .6, Pm[1], 'g0');
+      if (k === 'beach') {
+        t += bx(-70, -40, 0, 50, 170, .35, '#25b7cc', 'sea') + bx(-21, -40, 0, 3, 170, .38, '#c4f3f6', 'g0') + boat(-52, 14) + boat(-44, 78) + boat(-58, 46);
+        [[-9, 14], [-9, 62], [109, 20], [110, 74], [40, -9], [76, 109]].forEach(q => t += palm(q[0], q[1]));
+        t += car(-11, 38, '#facc15') + car(112, 52, '#fb7185');
+        [[124, 96, '#f97316'], [133, 80, '#ef4444'], [128, 112, '#3b82f6'], [118, 124, '#f97316'], [140, 100, '#3b82f6']].forEach(q => t += umb(q[0], q[1], q[2]));
+        t += tower(118, -34, 16, 16, 22, '#2fc26b') + tower(136, -20, 14, 14, 15, '#f9a8d4') + tower(112, -48, 12, 12, 12, '#84cc16') + tower(-40, 120, 14, 14, 12, '#fdba74');
+      } else if (k === 'temple') {
+        t += stairs(-34, -34, '#c98f4a') + stairs(114, -34, '#c98f4a') + stairs(-34, 114, '#c98f4a') + turret(-30, 108) + turret(118, 108) + turret(-30, -34) + turret(118, -34);
+        [[-9, 30], [-9, 70], [108, 30], [108, 70], [30, -9], [70, 108]].forEach(q => t += tree2(q[0], q[1], '#16a34a'));
+        t += bx(-14, 40, 0, 6, 20, 2.2, '#c98f4a', 'sx') + bx(108, 40, 0, 6, 20, 2.2, '#c98f4a', 'sx') + bx(40, -14, 0, 20, 6, 2.2, '#c98f4a', 'sx') + bx(40, 108, 0, 20, 6, 2.2, '#c98f4a', 'sx');
+        t += bx(-60, 20, 0, 30, 30, 1, '#8fdc5b', 'sx') + bx(130, 40, 0, 30, 30, 1, '#8fdc5b', 'sx');
+      } else {
+        t += bx(-70, 44, 0, 240, 18, .2, '#4b5563', 'g0') + bx(44, -70, 0, 18, 240, .2, '#4b5563', 'g0');
+        for (let q = -60; q < 170; q += 14) t += bx(q, 52.6, .2, 7, 1.2, .08, '#e5e7eb', 'sx') + bx(52.6, q, .2, 1.2, 7, .08, '#e5e7eb', 'sx');
+        t += tower(-46, -46, 18, 18, 26, '#a8553a') + tower(-22, -48, 14, 14, 18, '#2a8a8a') + tower(118, -44, 18, 18, 22, '#3b6fb0') + tower(140, -26, 14, 14, 14, '#c2703a');
+        t += tower(-46, 118, 18, 18, 20, '#3b6fb0') + tower(-22, 130, 14, 14, 15, '#a8553a') + tower(122, 120, 18, 18, 24, '#2a8a8a');
+        t += bx(-34, -34, 0, 10, 10, 6, '#d4a017') + bx(-32, -32, 6, 6, 6, 8, '#f5c542') + bx(-30.5, -30.5, 14, 3, 3, 6, '#f5c542') + bx(-29.5, -29.5, 20, .8, .8, 5, '#ef4444');
+        [[-9, 20], [-9, 76], [108, 22], [108, 78], [20, -9], [78, 108]].forEach(q => t += tree2(q[0], q[1], '#f97316'));
+        t += car(-12, 56, '#facc15') + car(30, 112, '#facc15') + car(112, 30, '#e5e7eb');
+      }
+      return t;
+    }
+    const SIDE = i => i % 10 === 0 ? 0 : i < 10 ? 0 : i < 20 ? 90 : i < 30 ? 180 : 270;
+    const tileHtml = (t, i) => {
+      const ty = t[1], ic = MTI[i] || MICON[ty], band = t[3] ? '<b class="bd" style="background:' + t[3] + '"></b>' : '';
+      const body = ty === 'p' ? '<span class="nm">' + t[0] + '</span><span class="pr">$' + t[2] + '</span>' : '<span class="ic">' + ic + '</span><span class="lb">' + t[0] + (t[2] && ty !== 't' ? ' $' + t[2] : t[2] ? ' $' + t[2] : '') + '</span>';
+      return '<div class="ti" style="transform:rotate(' + SIDE(i) + 'deg)">' + band + body + '<em class="ow"></em></div>';
+    };
+    const MAPK = 'rtyn-mono-map3'; let mapK = 'beach'; try { const q = localStorage.getItem(MAPK); if (MAPS3.some(m => m[0] === q)) mapK = q; } catch (e) { }
+    let h = '<div class="g3-sky"><i class="sun"></i><i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i></div><div class="g3-cam"><div class="g3-bd" data-bd>';
+    h += '<div class="scn" data-scn></div>';
+    MT.forEach((t, i) => { const p = P(i);
+      h += bx((p[0] - 4.545).toFixed(2), (p[1] - 4.545).toFixed(2), 0, 9.09, 9.09, H, '#e8e0bf', 'tl k-' + (t[4] || t[1]) + '" data-i="' + i + '', tileHtml(t, i)) + '<div class="bl" data-b="' + i + '" style="left:' + (p[0] - 4.545) + '%;top:' + (p[1] - 4.545) + '%"></div>'; });
+    h += bx(21, 21, 0, 58, 58, .8, '#4aa35c', 'pl', '<div style="text-align:center"><div class="mg-ban">MONOPOLI GO</div><div class="mg-rd" data-rd style="display:inline-block"></div></div>');
+    h += bx(44, 22, .8, 12, 10, 4, '#f1f5f9', 'win') + bx(43, 21, 4.8, 14, 12, .8, '#38bdf8') + bx(48, 25, 5.6, 4, 4, 2, '#e0f2fe', 'win');
+    h += bx(41, 70, .8, 17, 12, .7, '#f1f5f9') + bx(42, 71, 1.5, 15, 10, .9, '#f97316', 'dk', '?');
+    h += [[43, 60], [58, 60]].map((q, k) => '<div class="dc" style="left:' + q[0] + '%;top:' + q[1] + '%"><div class="dj" data-dj><div class="cb" data-cb="' + k + '">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="cf f' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('');
     h += '</div></div><div class="g3-cards" data-kc><div class="kt" data-kt></div><div class="kr" data-kr></div></div><div class="mg-pn" data-pn></div><div class="mg-dec" data-dec></div>';
-    host.innerHTML = '<div class="mg-cash" data-cs></div><div class="mg-bar" data-bar><button class="g3-cb" data-cm type="button">🎥 Ikuti</button><button class="g3-cb" data-map type="button">🗺️ Map</button><button class="g3-cb g3-gx" data-gx type="button">⚙️ Grafis</button><button class="g3-cb g3-mg" data-mg type="button">🏗️ Properti</button></div><div class="g3 mp" data-th="' + th + '" data-sc>' + h + '</div>';
+    host.innerHTML = '<div class="mg-cash" data-cs></div><div class="mg-bar" data-bar><button class="g3-cb" data-cm type="button">🎥 Ikuti</button><button class="g3-cb g3-gx" data-gx type="button">⚙️ Grafis</button><button class="g3-cb g3-mg" data-mg type="button">🏗️ Properti</button><button class="g3-cb" data-mp type="button">🗺️ Map</button></div><div class="g3" data-sc>' + h + '</div>';
     const $q = s => host.querySelector(s), sc = $q('[data-sc]'), bd = $q('[data-bd]'), cs = $q('[data-cs]'), dec = $q('[data-dec]'), pn = $q('[data-pn]'), rd = $q('[data-rd]'), kc = $q('[data-kc]'), kt = $q('[data-kt]'), kr = $q('[data-kr]'), cbs = host.querySelectorAll('[data-cb]'), djs = host.querySelectorAll('[data-dj]');
     dec.onclick = e => { const b = e.target.closest('[data-o]'); if (b) X.pick(+b.dataset.o); };
     const pnHtml = S => {
@@ -2778,23 +2742,15 @@ html .g3 .tk{rotate:none!important;background-image:none!important;box-shadow:no
     };
     pn.onclick = e => { if (e.target.closest('[data-px]')) { pn.classList.remove('on'); return; } const b = e.target.closest('[data-mg-a]'); if (b && !b.disabled) X.act({ k: 'mg', i: +b.dataset.mgA }); };
     $q('[data-mg]').onclick = () => { pn.classList.toggle('on'); if (pn.classList.contains('on') && X.S()) pn.innerHTML = pnHtml(X.S()); };
-    /* Ukuran papan menyesuaikan lebar & tinggi area (portrait maupun landscape) */
-    const camEl = $q('.g3-cam');
-    const setU = () => {
-      const W = sc.clientWidth, Hh = sc.clientHeight;
-      if (W && Hh) { const d2 = sc.classList.contains('rt-mono-2d'), z = d2 ? Math.min(W, Hh) * .97 : Math.min(W * .7, Hh * .86); camEl.style.width = camEl.style.height = z + 'px'; camEl.style.left = (W - z) / 2 + 'px'; camEl.style.top = (Hh * .5 - z / 2) + 'px'; }
-      sc.style.setProperty('--u', (bd.offsetWidth / 100 || 3.4) + 'px');
-    }; setU();
-    if (window.MutationObserver) new MutationObserver(setU).observe(sc, { attributes: true, attributeFilter: ['class'] });
+    const scn = $q('[data-scn]'), mpBtn = $q('[data-mp]');
+    const applyMap = () => { sc.dataset.map = mapK; scn.innerHTML = scene(mapK); const m = MAPS3.find(x => x[0] === mapK); mpBtn.textContent = m[2] + ' Map: ' + m[1]; };
+    mpBtn.onclick = () => { mapK = MAPS3[(MAPS3.findIndex(x => x[0] === mapK) + 1) % MAPS3.length][0]; try { localStorage.setItem(MAPK, mapK); } catch (e) { } applyMap(); };
+    applyMap();
+    const setU = () => sc.style.setProperty('--u', (bd.offsetWidth / 100 || 3.4) + 'px'); setU();
     if (window.ResizeObserver) new ResizeObserver(setU).observe(sc); else addEventListener('resize', setU);
     let follow = true, last = 0, tk = null, shown = null, anim = 0, dRid = 0, dk = 1, lastCr = 0, kcUntil = 0, tm = [], kT = [], cv = [], pO = {}, pL = {}, pM = {};
-    const mapBtn = $q('[data-map]'), envEl = $q('[data-env]'), setMapBtn = () => { mapBtn.textContent = '🗺️ Map: ' + MAPN[th]; };
-    mapBtn.onclick = () => { th = MAPS[(MAPS.indexOf(th) + 1) % MAPS.length]; try { localStorage.setItem('rtyn-mono-map', th); } catch (e) { } sc.dataset.th = th; envEl.innerHTML = ENV[th](); setMapBtn(); };
-    setMapBtn();
-    /* Kamera isometrik: papan diputar 45° (START di bawah, seperti diorama) */
-    const RX = 56, RZ = 45, CR = Math.cos(RZ * Math.PI / 180), SR = Math.sin(RZ * Math.PI / 180), CX = Math.cos(RX * Math.PI / 180);
-    const camXY = (px, py) => { const x = px - 50, y = py - 50, z = 1.6, sx = x * CR - y * SR, sy = (x * SR + y * CR) * CX; sc.style.setProperty('--tx', (-sx * z * .8).toFixed(2) + '%'); sc.style.setProperty('--ty', (-sy * z * .8 + 6).toFixed(2) + '%'); sc.style.setProperty('--sc', z); sc.style.setProperty('--rz', (RZ - sx * .05).toFixed(2) + 'deg'); };
-    const cam = i => { if (!follow) { sc.style.cssText += ';--tx:0%;--ty:0%;--sc:1;--rz:' + RZ + 'deg'; return; } const p = P(i); camXY(p[0], p[1]); last = i; };
+    const camXY = (px, py) => { const x = px - 50, y = py - 50, c = Math.SQRT1_2, rx = (x - y) * c, ry = (x + y) * c; sc.style.setProperty('--tx', (-rx * 1).toFixed(2) + '%'); sc.style.setProperty('--ty', (-ry * .55).toFixed(2) + '%'); sc.style.setProperty('--sc', 1.2); sc.style.setProperty('--rz', '45deg'); };
+    const cam = i => { if (!follow) { sc.style.cssText += ';--tx:0%;--ty:0%;--sc:.74;--rz:45deg'; return; } const p = P(i); camXY(p[0], p[1]); last = i; };
     const GQ = ['high', 'mid', 'low'], GN = { high: 'Tinggi', mid: 'Sedang', low: 'Rendah' };
     let gq = 'high'; try { gq = localStorage.getItem('rtyn-mono-gfx'); } catch (e) { }
     if (GQ.indexOf(gq) < 0) gq = document.documentElement.classList.contains('rt-lite') ? 'mid' : 'high';
@@ -2839,20 +2795,17 @@ html .g3 .tk{rotate:none!important;background-image:none!important;box-shadow:no
     }
     function build(S) {
       bd.querySelectorAll('.tk').forEach(e => e.remove());
-      tk = S.seats.map((ci, j) => { const e = document.createElement('b'); e.className = 'tk'; e.style.setProperty('--c', PCOL[ci]); e.innerHTML = '<i class="rg"></i><i class="sh"></i><i class="bb"><i class="bi mpw"><i class="pb"></i><i class="pg l"></i><i class="pg r"></i><i class="pt"></i><i class="ph"></i><i class="nt"></i></i></i>'; bd.appendChild(e); return e; });
+      tk = S.seats.map((ci, j) => { const e = document.createElement('b'); e.className = 'tk'; e.style.setProperty('--c', PCOL[ci]); e.innerHTML = '<i class="rg"></i><i class="sh"></i><i class="bb"><i class="bi"><i class="ba"></i><i class="bo"></i><i class="hd"><u class="ph"></u><b class="em">' + MAVA[ci] + '</b><u class="gl"></u></i></i></i>'; bd.appendChild(e); return e; });
       shown = S.pos.map(() => 0); S.pos.forEach((n, j) => place(j, n)); anim = S.rid; dRid = S.rid; cv = S.seats.map(() => MSTART); pO = {}; pL = {}; pM = {}; lastCr = 0;
       bd.querySelectorAll('.bl').forEach(e => e.innerHTML = ''); bd.querySelectorAll('.ow').forEach(e => e.style.background = 'transparent');
-      cs.innerHTML = S.seats.map((ci, j) => '<div class="mg-c" data-c="' + j + '" style="--c:' + PCOL[ci] + '"><i class="av"></i><em></em><span class="cr"></span><b>$' + MSTART + '</b></div>').join(''); cur = S; applyProf(); cam(0);
+      cs.innerHTML = S.seats.map((ci, j) => '<div class="mg-c" data-c="' + j + '" style="--c:' + PCOL[ci] + '"><span><i class="mav">' + MAVA[ci] + '</i><em class="crn"></em></span><b>$' + MSTART + '</b></div>').join(''); paintAv(); cam(0);
     }
-    /* Foto profil → kepala pion 3D + chip uang. Tanpa foto: emoji bawaan */
-    let cur = null;
-    const setAv = (el, p, ci) => { if (!el) return; el.textContent = ''; if (p && p.a) { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.onerror = () => { el.textContent = MAVA[ci]; }; im.src = p.a; el.appendChild(im); } else el.textContent = MAVA[ci]; };
-    function applyProf() {
-      const S = cur; if (!S || !tk) return;
-      S.seats.forEach((ci, j) => {
-        const p = X.prof ? X.prof(j) : null, me = X.local && !X.local() && X.my && X.my() === j, name = (p && p.n) || PNAME[ci];
-        setAv(tk[j] && tk[j].querySelector('.ph'), p, ci); const nt = tk[j] && tk[j].querySelector('.nt'); if (nt) nt.textContent = me ? 'Kamu' : name;
-        const c = cs.querySelector('[data-c="' + j + '"]'); if (c) { setAv(c.querySelector('.av'), p, ci); c.querySelector('em').textContent = me ? 'Kamu' : name; }
+    function paintAv() {
+      if (!tk) return;
+      tk.forEach((e, j) => {
+        const a = X.av ? X.av(j) : '', u = /^data:image\/|^https:\/\//.test(a || '') ? a : '', hd = e.querySelector('.hd'); if (hd.dataset.u === u) return; hd.dataset.u = u;
+        const bg = u ? 'url("' + u.replace(/["\\\n\r]/g, '') + '")' : ''; hd.querySelector('.ph').style.backgroundImage = bg; hd.classList.toggle('pic', !!u);
+        const m = cs.querySelector('[data-c="' + j + '"] .mav'); if (m) { m.style.backgroundImage = bg; m.classList.toggle('pic', !!u); }
       });
     }
     let tl0 = null;
@@ -2867,7 +2820,7 @@ html .g3 .tk{rotate:none!important;background-image:none!important;box-shadow:no
           if (d >= 100) { burst('💰', 8, 50, 50); X.snd('coin'); } else if (d <= -100) { burst('💸', 6, 50, 50); X.snd('pay'); } } });
       rd.textContent = 'Ronde ' + Math.min(S.round, MAXR) + '/' + MAXR + ' · Terjual ' + MONO.sold(S)[0] + '/' + MONO.sold(S)[1];
       const al = S.seats.map((x, j) => j).filter(j => !S.out[j]), lead = al.reduce((b, j) => MONO.worth(S, j) > MONO.worth(S, b) ? j : b, al[0]);
-      S.seats.forEach((ci, j) => { const c = cs.querySelector('[data-c="' + j + '"] .cr'); if (c) c.textContent = j === lead && S.round > 1 && al.length > 1 ? '👑' : ''; });
+      S.seats.forEach((ci, j) => { const c = cs.querySelector('[data-c="' + j + '"] .crn'); if (c) c.textContent = j === lead && S.round > 1 && al.length > 1 ? '👑' : ''; });
     }
     const cardHtml = (id, k) => { const c = MCARDS[id], neg = (c.t === '$' && c.v < 0) || c.t === 'jail'; return '<div class="kd" data-k="' + k + '" style="--d:' + k * .1 + 's"><div class="ki"><div class="kf"><b>?</b></div><div class="kb ' + (neg ? 'neg' : 'pos') + '"><span class="e">' + c.i + '</span><b>' + c.n + '</b><em>' + MCV(c) + '</em></div></div></div>'; };
     function cardsUI(ids) { const key = ids.join(); if (kr.dataset.ids !== key) { kr.dataset.ids = key; kr.innerHTML = ids.map(cardHtml).join(''); kr.querySelectorAll('.kd').forEach(e => e.onclick = () => { if (kc.classList.contains('can')) X.pick(+e.dataset.k); }); } }
@@ -2879,10 +2832,9 @@ html .g3 .tk{rotate:none!important;background-image:none!important;box-shadow:no
       kT.push(setTimeout(() => kc.classList.remove('on'), 1500));
     }
     return {
-      prof() { applyProf(); },
       render(S) {
         if (!tk || tk.length !== S.seats.length || S.rid === 0) build(S);
-        cur = S;
+        paintAv();
         endWalk(true); tm.forEach(clearTimeout); tm = [];
         const m = S.mv, newCr = S.cr && S.cr.n !== lastCr; let ms = 0, d0 = 0;
         S.pos.forEach((n, j) => { if ((!m || m.pl !== j) && !(newCr && S.cr.jail && S.cr.pl === j) && shown[j] !== n) place(j, n); });
