@@ -327,7 +327,7 @@ if (!window.RT?.auth) {
             '<label class="rt-supa-terms"><input type="checkbox" id="rt-supa-agree"><span>Saya setuju dengan <b>Syarat</b> &amp; <b>Kebijakan Privasi</b></span></label>'
         : currentMode === 'otp'
           ? '<p class="rt-supa-otp-note">Masukkan kode yang dikirim ke <b>' + escapeHtml(pendingEmail) + '</b>. Cek juga folder Spam.</p>' +
-            '<div class="rt-supa-input rt-supa-otpbox"><input id="rt-supa-otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" placeholder="••••••" aria-label="Kode verifikasi"></div>'
+            '<div class="rt-supa-input rt-supa-otpbox"><input id="rt-supa-otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" minlength="6" autocomplete="one-time-code" placeholder="••••••" aria-label="Kode verifikasi"></div>'
         : currentMode === 'google'
           ? field('rt-supa-email', 'Alamat Gmail', 'email', 'nama@gmail.com', 'email', 'fa-envelope', 'inputmode="email" autocapitalize="none"')
         : currentMode === 'reset'
@@ -339,7 +339,7 @@ if (!window.RT?.auth) {
             field('rt-supa-password', 'Kata sandi', 'password', 'Masukkan kata sandi', 'current-password', 'fa-lock');
       message('');
       const first = fields.querySelector('input'); if (first && matchMedia('(pointer:fine)').matches) first.focus();
-      const otp = $('#rt-supa-otp'); if (otp) { otp.focus(); otp.addEventListener('input', () => { otp.value = otp.value.replace(/\D/g, '').slice(0, 8); }); }
+      const otp = $('#rt-supa-otp'); if (otp) { otp.focus(); otp.addEventListener('input', () => { otp.value = otp.value.replace(/\D/g, '').slice(0, 6); }); }
     };
     /* Transisi kaca: isi kartu memudar -> dua kepingan biru menyatu jadi ikon -> gelombang cincin -> form baru muncul.
        fx=true hanya untuk pindah layar oleh pengguna (Daftar/Masuk/Lupa sandi/Google). Perpindahan otomatis (mis. ke layar kode) tanpa jeda. */
@@ -410,7 +410,7 @@ if (!window.RT?.auth) {
           pendingEmail = email; otpKind = 'email'; backMode = 'google'; go('otp'); startCooldown(60); message('Kode verifikasi dikirim ke Gmail kamu.', true);
         } else if (currentMode === 'otp') {
           const code = v('rt-supa-otp').trim();
-          if (!/^\d{6,8}$/.test(code)) throw new Error('Masukkan kode verifikasi yang diterima di Gmail.');
+          if (!/^\d{6}$/.test(code)) throw new Error('Masukkan kode verifikasi yang diterima di Gmail.');
           if (otpKind === 'email') await auth.verifyGmailCode(pendingEmail, code); else await auth.verifySignupOtp(pendingEmail, code);
           try { RT.notif?.push?.('social', 'Email berhasil diverifikasi', 'Akun RYNTAX Anda sudah aktif.'); } catch {}
           done();
