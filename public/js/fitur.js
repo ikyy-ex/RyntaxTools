@@ -5518,6 +5518,17 @@ RT.page_ai = function (sec) {
     $$('[data-regen]', msgsEl).forEach(b => b.onclick = () => regen());
     msgsEl.scrollTop = msgsEl.scrollHeight;
   }
+  const AI_SKEL = '<div class="rt-msg ai-skel" id="ai-typing" role="status" aria-live="polite" aria-label="Gemini AI sedang menulis"><span class="ai-sk" style="width:94%"></span><span class="ai-sk" style="width:81%"></span><span class="ai-sk" style="width:58%"></span></div>';
+  function showTyping() {
+    $('#ai-typing', msgsEl)?.remove();
+    msgsEl.insertAdjacentHTML('beforeend', AI_SKEL);
+    const sb = $('#ai-send', sec); if (sb) { sb.disabled = true; sb.classList.add('ai-busy'); }
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+  function hideTyping() {
+    $('#ai-typing', msgsEl)?.remove();
+    const sb = $('#ai-send', sec); if (sb) { sb.disabled = false; sb.classList.remove('ai-busy'); }
+  }
   async function send() {
     if (sec._aiBusy) return; const inp = $('#ai-in', sec); const q = inp.value.trim(); if (!q) return;
     let c = RT.ai.current(); if (!c) c = RT.ai.newConvo();
@@ -5527,11 +5538,11 @@ RT.page_ai = function (sec) {
     let reply;
     if (!configured) { reply = localReply(q); c.msgs.push({ role: 'assistant', content: reply, at: Date.now() }); RT.ai.save(); render(); return; }
     sec._aiBusy = true;
-    msgsEl.insertAdjacentHTML('beforeend', '<div class="rt-msg" id="ai-typing" style="opacity:.7;font-size:.83rem">Gemini AI sedang menulis…</div>'); msgsEl.scrollTop = msgsEl.scrollHeight;
+    showTyping();
     try { reply = await window.GeminiAI.ask(q, c.msgs.slice(0, -1)); }
     catch (e) { reply = 'Maaf, Gemini AI belum bisa menjawab: ' + e.message + '\nCoba tombol Regenerate beberapa saat lagi.'; }
     sec._aiBusy = false;
-    $('#ai-typing', msgsEl)?.remove();
+    hideTyping();
     c.msgs.push({ role: 'assistant', content: reply, at: Date.now() }); RT.ai.save(); render();
   }
   async function regen() {
@@ -5539,10 +5550,12 @@ RT.page_ai = function (sec) {
     const lastUser = [...c.msgs].reverse().find(m => m.role === 'user'); if (!lastUser) return;
     c.msgs = c.msgs.filter(m => m.role !== 'assistant'); RT.ai.save(); render();
     if (!configured) { c.msgs.push({ role: 'assistant', content: localReply(lastUser.content), at: Date.now() }); RT.ai.save(); render(); return; }
+    if (sec._aiBusy) return; sec._aiBusy = true; showTyping();
     try {
       const reply = await window.GeminiAI.ask(lastUser.content, c.msgs.filter(m => m !== lastUser));
       c.msgs.push({ role: 'assistant', content: reply, at: Date.now() });
     } catch (e) { c.msgs.push({ role: 'assistant', content: 'Maaf, Gemini AI belum bisa menjawab: ' + e.message, at: Date.now() }); }
+    sec._aiBusy = false; hideTyping();
     RT.ai.save(); render();
   }
   $('#ai-send', sec).onclick = send;
