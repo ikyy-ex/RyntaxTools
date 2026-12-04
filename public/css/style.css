@@ -1763,8 +1763,16 @@ html:not(.rt-ready) #home-page.active>*{animation-play-state:paused}
 html.dark #rt-sky{display:block}
 html.dark body::before{display:none}
 
-/* ===== Pencarian beranda: daftar hasil tidak boleh terpotong kartu hero ===== */
-.hero, html.dark .hero{ overflow:visible !important; z-index:20; }
-html.dark .hero::after{ inset:0 !important; width:auto !important; height:auto !important; right:0 !important; top:0 !important; border-radius:inherit; filter:none !important;
-  background:radial-gradient(circle at 100% 0,rgba(37,99,235,.30),transparent 55%) !important; }
-.rt-hero-results{ max-height:min(340px,45vh) !important; -webkit-overflow-scrolling:touch; }
+/* ===== Skeleton Ryntax AI (pengganti garis loading merah) ===== */
+.rt-msg.ai-skel{ display:grid; gap:10px; width:min(78%,420px); max-width:82%; padding:14px 16px; border-radius:14px;
+  background:var(--rt-surface2,rgba(255,255,255,.06)); animation:aiSkIn .35s cubic-bezier(.2,.8,.2,1) both; }
+.ai-sk{ display:block; height:12px; border-radius:999px;
+  background:linear-gradient(100deg,rgba(255,255,255,.07) 30%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.07) 70%) 0 0/220% 100%;
+  animation:aiSkShimmer 1.5s ease-in-out infinite; }
+.ai-sk:nth-child(2){ animation-delay:.12s } .ai-sk:nth-child(3){ animation-delay:.24s }
+html:not(.dark) .ai-sk{ background:linear-gradient(100deg,rgba(15,23,42,.07) 30%,rgba(15,23,42,.15) 50%,rgba(15,23,42,.07) 70%) 0 0/220% 100%; }
+@keyframes aiSkShimmer{ from{ background-position:120% 0 } to{ background-position:-120% 0 } }
+@keyframes aiSkIn{ from{ opacity:0; transform:translateY(8px) } to{ opacity:1; transform:none } }
+#ai-send{ transition:opacity .25s ease, transform .2s ease; }
+#ai-send.ai-busy{ opacity:.55; cursor:progress; transform:scale(.96); }
+@media (prefers-reduced-motion:reduce){ .ai-sk,.rt-msg.ai-skel{ animation:none } }
