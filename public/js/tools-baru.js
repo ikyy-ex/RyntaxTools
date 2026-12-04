@@ -1091,7 +1091,12 @@ const packHtml = p => `<div class="tb-card" id="${p}-pk" style="display:none">
 function packBind(root, p, kind) {
   const q = s => root.querySelector(s), items = PACKS[kind], on = WAN.ok();
   const msg = t => q('#' + p + '-pm').textContent = t || '';
-  if (!on) return { on, add() { } };
+  if (!on) {
+    /* di dalam APK tapi plugin native tidak ada = APK lama / belum di-build ulang */
+    const C = window.Capacitor, inApp = !!(C && (C.isNativePlatform ? C.isNativePlatform() : C.getPlatform && C.getPlatform() !== 'web'));
+    if (inApp) { q('#' + p + '-pk').style.display = 'block'; q('#' + p + '-wa').style.display = q('#' + p + '-clr').style.display = 'none'; msg('⚠ Plugin stiker WhatsApp tidak ada di APK ini. Pasang APK hasil build terbaru.'); }
+    return { on, add() { } };
+  }
   q('#' + p + '-pk').style.display = 'block';
   function render() {
     const n = items.length;
@@ -1381,7 +1386,7 @@ registerTool({
         return r;
       } catch (err) { toast('Gagal membuat WebP: ' + err.message); return null; } finally { setBusy(false); }
     }
-    q('#st-png').onclick = () => clean().toBlob(b => { if (!b) return; download(b, 'sticker.png'); info('sticker.png (' + WA.kb(b.size) + ') tersimpan.'); }, 'image/png');
+    q('#st-png').onclick = () => clean().toBlob(b => { if (!b) return; download(b, 'sticker.png'); info('sticker.png (' + WA.kb(b.size) + ') diunduh ke perangkat, belum masuk WhatsApp.'); }, 'image/png');
     q('#st-webp').onclick = async () => { const r = await makeWebp(); if (r) download(new Blob([r.u8], { type: 'image/webp' }), 'sticker.webp'); };
     q('#st-add').onclick = async () => {
       const r = await makeWebp(); if (!r) return;
