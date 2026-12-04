@@ -1,1 +1,40 @@
+// Dijalankan SETELAH `npx cap add android`: memasang plugin native WaSticker
+// (tambah pack stiker ke WhatsApp tanpa aplikasi lain) ke proyek Android hasil generate.
+import fs from 'node:fs';
+import path from 'node:path';
 
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const cfg = JSON.parse(fs.readFileSync(path.join(root, 'capacitor.config.json'), 'utf8'));
+const appId = cfg.appId;
+const javaDir = path.join(root, 'android/app/src/main/java', ...appId.split('.'));
+const manifest = path.join(root, 'android/app/src/main/AndroidManifest.xml');
+if (!fs.existsSync(manifest)) { console.error('Folder android belum ada. Jalankan `npx cap add android` dulu.'); process.exit(1); }
+
+/* 1. salin file Java (package disesuaikan dengan appId) */
+fs.mkdirSync(javaDir, { recursive: true });
+const src = path.join(root, 'android-native/java');
+for (const f of fs.readdirSync(src).filter(f => f.endsWith('.java'))) {
+  const code = fs.readFileSync(path.join(src, f), 'utf8').replace(/^package [\w.]+;/m, `package ${appId};`);
+  fs.writeFileSync(path.join(javaDir, f), code);
+  console.log('✓', path.relative(root, path.join(javaDir, f)));
+}
+
+/* 2. AndroidManifest: provider untuk WhatsApp + izin melihat paket WhatsApp (Android 11+) */
+let xml = fs.readFileSync(manifest, 'utf8');
+const provider = `
+        <provider
+            android:name="${appId}.StickerContentProvider"
+            android:authorities="\${applicationId}.stickercontentprovider"
+            android:enabled="true"
+            android:exported="true"
+            android:readPermission="com.whatsapp.sticker.READ" />
+`;
+if (!xml.includes('StickerContentProvider')) xml = xml.replace(/<\/application>/, provider + '    </application>');
+if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
+    <application`);
+fs.writeFileSync(manifest, xml);
+console.log('✓ AndroidManifest.xml diperbarui');
