@@ -1022,7 +1022,7 @@ async function shareFiles(files, title) {
   /* APK: lembar bagikan Android lewat plugin native (navigator.share di WebView tidak mendukung file) */
   try {
     const W = TBX.WAN;
-    if (!(W && W.ok())) toast('Plugin native tidak terdeteksi (' + (window.Capacitor ? 'Capacitor ada, plugin WaSticker tidak ada' : 'bukan aplikasi Capacitor') + ')');
+    if (!(W && W.ok())) toast('Diagnosa → Capacitor: ' + !!window.Capacitor + ' | androidBridge: ' + (typeof window.androidBridge) + ' | WebView: ' + /; wv\)/.test(navigator.userAgent) + ' | host: ' + location.host + ' | platform: ' + (window.Capacitor && Capacitor.getPlatform ? Capacitor.getPlatform() : '-') + ' | WaSticker: ' + (window.Capacitor && Capacitor.isPluginAvailable ? Capacitor.isPluginAvailable('WaSticker') : '-'));
     if (W && W.ok() && files && files[0]) {
       const f = files[0];
       await W.call('shareFile', { name: f.name, mime: f.type || 'application/octet-stream', title: title || '', data: await W.blobB64(f) });
