@@ -1,11 +1,17 @@
 package id.my.ryntaxtools.app;
 
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.util.Base64;
 
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -20,6 +26,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 /**
  * Jembatan web -> native untuk menambahkan pack stiker ke WhatsApp tanpa aplikasi lain.
@@ -47,6 +54,69 @@ public class WaStickerPlugin extends Plugin {
         r.put("whatsapp", installed(WA));
         r.put("business", installed(WA_BIZ));
         call.resolve(r);
+    }
+
+    private static String safeName(String n) {
+        String x = n == null ? "" : n.replaceAll("[^A-Za-z0-9_.\\-]", "_");
+        if (x.isEmpty() || x.startsWith(".")) x = "file_" + System.currentTimeMillis();
+        return x.length() > 80 ? x.substring(x.length() - 80) : x;
+    }
+
+    /** Simpan file (stiker .webp, audio, video) ke folder Download. WebView tidak bisa mengunduh blob: URL. */
+    @PluginMethod
+    public void saveFile(PluginCall call) {
+        String name = safeName(call.getString("name")), mime = call.getString("mime", "application/octet-stream"), data = call.getString("data");
+        if (data == null) { call.reject("Data kosong"); return; }
+        try {
+            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+            String where;
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(MediaStore.Downloads.MIME_TYPE, mime);
+                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) throw new Exception("Folder Download tidak bisa dibuka");
+                try (OutputStream out = getContext().getContentResolver().openOutputStream(uri)) { out.write(bytes); }
+                where = "folder Download";
+            } else {
+                File dir = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (dir == null) dir = getContext().getFilesDir();
+                if (!dir.exists()) dir.mkdirs();
+                try (FileOutputStream out = new FileOutputStream(new File(dir, name))) { out.write(bytes); }
+                where = dir.getAbsolutePath();
+            }
+            JSObject r = new JSObject();
+            r.put("where", where);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Gagal menyimpan file: " + e.getMessage());
+        }
+    }
+
+    /** Buka lembar bagikan Android untuk satu file (WhatsApp, dll). */
+    @PluginMethod
+    public void shareFile(PluginCall call) {
+        String name = safeName(call.getString("name")), mime = call.getString("mime", "*/*"), data = call.getString("data");
+        if (data == null) { call.reject("Data kosong"); return; }
+        try {
+            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+            File dir = new File(getContext().getCacheDir(), "share");
+            if (!dir.exists() && !dir.mkdirs()) throw new Exception("Folder sementara tidak bisa dibuat");
+            File f = new File(dir, name);
+            try (FileOutputStream out = new FileOutputStream(f)) { out.write(bytes); }
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType(mime);
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(send, call.getString("title", "Bagikan"));
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(chooser);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Gagal membagikan file: " + e.getMessage());
+        }
     }
 
     @PluginMethod
