@@ -52,5 +52,25 @@ if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
     </queries>
 
     <application`);
+/* 3. Izin yang dibutuhkan tool: kamera (QR Reader), mikrofon (voice chat), lokasi (jadwal sholat / cek lokasi) */
+const perms = [
+  ['uses-permission', 'android.permission.INTERNET'],
+  ['uses-permission', 'android.permission.CAMERA'],
+  ['uses-permission', 'android.permission.RECORD_AUDIO'],
+  ['uses-permission', 'android.permission.MODIFY_AUDIO_SETTINGS'],
+  ['uses-permission', 'android.permission.ACCESS_COARSE_LOCATION'],
+  ['uses-permission', 'android.permission.ACCESS_FINE_LOCATION'],
+  ['uses-feature', 'android.hardware.camera'],
+  ['uses-feature', 'android.hardware.microphone'],
+  ['uses-feature', 'android.hardware.location']
+];
+let add = '';
+for (const [tag, name] of perms) {
+  if (xml.includes(`android:name="${name}"`)) continue;
+  add += tag === 'uses-feature'
+    ? `    <uses-feature android:name="${name}" android:required="false" />\n`
+    : `    <uses-permission android:name="${name}" />\n`;
+}
+if (add) xml = xml.replace(/<application/, add + '\n    <application');
 fs.writeFileSync(manifest, xml);
 console.log('✓ AndroidManifest.xml diperbarui');
