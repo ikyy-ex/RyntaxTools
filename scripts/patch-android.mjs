@@ -30,6 +30,22 @@ const provider = `
             android:readPermission="com.whatsapp.sticker.READ" />
 `;
 if (!xml.includes('StickerContentProvider')) xml = xml.replace(/<\/application>/, provider + '    </application>');
+/* shareFile memakai FileProvider; template Capacitor biasanya sudah punya, tambahkan hanya bila belum ada */
+if (!xml.includes('.fileprovider')) {
+  const fp = `
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="\${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
+`;
+  xml = xml.replace(/<\/application>/, fp + '    </application>');
+  const xmlDir = path.join(root, 'android/app/src/main/res/xml'); fs.mkdirSync(xmlDir, { recursive: true });
+  const fpFile = path.join(xmlDir, 'file_paths.xml');
+  if (!fs.existsSync(fpFile)) fs.writeFileSync(fpFile, '<?xml version="1.0" encoding="utf-8"?>\n<paths><cache-path name="cache" path="." /><external-path name="ext" path="." /></paths>\n');
+}
 if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
