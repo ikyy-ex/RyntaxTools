@@ -2295,9 +2295,40 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         </div>`);
       V = v;
       v.querySelector('[data-a=exit]').onclick = () => confirmBox('🚪', 'Keluar dari game?', local ? 'Permainan akan dihentikan.' : 'Room akan ditutup untuk kamu.', 'Keluar', lobby);
-      v.querySelector('[data-roll]').onclick = v.querySelector('[data-dice]').onclick = () => { if (canRoll()) doAct({ k: 'roll' }); };
+      if (!C.throw) v.querySelector('[data-roll]').onclick = v.querySelector('[data-dice]').onclick = () => { if (canRoll()) doAct({ k: 'roll' }); };
       api = C.build(v.querySelector('[data-host]'), { S: () => S, snd, pickOk, pick: i => { if (pickOk()) doAct({ k: 'mv', i }); }, act: a => { if (canRoll()) doAct(a); }, can: () => canRoll(), me: () => local ? S.turn : my, av: j => (local ? (j === 0 ? PAV : '') : ((net.host ? avm() : net.av)[j] || '')) });
+      if (C.throw) setupThrow(v);
       diceFace(S.dice, S.d2);
+    }
+    /* Lempar dadu dengan gestur: tahan dadu, geser, lalu lepaskan dengan sentakan. Tap saja tidak melempar. */
+    function setupThrow(v) {
+      v.classList.add('pg-throw');
+      const dice = v.querySelector('[data-dice]'); let g = null;
+      const reset = (ms) => { dice.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.2,.8,.3,1.2)' : 'none'; dice.style.transform = ''; dice.style.opacity = ''; };
+      const down = e => {
+        if (e.button != null && e.button > 0) return;
+        if (!canRoll()) { if (S && S.ph === 'roll' && !canAct()) toast('Tunggu giliranmu 🎲'); return; }
+        e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { }
+        g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
+        dice.style.transition = 'none'; dice.classList.add('grab'); dice.classList.remove('ready');
+      };
+      const move = e => {
+        if (!g || e.pointerId !== g.id) return;
+        const t = performance.now(); g.pts.push({ x: e.clientX, y: e.clientY, t }); while (g.pts.length > 2 && t - g.pts[0].t > 130) g.pts.shift();
+        const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+        dice.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + (dx * .8) + 'deg) scale(1.12)';
+      };
+      const up = e => {
+        if (!g || e.pointerId !== g.id) return;
+        const a = g.pts[0], b = g.pts[g.pts.length - 1], dt = Math.max(16, b.t - a.t), vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt, sp = Math.hypot(vx, vy);
+        const dx = e.clientX - g.x0, dy = e.clientY - g.y0, dist = Math.hypot(dx, dy); g = null; dice.classList.remove('grab');
+        if (e.type !== 'pointercancel' && ((sp > .55 && dist > 24) || dist > 110) && canRoll()) {
+          const n = sp > .01 ? sp : 1, ux = sp > .01 ? vx / n : dx / dist, uy = sp > .01 ? vy / n : dy / dist, far = 150 + Math.min(220, sp * 130);
+          dice.style.transition = 'transform .5s cubic-bezier(.15,.7,.3,1),opacity .5s'; dice.style.transform = 'translate(' + (ux * far) + 'px,' + (uy * far) + 'px) rotate(' + (720 + sp * 200) + 'deg) scale(.7)'; dice.style.opacity = '.15';
+          doAct({ k: 'roll' }); setTimeout(() => reset(0), 520); setTimeout(() => { dice.style.transition = ''; }, 560);
+        } else { reset(260); setTimeout(() => { dice.style.transition = ''; }, 300); if (canRoll()) toast(dist < 12 ? 'Geser lalu lepaskan dadu untuk melempar 🎲' : 'Lempar lebih kuat! 🎲'); }
+      };
+      [dice, ...v.querySelectorAll('.dc')].forEach(el => { el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('dragstart', e => e.preventDefault()); });
     }
     const actorOf = () => E.actor ? E.actor(S) : S.turn;
     const canAct = () => S && S.ph !== 'over' && (local || actorOf() === my) && !wait && Date.now() >= busyUntil;
@@ -2322,12 +2353,12 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     function ctl() {
       if (!V || !V.isConnected || !S) return;
       const st = V.querySelector('[data-st]'), b = V.querySelector('[data-roll]'); if (!st) return;
-      b.disabled = !canRoll();
+      b.disabled = !canRoll(); { const dd = V.querySelector('[data-dice]'); if (dd && C.throw && !dd.classList.contains('grab')) dd.classList.toggle('ready', canRoll()); }
       let a = '', s = '';
       if (S.ph === 'over') a = 'Permainan selesai';
       else {
         const who = local ? 'Giliran ' + NMS[S.seats[S.turn]] : (S.turn === my ? 'Giliranmu' : 'Giliran ' + NMS[S.seats[S.turn]]);
-        a = who; s = S.ph === 'move' ? (canAct() ? 'Ketuk pion yang berkilau' : 'Memilih pion…') : S.ph === 'pass' ? 'Tidak ada langkah, lanjut…' : (canAct() ? 'Ketuk dadu untuk melempar' : 'Menunggu giliran…');
+        a = who; s = S.ph === 'move' ? (canAct() ? 'Ketuk pion yang berkilau' : 'Memilih pion…') : S.ph === 'pass' ? 'Tidak ada langkah, lanjut…' : (canAct() ? (C.throw ? 'Geser & lepaskan dadu untuk melempar' : 'Ketuk dadu untuk melempar') : 'Menunggu giliran…');
       }
       st.innerHTML = a + '<small>' + esc(S.msg || s) + '</small>';
       api && api.mark && api.mark();
@@ -2381,7 +2412,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
   const MSTART = 100; // uang awal tiap pemain
   const JF = 20; // denda keluar penjara
   const MONO = {
-    init(n) { const seats = seatsFor(n); return { seats, turn: 0, pos: seats.map(() => 0), cash: seats.map(() => MSTART), pot: 0, jail: seats.map(() => 0), jt: seats.map(() => 0), fj: seats.map(() => 0), out: seats.map(() => false), own: {}, lvl: {}, mort: {}, dice: 1, d2: 1, isd: false, ph: 'roll', rid: 0, win: -1, gone: {}, msg: '', mv: null, round: 1, dbl: 0, opt: null, optk: null, auc: null }; },
+    init(n) { const seats = seatsFor(n); return { seats, turn: 0, pos: seats.map(() => 0), cash: seats.map(() => MSTART), pot: 0, jail: seats.map(() => 0), jt: seats.map(() => 0), fj: seats.map(() => 0), out: seats.map(() => false), own: {}, lvl: {}, mort: {}, dice: 1, d2: 1, isd: false, ph: 'roll', rid: 0, win: -1, gone: {}, msg: '', mv: null, round: 1, dbl: 0, opt: null, optk: null, auc: null, mp: ['beach', 'temple', 'city'][Math.floor(Math.random() * 3)] }; },
     actor(S) { return S.ph === 'move' && S.auc ? S.auc.cur : S.turn; },
     worth(S, j) { let w = S.cash[j]; Object.keys(S.own).forEach(i => { if (S.own[i] === j) w += S.mort[i] ? MT[i][2] / 2 : MT[i][2] * (1 + .5 * (S.lvl[i] || 0)); }); return w; },
     pay(S, j, amt, to) {
@@ -2666,6 +2697,18 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
 .tk.on .hd{animation:tkBob 1.1s ease-in-out infinite}@keyframes tkBob{50%{transform:translateY(-8%)}}
 .mg-c .mav{display:inline-block;flex:none;width:24px;height:24px;border-radius:50%;background:#e5e7eb center/cover no-repeat;text-align:center;font-style:normal;font-size:14px;line-height:20px;border:2px solid var(--c)}
 .mg-c .mav.pic{font-size:0}.mg-c .crn{font-style:normal;margin-left:1px}
+.arc.pg:has(.g3){max-width:none}
+.arc.pg:has(.g3) .pg-pls{display:none}
+.arc.pg:has(.g3) .arc-stack{gap:8px}
+.arc.pg:has(.g3) .mg-cash{margin:2px 0}
+.arc.pg .g3{aspect-ratio:1/1.04;width:min(100%,calc((100dvh - 215px)/1.04));min-width:min(100%,290px);margin:0 auto;border-width:3px;border-radius:12px}
+body.game-full #tool-detail-page .tool-panel:has(.g3){max-width:none!important}
+.pg-throw [data-roll]{display:none!important}
+.pg-throw .pg-dice,.pg-throw .dc{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.pg-throw .pg-dice.grab{cursor:grabbing;z-index:50;box-shadow:0 10px 0 #0004;position:relative}
+.pg-throw .pg-dice.ready{animation:pgReady 1.3s ease-in-out infinite}
+@keyframes pgReady{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-6px) rotate(-6deg)}60%{transform:translateY(0) rotate(5deg)}}
+.pg-throw .pg-ctl{position:relative;z-index:30}
 `;
   function buildMono(host, X) {
     if (!document.getElementById('mg-css')) { const s = document.createElement('style'); s.id = 'mg-css'; s.textContent = MG_CSS; document.head.appendChild(s); }
@@ -2728,36 +2771,23 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     h += bx(41, 70, .8, 17, 12, .7, '#f1f5f9') + bx(42, 71, 1.5, 15, 10, .9, '#f97316', 'dk', '?');
     h += [[43, 60], [58, 60]].map((q, k) => '<div class="dc" style="left:' + q[0] + '%;top:' + q[1] + '%"><div class="dj" data-dj><div class="cb" data-cb="' + k + '">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="cf f' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('');
     h += '</div></div><div class="g3-cards" data-kc><div class="kt" data-kt></div><div class="kr" data-kr></div></div><div class="mg-pn" data-pn></div><div class="mg-dec" data-dec></div>';
-    host.innerHTML = '<div class="mg-cash" data-cs></div><div class="mg-bar" data-bar><button class="g3-cb" data-cm type="button">🎥 Ikuti</button><button class="g3-cb g3-gx" data-gx type="button">⚙️ Grafis</button><button class="g3-cb g3-mg" data-mg type="button">🏗️ Properti</button><button class="g3-cb" data-mp type="button">🗺️ Map</button></div><div class="g3" data-sc>' + h + '</div>';
+    host.innerHTML = '<div class="mg-cash" data-cs></div><div class="g3" data-sc>' + h + '</div>';
     const $q = s => host.querySelector(s), sc = $q('[data-sc]'), bd = $q('[data-bd]'), cs = $q('[data-cs]'), dec = $q('[data-dec]'), pn = $q('[data-pn]'), rd = $q('[data-rd]'), kc = $q('[data-kc]'), kt = $q('[data-kt]'), kr = $q('[data-kr]'), cbs = host.querySelectorAll('[data-cb]'), djs = host.querySelectorAll('[data-dj]');
     dec.onclick = e => { const b = e.target.closest('[data-o]'); if (b) X.pick(+b.dataset.o); };
-    const pnHtml = S => {
-      const j = X.me(), ok = X.can() && S.turn === j && S.ph === 'roll', mine = Object.keys(S.own).filter(i => S.own[i] === j);
-      let r = '<div class="pn-h"><b>Properti saya</b><span>' + (ok ? 'Bangun / gadai sebelum melempar dadu' : 'Bisa dikelola saat giliranmu, sebelum lempar dadu') + '</span><button data-px type="button">✕</button></div>';
-      if (!mine.length) return r + '<div class="pn-e">Belum punya properti.</div>';
-      return r + mine.map(i => { const t = MT[i], l = S.lvl[i] || 0, m = S.mort[i], rd = MONO.redeem(i);
-        const b = t[1] === 'p' ? '<button data-mg-a="' + (i * 2) + '" type="button"' + (ok && MONO.canBuild(S, j, +i) ? '' : ' disabled') + '>⬆️ $' + Math.round(t[2] / 2) + '</button>' : '';
-        const g = m ? '<button data-mg-a="' + (i * 2 + 1) + '" type="button"' + (ok && S.cash[j] >= rd ? '' : ' disabled') + '>💵 Tebus $' + rd + '</button>' : '<button data-mg-a="' + (i * 2 + 1) + '" type="button"' + (ok && MONO.canMort(S, +i) ? '' : ' disabled') + '>🏦 +$' + Math.round(t[2] / 2) + '</button>';
-        return '<div class="pn-r"><i style="background:' + (t[3] || '#94a3b8') + '"></i><span>' + t[0] + (m ? ' · digadaikan' : t[1] === 'p' ? ' · Lv' + l : '') + '</span>' + b + g + '</div>'; }).join('');
-    };
-    pn.onclick = e => { if (e.target.closest('[data-px]')) { pn.classList.remove('on'); return; } const b = e.target.closest('[data-mg-a]'); if (b && !b.disabled) X.act({ k: 'mg', i: +b.dataset.mgA }); };
-    $q('[data-mg]').onclick = () => { pn.classList.toggle('on'); if (pn.classList.contains('on') && X.S()) pn.innerHTML = pnHtml(X.S()); };
-    const scn = $q('[data-scn]'), mpBtn = $q('[data-mp]');
-    const applyMap = () => { sc.dataset.map = mapK; scn.innerHTML = scene(mapK); const m = MAPS3.find(x => x[0] === mapK); mpBtn.textContent = m[2] + ' Map: ' + m[1]; };
-    mpBtn.onclick = () => { mapK = MAPS3[(MAPS3.findIndex(x => x[0] === mapK) + 1) % MAPS3.length][0]; try { localStorage.setItem(MAPK, mapK); } catch (e) { } applyMap(); };
+    const scn = $q('[data-scn]');
+    { const S0 = X.S && X.S(); mapK = (S0 && MAPS3.some(m => m[0] === S0.mp)) ? S0.mp : MAPS3[Math.floor(Math.random() * MAPS3.length)][0]; }
+    const applyMap = () => { sc.dataset.map = mapK; scn.innerHTML = scene(mapK); };
     applyMap();
     const setU = () => sc.style.setProperty('--u', (bd.offsetWidth / 100 || 3.4) + 'px'); setU();
     if (window.ResizeObserver) new ResizeObserver(setU).observe(sc); else addEventListener('resize', setU);
-    let follow = true, last = 0, tk = null, shown = null, anim = 0, dRid = 0, dk = 1, lastCr = 0, kcUntil = 0, tm = [], kT = [], cv = [], pO = {}, pL = {}, pM = {};
+    let follow = false, last = 0, tk = null, shown = null, anim = 0, dRid = 0, dk = 1, lastCr = 0, kcUntil = 0, tm = [], kT = [], cv = [], pO = {}, pL = {}, pM = {};
     const camXY = (px, py) => { const x = px - 50, y = py - 50, c = Math.SQRT1_2, rx = (x - y) * c, ry = (x + y) * c; sc.style.setProperty('--tx', (-rx * 1).toFixed(2) + '%'); sc.style.setProperty('--ty', (-ry * .55).toFixed(2) + '%'); sc.style.setProperty('--sc', 1.2); sc.style.setProperty('--rz', '45deg'); };
     const cam = i => { if (!follow) { sc.style.cssText += ';--tx:0%;--ty:0%;--sc:.74;--rz:45deg'; return; } const p = P(i); camXY(p[0], p[1]); last = i; };
     const GQ = ['high', 'mid', 'low'], GN = { high: 'Tinggi', mid: 'Sedang', low: 'Rendah' };
     let gq = 'high'; try { gq = localStorage.getItem('rtyn-mono-gfx'); } catch (e) { }
     if (GQ.indexOf(gq) < 0) gq = document.documentElement.classList.contains('rt-lite') ? 'mid' : 'high';
-    const gxBtn = $q('[data-gx]'), applyGq = () => { GQ.forEach(k => sc.classList.toggle('q-' + k, k === gq)); gxBtn.textContent = '⚙️ Grafis: ' + GN[gq]; };
-    gxBtn.onclick = () => { gq = GQ[(GQ.indexOf(gq) + 1) % 3]; try { localStorage.setItem('rtyn-mono-gfx', gq); } catch (e) { } applyGq(); };
+    const applyGq = () => { GQ.forEach(k => sc.classList.toggle('q-' + k, k === gq)); };
     applyGq();
-    $q('[data-cm]').onclick = e => { follow = !follow; e.target.textContent = follow ? '🎥 Ikuti' : '🎥 Tetap'; cam(last); };
     const place = (j, i) => { const q = P(i); tk[j].style.left = q[0] + OF[j][0] + '%'; tk[j].style.top = q[1] + OF[j][1] + '%'; shown[j] = i; };
     /* Jalan mulus: bidak bergerak kontinu (rAF) tepat sebanyak angka dadu, 1 petak = 1 langkah */
     let cw = null;
@@ -2857,12 +2887,11 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         const S = X.S(); if (!S) return; const ok = S.ph === 'move' && X.pickOk(), so = ok && !S.cards && !!S.opt;
         dec.classList.toggle('show', so); kc.classList.toggle('can', ok && !!S.cards);
         if (so) { const key = S.opt.join('|'); if (dec.dataset.k !== key) { dec.dataset.k = key; dec.innerHTML = S.opt.map((o, k) => '<button class="arc-btn' + (k === 0 ? ' lime' : '') + '" data-o="' + k + '" type="button">' + o + '</button>').join(''); } } else dec.dataset.k = '';
-        if (pn.classList.contains('on')) pn.innerHTML = pnHtml(S);
         if (S.cards && !ok && kc.classList.contains('on')) kt.textContent = PNAME[S.seats[S.turn]] + ' sedang memilih kartu…';
       }
     };
   }
-  const CMONO = { name: 'Monopoli GO', prefix: 'ryntaxtools-monopoligo-v1-', icon: 'fa-sack-dollar', bg: 'linear-gradient(135deg,#f59e0b,#16a34a)', tag: 'Papan 3D! Lempar dadu, pilih kartu acak, beli & upgrade properti, bangkrutkan lawan. Online dengan kode room.', build: buildMono };
+  const CMONO = { name: 'Monopoli GO', prefix: 'ryntaxtools-monopoligo-v1-', icon: 'fa-sack-dollar', bg: 'linear-gradient(135deg,#f59e0b,#16a34a)', throw: true, tag: 'Papan 2D luas! Lempar dadu dengan gerakan geser, pilih kartu acak, beli & upgrade properti, bangkrutkan lawan. Online dengan kode room.', build: buildMono };
   const mountMono = r => mountParty(r, MONO, CMONO);
 
   /* ---------- Pendaftaran & pembuka ---------- */
