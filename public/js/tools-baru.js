@@ -7,7 +7,7 @@
    Field: id, name, category, description, keywords, badge, icon, mount(root)
    Helper app yang boleh dipakai: Util.$, Util.$$, Util.fmt, Util.toast, Util.copy
 
-   ISI FILE INI (9 tool):
+   ISI FILE INI (10 tool):
      1. stabilizer-video     (Media)      Stabilkan video goyang
      2. latihan-tinggi-badan (Fitness)    Latihan peninggi badan + model 3D
      3. pembesar-otot        (Fitness)    Latihan pembesar otot + model 3D
@@ -17,6 +17,7 @@
      7. sketsa-gambar        (Creative)   Ubah gambar apa saja jadi sketsa
      8. pembuat-sticker      (Creative)   Buat sticker (PNG/WebP 512x512, metadata WhatsApp)
      9. sticker-suara        (Creative)   Video -> stiker animasi WA + audio + MP4 bersuara
+    10. cek-nomor-sim        (Utilities)  Cek operator & validitas nomor kartu SIM
    Model 3D memakai Three.js: dipakai yang sudah ada di halaman, kalau belum
    ada otomatis dimuat dari cdnjs (butuh internet saat pertama kali).
    ===================================================================== */
@@ -1025,13 +1026,58 @@ async function trayPng(cv) {
   const t = document.createElement('canvas'); t.width = t.height = 96; t.getContext('2d').drawImage(cv, 0, 0, 96, 96);
   return new Promise(ok => t.toBlob(ok, 'image/png'));
 }
-const HOWTO = `<details class="tb-note" open><summary style="cursor:pointer;font-weight:600">Cara memasukkan ke WhatsApp (penting)</summary>
-  <p style="margin:6px 0">WhatsApp <b>tidak</b> menjadikan file WebP kiriman biasa sebagai stiker — file yang dibagikan/dilampirkan selalu tampil sebagai foto/video. Stiker hanya masuk lewat <b>pack stiker</b>:</p>
+/* ---- Kirim langsung ke chat WhatsApp (server /api/wasticker -> WhatsApp Cloud API). Kotak hanya muncul bila server sudah dikonfigurasi. ---- */
+let waCfg = null;
+async function waStatus() {
+  if (waCfg) return waCfg;
+  try { const r = await fetch('/api/wasticker', { signal: AbortSignal.timeout(8000) }); waCfg = r.ok ? await r.json() : { configured: false }; } catch (e) { waCfg = { configured: false }; }
+  return waCfg;
+}
+const waSendHtml = p => `<div class="tb-card" id="${p}-wbox" style="display:none"><b>Kirim langsung ke WhatsApp</b> <span class="tb-note">(masuk sebagai stiker, tanpa aplikasi tambahan)</span>
+  <ol class="tb-note" style="margin:6px 0 8px 18px;padding:0;line-height:1.6"><li>Kirim pesan apa saja (mis. “hi”) ke nomor bot lewat tombol di bawah — ini wajib dari aturan WhatsApp, berlaku 24 jam.</li><li>Masukkan nomor WhatsApp kamu, tekan <b>Kirim sebagai stiker</b>.</li><li>Di WhatsApp, ketuk stikernya &rarr; <b>Tambahkan ke favorit</b>.</li></ol>
+  <div class="tb-row"><a id="${p}-wbot" class="tb-btn alt" target="_blank" rel="noopener" style="text-decoration:none;display:none">1. Buka chat bot</a>
+  <input id="${p}-wph" class="field" type="tel" inputmode="tel" autocomplete="tel" placeholder="Nomor WA kamu, mis. 0812xxxx" style="max-width:240px"><button class="tb-btn" id="${p}-wsend">2. Kirim sebagai stiker</button></div>
+  <p class="tb-note" id="${p}-wmsg"></p></div>`;
+async function waBind(root, p, getBlob) {
+  const q = s => root.querySelector(s), box = q('#' + p + '-wbox'); if (!box) return;
+  const cfg = await waStatus(); if (!cfg.configured) return;
+  box.style.display = 'block';
+  if (cfg.bot) { const a = q('#' + p + '-wbot'); a.href = 'https://wa.me/' + cfg.bot + '?text=hi'; a.style.display = 'inline-block'; }
+  const ph = q('#' + p + '-wph'), btn = q('#' + p + '-wsend'), msg = q('#' + p + '-wmsg');
+  try { ph.value = localStorage.getItem('ryntax_wa_phone') || ''; } catch (e) { }
+  btn.onclick = async () => {
+    const phone = ph.value.trim(); if (phone.replace(/\D/g, '').length < 8) { msg.textContent = 'Isi nomor WhatsApp dulu.'; return; }
+    try { localStorage.setItem('ryntax_wa_phone', phone); } catch (e) { }
+    btn.disabled = true; msg.textContent = 'Menyiapkan stiker…';
+    try {
+      const blob = await getBlob(); if (!blob) { msg.textContent = 'Stiker belum siap atau melebihi batas ukuran WhatsApp. Lihat info di atas.'; return; }
+      msg.textContent = 'Mengirim ke WhatsApp…';
+      const fd = new FormData(); fd.set('phone', phone); fd.set('sticker', new File([blob], 'sticker.webp', { type: 'image/webp' }));
+      const r = await fetch('/api/wasticker', { method: 'POST', body: fd }), j = await r.json().catch(() => ({}));
+      msg.textContent = (r.ok && j.ok ? '✓ ' : '⚠ ') + (j.message || 'Gagal mengirim (HTTP ' + r.status + ').');
+    } catch (e) { msg.textContent = '⚠ Gagal terhubung ke server: ' + e.message; }
+    finally { btn.disabled = false; }
+  };
+}
+
+/* Jalur TANPA aplikasi tambahan: fitur "Buat stiker" bawaan WhatsApp (Android, iPhone, WhatsApp Web) */
+const HOWTO_BUILTIN = `<details class="tb-note" open><summary style="cursor:pointer;font-weight:600">Cara memasukkan ke WhatsApp — tanpa aplikasi tambahan</summary>
   <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6">
-  <li>Pasang aplikasi <b>Sticker Maker</b> (Android/iOS) dari toko aplikasi.</li>
-  <li>Di sini, tekan <b>Tambah ke pack</b> sampai minimal 3 stiker, lalu <b>Unduh pack (.wastickers)</b>. Buka file itu dengan Sticker Maker (Impor), lalu tekan <i>Tambahkan ke WhatsApp</i>.</li>
-  <li>Alternatif: unduh file .webp, lalu tambahkan manual ke pack di Sticker Maker lewat tombol tambah stiker (galeri/file).</li>
-  <li>Setelah masuk, stiker muncul di tab stiker WhatsApp.</li></ol></details>`;
+  <li>Kalau kotak <b>Kirim langsung ke WhatsApp</b> muncul di bawah, pakai itu: stiker masuk otomatis ke chat. Kalau tidak, ikuti langkah ini. Tekan <b>Simpan PNG untuk WhatsApp</b> di atas (file masuk ke Unduhan/Galeri).</li>
+  <li>Buka WhatsApp &rarr; buka chat mana saja (boleh chat dengan diri sendiri) &rarr; ketuk ikon <b>emoji</b> &rarr; tab <b>Stiker</b> &rarr; <b>Buat</b>.</li>
+  <li>Pilih gambar PNG tadi, rapikan jika perlu, lalu ketuk <b>Kirim</b>. Ketuk stikernya &rarr; <b>Tambahkan ke favorit</b> agar tersimpan.</li>
+  <li><b>WhatsApp Web/Desktop</b>: ikon emoji &rarr; Stiker &rarr; Buat &rarr; pilih file PNG.</li></ol>
+  <p style="margin:6px 0 0">WhatsApp tidak mengizinkan situs web menambahkan stiker ke akunmu secara langsung, jadi langkah “Buat” dari WhatsApp itu yang memasukkannya. Jangan lampirkan file lewat tombol Foto/Dokumen: itu selalu terkirim sebagai gambar biasa, bukan stiker.</p></details>`;
+const HOWTO = `<details class="tb-note"><summary style="cursor:pointer;font-weight:600">Opsional: lewat aplikasi Sticker Maker (untuk pack banyak stiker / stiker animasi)</summary>
+  <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6">
+  <li>Pasang <b>Sticker Maker</b> (Android/iOS).</li>
+  <li>Unduh file <b>.wastickers</b> dari tool ini, buka dengan Sticker Maker (Impor), lalu <i>Tambahkan ke WhatsApp</i>. Pack butuh minimal 3 stiker.</li>
+  <li>Alternatif: unduh .webp lalu tambahkan manual ke pack di aplikasi itu.</li></ol></details>`;
+const HOWTO_ANIM = `<details class="tb-note" open><summary style="cursor:pointer;font-weight:600">Cara mengirim ke WhatsApp — tanpa aplikasi tambahan</summary>
+  <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6">
+  <li>Paling mudah: unduh <b>video bersuara (MP4)</b>, lalu kirim di WhatsApp lewat lampiran Galeri/Video. Gambar dan suaranya menyatu dan langsung diputar di chat.</li>
+  <li>Kalau ingin gaya stiker + suara terpisah: kirim audionya (MP3) lewat lampiran <i>Audio</i> atau <i>Dokumen</i>.</li>
+  <li>Stiker animasi (.webp): kalau kotak <b>Kirim langsung ke WhatsApp</b> muncul setelah hasil jadi, pakai itu. Kalau tidak, WhatsApp hanya menerima stiker animasi lewat pack, jadi pakai opsi Sticker Maker di bawah.</li></ol></details>`;
 
 /* =====================================================================
    8. PEMBUAT STICKER (512x512, WebP < 100KB + metadata WhatsApp)
@@ -1058,7 +1104,7 @@ TBX.removeBg = removeBg;
 
 registerTool({
   id: 'pembuat-sticker', name: 'Pembuat Sticker', category: 'Creative', badge: 'BARU',
-  description: 'Buat sticker dari foto: hapus latar, garis tepi, teks. Hasil WebP 512×512 (<100 KB, metadata WhatsApp) dan paket .wastickers untuk diimpor ke WhatsApp.',
+  description: 'Buat sticker dari foto: hapus latar, garis tepi, teks. PNG 512×512 transparan siap dimasukkan lewat fitur “Buat stiker” bawaan WhatsApp (tanpa aplikasi tambahan).',
   keywords: 'sticker stiker whatsapp wa telegram hapus latar background remover meme teks webp png',
   icon: '<path d="M20 12V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6l8-8z"/><path d="M14 20v-4a2 2 0 0 1 2-2h4"/>',
   mount(root) {
@@ -1077,17 +1123,19 @@ registerTool({
         ${metaHtml('st')}
       </div></div>
     <div class="tb-card"><div class="tb-chk" style="width:100%;max-width:360px;margin:0 auto;border-radius:12px;overflow:hidden"><canvas id="st-cv" width="512" height="512" style="width:100%;display:block"></canvas></div>
-      <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn" id="st-add" disabled>➕ Tambah ke pack</button><button class="tb-btn alt" id="st-webp" disabled>Unduh WebP</button><button class="tb-btn alt" id="st-png" disabled>Unduh PNG</button><button class="tb-btn alt" id="st-tray" disabled>Ikon tray 96×96</button></div>
-      <p id="st-info" class="tb-note" style="text-align:center">Pilih gambar untuk mulai.</p></div>
-    <div class="tb-card"><b>Pack stiker WhatsApp</b> <span id="st-pc" class="tb-note">0 stiker</span>
+      <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn" id="st-png" disabled>Simpan PNG untuk WhatsApp</button><button class="tb-btn alt" id="st-webp" disabled>Unduh WebP</button><button class="tb-btn alt" id="st-tray" disabled>Ikon tray 96×96</button></div>
+      <p id="st-info" class="tb-note" style="text-align:center">Pilih gambar untuk mulai.</p>${HOWTO_BUILTIN}</div>
+    ${waSendHtml('st')}
+    <details class="tb-card"><summary style="cursor:pointer;font-weight:600">Opsional: pack stiker (.wastickers) untuk aplikasi Sticker Maker</summary>
+      <div style="margin-top:8px"><button class="tb-btn" id="st-add" disabled>➕ Tambah ke pack</button> <span id="st-pc" class="tb-note">0 stiker</span></div>
       <div id="st-pl" class="tb-row" style="margin:8px 0"></div>
       <div class="tb-row"><button class="tb-btn" id="st-pack" disabled>Unduh pack (.wastickers)</button><button class="tb-btn alt" id="st-clr" disabled>Kosongkan pack</button></div>
-      <p class="tb-note">Tambahkan gambar satu per satu (ganti gambar/teks, lalu “Tambah ke pack”). WhatsApp butuh minimal 3 stiker per pack, maksimal 30.</p>${HOWTO}</div>`;
+      <p class="tb-note">Tambahkan gambar satu per satu (ganti gambar/teks, lalu “Tambah ke pack”). WhatsApp butuh minimal 3 stiker per pack, maksimal 30.</p>${HOWTO}</details>`;
     const q = s => root.querySelector(s), cv = q('#st-cv'), c = cv.getContext('2d');
     const base = document.createElement('canvas'), cut = document.createElement('canvas'), L = document.createElement('canvas'), O = document.createElement('canvas');
     L.width = L.height = O.width = O.height = 512;
     const lc = L.getContext('2d'), oc = O.getContext('2d'); let ready = false;
-    const btns = ['#st-png', '#st-webp', '#st-add', '#st-tray'].map(q);
+    const btns = ['#st-png', '#st-webp', '#st-add', '#st-tray', '#st-wsend'].map(q);
     const setBusy = b => btns.forEach(x => x.disabled = b || !ready);
     function rebuild() {
       if (!ready) return;
@@ -1130,7 +1178,7 @@ registerTool({
         return r;
       } catch (err) { toast('Gagal membuat WebP: ' + err.message); return null; } finally { setBusy(false); }
     }
-    q('#st-png').onclick = () => cv.toBlob(b => b && download(b, 'sticker.png'), 'image/png');
+    q('#st-png').onclick = () => cv.toBlob(b => { if (!b) return; download(b, 'sticker.png'); q('#st-info').textContent = 'sticker.png (' + WA.kb(b.size) + ') tersimpan. Sekarang di WhatsApp: emoji → Stiker → Buat → pilih gambar ini.'; }, 'image/png');
     q('#st-webp').onclick = async () => { const r = await makeWebp(); if (r) download(new Blob([r.u8], { type: 'image/webp' }), 'sticker.webp'); };
     const pack = []; let cover = null;
     function renderPack() {
@@ -1150,6 +1198,7 @@ registerTool({
     };
     q('#st-clr').onclick = () => { pack.forEach(i => URL.revokeObjectURL(i.url)); pack.length = 0; cover = null; renderPack(); };
     q('#st-pack').onclick = () => { const m = getMeta(root, 'st'); download(WA.wastickers(pack.map(i => i.u8), m.name, m.publisher, cover), (m.name.replace(/[^\p{L}\p{N}._ -]/gu, '') || 'pack') + '.wastickers'); };
+    waBind(root, 'st', async () => { const r = await makeWebp(); return r && r.ok ? new Blob([r.u8], { type: 'image/webp' }) : null; });
     q('#st-tray').onclick = async () => { const b = await trayPng(cv); b && download(b, 'tray.png'); };
     draw();
   }
@@ -1207,7 +1256,7 @@ registerTool({
     const rg = (id, l, mn, mx, v, st = 1) => `<div><label class="tb-lbl">${l}: <b id="sv-${id}-o">${v}</b></label><input id="sv-${id}" class="tb-rng" type="range" min="${mn}" max="${mx}" step="${st}" value="${v}"></div>`;
     root.innerHTML = `
     <div class="tb-card" style="margin-top:0">
-      <p class="tb-note" style="margin:0 0 8px"><b>Catatan jujur:</b> WhatsApp tidak mendukung suara di dalam stiker. Tool ini membuat <b>stiker animasi</b> + <b>audio</b> yang pas durasinya + <b>video MP4 bersuara</b>. Masukkan stiker lewat <b>pack</b> (lihat panduan di bawah), lalu kirim audionya, atau kirim MP4-nya sebagai video.</p>
+      <p class="tb-note" style="margin:0 0 8px"><b>Catatan jujur:</b> WhatsApp tidak mendukung suara di dalam stiker. Tool ini membuat <b>stiker animasi</b> + <b>audio</b> yang pas durasinya + <b>video MP4 bersuara</b>. Cara paling mudah tanpa aplikasi tambahan: kirim <b>MP4</b>-nya sebagai video (gambar + suara menyatu).</p>
       <label class="tb-lbl">Video sumber</label><input id="sv-f" type="file" accept="video/*" class="field">
       <div class="tb-grid">
         ${rg('s', 'Mulai (detik)', 0, 0, 0, .1)}${rg('l', 'Durasi (detik, maks 10)', 1, 10, 5, .5)}
@@ -1226,7 +1275,7 @@ registerTool({
     <div class="tb-card"><div class="tb-chk" style="width:100%;max-width:300px;margin:0 auto;border-radius:12px;overflow:hidden"><canvas id="sv-cv" width="512" height="512" style="width:100%;display:block"></canvas></div>
       <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn alt" id="sv-prev" disabled>▶ Pratinjau + suara</button><button class="tb-btn" id="sv-go" disabled>Buat sticker bersuara</button></div>
       <p id="sv-info" class="tb-note" style="text-align:center">Pilih video untuk mulai.</p></div>
-    <div id="sv-res"></div>${HOWTO}`;
+    <div id="sv-res"></div>${HOWTO_ANIM}${HOWTO}`;
     const q = s => root.querySelector(s), cv = q('#sv-cv'), c = cv.getContext('2d');
     const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'auto';
     let vfile = null, vurl = '', D = 0, busy = false, previewing = false, urls = [];
@@ -1376,6 +1425,7 @@ registerTool({
         const w = await buildAnimated(start, len, meta, info);
         const wb = new Blob([w.u8], { type: 'image/webp' });
         const sd = item('1. Stiker animasi', wb, 'sticker-animasi.webp', u => `<div class="tb-chk" style="width:200px;border-radius:10px;overflow:hidden"><img id="sv-img" src="${u}" style="width:100%;display:block" alt="stiker animasi"></div>`);
+        const wd = document.createElement('div'); wd.innerHTML = waSendHtml('sv'); q('#sv-res').appendChild(wd.firstElementChild); waBind(root, 'sv', async () => w.ok ? wb : null);
         const sRow = sd.querySelector('.tb-row'), tb = document.createElement('button'); tb.className = 'tb-btn alt'; tb.textContent = 'Ikon tray 96×96';
         tb.onclick = async () => { await seekTo(start); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d')); const b = await trayPng(t); b && download(b, 'tray.png'); }; sRow.appendChild(tb);
         const pk = document.createElement('button'); pk.className = 'tb-btn'; pk.textContent = 'Unduh pack (.wastickers)';
@@ -1406,6 +1456,160 @@ registerTool({
       }
       setBusy(false); showStart();
     };
+  }
+});
+
+/* =====================================================================
+   10. CEK NOMOR KARTU SIM
+   Semua di browser, tanpa server: nomor dinormalisasi (08 / 628 / +628),
+   divalidasi panjangnya, lalu operator ditebak dari 4 digit prefix.
+   Indonesia tidak punya portabilitas nomor, jadi prefix = operator asal.
+   Ada mode cek massal (satu nomor per baris) + ekspor CSV, dan daftar
+   kode USSD untuk melihat nomor kartu sendiri.
+   ===================================================================== */
+const SIM_OPS = [
+  { op: 'Telkomsel', grp: 'Telkomsel', brand: 'simPATI / Halo / Loop', c: '#ef4444', p: ['0811', '0812', '0813', '0821', '0822', '0823'] },
+  { op: 'Telkomsel', grp: 'Telkomsel', brand: 'Kartu As / by.U', c: '#ef4444', p: ['0851', '0852', '0853'] },
+  { op: 'Indosat', grp: 'Indosat Ooredoo Hutchison', brand: 'IM3 / Mentari / Matrix', c: '#f59e0b', p: ['0814', '0815', '0816', '0855', '0856', '0857', '0858'] },
+  { op: 'Tri (3)', grp: 'Indosat Ooredoo Hutchison', brand: 'Tri', c: '#a855f7', p: ['0895', '0896', '0897', '0898', '0899'] },
+  { op: 'XL', grp: 'XLSmart', brand: 'XL / XL Prioritas', c: '#3b82f6', p: ['0817', '0818', '0819', '0859', '0877', '0878'] },
+  { op: 'Axis', grp: 'XLSmart', brand: 'AXIS', c: '#8b5cf6', p: ['0831', '0832', '0833', '0838'] },
+  { op: 'Smartfren', grp: 'XLSmart', brand: 'Smartfren', c: '#ec4899', p: ['0881', '0882', '0883', '0884', '0885', '0886', '0887', '0888', '0889'] },
+  { op: 'Ceria', grp: 'Sampoerna Telekomunikasi', brand: 'Net1 / Ceria', c: '#14b8a6', p: ['0828'] },
+  { op: 'Byru', grp: 'PSN (satelit)', brand: 'Byru', c: '#64748b', p: ['0868'] }
+];
+const SIM_MAP = {}; SIM_OPS.forEach(o => o.p.forEach(p => SIM_MAP[p] = o));
+const SIM_CC = { 1: 'Amerika Serikat/Kanada', 7: 'Rusia/Kazakhstan', 20: 'Mesir', 27: 'Afrika Selatan', 31: 'Belanda', 33: 'Prancis', 34: 'Spanyol', 39: 'Italia', 44: 'Inggris', 49: 'Jerman', 60: 'Malaysia', 61: 'Australia', 63: 'Filipina', 64: 'Selandia Baru', 65: 'Singapura', 66: 'Thailand', 81: 'Jepang', 82: 'Korea Selatan', 84: 'Vietnam', 86: 'Tiongkok', 90: 'Turki', 91: 'India', 92: 'Pakistan', 670: 'Timor Leste', 673: 'Brunei', 852: 'Hong Kong', 886: 'Taiwan', 966: 'Arab Saudi', 971: 'Uni Emirat Arab', 974: 'Qatar' };
+const SIM_USSD = [
+  ['Telkomsel', '*808#', 'Atau buka MyTelkomsel. Cek NIK terdaftar: *444#'],
+  ['Indosat (IM3)', '*888#', 'Alternatif *123*30#, atau aplikasi myIM3'],
+  ['Tri (3)', '*998#', 'Alternatif *111*1#, atau aplikasi bima+'],
+  ['XL', '*808#', 'Pilih menu Info > Info Kartu. Cek NIK: *123*4444#'],
+  ['Axis', '*808#', 'Pilih menu My Info, atau aplikasi AXISnet'],
+  ['Smartfren', '*999#', 'Atau aplikasi MySF']
+];
+
+/** Analisis satu nomor. Kembalikan objek hasil (selalu ada .ok dan .msg). */
+function simCheck(raw) {
+  const input = String(raw || '').trim();
+  let d = input.replace(/[^\d+]/g, '');
+  if (!d.replace(/\+/g, '')) return { input, ok: false, msg: 'Kosong / tidak ada angka' };
+  const plus = d.startsWith('+'); d = d.replace(/\+/g, '');
+  if (d.startsWith('00')) { d = d.slice(2); }
+  else if (!plus && d.startsWith('0')) d = '62' + d.slice(1);
+  else if (!plus && d.startsWith('8')) d = '62' + d;
+  if (!d.startsWith('62')) {
+    const cc = [3, 2, 1].map(n => d.slice(0, n)).find(c => SIM_CC[c]);
+    return { input, ok: false, intl: true, e164: '+' + d, msg: cc ? `Nomor luar negeri (+${cc} ${SIM_CC[cc]}), bukan kartu SIM Indonesia` : 'Kode negara tidak dikenali / bukan nomor Indonesia' };
+  }
+  const local = '0' + d.slice(2), base = { input, local, e164: '+' + d, intl62: d };
+  if (local[1] !== '8') return { ...base, ok: false, msg: 'Bukan nomor seluler (kemungkinan telepon rumah/kantor PSTN, kode area 0' + local.slice(1, 3) + '…)' };
+  const o = SIM_MAP[local.slice(0, 4)];
+  if (!o) return { ...base, ok: false, msg: `Prefix ${local.slice(0, 4)} tidak terdaftar untuk operator seluler mana pun` };
+  const n = local.length;
+  if (n < 10) return { ...base, ...o, ok: false, msg: `Terlalu pendek (${n} digit). Nomor seluler Indonesia 10–13 digit` };
+  if (n > 13) return { ...base, ...o, ok: false, msg: `Terlalu panjang (${n} digit). Nomor seluler Indonesia 10–13 digit` };
+  return { ...base, ...o, ok: true, len: n, pretty: local.replace(/^(\d{4})(\d{4})(\d+)$/, '$1-$2-$3'), msg: 'Format valid' };
+}
+TBX.simCheck = simCheck;
+
+registerTool({
+  id: 'cek-nomor-sim', name: 'Cek Nomor Kartu SIM', category: 'Utilities', badge: 'BARU',
+  description: 'Cek operator, validitas, dan format nomor kartu SIM Indonesia. Bisa cek banyak nomor sekaligus.',
+  keywords: 'cek nomor sim kartu operator provider prefix telkomsel indosat im3 tri xl axis smartfren byu nomor hp valid ussd cek nomor sendiri',
+  icon: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 2v3h6V2"/><rect x="8.5" y="10" width="7" height="8" rx="1"/><path d="M12 10v8M8.5 14h7"/>',
+  mount(root) {
+    css();
+    root.innerHTML = `
+    <div class="tb-card" style="margin-top:0">
+      <div class="tb-row"><button class="tb-chip on" data-m="1">Satu nomor</button><button class="tb-chip" data-m="n">Banyak nomor</button></div>
+      <div id="sc-one">
+        <label class="tb-lbl">Nomor HP</label>
+        <input id="sc-in" class="field" type="tel" inputmode="tel" autocomplete="off" placeholder="0812-3456-7890 atau +62 812…">
+        <div id="sc-out" style="margin-top:10px"></div>
+      </div>
+      <div id="sc-many" style="display:none">
+        <label class="tb-lbl">Tempel nomor (satu per baris, atau dipisah koma)</label>
+        <textarea id="sc-ta" class="field tb-ta" placeholder="081234567890&#10;+6285712345678&#10;0896 1234 5678"></textarea>
+        <div class="tb-row" style="margin-top:8px"><button id="sc-go" class="tb-btn">Cek Semua</button><button id="sc-csv" class="tb-btn alt" disabled>Unduh CSV</button><button id="sc-cp" class="tb-btn alt" disabled>Salin yang valid</button></div>
+        <div id="sc-sum" style="margin-top:10px"></div><div id="sc-tbl" style="overflow-x:auto"></div>
+      </div>
+    </div>
+    <div class="tb-card"><b>Lupa nomor sendiri?</b>
+      <p class="tb-note" style="margin-top:4px">Ketuk kode di bawah untuk membuka aplikasi Telepon (dari HP yang kartunya ingin dicek). Menu USSD bisa berubah sewaktu-waktu dari operator.</p>
+      <div id="sc-ussd" class="tb-grid" style="margin-top:8px"></div>
+      <p class="tb-note">Cara lain yang selalu bisa: Pengaturan HP &gt; Tentang ponsel &gt; Status SIM, atau lihat nomor di profil WhatsApp.</p></div>
+    <div class="tb-card"><b>Daftar prefix operator</b><div id="sc-pre" style="margin-top:8px"></div>
+      <p class="tb-note">Operator ditebak dari prefix (4 digit awal). Indonesia tidak memiliki layanan pindah operator dengan nomor tetap, jadi prefix menunjukkan operator penerbit kartu. Tool ini tidak bisa memastikan nomor masih aktif atau siapa pemiliknya. Semua dicek di perangkatmu, tidak ada nomor yang dikirim ke server.</p></div>`;
+    const q = s => root.querySelector(s);
+    const tag = r => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${r.c || '#94a3b8'};margin-right:6px;vertical-align:middle"></span>`;
+
+    /* mode */
+    root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+      root.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b));
+      q('#sc-one').style.display = b.dataset.m === '1' ? '' : 'none'; q('#sc-many').style.display = b.dataset.m === 'n' ? '' : 'none';
+    });
+
+    /* satu nomor (langsung saat mengetik) */
+    const out = q('#sc-out');
+    function one() {
+      const v = q('#sc-in').value; if (!v.trim()) { out.innerHTML = ''; return; }
+      const r = simCheck(v);
+      if (!r.op && !r.ok) { out.innerHTML = `<p class="tb-bad" style="margin:0;font-weight:600">✗ ${esc(r.msg)}</p>`; return; }
+      out.innerHTML = `
+        <div style="font-size:20px;font-weight:700">${tag(r)}${esc(r.op)} <span class="${r.ok ? 'tb-good' : 'tb-bad'}" style="font-size:14px">${r.ok ? '✓ ' : '✗ '}${esc(r.msg)}</span></div>
+        <div class="tb-note" style="margin:2px 0 8px">${esc(r.brand)} · grup ${esc(r.grp)}</div>
+        ${stats([['Format lokal', esc(r.pretty || r.local)], ['Internasional', esc(r.e164)], ['Prefix', esc(r.local.slice(0, 4))], ['Jumlah digit', r.local.length]])}
+        ${r.ok ? `<div class="tb-row" style="margin-top:10px">
+          <button class="tb-btn alt" data-cp="${esc(r.local)}">Salin 08…</button><button class="tb-btn alt" data-cp="${esc(r.e164)}">Salin +62…</button>
+          <a class="tb-btn alt" style="text-decoration:none" href="tel:${esc(r.e164)}">Telepon</a>
+          <a class="tb-btn alt" style="text-decoration:none" href="sms:${esc(r.e164)}">SMS</a>
+          <a class="tb-btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${esc(r.intl62)}">Chat WhatsApp</a></div>` : ''}`;
+    }
+    q('#sc-in').oninput = one;
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-cp]'); if (!b) return;
+      const t = b.dataset.cp;
+      if (window.Util && Util.copy) Util.copy(t); else navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('Disalin'));
+    });
+
+    /* banyak nomor */
+    let rows = [];
+    const csvCell = s => /[",\n;]/.test(s) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s);
+    q('#sc-go').onclick = () => {
+      const items = q('#sc-ta').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+      if (!items.length) { toast('Tempel nomor dulu'); return; }
+      if (items.length > 5000) toast('Hanya 5000 nomor pertama yang dicek');
+      const seen = new Set();
+      rows = items.slice(0, 5000).map(s => { const r = simCheck(s); r.dup = !!(r.e164 && seen.has(r.e164)); r.e164 && seen.add(r.e164); return r; });
+      const ok = rows.filter(r => r.ok), cnt = {};
+      ok.forEach(r => cnt[r.op] = (cnt[r.op] || 0) + 1);
+      const dup = rows.filter(r => r.dup).length;
+      q('#sc-sum').innerHTML = stats([['Total', rows.length], ['Valid', `<span class="tb-good">${ok.length}</span>`], ['Tidak valid', `<span class="tb-bad">${rows.length - ok.length}</span>`], ['Duplikat', dup]]) +
+        (ok.length ? `<div style="margin-top:10px">${Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
+          const c = SIM_OPS.find(o => o.op === k).c, pct = v / ok.length * 100;
+          return `<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><span style="width:86px">${esc(k)}</span><div style="flex:1;height:10px;border-radius:6px;background:rgba(127,127,127,.2);overflow:hidden"><div style="height:100%;width:${pct}%;background:${c}"></div></div><b style="width:64px;text-align:right">${v} · ${Math.round(pct)}%</b></div>`;
+        }).join('')}</div>` : '');
+      const shown = rows.slice(0, 300);
+      q('#sc-tbl').innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px"><thead><tr style="text-align:left;opacity:.75"><th style="padding:6px">#</th><th style="padding:6px">Nomor</th><th style="padding:6px">Operator</th><th style="padding:6px">Keterangan</th></tr></thead><tbody>${shown.map((r, i) => `<tr style="border-top:1px solid rgba(127,127,127,.2)"><td style="padding:6px;opacity:.6">${i + 1}</td><td style="padding:6px;font-family:ui-monospace,Menlo,monospace">${esc(r.local || r.input)}</td><td style="padding:6px;white-space:nowrap">${r.op ? tag(r) + esc(r.op) : '–'}</td><td style="padding:6px" class="${r.ok && !r.dup ? 'tb-good' : 'tb-bad'}">${esc(r.dup ? 'Duplikat' : r.msg)}</td></tr>`).join('')}</tbody></table>` +
+        (rows.length > shown.length ? `<p class="tb-note">Tabel menampilkan 300 baris pertama. CSV berisi semua ${rows.length} baris.</p>` : '');
+      q('#sc-csv').disabled = q('#sc-cp').disabled = false;
+    };
+    q('#sc-csv').onclick = () => {
+      const head = ['input', 'format_lokal', 'format_internasional', 'operator', 'merek', 'grup', 'valid', 'duplikat', 'keterangan'];
+      const lines = [head.join(',')].concat(rows.map(r => [r.input, r.local || '', r.e164 || '', r.op || '', r.brand || '', r.grp || '', r.ok ? 'ya' : 'tidak', r.dup ? 'ya' : 'tidak', r.msg].map(csvCell).join(',')));
+      download(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), 'cek-nomor-sim.csv');
+    };
+    q('#sc-cp').onclick = () => {
+      const t = [...new Set(rows.filter(r => r.ok).map(r => r.local))].join('\n');
+      if (!t) { toast('Tidak ada nomor valid'); return; }
+      if (window.Util && Util.copy) Util.copy(t); else navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('Disalin'));
+    };
+
+    /* USSD + tabel prefix */
+    q('#sc-ussd').innerHTML = SIM_USSD.map(([op, code, note]) =>
+      `<a class="tb-stat" style="text-decoration:none;color:inherit;display:block" href="tel:${encodeURIComponent(code)}"><span>${esc(op)}</span><b style="font-family:ui-monospace,Menlo,monospace">${esc(code)}</b><span style="margin-top:4px">${esc(note)}</span></a>`).join('');
+    q('#sc-pre').innerHTML = SIM_OPS.map(o => `<div style="margin:6px 0;font-size:13px">${tag(o)}<b>${esc(o.op)}</b> <span class="tb-note">${esc(o.brand)}</span><div style="font-family:ui-monospace,Menlo,monospace;opacity:.85;margin-left:16px">${o.p.join(' · ')}</div></div>`).join('');
   }
 });
 
