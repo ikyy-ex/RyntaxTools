@@ -1,17 +1,26 @@
 {
   "name": "ryntaxtools",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "RyntaxTools - kumpulan tools, game, dan asisten Gemini AI (situs statis + fungsi backend, siap Vercel).",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.mjs",
     "dev": "node --watch server.mjs",
-    "check": "node --check server.mjs && node --check 'api/[...path].mjs' && for f in server/router.mjs server/lib/*.mjs server/handlers/*.mjs; do node --check $f || exit 1; done"
+    "check": "node --check server.mjs && node --check 'api/[...path].mjs' && for f in server/router.mjs server/lib/*.mjs server/handlers/*.mjs; do node --check $f || exit 1; done",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android"
   },
   "license": "UNLICENSED",
   "dependencies": {
-    "@vercel/blob": "^1.1.1"
+    "@vercel/blob": "^1.1.1",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/android": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
   }
 }
