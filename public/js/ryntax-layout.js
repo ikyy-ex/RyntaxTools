@@ -34,9 +34,32 @@
     const pg = document.querySelector('.page.active');
     return !!(pg && pg.id === 'tool-detail-page' && pg.querySelector('.rm'));
   }
+  /* Navigasi bawah khusus layar Music (tab Music dipindah ke bawah; hanya ada selama layar Music terbuka) */
+  function syncMusicNav(on) {
+    let nav = document.getElementById('rx-mnav');
+    const tabs = on ? document.querySelector('.rm-tabs') : null;
+    if (!tabs) { if (nav) nav.remove(); return; }
+    const src = Array.from(tabs.querySelectorAll('[data-tab]'));
+    if (!nav) {
+      nav = document.createElement('nav'); nav.id = 'rx-mnav'; nav.className = 'rx-bnav'; nav.setAttribute('aria-label', 'Navigasi Ryntax Music');
+      nav.addEventListener('click', e => {
+        const a = e.target.closest('[data-mt]'); if (!a) return;
+        const t = document.querySelector('.rm-tabs [data-tab="' + a.dataset.mt + '"]'); if (t) t.click();
+        setTimeout(() => syncMusicNav(true), 60); window.scrollTo(0, 0);
+      });
+      document.body.appendChild(nav);
+    }
+    const sig = src.map(b => b.dataset.tab).join(',');
+    if (nav.dataset.sig !== sig) {
+      nav.dataset.sig = sig;
+      nav.innerHTML = src.map(b => '<a role="button" tabindex="0" data-mt="' + b.dataset.tab + '">' + b.innerHTML + '</a>').join('');
+    }
+    src.forEach(b => { const a = nav.querySelector('[data-mt="' + b.dataset.tab + '"]'); if (a) a.classList.toggle('active', b.classList.contains('active') || b.getAttribute('aria-selected') === 'true'); });
+  }
   function updateMusicView() {
     const on = musicViewOpen();
     document.body.classList.toggle('rx-music-view', on);
+    syncMusicNav(on);
     if (!on && (document.body.classList.contains('rm-on') || location.hash === MUSIC_HASH)) leaveMusic();
   }
   (function watchPages() {
@@ -214,8 +237,9 @@
       '<button class="rx-mc" id="rx-mnext" aria-label="Berikutnya"><i class="fas fa-forward-step"></i></button>' +
       '<button class="rx-mc rx-x" id="rx-mx" aria-label="Tutup"><i class="fas fa-xmark"></i></button><div class="bar"><i id="rx-mbar"></i></div>';
     document.body.appendChild(mini);
-    $('#rx-mcv').onclick = () => go('music');
-    $('#rx-mt').onclick = () => go('music');
+    const openNow = () => { if (document.body.classList.contains('rx-music-view')) { const n = document.querySelector('.rm-mnow'); if (n) { n.click(); return; } } go('music'); };
+    $('#rx-mcv').onclick = openNow;
+    $('#rx-mt').onclick = openNow;
 
     const foot = document.createElement('footer'); foot.className = 'rx-foot';
     foot.innerHTML = LOGO + '<b>RYNTAX Tools</b><span class="sep"></span><span>Explore • Create • Play</span>' +
