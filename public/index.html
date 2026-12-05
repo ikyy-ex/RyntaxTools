@@ -904,14 +904,20 @@ async function renderFriends(sec) {
 async function renderBoard(sec) {
   const body=sec.querySelector("#sb-community-body");
   if(!currentUser){authUI(sec);return;}
-  const {data,error}=await sb.from("profiles").select("id,username,display_name,reputation")
-    .order("reputation",{ascending:false}).limit(50);
-  await loadStyles((data||[]).map(p=>p.id));
+  /* Kolom xp diisi oleh SQL-XP-LEADERBOARD.sql; jika belum ada, pakai reputation */
+  let q=await sb.from("profiles").select("id,username,display_name,reputation,xp").order("xp",{ascending:false}).limit(50);
+  if(q.error) q=await sb.from("profiles").select("id,username,display_name,reputation").order("reputation",{ascending:false}).limit(50);
+  const {data:rows,error}=q;
+  /* Peringkat memakai LEVEL yang sama dengan halaman Profil (Akun). Akun sendiri memakai XP lokal yang tampil di Profil. */
+  const lvlOf = xp => (window.RT?.xp?.levelOf ? window.RT.xp.levelOf(xp).level : 1);
+  const data=(rows||[]).map(p=>{const me=p.id===currentUser.id;const xp=me?Number(window.RT?.xp?.data?.xp||0):Number(p.xp!=null?p.xp:p.reputation||0);return {...p,_xp:xp,_lvl:lvlOf(xp)};})
+    .sort((x,y)=>y._xp-x._xp);
+  await loadStyles(data.map(p=>p.id));
   body.innerHTML=error?`<div class="rt-card">${esc(error.message)}</div>`:
-    `<div class="rt-card">${(data||[]).map((p,i)=>`<div class="rt-row-line">
+    `<div class="rt-card">${data.map((p,i)=>`<div class="rt-row-line">
       <b style="width:30px;color:${i===0?"var(--rt-amber)":"var(--rt-muted)"}">${i+1}</b>
       <span style="flex:1">${styledName(p.id, p.id===currentUser.id ? (localMe()?.displayName||localMe()?.username||p.display_name||p.username) : (p.display_name||p.username||"Pengguna"))} ${p.id===currentUser.id?"(Anda)":""}</span>
-      <b>${Number(p.reputation||0)} XP</b></div>`).join("")||"Belum ada peringkat."}</div>`;
+      <b>Level ${p._lvl}</b></div>`).join("")||"Belum ada peringkat."}</div>`;
 }
 /* Leaderboard di halaman Profil/Rewards: data yang sama dengan tab Global Chat */
 window.rtLeaderboard = async host => {
@@ -938,6 +944,41 @@ function styledName(id, name) {
   return `<span style="${c ? `color:${c};font-weight:700;` : ""}${f ? `border:2px solid ${f};border-radius:999px;padding:0 8px;box-shadow:0 0 8px ${f};` : ""}">${esc(name)}</span>`
     + (s.title ? ` <small style="color:#fbbf24">[${esc(s.title)}]</small>` : "");
 }
+(function(){
+  const st=document.createElement("style");
+  st.textContent=`
+  .shp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .shp-bar h3{font-size:1.1rem;font-weight:800;display:flex;align-items:center;gap:8px;margin:0}
+  .shp-bal{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-weight:800;font-size:.95rem}
+  .shp-bal i{color:#fbbf24}
+  .shp-note{color:var(--rt-muted);font-size:.78rem;margin:0 0 12px}
+  .shp-tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;scrollbar-width:none}
+  .shp-tabs::-webkit-scrollbar{display:none}
+  .shp-tabs button{flex:0 0 auto;border:0;cursor:pointer;padding:8px 16px;border-radius:999px;font-weight:700;font-size:.82rem;color:var(--rt-muted,#a1a1aa);background:rgba(255,255,255,.07)}
+  .shp-tabs button.on{color:#fff;background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+  .shp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  @media(min-width:760px){.shp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .shp-card{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);transition:transform .15s,border-color .15s}
+  .shp-card:active{transform:scale(.98)}
+  .shp-card.on{border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf8 inset}
+  .shp-prev{height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 35%,rgba(99,102,241,.22),rgba(15,20,36,.9) 70%);position:relative}
+  .shp-av{border-radius:50%;display:block}
+  .shp-pn{font-size:.82rem;font-weight:700;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shp-badge{position:absolute;top:8px;left:8px;font-size:.62rem;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff}
+  .shp-badge.own{background:rgba(34,197,94,.25);color:#4ade80}
+  .shp-info{padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px;flex:1}
+  .shp-name{font-weight:800;font-size:.9rem;line-height:1.25}
+  .shp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+  .shp-price{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:.84rem}
+  .shp-price i{color:#fbbf24;font-size:.8rem}
+  .shp-own{font-size:.76rem;color:#4ade80;font-weight:700}
+  .shp-btn{border:0;cursor:pointer;border-radius:10px;padding:7px 14px;font-weight:800;font-size:.8rem;color:#fff;background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+  .shp-btn.ghost{background:rgba(255,255,255,.1)}
+  .shp-btn:disabled{opacity:.5}
+  .shp-empty{grid-column:1/-1;text-align:center;color:var(--rt-muted);padding:24px 0;font-size:.85rem}`;
+  document.head.appendChild(st);
+})();
+let shopFilter = "all";
 async function renderShop(sec) {
   const body = sec.querySelector("#sb-community-body");
   if (!currentUser) { authUI(sec); return; }
@@ -956,15 +997,28 @@ async function renderShop(sec) {
     /* Saldo toko = saldo resmi yang sama dengan Beranda & Profil */
     if (window.RT?.coins) window.RT.coins.set(w.coins);
     const price = Object.fromEntries((items.data || []).map(i => [i.id, i]));
-    body.innerHTML = `<div class="rt-card" style="margin-bottom:12px"><b style="font-size:1.5rem"><i class="fas fa-coins" style="color:#fbbf24"></i> <span data-rt-coins>${Number(w.coins)}</span> koin</b>
-      <p style="color:var(--rt-muted);font-size:.8rem;margin:6px 0 0">Koin bertambah hanya saat kamu bermain game.</p></div>`
-      + (items.data || []).map(i => {
-        const have = mine.has(i.id), on = used[i.kind] === i.value;
-        return `<div class="rt-card" style="margin-bottom:10px;display:flex;align-items:center;gap:12px">
-          <span style="width:22px;height:22px;border-radius:50%;flex-shrink:0;${i.kind === "frame" ? "border:3px solid " : "background:"}${safeColor(i.value) || "#fbbf24"}"></span>
-          <div style="flex:1"><b>${esc(i.name)}</b><br><small style="color:var(--rt-muted)">${have ? "Dimiliki" : Number(i.price) + " koin"}</small></div>
-          <button class="rt-chip" data-item="${esc(i.id)}" data-act="${have ? (on ? "off" : "on") : "buy"}">${have ? (on ? "Lepas" : "Pakai") : "Beli"}</button></div>`;
-      }).join("");
+    const KIND = { color: "Nama", frame: "Bingkai", title: "Gelar" };
+    const me = localMe(), pname = me?.displayName || me?.username || "Kamu";
+    const preview = i => {
+      const v = safeColor(i.value), av = (ring) => `<span class="shp-av" style="${ring}">${avatarImg(currentUser.id, pname, 60)}</span>`;
+      if (i.kind === "frame") return av(`padding:3px;border:3px solid ${v || "#fbbf24"};box-shadow:0 0 14px ${v || "#fbbf24"}`) + `<span class="shp-pn">${esc(pname)}</span>`;
+      if (i.kind === "color") return av("") + `<span class="shp-pn" style="color:${v || "#fbbf24"}">${esc(pname)}</span>`;
+      return av("") + `<span class="shp-pn">${esc(pname)} <small style="color:#fbbf24">[${esc(i.value)}]</small></span>`;
+    };
+    const kinds = [...new Set((items.data || []).map(i => i.kind))];
+    const list = (items.data || []).filter(i => shopFilter === "all" || i.kind === shopFilter);
+    body.innerHTML = `<div class="shp-bar"><h3><i class="fas fa-store" style="color:#38bdf8"></i> Toko Koin</h3>
+        <span class="shp-bal"><i class="fas fa-coins"></i><span data-rt-coins>${Number(w.coins)}</span></span></div>
+      <p class="shp-note">Koin bertambah hanya saat kamu bermain game.</p>
+      <div class="shp-tabs"><button type="button" data-f="all" class="${shopFilter === "all" ? "on" : ""}">Semua</button>${kinds.map(k => `<button type="button" data-f="${esc(k)}" class="${shopFilter === k ? "on" : ""}">${esc(KIND[k] || k)}</button>`).join("")}</div>
+      <div class="shp-grid">` + (list.map(i => {
+        const have = mine.has(i.id), on = used[i.kind] === i.value, act = have ? (on ? "off" : "on") : "buy";
+        return `<div class="shp-card${on ? " on" : ""}"><div class="shp-prev">${preview(i)}<span class="shp-badge${have ? " own" : ""}">${on ? "DIPAKAI" : have ? "DIMILIKI" : esc((KIND[i.kind] || i.kind).toUpperCase())}</span></div>
+          <div class="shp-info"><div class="shp-name">${esc(i.name)}</div>
+          <div class="shp-foot">${have ? `<span class="shp-own">Dimiliki</span>` : `<span class="shp-price"><i class="fas fa-coins"></i>${Number(i.price)}</span>`}
+          <button class="shp-btn${have ? " ghost" : ""}" data-item="${esc(i.id)}" data-act="${act}">${have ? (on ? "Lepas" : "Pakai") : "Beli"}</button></div></div></div>`;
+      }).join("") || `<div class="shp-empty">Belum ada barang.</div>`) + `</div>`;
+    body.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { shopFilter = b.dataset.f; refresh(); });
     const run = async (btn, call) => {
       btn.disabled = true;
       const { error } = await call();
