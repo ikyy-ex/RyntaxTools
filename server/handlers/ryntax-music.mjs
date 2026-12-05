@@ -13,7 +13,7 @@ const GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'E
 // kata kunci genre untuk Internet Archive (kolom subject)
 const IA_SUBJ = { pop: 'pop', rock: 'rock', 'hip-hop': 'hip hop', electronic: 'electronic', 'lo-fi': 'lofi', jazz: 'jazz', acoustic: 'acoustic', 'r&b': 'soul', classical: 'classical', ambient: 'ambient', metal: 'metal', folk: 'folk', reggae: 'reggae', house: 'house', soundtrack: 'soundtrack', latin: 'latin' };
 const gkey = s => { s = String(s || '').toLowerCase().trim(); if (/hip|rap/.test(s)) return 'hip-hop'; if (/lo-?fi/.test(s)) return 'lo-fi'; if (/r&b|rnb|soul/.test(s)) return 'r&b'; if (/electro|edm|techno|trance/.test(s)) return 'electronic'; if (/klasik|classic/.test(s)) return 'classical'; if (/akustik|acoustic/.test(s)) return 'acoustic'; return GEN[s] ? s : ''; };
-const ID = /^(au|ja|ia):([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/;
+const ID = /^(au|ja|ia|it):([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/;
 
 const au = async (path, params = {}) => (await getJson(`${AU}/v1${path}?` + new URLSearchParams({ ...params, app_name: APP }), { timeout: 12000 })).data;
 
@@ -122,6 +122,37 @@ async function jaFile(id) {
   return v;
 }
 
+/* ---------------- Apple iTunes Search (metadata + preview resmi) ---------------- */
+const IT = 'https://itunes.apple.com';
+async function itunes(p) {
+  const term = String(p.q || '').trim();
+  if (!term || p.trending) return [];
+  const countries = p.country === 'ID' ? ['ID'] : p.country === 'US' ? ['US'] : ['ID', 'US'];
+  const lists = await Promise.all(countries.map(async country => {
+    const qs = new URLSearchParams({ term, country, media: 'music', entity: 'song', limit: '18' });
+    const d = await getJson(`${IT}/search?${qs}`, { timeout: 12000 });
+    return (Array.isArray(d.results) ? d.results : []).map(x => {
+      if (!x.trackId || !x.trackName || !x.previewUrl) return null;
+      return {
+        id: 'it:' + x.trackId, src: 'itunes', title: String(x.trackName).slice(0, 140),
+        artist: String(x.artistName || '').slice(0, 100), album: String(x.collectionName || '').slice(0, 100),
+        genre: String(x.primaryGenreName || ''), duration: Math.round((+x.trackTimeMillis || 0) / 1000),
+        cover: String(x.artworkUrl100 || '').replace(/100x100bb/, '300x300bb'),
+        coverLg: String(x.artworkUrl100 || '').replace(/100x100bb/, '600x600bb'),
+        dl: false, link: x.trackViewUrl || '', license: 'Apple-provided preview; preview only',
+        availability: 'preview', region: country
+      };
+    }).filter(Boolean);
+  }));
+  return dedupe(lists.flat());
+}
+async function itunesFile(id) {
+  const d = await getJson(`${IT}/lookup?id=${encodeURIComponent(id)}`, { timeout: 12000 });
+  const x = (d.results || []).find(v => v.trackId === Number(id));
+  if (!x || !x.previewUrl) throw new Error('Preview resmi tidak tersedia untuk lagu ini');
+  return { url: x.previewUrl };
+}
+
 /* ---------------- Lirik (LRCLIB) ---------------- */
 async function lyrics(title, artist, duration) {
   const H = { 'User-Agent': 'RyntaxMusic/1.0 (https://ryntaxtools.my.id)' };
@@ -139,13 +170,13 @@ async function lyrics(title, artist, duration) {
 
 /* ---------------- Pencarian gabungan ---------------- */
 async function search(p) {
-  const [a, b, j] = await Promise.allSettled([audius(p), archive(p), jamendo(p)]);
+  const [a, b, j, it] = await Promise.allSettled([audius(p), archive(p), jamendo(p), itunes(p)]);
   const st = (x, off) => x.status === 'fulfilled' ? (x.value === null ? 'off' : 'ok') : 'error';
-  const sources = { audius: st(a), archive: st(b), jamendo: st(j) };
+  const sources = { audius: st(a), archive: st(b), jamendo: st(j), itunes: st(it) };
   if (a.status === 'rejected' && b.status === 'rejected' && j.status !== 'fulfilled') throw a.reason;
-  const au1 = a.status === 'fulfilled' ? a.value : [], ia1 = b.status === 'fulfilled' ? b.value : [], ja1 = j.status === 'fulfilled' && j.value ? j.value : [];
+  const au1 = a.status === 'fulfilled' ? a.value : [], ia1 = b.status === 'fulfilled' ? b.value : [], ja1 = j.status === 'fulfilled' && j.value ? j.value : [], it1 = it.status === 'fulfilled' ? it.value : [];
   const mix3 = (...ls) => { const out = []; for (let i = 0; i < Math.max(0, ...ls.map(l => l.length)); i++) ls.forEach(l => { if (l[i]) out.push(l[i]); }); return dedupe(out); };
-  const results = p.trending ? mix3(au1, ja1) : mix3(au1, ja1, ia1.slice(0, 12));
+  const results = p.trending ? mix3(au1, ja1) : mix3(it1, au1, ja1, ia1.slice(0, 12));
   return { results: results.length || !p.trending ? results : ia1, sources, via: 'function' };
 }
 
@@ -159,12 +190,14 @@ export default wrap(async req => {
 
   if (stream) {
     const m = ID.exec(stream); if (!m) return fail('ID lagu tidak valid.', 400);
+    if (m[1] === 'it') { try { return Response.redirect((await itunesFile(m[2])).url, 302); } catch (e) { return fail('Preview tidak tersedia: ' + e.message, 404); } }
     if (m[1] === 'au') return Response.redirect(`${AU}/v1/tracks/${m[2]}/stream?app_name=${APP}`, 302);
     if (m[1] === 'ja') { try { return Response.redirect((await jaFile(m[2])).url, 302); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); } }
     try { return Response.redirect((await iaFile(m[2])).url, 302); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); }
   }
   if (dl) {
     const m = ID.exec(dl); if (!m) return fail('ID lagu tidak valid.', 400);
+    if (m[1] === 'it') return json({ allowed: false, message: 'Preview iTunes hanya untuk diputar, bukan untuk diunduh.' });
     let url, filename;
     if (m[1] === 'au') {
       let t; try { t = await au('/tracks/' + m[2]); } catch (e) { return fail('Lagu tidak ditemukan.', 404); }
