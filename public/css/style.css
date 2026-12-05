@@ -1086,12 +1086,11 @@ html.dark .star, html.dark .circle{ display:none; }
 html.dark .hero{
   background:linear-gradient(160deg,rgba(56,189,248,.10),rgba(37,99,235,.14) 55%,rgba(125,211,252,.08));
   border:1px solid var(--rt-line2); border-radius:22px; box-shadow:0 24px 60px rgba(2,6,18,.55), inset 0 1px 0 rgba(255,255,255,.06);
-  padding:34px 22px; overflow:hidden;
+  padding:34px 22px; overflow:visible; z-index:5;
+  background:radial-gradient(circle at 100% 0%,rgba(37,99,235,.30),transparent 45%),linear-gradient(160deg,rgba(56,189,248,.10),rgba(37,99,235,.14) 55%,rgba(125,211,252,.08));
 }
-html.dark .hero::after{
-  content:""; position:absolute; width:340px; height:340px; right:-120px; top:-140px; border-radius:50%;
-  background:radial-gradient(circle,rgba(37,99,235,.35),transparent 65%); filter:blur(10px); pointer-events:none;
-}
+/* glow dipindah ke background agar dropdown pencarian tidak terpotong */
+html.dark .hero::after{ content:none; }
 html.dark .hero h1{
   background:var(--rt-grad); -webkit-background-clip:text; background-clip:text; color:transparent;
   font-size:2.15rem; line-height:1.18; font-weight:800; letter-spacing:-.01em;
@@ -1235,7 +1234,9 @@ html:not(.dark) .rt-sidebar{ display:none; }
 }
 .rt-tile h4{ font-weight:700; font-size:.95rem; line-height:1.3; }
 .rt-tile p{ color:var(--rt-muted); font-size:.78rem; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.rt-tile .rt-tile-foot{ display:flex; align-items:center; gap:8px; margin-top:auto; }
+.rt-tile .rt-tile-foot{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:auto; }
+.rt-tile .rt-tile-foot .rt-chip{ white-space:nowrap; flex:0 0 auto; }
+@media (max-width:560px){ .rt-grid.cl-grid{ grid-template-columns:minmax(0,1fr); } }
 .rt-chip{
   display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:999px; font-size:.82rem; font-weight:700;
   background:var(--rt-panel); border:1px solid var(--rt-line); color:var(--rt-muted); cursor:pointer; white-space:nowrap;
