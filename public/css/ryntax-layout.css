@@ -295,6 +295,83 @@ body:not(.rx-music-view).rm-on{padding-bottom:0!important}
 #rx-mono-veil.off{display:none}
 #rt-loader{z-index:2147482900!important}
 img.rx-logo{display:block; object-fit:contain; -webkit-user-drag:none; user-select:none; pointer-events:none}
-html.rx-shell{color-scheme:dark}
+html.rx-shell{color-scheme:light}
+html.rx-shell.dark{color-scheme:dark}
 .rx-mark img.rx-logo,.rx-sb-brand img.rx-logo{width:100%; height:100%}
 .rx-sb-brand img.rx-logo{width:96px; height:96px}
+
+
+/* =====================================================================
+   MODE TERANG (hitam-putih terbalik) — aktif saat <html> TIDAK punya kelas "dark".
+   Kartu bergambar/bergradasi gelap (banner, tile, promo) tetap gelap dengan teks putih.
+   Form Masuk/Daftar dan layar sambutan memang selalu gelap (desain sendiri).
+   ===================================================================== */
+html.rx-shell:not(.dark){
+  --rx-bg:#fff; --rx-card:#f6f6f7; --rx-card2:#ececee; --rx-line:rgba(0,0,0,.14); --rx-line2:rgba(0,0,0,.3);
+  --rx-text:#0b0b0c; --rx-mut:#5b5b64; --rx-white:#0b0b0c;
+}
+html.rx-shell:not(.dark) .rx-top{background:rgba(255,255,255,.94)}
+html.rx-shell:not(.dark) .rx-ibtn:hover,html.rx-shell:not(.dark) .rx-ibtn:focus-visible{background:rgba(0,0,0,.07)}
+html.rx-shell:not(.dark) .rx-badge{color:#fff}
+/* logo putih -> hitam di latar terang (kecuali di kartu gelap) */
+html.rx-shell:not(.dark) img.rx-logo{filter:invert(1)}
+html.rx-shell:not(.dark) .rx-hero img.rx-logo,html.rx-shell:not(.dark) .rx-pc img.rx-logo,html.rx-shell:not(.dark) .rx-np .cv img.rx-logo,html.rx-shell:not(.dark) .rx-mini .cv img.rx-logo{filter:none}
+/* kartu gelap yang dipertahankan */
+html.rx-shell:not(.dark) .rx-hero,html.rx-shell:not(.dark) .rx-pc,html.rx-shell:not(.dark) .rx-tile,html.rx-shell:not(.dark) .rx-sb-prem{color:#f6f6f7}
+html.rx-shell:not(.dark) .rx-hero .rx-cta,html.rx-shell:not(.dark) .rx-pc .rx-cta,html.rx-shell:not(.dark) .rx-sb-prem .rx-cta{background:#fff; color:#000}
+html.rx-shell:not(.dark) .rx-hero p,html.rx-shell:not(.dark) .rx-hero .rx-mut{color:#b8b8c0}
+html.rx-shell:not(.dark) .rx-dots button{border-color:rgba(255,255,255,.6)}
+html.rx-shell:not(.dark) .rx-dots button.on{background:#fff; border-color:#fff}
+html.rx-shell:not(.dark) .rx-cta{background:var(--rx-white); color:#fff}
+html.rx-shell:not(.dark) .rx-cta:hover{background:#2a2a2e}
+/* menu cepat, kartu, kolom cari, chip */
+html.rx-shell:not(.dark) .rx-q{background:linear-gradient(180deg,#fff,#f1f1f3)}
+html.rx-shell:not(.dark) .rx-q.on{border-color:#000; box-shadow:0 0 0 1px #000,0 0 18px rgba(0,0,0,.12)}
+html.rx-shell:not(.dark) .rx-card{background:linear-gradient(180deg,#fff,#f4f4f6); box-shadow:0 2px 14px rgba(0,0,0,.05)}
+html.rx-shell:not(.dark) .rx-pill{background:rgba(0,0,0,.06)}
+html.rx-shell:not(.dark) .rx-pill:hover{background:rgba(0,0,0,.12)}
+html.rx-shell:not(.dark) .rx-find,html.rx-shell:not(.dark) .rx-search-d{background:rgba(0,0,0,.04)}
+html.rx-shell:not(.dark) .rx-find input::placeholder{color:#8a8a92}
+html.rx-shell:not(.dark) .rx-chip.on{background:#000; color:#fff; border-color:#000}
+/* mini player & navigasi bawah */
+html.rx-shell:not(.dark) .rx-mini{background:rgba(255,255,255,.97); box-shadow:0 8px 28px rgba(0,0,0,.14)}
+html.rx-shell:not(.dark) .rx-mini .bar{background:rgba(0,0,0,.12)}
+html.rx-shell:not(.dark) .rx-mini .bar i{background:#000}
+html.rx-shell:not(.dark) .rx-mc{color:#0b0b0c}
+html.rx-shell:not(.dark) .rx-mc.big{background:#000; color:#fff}
+html.rx-shell:not(.dark) .rx-bnav{background:rgba(255,255,255,.97)}
+html.rx-shell:not(.dark) .rx-bnav a{color:#52525b}
+html.rx-shell:not(.dark) .rx-bnav a.active{color:#000}
+html.rx-shell:not(.dark) .rx-bnav a.active::before{background:#000}
+html.rx-shell:not(.dark) #rx-mnav a.active svg{stroke:#000}
+/* popover & panel */
+html.rx-shell:not(.dark) .rx-pop{background:rgba(255,255,255,.99); box-shadow:0 20px 50px rgba(0,0,0,.18)}
+html.rx-shell:not(.dark) .rx-pop button:hover{background:rgba(0,0,0,.07)}
+html.rx-shell:not(.dark) .drawer-brand,html.rx-shell:not(.dark) .rt-panel{background:#fff; color:var(--rx-text)}
+html.rx-shell:not(.dark) .rt-side-item.active,html.rx-shell:not(.dark) .rt-drawer-item.active{background:rgba(0,0,0,.08); color:#000}
+@media (min-width:1024px){
+  html.rx-shell:not(.dark) .rx-nav-d button:hover{background:rgba(0,0,0,.07)}
+  html.rx-shell:not(.dark) .rx-nav-d button.on{background:#000; color:#fff}
+  html.rx-shell:not(.dark) .rx-nav-d button.ul::after{background:#000}
+  html.rx-shell:not(.dark) .rx-avatar{background:#ececee; color:#0b0b0c}
+  html.rx-shell:not(.dark) #rt-sidebar{background:linear-gradient(180deg,#fff,#f4f4f6)!important}
+  html.rx-shell:not(.dark) #rt-sidebar .rx-side:hover{background:rgba(0,0,0,.06)}
+  html.rx-shell:not(.dark) #rt-sidebar .rx-side.active{background:linear-gradient(90deg,rgba(0,0,0,.12),rgba(0,0,0,.02)); border-left-color:#000}
+  html.rx-shell:not(.dark) .rx-sb-prem p{color:#ccc}
+  html.rx-shell:not(.dark) .rx-f{background:rgba(0,0,0,.03)}
+  html.rx-shell:not(.dark) .rx-f:hover{background:rgba(0,0,0,.07)}
+  html.rx-shell:not(.dark) .rx-ph button{background:rgba(0,0,0,.08); color:#000}
+  html.rx-shell:not(.dark) .rx-np .cv{background:#111}
+  html.rx-shell:not(.dark) .rx-seek{color:#52525b}
+  html.rx-shell:not(.dark) .rx-seek .tr{background:rgba(0,0,0,.15)}
+  html.rx-shell:not(.dark) .rx-seek .tr i,html.rx-shell:not(.dark) .rx-seek .tr i::after{background:#000}
+  html.rx-shell:not(.dark) .rx-ctl .rx-mc.on{color:#000; text-shadow:none}
+  html.rx-shell:not(.dark) .rx-qi:hover{background:rgba(0,0,0,.06)}
+  html.rx-shell:not(.dark) .rx-qi.cur{background:rgba(0,0,0,.1)}
+  html.rx-shell:not(.dark) .rx-coin{background:#f1f1f3}
+  html.rx-shell:not(.dark) .rx-coins .rx-cta{background:transparent; color:#000; border:1px solid var(--rx-line2)}
+  html.rx-shell:not(.dark) .rx-coins .rx-cta:hover{background:#000; color:#fff}
+  html.rx-shell:not(.dark) .rx-foot{background:rgba(255,255,255,.97)}
+  html.rx-shell:not(.dark) .rx-foot .soc a{color:#000}
+  html.rx-shell:not(.dark) .rx-foot .cp{color:#52525b}
+}
