@@ -22,7 +22,7 @@ html.rx-shell button{font-family:inherit}
 .rx-ibtn{position:relative; display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; border:0; background:transparent; color:var(--rx-text); font-size:1.25rem; cursor:pointer; border-radius:50%}
 .rx-ibtn:hover,.rx-ibtn:focus-visible{background:rgba(255,255,255,.1); outline:none}
 .rx-brand{display:flex; align-items:center; gap:10px; min-width:0; background:none; border:0; color:inherit; text-align:left; cursor:pointer; padding:0}
-.rx-brand svg{width:44px; height:44px; flex:none}
+.rx-brand svg,.rx-brand img.rx-logo{width:44px; height:44px; flex:none}
 .rx-brand b{display:block; font-style:italic; font-weight:800; font-size:1.18rem; line-height:1.1; letter-spacing:.2px; white-space:nowrap}
 .rx-brand small{display:block; color:var(--rx-mut); font-size:.78rem; white-space:nowrap}
 .rx-grow{flex:1}
@@ -102,7 +102,7 @@ html.rx-shell button{font-family:inherit}
 .rx-mini{position:fixed; left:10px; right:10px; bottom:calc(66px + env(safe-area-inset-bottom)); z-index:950; display:none; align-items:center; gap:10px; padding:8px 10px; border-radius:999px; border:1px solid var(--rx-line); background:rgba(10,10,12,.96); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px)}
 .rx-mini.on{display:flex}
 .rx-mini .cv{width:46px; height:46px; flex:none; border-radius:12px; background:#000 center/cover; display:flex; align-items:center; justify-content:center; border:1px solid var(--rx-line)}
-.rx-mini .cv svg{width:34px; height:34px}
+.rx-mini .cv svg,.rx-mini .cv img.rx-logo{width:34px; height:34px}
 .rx-mini .nm{flex:1; min-width:0}
 .rx-mini .nm b{display:block; font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .rx-mini .nm small{display:block; color:var(--rx-mut); font-size:.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -138,7 +138,7 @@ html.rx-shell .rt-side-item.active,html.rx-shell .rt-drawer-item.active{backgrou
   .rx-top .rx-burger{display:none}
   .rx-brand small{display:none}
   .rx-brand b{font-size:1.12rem}
-  .rx-brand svg{width:46px; height:46px}
+  .rx-brand svg,.rx-brand img.rx-logo{width:46px; height:46px}
   .rx-sep{display:block; width:1px; height:32px; background:var(--rx-line2)}
   .rx-nav-d{display:flex; align-items:center; gap:6px; margin-left:6px}
   .rx-nav-d button{display:inline-flex; align-items:center; gap:8px; height:42px; padding:0 18px; border:0; border-radius:999px; background:transparent; color:var(--rx-text); font-weight:600; font-size:.98rem; cursor:pointer; position:relative}
@@ -157,7 +157,7 @@ html.rx-shell .rt-side-item.active,html.rx-shell .rt-drawer-item.active{backgrou
   html.rx-shell #rt-sidebar{display:flex!important; flex-direction:column; position:fixed; z-index:800; left:18px; top:calc(var(--rx-top) + 12px); bottom:60px; width:var(--rx-side); padding:18px 12px 14px; overflow:auto; border-radius:24px; border:1px solid var(--rx-line); background:linear-gradient(180deg,#0d0d0f,#050506); scrollbar-width:none}
   html.rx-shell #rt-sidebar::-webkit-scrollbar{display:none}
   .rx-sb-brand{display:flex; flex-direction:column; align-items:center; text-align:center; padding:6px 0 16px}
-  .rx-sb-brand svg{width:96px; height:96px}
+  .rx-sb-brand svg,.rx-sb-brand img.rx-logo{width:96px; height:96px}
   .rx-sb-brand b{margin-top:8px; font-size:1.45rem; font-style:italic; font-weight:800}
   .rx-sb-brand small{color:var(--rx-mut); font-size:.82rem}
   html.rx-shell #rt-sidebar .rx-side{display:flex; align-items:center; gap:14px; width:100%; padding:11px 14px; border:0; border-radius:10px; background:transparent; color:var(--rx-text); font-size:.98rem; font-weight:500; cursor:pointer; text-align:left}
@@ -214,7 +214,7 @@ html.rx-shell .rt-side-item.active,html.rx-shell .rt-drawer-item.active{backgrou
   .rx-ph button{width:30px; height:30px; border-radius:50%; border:0; background:rgba(255,255,255,.12); color:#fff; cursor:pointer}
   .rx-np{display:flex; align-items:center; gap:14px; margin-top:14px}
   .rx-np .cv{width:76px; height:76px; flex:none; border-radius:14px; background:#000 center/cover; border:1px solid var(--rx-line2); display:flex; align-items:center; justify-content:center}
-  .rx-np .cv svg{width:56px; height:56px}
+  .rx-np .cv svg,.rx-np .cv img.rx-logo{width:56px; height:56px}
   .rx-np b{display:block; font-size:1.05rem}
   .rx-np small{color:var(--rx-mut); font-size:.8rem}
   .rx-seek{display:flex; align-items:center; gap:12px; margin-top:16px; font-size:.78rem; color:#ddd}
@@ -244,7 +244,7 @@ html.rx-shell .rt-side-item.active,html.rx-shell .rt-drawer-item.active{backgrou
   .rx-coins .rx-cta:hover{background:#fff; color:#000}
   .rx-mini,.rx-bnav{display:none!important}
   .rx-foot{position:fixed; left:0; right:0; bottom:0; z-index:700; display:flex; align-items:center; gap:18px; height:54px; padding:0 22px; background:rgba(0,0,0,.96); border-top:1px solid var(--rx-line); font-size:.9rem}
-  .rx-foot svg{width:40px; height:40px}
+  .rx-foot svg,.rx-foot img.rx-logo{width:40px; height:40px}
   .rx-foot b{font-style:italic; font-size:1.05rem}
   .rx-foot .sep{width:1px; height:24px; background:var(--rx-line2)}
   .rx-foot .soc{display:flex; gap:20px; margin-left:auto; font-size:1.15rem}
@@ -290,6 +290,11 @@ body:not(.rx-music-view) #rx-mnav{display:none!important}
 body:not(.rx-music-view) .rm-mini,body:not(.rx-music-view) .rm-np,body:not(.rx-music-view) .rm-bnav{display:none!important}
 body:not(.rx-music-view).rm-on{padding-bottom:0!important}
 
-/* ---------- Seluruh web hitam-putih ---------- */
-html{filter:grayscale(1)}
+/* ---------- Seluruh web hitam-putih, KECUALI game (js/rx-mono.js mengatur lubang berwarna) ---------- */
+#rx-mono-veil{position:fixed; inset:0; z-index:2147483000; pointer-events:none; -webkit-backdrop-filter:grayscale(1); backdrop-filter:grayscale(1); contain:strict}
+#rx-mono-veil.off{display:none}
+#rt-loader{z-index:2147482900!important}
+img.rx-logo{display:block; object-fit:contain; -webkit-user-drag:none; user-select:none; pointer-events:none}
 html.rx-shell{color-scheme:dark}
+.rx-mark img.rx-logo,.rx-sb-brand img.rx-logo{width:100%; height:100%}
+.rx-sb-brand img.rx-logo{width:96px; height:96px}
