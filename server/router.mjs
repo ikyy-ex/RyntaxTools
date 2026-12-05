@@ -1,4 +1,5 @@
 // Router tunggal untuk semua endpoint backend. Dipakai oleh api/[...path].mjs (Vercel) dan server.mjs (lokal).
+import * as m_asset from './handlers/asset.mjs';
 import * as m_audio from './handlers/audio.mjs';
 import * as m_berita from './handlers/berita.mjs';
 import * as m_bilibili from './handlers/bilibili.mjs';
@@ -27,6 +28,7 @@ import * as m_wacheck from './handlers/wacheck.mjs';
 import * as m_wasticker from './handlers/wasticker.mjs';
 import * as m_youtube from './handlers/youtube.mjs';
 const MODS = {
+  'asset': m_asset,
   'audio': m_audio,
   'berita': m_berita,
   'bilibili': m_bilibili,
