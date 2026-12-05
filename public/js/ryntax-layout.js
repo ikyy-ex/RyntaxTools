@@ -17,8 +17,8 @@
   // Tema hitam-putih: kunci mode gelap
   document.documentElement.classList.add('dark', 'rx-shell');
 
-  /* ---------- Logo (SVG sendiri; ganti dengan <img src="img/logo.png"> bila punya berkas logo) ---------- */
-  const LOGO = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="232 44" transform="rotate(-35 50 50)"/><path fill="#fff" fill-rule="evenodd" d="M29 75V27h25c11 0 17 5 17 13 0 6-4 10-10 12l14 23H61L49 55h-9v20zm11-39v11h13c4 0 6-2 6-5.500S57 36 53 36z"/><path d="M18 62 80 30" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/></svg>';
+  /* ---------- Logo RYNTAX (img/logo-mark.png: putih, latar transparan) ---------- */
+  const LOGO = '<img class="rx-logo" src="img/logo-mark.png?v=20261205-lg1" alt="" draggable="false" decoding="async">';
 
   /* ---------- Navigasi ---------- */
   function leaveMusic() {
