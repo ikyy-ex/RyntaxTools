@@ -192,8 +192,8 @@ async function search(p) {
   if (a.status === 'rejected' && b.status === 'rejected' && j.status !== 'fulfilled') throw a.reason;
   const au1 = a.status === 'fulfilled' ? a.value : [], ia1 = b.status === 'fulfilled' ? b.value : [], ja1 = j.status === 'fulfilled' && j.value ? j.value : [], it1 = it.status === 'fulfilled' ? it.value : [];
   const mix3 = (...ls) => { const out = []; for (let i = 0; i < Math.max(0, ...ls.map(l => l.length)); i++) ls.forEach(l => { if (l[i]) out.push(l[i]); }); return dedupe(out); };
-  const results = p.trending ? (isID(p) ? mix3(ja1, it1.slice(0, 12)) : mix3(au1, ja1)) : isID(p) ? mix3(ja1, it1, au1, ia1.slice(0, 6)) : mix3(it1, au1, ja1, ia1.slice(0, 12));
-  return { results: results.length || !p.trending ? results : ia1, sources, via: 'function' };
+  const results = p.trending ? (isID(p) ? ja1 : mix3(au1, ja1)) : isID(p) ? mix3(ja1, it1, au1, ia1.slice(0, 6)) : mix3(it1, au1, ja1, ia1.slice(0, 12));
+  return { results: results.length || !p.trending || isID(p) ? results : ia1, sources, via: 'function' };
 }
 
 export default wrap(async req => {
