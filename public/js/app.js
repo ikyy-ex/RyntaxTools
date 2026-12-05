@@ -6388,7 +6388,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
   /* sinkronkan tampilan dengan halaman: mini-player hanya muncul di Ryntax Music */
   function sync() {
     const on = location.hash === '#ryntax-music';
-    if (built) { document.body.classList.toggle('rm-on', on); if (!on) { closeNp(); closeSheet(); if (!audio.paused) audio.pause(); } }
+    if (built) { document.body.classList.toggle('rm-on', on); if (!on) { closeNp(); closeSheet(); /* musik tetap berjalan di beranda (mini-player Ryntax Layout) */ } }
   }
   window.addEventListener('hashchange', sync);
 
@@ -6474,7 +6474,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     render(); sync(); SYNC.start();
   }
 
-  return { mount, _S: S, _L: L, _audio: audio, _api: api, _V: V };
+  return { mount, _S: S, _L: L, _audio: audio, _api: api, _V: V, ctl: { toggle, next, prev, playList, cur, subs, seek, setShuffle, cycleRepeat, load } };
 })();
 
 registerTool({
