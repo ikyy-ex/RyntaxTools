@@ -1018,14 +1018,14 @@ function getMeta(root, p) {
   try { localStorage.setItem(META_KEY, JSON.stringify({ name, publisher })); } catch (e) { }
   return { name, publisher, emojis: ['😀'] };
 }
-async function shareFiles(files, title) {
+async function shareFiles(files, title, opts) {
   /* APK: lembar bagikan Android lewat plugin native (navigator.share di WebView tidak mendukung file) */
   try {
     const W = TBX.WAN;
     if (!(W && W.ok())) toast('Diagnosa → Capacitor: ' + !!window.Capacitor + ' | androidBridge: ' + (typeof window.androidBridge) + ' | WebView: ' + /; wv\)/.test(navigator.userAgent) + ' | host: ' + location.host + ' | platform: ' + (window.Capacitor && Capacitor.getPlatform ? Capacitor.getPlatform() : '-') + ' | WaSticker: ' + (window.Capacitor && Capacitor.isPluginAvailable ? Capacitor.isPluginAvailable('WaSticker') : '-'));
     if (W && W.ok() && files && files[0]) {
       const f = files[0];
-      await W.call('shareFile', { name: f.name, mime: f.type || 'application/octet-stream', title: title || '', data: await W.blobB64(f) });
+      await W.call('shareFile', { name: f.name, mime: f.type || 'application/octet-stream', title: title || '', wa: !!(opts && opts.wa), data: await W.blobB64(f) });
       return true;
     }
   } catch (e) { toast('Native gagal: ' + (e && (e.message || e.errorMessage || e.code) || e)); /* APK lama tanpa shareFile -> coba cara web */ }
@@ -1631,9 +1631,16 @@ registerSub('video', {
       d.innerHTML = `<b>${esc(title)}</b> <span class="tb-note">${esc(name)} · ${WA.kb(blob.size)}</span><div style="margin:8px 0" class="sv-pv">${preview(u)}</div><div class="tb-row"></div>`;
       const row = d.querySelector('.tb-row');
       const b1 = document.createElement('button'); b1.className = 'tb-btn'; b1.textContent = 'Unduh'; b1.onclick = () => download(blob, name);
-      const b2 = document.createElement('button'); b2.className = 'tb-btn alt'; b2.textContent = 'Bagikan ke WhatsApp';
-      b2.onclick = async () => { const f = new File([blob], name, { type: blob.type }); if (!(await shareFiles([f], title))) { download(blob, name); toast('Bagikan langsung tidak tersedia, file disimpan. Buka WhatsApp lalu lampirkan file-nya.'); } };
-      row.append(b1); if (blob.type !== 'image/webp') row.append(b2); q('#sv-res').appendChild(d); return d;
+      const isSt = blob.type === 'image/webp', isAu = /^audio\//.test(blob.type);
+      const b2 = document.createElement('button'); b2.className = 'tb-btn alt';
+      b2.textContent = isSt ? 'Kirim sebagai stiker ke WhatsApp' : isAu ? 'Kirim audio ke WhatsApp' : 'Bagikan sebagai video (bukan stiker)';
+      b2.onclick = async () => {
+        /* WebP dikirim dengan tipe image/webp supaya WhatsApp membacanya sebagai stiker; MP4/WebM tetap video biasa */
+        const f = new File([blob], name, { type: isSt ? 'image/webp' : blob.type });
+        if (!(await shareFiles([f], title, { wa: true }))) { download(blob, name); toast('Bagikan langsung tidak tersedia, file disimpan. Buka WhatsApp lalu lampirkan file-nya.'); }
+        else if (isSt) toast('Pilih WhatsApp lalu chat tujuan. Setelah itu kirim audionya (langkah 2).');
+      };
+      row.append(b1, b2); q('#sv-res').appendChild(d); return d;
     }
     q('#sv-go').onclick = async () => {
       if (!D || busy) return; ed.select(-1); setBusy(true); urls.forEach(URL.revokeObjectURL); urls = []; q('#sv-res').innerHTML = '';
@@ -1678,6 +1685,7 @@ registerSub('video', {
           if (r) {
             item('3. Video bersuara', r.blob, 'sticker-bersuara.' + r.ext, u => `<video controls playsinline src="${u}" style="width:220px;border-radius:10px"></video>`);
             if (r.ext !== 'mp4') notes.push('Perangkat ini hanya bisa merekam WebM, bukan MP4.');
+            notes.push('Video bersuara akan tampil sebagai VIDEO di WhatsApp, bukan stiker. Stiker WhatsApp tidak bisa membawa suara: kirim stiker (1) lalu audio (2) berurutan.');
           } else notes.push('Perangkat ini tidak mendukung perekaman video, bagian MP4 dilewati.');
         }
         const nt = document.createElement('p'); nt.className = 'tb-note'; nt.innerHTML = notes.map(esc).join('<br>'); q('#sv-res').appendChild(nt);
