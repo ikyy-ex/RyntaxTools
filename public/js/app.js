@@ -6700,11 +6700,12 @@ T({ id: 'jarak-lari', name: 'Jarak Tempuh Lari', category: 'Kesehatan', badge: '
   } });
 
 /* ---------- Pencari Lagu ---------- */
-T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', description: 'Cari lagu dan artis, putar lagu penuh sesuai versi aslinya.', keywords: 'lagu musik cari artis penyanyi putar itunes spotify youtube',
+T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', description: 'Cari lagu dan artis, putar lagu penuh, dan dapatkan link URL lagunya (YouTube, Spotify, Apple Music).', keywords: 'lagu musik cari artis penyanyi putar itunes spotify youtube link url tautan salin',
   icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   mount(root) {
     const HK = 'alltools-lagu'; let hist = store.get(HK, []);
-    root.innerHTML = `<div class="flex gap-2"><input id="lg-q" class="field" placeholder="Judul lagu atau nama artis" autocomplete="off"><button id="lg-go" class="btn btn-primary" type="button">Cari</button></div><div id="lg-h" class="flex flex-wrap gap-2 mt-3"></div><div id="lg-yt" class="mt-3"></div><audio id="lg-a" controls class="w-full mt-3 hidden"></audio><p id="lg-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p><div id="lg-o" class="grid gap-3 mt-3 sm:grid-cols-2"></div>`;
+    root.innerHTML = `<div class="flex gap-2"><input id="lg-q" class="field" placeholder="Judul lagu atau nama artis" autocomplete="off"><button id="lg-go" class="btn btn-primary" type="button">Cari</button></div><div id="lg-h" class="flex flex-wrap gap-2 mt-3"></div><div id="lg-yt" class="mt-3"></div><audio id="lg-a" controls class="w-full mt-3 hidden"></audio><div class="flex flex-wrap items-center gap-2 mt-3"><p id="lg-st" class="text-sm font-semibold flex-1" aria-live="polite"></p><button id="lg-all" class="btn hidden" type="button">📋 Salin semua hasil + link</button></div><div id="lg-o" class="grid gap-3 mt-3 lg:grid-cols-2"></div>
+      <style>#lg-o .lg-links{display:grid;gap:.3rem;border-top:2px dashed var(--line);padding-top:.5rem}#lg-o .lg-ln{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.4rem;align-items:center}#lg-o .lg-lb{grid-column:1/-1;font-size:.72rem;font-weight:800}#lg-o .lg-lb em{font-style:normal;font-weight:600;opacity:.65}#lg-o .lg-u{font-size:.76rem;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;color:inherit;min-width:0}#lg-o .lg-cp,#lg-o .lg-sm{padding:.2rem .6rem;font-size:.75rem;min-height:0}</style>`;
     const $ = s => q1(root, s), st = (t, c) => { $('#lg-st').style.color = c || 'inherit'; $('#lg-st').textContent = t; };
     let res = [], YTC = {};
     const norm = t => String(t || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^a-z0-9\u00c0-\u024f ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -6739,11 +6740,35 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
       }
       return null;
     }
+    /* ---------- Link URL lagu ---------- */
+    const enc = encodeURIComponent, qOf = s => s.trackName + ' ' + s.artistName;
+    const LINKS = s => {
+      const id = YTC[s.trackId];
+      return [
+        ['yt', 'YouTube', id ? 'https://www.youtube.com/watch?v=' + id : 'https://www.youtube.com/results?search_query=' + enc(qOf(s)), !id],
+        ['ytm', 'YouTube Music', id ? 'https://music.youtube.com/watch?v=' + id : 'https://music.youtube.com/search?q=' + enc(qOf(s)), !id],
+        ['sp', 'Spotify', 'https://open.spotify.com/search/' + enc(qOf(s)), true],
+        ['am', 'Apple Music', /^https?:\/\//.test(s.trackViewUrl || '') ? String(s.trackViewUrl).replace(/^http:/, 'https:') : 'https://music.apple.com/id/search?term=' + enc(qOf(s)), !s.trackViewUrl],
+        ['pv', 'File cuplikan 30 dtk', /^https?:\/\//.test(s.previewUrl || '') ? String(s.previewUrl).replace(/^http:/, 'https:') : '', false]
+      ].filter(x => x[2]);
+    };
+    const linkRows = (s, i) => '<div class="lg-links mt-2" data-li="' + i + '">' + LINKS(s).map(x =>
+      '<div class="lg-ln"><span class="lg-lb">' + x[1] + (x[3] ? ' <em>(pencarian)</em>' : '') + '</span><a class="lg-u" href="' + esc(x[2]) + '" target="_blank" rel="noopener noreferrer">' + esc(x[2]) + '</a><button type="button" class="btn lg-cp" data-cp="' + esc(x[2]) + '" aria-label="Salin link ' + x[1] + '">Salin</button></div>').join('') +
+      '<div class="flex flex-wrap gap-2 mt-1">' + (YTC[s.trackId] ? '' : '<button type="button" class="btn lg-sm" data-yt="' + i + '">🔎 Cari link YouTube asli</button>') + '<button type="button" class="btn lg-sm" data-all="' + i + '">📋 Salin semua link</button></div></div>';
+    const refreshLinks = i => { const box = q1(root, '[data-li="' + i + '"]'); if (box && res[i]) box.outerHTML = linkRows(res[i], i); };
+    const allText = s => s.trackName + ' - ' + s.artistName + '\n' + LINKS(s).map(x => x[1] + ': ' + x[2]).join('\n');
+    async function resolveYt(btn) {
+      const i = +btn.dataset.yt, s = res[i]; if (!s) return;
+      btn.textContent = '⏳ Mencari...'; btn.disabled = true;
+      let id = YTC[s.trackId]; if (id === undefined) { id = await findFull(s); YTC[s.trackId] = id; }
+      if (id) { refreshLinks(i); Util.toast('Link YouTube ditemukan'); } else { YTC[s.trackId] = undefined; btn.textContent = 'Link asli tidak ditemukan, pakai link pencarian'; }
+    }
     async function playFull(btn) {
       const s = res[+btn.dataset.i], a = $('#lg-a'), box = $('#lg-yt'); if (!s) return;
       const old = btn.textContent; btn.textContent = '⏳ Memuat...'; btn.disabled = true;
       try {
         let id = YTC[s.trackId]; if (id === undefined) { id = await findFull(s); YTC[s.trackId] = id; }
+        if (id) refreshLinks(+btn.dataset.i);
         if (id) {
           a.pause(); a.classList.add('hidden');
           box.innerHTML = '<iframe title="Pemutar lagu penuh" src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:210px;border:2.5px solid #111"></iframe><p class="muted text-xs mt-1">Lagu penuh: ' + esc(s.trackName) + ' · ' + esc(s.artistName) + '. Jika tidak bisa diputar, <a class="underline" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + id + '">buka di YouTube</a>.</p>';
@@ -6761,14 +6786,19 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
       try {
         const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=20&country=ID&term=' + encodeURIComponent(q)); if (!r.ok) throw 0;
         const d = (await r.json()).results || []; res = d; st(d.length ? d.length + ' lagu ditemukan.' : 'Tidak ada hasil. Coba kata kunci lain.', d.length ? '#1f8a4c' : '#b86b00');
-        $('#lg-o').innerHTML = d.map((s, i) => '<div class="stat fx-in flex gap-3" style="padding:.5rem"><img src="' + esc((s.artworkUrl100 || '').replace('http:', 'https:')) + '" alt="" loading="lazy" style="width:4.2rem;height:4.2rem;border:2px solid #111;object-fit:cover"><div style="min-width:0" class="flex-1"><b class="block truncate">' + esc(s.trackName) + '</b><span class="muted text-xs block truncate">' + esc(s.artistName) + ' · ' + esc(s.collectionName || '') + '</span><div class="flex gap-2 mt-2">' + '<button class="btn" type="button" data-i="' + i + '" data-p="' + esc(s.previewUrl || '') + '">▶ Putar</button>' + '<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(s.trackName + ' ' + s.artistName) + '">YouTube</a></div></div></div>').join('');
+        $('#lg-o').innerHTML = d.map((s, i) => '<div class="stat fx-in flex gap-3" style="padding:.5rem"><img src="' + esc((s.artworkUrl100 || '').replace('http:', 'https:')) + '" alt="" loading="lazy" style="width:4.2rem;height:4.2rem;border:2px solid #111;object-fit:cover"><div style="min-width:0" class="flex-1"><b class="block truncate">' + esc(s.trackName) + '</b><span class="muted text-xs block truncate">' + esc(s.artistName) + ' · ' + esc(s.collectionName || '') + '</span><div class="flex gap-2 mt-2">' + '<button class="btn" type="button" data-i="' + i + '" data-p="' + esc(s.previewUrl || '') + '">▶ Putar</button>' + '<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(s.trackName + ' ' + s.artistName) + '">YouTube</a></div>' + linkRows(s, i) + '</div></div>').join('');
+        $('#lg-all').classList.toggle('hidden', !d.length);
       } catch (e) { st('Gagal mengambil data. Periksa koneksi internet.', '#d93a3a'); }
     }
     $('#lg-go').addEventListener('click', e => busy(e.currentTarget, run)); $('#lg-q').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lg-go').click(); });
     root.addEventListener('click', e => {
       const h = e.target.closest('[data-h]'); if (h) { $('#lg-q').value = h.dataset.h; $('#lg-go').click(); return; }
+      const cp = e.target.closest('[data-cp]'); if (cp) { Util.copy(cp.dataset.cp); return; }
+      const ay = e.target.closest('[data-yt]'); if (ay) { resolveYt(ay); return; }
+      const al = e.target.closest('[data-all]'); if (al) { const s = res[+al.dataset.all]; if (s) Util.copy(allText(s)); return; }
       const p = e.target.closest('[data-p]'); if (p) playFull(p);
     });
+    $('#lg-all').addEventListener('click', () => { if (res.length) Util.copy(res.map(allText).join('\n\n')); });
     drawH();
   } });
 
