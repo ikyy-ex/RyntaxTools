@@ -274,7 +274,18 @@ html.rx-shell .rt-side-item.active,html.rx-shell .rt-drawer-item.active{backgrou
 .rx-tile[hidden]{display:none!important}
 
 /* ---------- Perbaikan: Music punya navigasi & mini-player sendiri ---------- */
-body.rx-music-view .rx-bnav,body.rx-music-view .rx-mini{display:none!important}
+/* HP: tab Music pindah ke bawah; pemutar (pil) tetap ikut di semua halaman */
+body.rx-music-view .rx-bnav:not(#rx-mnav){display:none!important}
+body:not(.rx-music-view) #rx-mnav{display:none!important}
+#rx-mnav a{font-size:.7rem; min-width:0; overflow:hidden}
+#rx-mnav a svg{width:22px; height:22px; flex:none}
+#rx-mnav a.active svg{stroke:#fff}
+@media (max-width:1023.98px){
+  body.rx-music-view .rm-tabs{display:none!important}
+  .rm-mini{display:none!important}
+  body.rx-music-view main.container{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
+}
+@media (min-width:1024px){#rx-mnav{display:none!important}}
 /* navigasi + pemutar bawaan Music hanya di layar Music */
 body:not(.rx-music-view) .rm-mini,body:not(.rx-music-view) .rm-np,body:not(.rx-music-view) .rm-bnav{display:none!important}
 body:not(.rx-music-view).rm-on{padding-bottom:0!important}
