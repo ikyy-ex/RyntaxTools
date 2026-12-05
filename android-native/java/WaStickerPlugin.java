@@ -110,10 +110,20 @@ public class WaStickerPlugin extends Plugin {
             send.setType(mime);
             send.putExtra(Intent.EXTRA_STREAM, uri);
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            Intent chooser = Intent.createChooser(send, call.getString("title", "Bagikan"));
-            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            getActivity().startActivity(chooser);
-            call.resolve();
+            /* wa=true: langsung buka WhatsApp (tanpa daftar pilihan aplikasi); kalau WhatsApp tidak terpasang, jatuh ke daftar biasa */
+            String target = !call.getBoolean("wa", false) ? null : installed(WA) ? WA : installed(WA_BIZ) ? WA_BIZ : null;
+            if (target != null) {
+                send.setPackage(target);
+                getContext().grantUriPermission(target, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                getActivity().startActivity(send);
+            } else {
+                Intent chooser = Intent.createChooser(send, call.getString("title", "Bagikan"));
+                chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                getActivity().startActivity(chooser);
+            }
+            JSObject r = new JSObject();
+            r.put("direct", target != null);
+            call.resolve(r);
         } catch (Exception e) {
             call.reject("Gagal membagikan file: " + e.getMessage());
         }
