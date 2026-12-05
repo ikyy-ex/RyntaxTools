@@ -109,6 +109,7 @@
   };
   function go(key) {
     if (key !== 'music') { leaveMusic(); if (RTX.closeModal) RTX.closeModal(); }
+    else if (typeof showMini === 'function') showMini();   /* menekan Music memunculkan lagi pemutar mini yang sempat ditutup (X) */
     (GO[key] || GO.home)();
     if (RTX.drawer) RTX.drawer(false);
     closePop();
@@ -298,7 +299,7 @@
   ];
   function homeHTML() {
     const coins = (RTX.xp && RTX.xp.data && RTX.xp.data.coins) || 0;
-    const quick = [['home', 'fas fa-house', 'Beranda'], ['ai', 'fas fa-screwdriver-wrench', 'Tools AI'], ['games', 'fas fa-gamepad', 'Games'], ['music', 'fas fa-music', 'RYNTAX<br>Music'],
+    const quick = [['home', 'fas fa-house', 'Beranda'], ['ai', 'fas fa-screwdriver-wrench', 'Tools AI'], ['games', 'fas fa-gamepad', 'Games'], ['tools', 'fas fa-toolbox', 'Tools'],
       ['profile', 'fas fa-user', 'Profil'], ['koin', 'fas fa-coins', 'Koin'], ['settings', 'fas fa-gear', 'Pengaturan']];
     const feats = [['ai', 'fas fa-robot', 'Tools AI', 'Asisten cerdas untuk produktivitas'], ['games', 'fas fa-gamepad', 'Games Seru', 'Main game online kapan saja'],
       ['tools', 'fas fa-cube', '3D Learning', 'Belajar dengan visual 3D'], ['tools', 'fas fa-circle-play', 'Multimedia', 'Edit, konversi & nikmati media'], ['tools', 'fas fa-table-cells-large', 'Dan Banyak Lagi!', 'Temukan fitur menarik lainnya']];
@@ -410,6 +411,7 @@
     if (m && !bindPlayer.done) {
       bindPlayer.done = true;
       ['play', 'pause', 'ended', 'loadstart', 'loadedmetadata'].forEach(ev => m._audio.addEventListener(ev, syncPlayer));
+      m._audio.addEventListener('play', () => { if (miniClosed) { miniClosed = false; syncPlayer(); } });   /* lagu diputar lagi -> pemutar mini muncul lagi */
       m._audio.addEventListener('timeupdate', syncTime);
       m.ctl.subs.add(() => syncPlayer());
     }
