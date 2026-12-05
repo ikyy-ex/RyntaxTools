@@ -5253,7 +5253,7 @@ registerTool({
 const RM = (() => {
   const API = '/api/ryntax-music', AU_ROOT = 'https://api.audius.co', APP = 'RyntaxMusic';
   const K = { likes: 'ryntax-music-likes', pls: 'ryntax-music-playlists', recent: 'ryntax-music-recent', state: 'ryntax-music-state', hist: 'ryntax-music-hist' };
-  const GEN = [['pop', 'Pop'], ['rock', 'Rock'], ['hip-hop', 'Hip-Hop'], ['electronic', 'Electronic'], ['lo-fi', 'Lo-Fi'], ['jazz', 'Jazz'], ['acoustic', 'Akustik'], ['r&b', 'R&B'], ['classical', 'Klasik'], ['ambient', 'Ambient'], ['metal', 'Metal'], ['folk', 'Folk'], ['reggae', 'Reggae'], ['house', 'House'], ['soundtrack', 'Soundtrack'], ['latin', 'Latin']];
+  const GEN = [['indonesia', 'Indonesia'], ['pop', 'Pop'], ['rock', 'Rock'], ['hip-hop', 'Hip-Hop'], ['electronic', 'Electronic'], ['lo-fi', 'Lo-Fi'], ['jazz', 'Jazz'], ['acoustic', 'Akustik'], ['r&b', 'R&B'], ['classical', 'Klasik'], ['ambient', 'Ambient'], ['metal', 'Metal'], ['folk', 'Folk'], ['reggae', 'Reggae'], ['house', 'House'], ['soundtrack', 'Soundtrack'], ['latin', 'Latin']];
   const AU_GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'Electronic', 'lo-fi': 'Lo-Fi', jazz: 'Jazz', acoustic: 'Acoustic', 'r&b': 'R&B/Soul', classical: 'Classical', ambient: 'Ambient', metal: 'Metal', folk: 'Folk', reggae: 'Reggae', house: 'House', soundtrack: 'Soundtrack', latin: 'Latin' };
   const gkey = s => { s = String(s || '').toLowerCase().trim(); if (!s) return ''; if (/hip|rap/.test(s)) return 'hip-hop'; if (/lo-?fi/.test(s)) return 'lo-fi'; if (/r&b|rnb|soul/.test(s)) return 'r&b'; if (/electro|edm|techno|dubstep|trance/.test(s)) return 'electronic'; if (/klasik|classic/.test(s)) return 'classical'; if (/akustik|acoustic/.test(s)) return 'acoustic'; return AU_GEN[s] ? s : ''; };
   const fmt = sec => { sec = Math.max(0, Math.floor(+sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), r = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0'); };
@@ -5637,7 +5637,7 @@ const RM = (() => {
 @keyframes rmeq{0%,100%{height:25%}50%{height:100%}}
 body.rm-on{padding-bottom:calc(7rem + env(safe-area-inset-bottom))}
 body.rm-on #toast{bottom:calc(7rem + env(safe-area-inset-bottom))}
-.rm-mini{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--surface);border-top:3px solid var(--line);box-shadow:0 -4px 0 rgba(22,19,15,.12);padding:.35rem .7rem calc(.5rem + env(safe-area-inset-bottom));display:none}
+.rm-mini{position:fixed;left:0;right:0;bottom:0;z-index:1001;background:var(--surface);border-top:3px solid var(--line);box-shadow:0 -4px 0 rgba(22,19,15,.12);padding:.35rem .7rem calc(.5rem + env(safe-area-inset-bottom));display:none}
 body.rm-on .rm-mini{display:block}
 .rm-seek{display:flex;align-items:center;gap:.5rem;font:700 .72rem ui-monospace,monospace}
 .rm-seek input{flex:1;min-width:0;height:1.1rem;cursor:pointer}
@@ -5651,7 +5651,7 @@ body.rm-on .rm-mini{display:block}
 .rm-mini .rm-seek{max-width:72rem;margin:0 auto .2rem}
 @media (min-width:860px){.rm-mrow{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.rm-mini .rm-wide{display:inline-flex}.rm-mside{justify-self:end;display:flex;align-items:center;gap:.4rem}.rm-mside input{width:6.5rem}}
 @media (max-width:859px){.rm-mside{display:none}}
-.rm-np{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(22,19,15,.55)}
+.rm-np{position:fixed;inset:0;z-index:100040;display:none;align-items:center;justify-content:center;background:rgba(22,19,15,.55)}
 .rm-np.open{display:flex}
 .rm-np-in{position:relative;width:100%;height:100%;overflow-y:auto;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.15px,transparent 1.25px);background-size:18px 18px;padding:1rem 1.2rem calc(1.5rem + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.9rem;animation:fxin .3s ease-out both}
 @media (min-width:768px){.rm-np-in{width:min(30rem,94vw);height:auto;max-height:94vh;border:3px solid var(--line);border-radius:16px;box-shadow:7px 7px 0 var(--line)}}
@@ -5670,14 +5670,14 @@ body.rm-on .rm-mini{display:block}
 .rm-upnext{font-size:.82rem;font-weight:700;border:2px dashed var(--line);border-radius:10px;padding:.5rem .7rem;display:flex;align-items:center;gap:.5rem;min-width:0}
 .rm-upnext span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rm-msg{font-size:.78rem;font-weight:800;min-height:1.1em;text-align:center}
-.rm-sheet{position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;background:rgba(22,19,15,.5)}
+.rm-sheet{position:fixed;inset:0;z-index:100050;display:none;align-items:flex-end;justify-content:center;background:rgba(22,19,15,.5)}
 .rm-sheet.open{display:flex}
 @media (min-width:640px){.rm-sheet{align-items:center}}
-.rm-sheet-in{width:100%;max-width:26rem;max-height:80vh;overflow-y:auto;background:var(--surface);border:3px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -5px 0 var(--line);padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));display:grid;gap:.5rem;animation:fxin .25s ease-out both}
+.rm-sheet-in{width:100%;max-width:26rem;max-height:85vh;max-height:85dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:3px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -5px 0 var(--line);padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));display:grid;gap:.5rem;animation:fxin .25s ease-out both}
 @media (min-width:640px){.rm-sheet-in{border-bottom:3px solid var(--line);border-radius:16px;box-shadow:6px 6px 0 var(--line)}}
 .rm-sheet-in .btn{text-align:left;display:flex;align-items:center;gap:.55rem;text-decoration:none}
 .rm-sheet-h{display:flex;gap:.6rem;align-items:center;padding-bottom:.4rem;border-bottom:2px dashed var(--line)}
-.rm-dlp{position:fixed;right:.8rem;bottom:calc(7.4rem + env(safe-area-inset-bottom));z-index:46;display:grid;gap:.4rem;width:min(18rem,calc(100vw - 1.6rem))}
+.rm-dlp{position:fixed;right:.8rem;bottom:calc(11.5rem + env(safe-area-inset-bottom));z-index:1002;display:grid;gap:.4rem;width:min(18rem,calc(100vw - 1.6rem))}
 .rm-dlp>div{background:var(--surface);border:2.5px solid var(--line);border-radius:10px;box-shadow:3px 3px 0 var(--line);padding:.45rem .6rem;font-size:.78rem;font-weight:800}
 .rm-dlp .rm-bar{height:7px;border:2px solid var(--line);border-radius:6px;margin-top:.3rem;overflow:hidden;background:var(--field)}
 .rm-dlp .rm-bar i{display:block;height:100%;background:var(--accent);transition:width .2s}
@@ -5746,6 +5746,20 @@ body.rm-on .rm-mini{display:block}
 .rm-sheet-in{background:rgba(20,20,36,.94)!important;color:var(--rm-tx);border:1px solid var(--rm-bd)!important;box-shadow:none!important;border-radius:22px 22px 0 0!important}
 @media (min-width:640px){.rm-sheet-in{border-radius:22px!important}}
 .rm-sheet-h{border-bottom:1px solid var(--rm-bd)!important}
+/* --- tampilan beranda lebih bersih --- */
+#rm-view>section+section{margin-top:1.15rem}
+.rm .rm-h{font-size:1.05rem;margin:.1rem 0 .6rem}
+.rm .rm-genres.rm-scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:.1rem}
+.rm .rm-genres.rm-scroll::-webkit-scrollbar{display:none}
+.rm .rm-genres.rm-scroll .chip{flex:none;padding:.4rem .85rem;font-size:.85rem}
+.rm .rm-tile{padding-right:.8rem!important}
+.rm .rm-tile-cv{width:2.8rem!important;height:2.8rem!important}
+.rm .rm-card{display:grid!important;align-items:start!important;justify-content:stretch!important;text-align:left!important;border-radius:16px!important;padding:.55rem!important;gap:.4rem!important;height:auto!important;min-height:0!important}
+.rm .rm-card-cv{width:100%}
+.rm .rm-card .rm-t{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal!important;font-size:.86rem;font-weight:700;line-height:1.25}
+.rm .rm-card .rm-a{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important;font-size:.74rem;color:var(--rm-mu)}
+.rm .rm-fab{opacity:1!important;transform:none!important;width:2rem!important;height:2rem!important;border:0!important;background:var(--rm-ac)!important;color:#fff!important;box-shadow:0 4px 12px rgba(0,0,0,.4)!important}
+.rm .rm-brand .muted{display:block;font-weight:600}
 .rm-dlp>div{border-radius:14px!important;background:rgba(20,20,36,.94)!important}
 .rm-dlp .rm-bar{border:0!important;background:rgba(255,255,255,.12)!important;border-radius:4px}
 .rm-dlp .rm-bar i{background:var(--rm-ac)!important}
@@ -5762,7 +5776,7 @@ body.rm-on .rm-mini{display:block}
 `;
 
   /* ===================== UI ===================== */
-  const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
+  const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
   const TABS = [['home', 'Beranda', 'home'], ['results', 'Cari', 'search'], ['library', 'Pustaka', 'list'], ['recent', 'Riwayat', 'clock'], ['profile', 'Profil', 'user'], ['settings', 'Pengaturan', 'gear']];
   const SUBS = [['liked', 'Disukai'], ['playlists', 'Playlist'], ['offline', 'Offline'], ['queue', 'Antrean']];
   const inLib = k => V.tab === 'library' && V.lib === k;
@@ -5811,21 +5825,19 @@ body.rm-on .rm-mini{display:block}
 
   const VIEWS = {
     home() {
-      const g = topGenre(), tr = V.rec._, rc = g ? V.rec[g] : null;
-      if (!tr) loadRec(''); if (g && !rc) loadRec(g);
-      const tiles = [['liked', I('heart', 22), 'Lagu Disukai · ' + L.likes.length], ['offline', I('dl', 22), 'Offline · ' + OFF.size], ['recent', I('clock', 22), 'Baru Diputar'], ['queue', I('queue', 22), 'Antrean · ' + S.queue.length]]
-        .map(x => '<button type="button" class="btn rm-tile" data-tab="' + x[0] + '"><span class="rm-tile-cv">' + x[1] + '</span><b>' + x[2] + '</b></button>').join('') +
-        L.pls.slice(0, 3).map(p => '<button type="button" class="btn rm-tile" data-openpl="' + p.id + '"><span class="rm-tile-cv">' + (p.tracks[0] && okImg(p.tracks[0].cover) ? '<img src="' + esc(p.tracks[0].cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 22)) + '</span><b>' + esc(p.name) + '</b></button>').join('');
-      const sec = (title, r, key) => '<section><h3 class="rm-h">' + title + (r && r.items && r.items.length ? '<button type="button" class="btn" data-playall="' + key + '">' + I('play', 14) + ' Putar semua</button>' : '') + '</h3>' +
-        (!r || r.loading ? '<div class="rm-cards">' + '<div class="rm-skel" style="height:12rem"></div>'.repeat(4) + '</div>' : r.error ? '<p class="rm-st" style="color:#d93a3a">' + esc(r.error) + ' <button type="button" class="btn" data-retry="' + key + '" style="padding:.2rem .6rem">Coba lagi</button></p>' : r.items.length ? cards(r.items, key) : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
+      const tr = V.rec._, ind = V.rec.indonesia;
+      if (!ind) loadRec('indonesia'); if (!tr) loadRec('');
+      const tiles = [['liked', I('heart', 22), 'Disukai · ' + L.likes.length], ['offline', I('dl', 22), 'Offline · ' + OFF.size]]
+        .map(x => '<button type="button" class="btn rm-tile" data-tab="' + x[0] + '"><span class="rm-tile-cv">' + x[1] + '</span><b>' + x[2] + '</b></button>').join('');
+      const sec = (title, r, key) => '<section><h3 class="rm-h">' + title + (r && r.items && r.items.length ? '<button type="button" class="btn" data-playall="' + key + '">' + I('play', 14) + ' Putar</button>' : '') + '</h3>' +
+        (!r || r.loading ? '<div class="rm-cards">' + '<div class="rm-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : r.error ? '<p class="rm-st" style="color:#d93a3a">' + esc(r.error) + ' <button type="button" class="btn" data-retry="' + key + '" style="padding:.2rem .6rem">Coba lagi</button></p>' : r.items.length ? cards(r.items.slice(0, 12), key) : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
       return '<section><h3 class="rm-h">' + greet() + '</h3><div class="rm-tiles">' + tiles + '</div></section>' +
-        '<section><h3 class="rm-h">Jelajahi genre</h3><div class="rm-genres">' + GEN.map(x => '<button type="button" class="chip" data-genre="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></section>' +
-        (g ? sec('Rekomendasi ' + (GEN.find(x => x[0] === g) || [0, g])[1] + ' untukmu', rc, 'rec-' + g) : '') +
-        sec('Trending minggu ini', tr, 'rec-_') +
-        (L.recent.length ? '<section><h3 class="rm-h">Terakhir diputar</h3>' + cards(L.recent.slice(0, 12), 'recent-c') + '</section>' : '');
+        '<section><div class="rm-genres rm-scroll">' + GEN.map(x => '<button type="button" class="chip' + (x[0] === 'indonesia' ? ' active' : '') + '" data-genre="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></section>' +
+        sec('Lagu Indonesia', ind, 'rec-indonesia') +
+        sec('Trending minggu ini', tr, 'rec-_');
     },
     results() {
-      const r = V.res, form = '<form class="rm-search" data-form="search" role="search"><input class="field" id="rm-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Cari judul, artis, band, album, atau genre" aria-label="Kata kunci" value="' + esc(V.q) + '"><select class="field" id="rm-type" aria-label="Jenis pencarian">' + [['all', 'Semua'], ['track', 'Judul'], ['artist', 'Artis/Band'], ['album', 'Album'], ['genre', 'Genre']].map(o => '<option value="' + o[0] + '"' + (o[0] === V.type ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><button class="btn btn-primary" type="submit">' + I('search', 15) + ' Cari</button></form>';
+      const r = V.res, form = '<form class="rm-search" data-form="search" role="search"><input class="field" id="rm-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Cari judul, artis, band, album, atau genre" aria-label="Kata kunci" value="' + esc(V.q) + '"><select class="field" id="rm-type" aria-label="Jenis pencarian">' + [['all', 'Semua'], ['track', 'Judul'], ['artist', 'Artis/Band'], ['album', 'Album'], ['genre', 'Genre']].map(o => '<option value="' + o[0] + '"' + (o[0] === V.type ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><button class="btn btn-primary" type="submit">' + I('search', 15) + ' Cari</button></form><div class="rm-genres" style="margin:.1rem 0 .7rem"><button type="button" class="chip' + (V.idOnly ? ' active' : '') + '" data-idonly="1" aria-pressed="' + V.idOnly + '">Hanya lagu Indonesia</button></div>';
       return form + VIEWS.resultsBody(r);
     },
     resultsBody(r) {
@@ -5920,7 +5932,7 @@ body.rm-on .rm-mini{display:block}
     V.q = q; V.type = type || 'all'; V.res = { loading: true }; go('results');
     L.hist = [{ q, type: V.type }].concat(L.hist.filter(h => h.q !== q)).slice(0, 8); L.save('hist');
     const my = ++V.sseq;
-    try { const d = await api({ q, type: V.type }); if (my !== V.sseq) return; V.res = { items: (d.results || []).filter(valid), sources: d.sources, via: d.via }; }
+    try { const d = await api(V.idOnly ? { q, type: V.type, lang: 'id' } : { q, type: V.type }); if (my !== V.sseq) return; V.res = { items: (d.results || []).filter(valid), sources: d.sources, via: d.via }; }
     catch (e) { if (my !== V.sseq) return; V.res = { error: e.message || 'Terjadi kesalahan.' }; }
     if (V.tab === 'results') render();
   }
@@ -6093,7 +6105,7 @@ body.rm-on .rm-mini{display:block}
 
   function mount(root) {
     build();
-    root.innerHTML = '<div class="rm"><div class="rm-brand"><span class="rm-logo">' + I('note', 24) + '</span><div><span class="rm-title">RYNTAX MUSIC</span><span class="muted text-xs font-bold">Streaming lagu penuh · Audius, Jamendo & Internet Archive · bisa diputar offline</span></div></div>' +
+    root.innerHTML = '<div class="rm"><div class="rm-brand"><span class="rm-logo">' + I('note', 24) + '</span><div><span class="rm-title">RYNTAX MUSIC</span><span class="muted text-xs font-bold">Putar lagu, simpan offline</span></div></div>' +
       '<div class="rm-tabs" role="tablist">' + TABS.map(x => '<button type="button" class="chip" role="tab" data-tab="' + x[0] + '">' + I(x[2], 14) + x[1] + '</button>').join('') + '</div>' +
       '<div id="rm-view"></div></div>';
     V.root = root;
@@ -6115,6 +6127,7 @@ body.rm-on .rm-mini{display:block}
     });
     root.addEventListener('click', async e => {
       const tb = e.target.closest('[data-tab]'); if (tb) { go(tb.dataset.tab); return; }
+      if (e.target.closest('[data-idonly]')) { V.idOnly = !V.idOnly; if (V.q) search(V.q, V.type); else render(); return; }
       const g = e.target.closest('[data-genre]'); if (g) { search(g.dataset.genre, 'genre'); return; }
       const h = e.target.closest('[data-hist]'); if (h) { const x = L.hist[+h.dataset.hist]; if (x) search(x.q, x.type); return; }
       if (e.target.closest('[data-research]')) { search(V.q, V.type); return; }
@@ -6177,7 +6190,7 @@ body.rm-on .rm-mini{display:block}
 
 registerTool({
   id: 'ryntax-music', name: 'Ryntax Music', category: 'Media', badge: 'PREMIUM',
-  description: 'Streaming lagu penuh dari Audius, Jamendo & Internet Archive: cari, putar, lirik, playlist, pustaka tersinkron akun, download legal, dan putar offline.',
+  description: 'Cari dan putar lagu (termasuk lagu Indonesia), lirik, playlist, download legal, dan putar offline.',
   keywords: 'musik lagu music spotify streaming putar cari audio player playlist antrean queue favorit download audius jamendo lirik lyrics offline archive pustaka riwayat',
   icon: '<circle cx="8" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M11 18V6l10-2v12"/>',
   mount(root) { RM.mount(root); }
