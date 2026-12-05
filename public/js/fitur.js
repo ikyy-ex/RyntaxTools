@@ -3177,7 +3177,7 @@ RT.xp = {
     this._k = k; this.data = d;
   },
   /* Samakan angka koin di Beranda (kartu statistik) dengan data akun yang sedang aktif */
-  syncUI() { try { const e = document.getElementById('st-coins'); if (e && this.data) e.textContent = this.data.coins; } catch (x) { } },
+  syncUI() { try { if (!this.data) return; document.querySelectorAll('#st-coins,[data-rt-coins]').forEach(e => { e.textContent = this.data.coins; }); } catch (x) { } },
   reload() {
     if (this._k !== this._key()) {
       this._load();
@@ -3188,17 +3188,19 @@ RT.xp = {
   save() { store.set(this._k || this._key(), this.data); this.syncUI(); RT.xp.render && RT.xp.render(); },
   levelOf(xp) { let l = 1, need = 80, acc = 0; while (xp >= acc + need) { acc += need; l++; need = Math.round(need * 1.25); } return { level: l, into: xp - acc, need, acc }; },
   stampDay() { const d = new Date().toISOString().slice(0, 10); if (this.data.lastDay !== d) { this.data.lastDay = d; this.data.streak = (this.data.yesterday === d ? this.data.streak : 0); } return d; },
-  award(action, pts, label, capPerDay) {
+  /* Koin TIDAK pernah bertambah otomatis: hanya bila parameter `coins` diberikan (aksi bermain game). */
+  award(action, pts, label, capPerDay, coins) {
     const d = this.data, day = this.stampDay();
     const dayKey = action + ':' + day;
     const used = d.missions[dayKey] || 0;
     if (capPerDay && used >= capPerDay) return 0;
     d.missions[dayKey] = used + 1;
-    d.xp += pts; d.coins += Math.max(1, Math.round(pts / 25));
+    d.xp += pts;
     d.history.unshift({ action, label, pts, at: Date.now() });
     d.history = d.history.slice(0, 80);
     this.save();
     RT.notif && RT.notif.push('xp', '+' + pts + ' XP', label || action);
+    if (coins > 0) RT.coins.gain(coins);
     return pts;
   },
   markUsedTool(id) {
@@ -3227,6 +3229,45 @@ RT.xp = {
   }
 };
 RT.xp._load();
+
+/* ---------------- Koin: SATU sumber untuk Beranda, Profil, Rewards, dan Toko ----------------
+   Akun Supabase  -> saldo = tabel coin_wallets (sama dengan Toko Koin).
+   Tanpa akun     -> saldo lokal. RT.xp.data.coins hanya menjadi cache tampilan.
+   Koin bertambah hanya lewat RT.coins.gain() yang dipanggil saat bermain game. */
+RT.coins = {
+  _t: 0, _busy: null,
+  _sb() { return window.RYNTAX_SUPABASE || null; },
+  async _uid() { const sb = this._sb(); if (!sb) return null; try { const { data } = await sb.auth.getSession(); return (data && data.session && data.session.user && data.session.user.id) || null; } catch (e) { return null; } },
+  /* Pasang saldo resmi ke cache + semua tampilan */
+  set(n) { n = Math.max(0, Number(n) || 0); if (RT.xp.data.coins !== n) { RT.xp.data.coins = n; RT.xp.save(); } else RT.xp.syncUI(); return n; },
+  async refresh(force) {
+    if (this._busy) return this._busy;
+    if (!force && Date.now() - this._t < 3000) return RT.xp.data.coins;
+    this._busy = (async () => {
+      try {
+        const uid = await this._uid(), sb = this._sb();
+        if (!uid) return RT.xp.data.coins;
+        const { data, error } = await sb.from('coin_wallets').select('coins').eq('user_id', uid).maybeSingle();
+        if (error) return RT.xp.data.coins;
+        this._t = Date.now();
+        return this.set(data ? data.coins : 0);
+      } catch (e) { return RT.xp.data.coins; } finally { this._busy = null; }
+    })();
+    return this._busy;
+  },
+  async gain(n) {
+    n = Math.floor(Number(n) || 0); if (n <= 0) return;
+    const uid = await this._uid(), sb = this._sb();
+    if (!uid) { RT.xp.data.coins += n; RT.xp.save(); return; }
+    try {
+      const { data, error } = await sb.rpc('coin_game_reward', { p_amount: n });
+      if (error) throw error;
+      this._t = Date.now();
+      this.set(data);
+    } catch (e) { console.warn('[Koin] Gagal menambah koin online. Jalankan SQL-KOIN-GAME.sql di Supabase.', e && e.message); }
+  }
+};
+window.addEventListener('rt:supabase-auth', () => { try { RT.coins.refresh(true); } catch (e) { } });
 /* Login/logout lewat Supabase terjadi belakangan setelah Beranda digambar: muat ulang XP/koin akun lalu segarkan angkanya */
 window.addEventListener('rt:supabase-auth', () => { try { RT.xp.reload(); } catch (e) { } });
 window.addEventListener('rt:profile-updated', () => { try { RT.xp.syncUI(); } catch (e) { } });
@@ -3385,7 +3426,7 @@ RT.hook = function () {
       orig.apply(this, arguments);
       RT.xp.markPlayed(key);
       RT.history.push(RT.history.games, { id: key, title: 'Game ' + key, at: Date.now() });
-      RT.xp.award('game-open', 5, 'Memainkan game: ' + key, 25);
+      RT.xp.award('game-open', 5, 'Memainkan game: ' + key, 25, 1);
     };
   }
 };
@@ -3578,6 +3619,7 @@ RT.profile = {
     const page = $('#profile-page'); if (!page) return;
     const me = RT.auth.me();
     const lvl = RT.xp.levelOf(RT.xp.data.xp);
+    RT.coins.refresh();
     const favT = RT.fav.tools.length, favG = RT.fav.games.length;
     const histT = RT.history.tools.length, histG = RT.history.games.length;
     const today = new Date().toISOString().slice(0, 10);
@@ -3592,7 +3634,7 @@ RT.profile = {
           (me ? '<button class="rt-btn" id="pf-edit"><i class="fas fa-pen"></i> Edit Profil</button><button class="rt-btn danger" id="pf-out"><i class="fas fa-right-from-bracket"></i> Keluar</button>'
               : '<button class="rt-btn primary" id="pf-login"><i class="fas fa-right-to-bracket"></i> Masuk / Daftar</button>') + '</div>' +
         '<div class="rt-grid cols-4" style="margin-top:8px">' +
-          this.stat(lvl.level, 'Level') + this.stat(RT.xp.data.coins, 'Koin') + this.stat(favT + favG, 'Favorit') + this.stat(histT + histG, 'Riwayat') + '</div>' +
+          this.stat(lvl.level, 'Level') + this.stat('<span data-rt-coins>' + RT.xp.data.coins + '</span>', 'Koin') + this.stat(favT + favG, 'Favorit') + this.stat(histT + histG, 'Riwayat') + '</div>' +
         '<div style="margin-top:14px;text-align:left"><div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--rt-muted);margin-bottom:6px"><span>Level ' + lvl.level + '</span><span>' + lvl.into + ' / ' + lvl.need + ' XP</span></div><div class="rt-xp-wrap"><i style="width:' + Math.min(100, lvl.into / lvl.need * 100) + '%"></i></div></div>' +
       '</div>' +
       '<div class="rt-grid" style="margin-top:14px">' +
@@ -3653,7 +3695,7 @@ RT.home = {
         '<p class="hero-sub">Tools produktivitas, studio AI, game, hadiah, dan komunitas — terpadu dalam satu dasbor futuristik.</p>' +
         '<div class="rt-hero-search"><i class="fas fa-magnifying-glass"></i><input class="rt-input" id="home-search" placeholder="Cari tools, kategori, atau game…" autocomplete="off"><div class="rt-hero-results" style="display:none"></div></div>' +
       '</div>' +
-      '<div class="rt-stat-strip">' + this.stat('<span id="st-tools">' + totalTools + '</span>', 'Tools') + this.stat('<span id="st-games">' + totalGames + '</span>', 'Game') + this.stat('<span id="st-users">…</span>', 'Pengguna Terdaftar') + this.stat('<span id="st-coins">' + RT.xp.data.coins + '</span>', 'Koin') + '</div>' +
+      '<div class="rt-stat-strip">' + this.stat('<span id="st-tools">' + totalTools + '</span>', 'Tools') + this.stat('<span id="st-games">' + totalGames + '</span>', 'Game') + this.stat('<span id="st-users">…</span>', 'Pengguna Terdaftar') + this.stat('<span id="st-coins" data-rt-coins>' + RT.xp.data.coins + '</span>', 'Koin') + '</div>' +
       '<div class="rt-section-title"><b><i class="fas fa-compass"></i> Mau Ngapain Hari Ini?</b></div>' +
       '<div class="rt-feat-list">' +
         feat('hm-tools', 'fa-toolbox', 'Jelajahi Tools', 'Ratusan alat siap pakai', 'f-blue') +
@@ -3732,6 +3774,7 @@ RT.pages['rewards'] = function (sec) {
   RT.rewardsRender && RT.rewardsRender($('#rt-rewards-body', sec));
 };
 RT.rewardsRender = function (host) {
+  RT.coins.refresh();
   const d = RT.xp.data, lvl = RT.xp.levelOf(d.xp);
   const missions = RT.xp.missionProgress();
   const claimed = store.get('rtyn-missions-claimed', {});
@@ -3740,7 +3783,7 @@ RT.rewardsRender = function (host) {
   host.innerHTML =
     '<div class="rt-grid cols-3">' +
       '<div class="rt-card"><div style="display:flex;align-items:center;gap:14px"><div class="rt-tile-icon" style="width:58px;height:58px"><i class="fa-solid fa-star"></i></div><div><div style="font-size:.8rem;color:var(--rt-muted)">LEVEL</div><b style="font-size:1.7rem;font-weight:800">' + lvl.level + '</b></div></div><div class="rt-xp-wrap" style="margin-top:12px"><i style="width:' + Math.min(100, lvl.into / lvl.need * 100) + '%"></i></div><small style="color:var(--rt-muted);font-size:.76rem">' + lvl.into + ' / ' + lvl.need + ' XP ke level ' + (lvl.level + 1) + '</small></div></div>' +
-      '<div class="rt-card"><div class="rt-tile-icon" style="margin-bottom:10px"><i class="fa-solid fa-coins"></i></div><b style="font-size:1.7rem">' + d.coins + '</b><div style="color:var(--rt-muted);font-size:.8rem">Koin lokal (Toko Koin memakai saldo online)</div><button class="rt-btn primary" id="rw-checkin" style="margin-top:12px;width:100%" ' + (checkDone ? 'disabled' : '') + '><i class="fa-solid fa-calendar-check"></i> ' + (checkDone ? 'Check-in hari ini selesai' : 'Check-in Harian (+30 XP)') + '</button></div>' +
+      '<div class="rt-card"><div class="rt-tile-icon" style="margin-bottom:10px"><i class="fa-solid fa-coins"></i></div><b style="font-size:1.7rem" data-rt-coins>' + d.coins + '</b><div style="color:var(--rt-muted);font-size:.8rem">Koin · sama dengan Toko Koin. Bertambah saat bermain game.</div><button class="rt-btn primary" id="rw-checkin" style="margin-top:12px;width:100%" ' + (checkDone ? 'disabled' : '') + '><i class="fa-solid fa-calendar-check"></i> ' + (checkDone ? 'Check-in hari ini selesai' : 'Check-in Harian (+30 XP)') + '</button></div>' +
       '<div class="rt-card"><div class="rt-tile-icon" style="margin-bottom:10px"><i class="fa-solid fa-fire"></i></div><b style="font-size:1.7rem">' + d.streak + ' hari</b><div style="color:var(--rt-muted);font-size:.8rem">Login beruntun</div><div style="color:var(--rt-faint);font-size:.72rem;margin-top:8px">Buka setiap hari untuk menaikkan streak.</div></div>' +
     '</div>' +
     '<div class="rt-section-title"><b><i class="fa-solid fa-list-check"></i> Misi Harian</b></div><div class="rt-grid cols-2">' + missions.map(m => {
@@ -4467,7 +4510,7 @@ window.SoloGames = (function () {
   const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const del = k => { try { localStorage.removeItem(k); } catch (e) { } };
-  const award = (a, p, l) => { try { window.RT && RT.xp && RT.xp.award(a, p, l, 10); } catch (e) { } };
+  const award = (a, p, l) => { try { window.RT && RT.xp && RT.xp.award(a, p, l, 10, Math.max(1, Math.round(p / 25))); } catch (e) { } };
   const fmt = s => { s = Math.max(0, s | 0); const m = (s / 60) | 0; return (m < 10 ? '0' : '') + m + ':' + ('0' + (s % 60)).slice(-2); };
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -5372,7 +5415,7 @@ function body() {
     const rec = L.filter(g => !last || g.id !== last.id);
     return '<div class="rxa-top">' +
       '<div class="rxa-st"><b>' + RT.xp.levelOf(RT.xp.data.xp).level + '</b>LEVEL</div>' +
-      '<div class="rxa-st"><b>' + RT.xp.data.coins + '</b>KOIN 🪙</div>' +
+      '<div class="rxa-st"><b data-rt-coins>' + RT.xp.data.coins + '</b>KOIN 🪙</div>' +
       '<div class="rxa-st"><b>' + played + '</b>MAIN</div>' +
       '<div class="rxa-st"><b>' + favN + '</b>FAVORIT</div></div>' +
       (last ? '<h3>Lanjutkan</h3>' + card(last) : '') +
