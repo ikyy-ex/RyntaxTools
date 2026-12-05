@@ -97,8 +97,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.1/beautify-css.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 
-    <link rel="stylesheet" href="css/style.css?v=20261205-au3">
-    <link rel="stylesheet" href="css/ryntax-layout.css?v=20261205-mono1">
+    <link rel="stylesheet" href="css/style.css?v=20261206-au4">
+    <link rel="stylesheet" href="css/ryntax-layout.css?v=20261206-th1">
 
 </head>
 <body>
@@ -215,7 +215,7 @@
     <header>
         <div class="logo-btn">RyntaxTools</div>
         <div class="header-actions">
-            <button class="icon-btn" onclick="alert('Fitur Tema belum dikonfigurasi')"><i class="fas fa-moon"></i></button>
+            <button class="icon-btn" onclick="window.RT&&RT.theme.toggle()"><i class="fas fa-moon"></i></button>
             <button class="icon-btn has-badge" onclick="alert('Tidak ada notifikasi baru')">
                 <i class="fas fa-bell"></i>
                 <span class="badge">9+</span>
@@ -459,7 +459,7 @@
                     <div class="left"><i class="fas fa-cog"></i> Pengaturan Akun</div>
                     <i class="fas fa-chevron-right"></i>
                 </div>
-                <div class="menu-item" onclick="alert('Fitur tema akan dibuka')">
+                <div class="menu-item" onclick="window.RT&&RT.theme.toggle()">
                     <div class="left"><i class="fas fa-palette"></i> Tema Tampilan</div>
                     <i class="fas fa-chevron-right"></i>
                 </div>
@@ -509,12 +509,12 @@
 <script src="js/games-baru.js?v=20261202-bil2"></script>
 <script src="js/landscape.js?v=20261204-land1"></script>
 <script src="js/game-uno.js?v=20261204-uno3d4"></script>
-<script src="js/fitur.js?v=20261205-sk2"></script>
+<script src="js/fitur.js?v=20261206-th1"></script>
 <script src="js/keamanan.js?v=20261202-ux2"></script>
-<script src="js/native-feel.js?v=20261205-nf3"></script>
-<script src="js/ryntax-layout.js?v=20261205-logo1"></script>
+<script src="js/native-feel.js?v=20261206-nf4"></script>
+<script src="js/ryntax-layout.js?v=20261206-th1"></script>
 <script src="js/rx-mono.js?v=20261205-mono1"></script>
-<script src="js/rx-gate.js?v=20261205-gate1"></script>
+<script src="js/rx-gate.js?v=20261206-gate2"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -569,7 +569,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 
 
 <!-- RYNTAX AUTH — Supabase (daftar/masuk dengan kode OTP email) -->
-<script type="module" src="js/supabase-auth.js?v=20261205-au3"></script>
+<script type="module" src="js/supabase-auth.js?v=20261206-au4"></script>
 <!-- RYNTAX COMMUNITY CENTER — SUPABASE INTEGRATION -->
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
