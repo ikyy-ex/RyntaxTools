@@ -14,8 +14,10 @@
   const toast = m => (RTX.toast ? RTX.toast(m) : null);
   const MUSIC_HASH = '#ryntax-music';
 
-  // Tema hitam-putih: kunci mode gelap
-  document.documentElement.classList.add('dark', 'rx-shell');
+  // Tema hitam-putih. Pilihan pengguna (gelap/terang) dihormati; bawaan: gelap.
+  document.documentElement.classList.add('rx-shell');
+  try { if (localStorage.getItem('rtyn-theme') === 'light') document.documentElement.classList.remove('dark'); else document.documentElement.classList.add('dark'); }
+  catch (e) { document.documentElement.classList.add('dark'); }
 
   /* ---------- Logo RYNTAX (img/logo-mark.png: putih, latar transparan) ---------- */
   const LOGO = '<img class="rx-logo" src="img/logo-mark.png?v=20261205-lg1" alt="" draggable="false" decoding="async">';
@@ -184,10 +186,13 @@
       '<span class="rx-grow"></span>' +
       '<label class="rx-search-d"><i class="fas fa-magnifying-glass"></i><input id="rx-gsearch" type="search" placeholder="Cari di RYNTAX Tools..." autocomplete="off"></label>' +
       '<button class="rx-ibtn rx-m-only" id="rx-msearch" aria-label="Cari"><i class="fas fa-magnifying-glass"></i></button>' +
+      '<button class="rx-ibtn" id="rx-theme" aria-label="Ganti tema gelap/terang" title="Ganti tema gelap/terang"><i class="fas fa-moon"></i></button>' +
       '<button class="rx-ibtn" id="hdr-bell" aria-label="Notifikasi"><i class="far fa-bell"></i><span class="rx-badge" id="hdr-bell-badge" style="display:none">0</span></button>' +
       '<button class="rx-avatar" data-rx="profile" aria-label="Profil"><i class="fas fa-user"></i></button>';
     document.body.insertBefore(h, document.body.firstChild);
     $('#rx-burger').onclick = () => RTX.drawer && RTX.drawer(true);
+    $('#rx-theme').onclick = e => { e.stopPropagation(); if (RTX.theme) RTX.theme.toggle(); };
+    if (RTX.theme && RTX.theme.apply) RTX.theme.apply();
     $('#rx-msearch').onclick = () => { go('tools'); setTimeout(() => { const i = $('#search-input'); if (i) i.focus(); }, 250); };
     $('#hdr-bell').onclick = e => { e.stopPropagation(); const p = $('#rt-notif-panel'); if (p) { p.style.display = p.style.display === 'block' ? 'none' : 'block'; RTX.notif.render(); } };
     const gs = $('#rx-gsearch');
@@ -197,7 +202,7 @@
     });
     h.addEventListener('click', e => {
       const b = e.target.closest('[data-rx]'); if (!b) return;
-      if (b.dataset.menu) { openPop(b, b.dataset.menu === 'more' ? MORE : TOOLS_MENU); return; }
+      if (b.dataset.menu) { openPop(b, b.dataset.menu === 'more' ? MORE.concat([{ icon: 'fas fa-circle-half-stroke', label: (RTX.theme && RTX.theme.dark) ? 'Mode Terang' : 'Mode Gelap', fn: () => RTX.theme && RTX.theme.toggle() }]) : TOOLS_MENU); return; }
       go(b.dataset.rx);
     });
     RTX.notif.renderBadge();
@@ -349,7 +354,7 @@
       const c = e.target.closest('.rx-chip[data-f]'); if (c) { applyFilter(c.dataset.f); return; }
       const t = e.target.closest('.rx-tile'); if (t) { playTile(TILES[+t.dataset.t]); return; }
     });
-    $('#rx-more').onclick = e => openPop(e.currentTarget, MORE.concat([{ icon: 'fas fa-circle-half-stroke', label: 'Tema', fn: () => RTX.theme && RTX.theme.toggle && RTX.theme.toggle() }]).slice(0, 5));
+    $('#rx-more').onclick = e => openPop(e.currentTarget, MORE.concat([{ icon: 'fas fa-circle-half-stroke', label: (RTX.theme && RTX.theme.dark) ? 'Mode Terang' : 'Mode Gelap', fn: () => RTX.theme && RTX.theme.toggle && RTX.theme.toggle() }]));
     $('#rx-genre').onclick = e => openPop(e.currentTarget, [['pop', 'Pop'], ['rock', 'Rock'], ['dangdut', 'Dangdut'], ['indie', 'Indie'], ['jazz', 'Jazz']].map(g => ({ icon: 'fas fa-music', label: g[1], fn: () => applyFilter(g[0]) })));
     const ms = $('#rx-msearch-in');
     ms.addEventListener('keydown', e => { if (e.key === 'Enter' && ms.value.trim()) { go('music'); openMusic(ms.value.trim()); } });

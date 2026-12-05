@@ -73,6 +73,14 @@
 
   window.__rtBack = function () {
     try {
+      /* 0. Form Masuk/Daftar: langkah mundur di dalam form; di layar Masuk (wajib login) form TIDAK ditutup
+            dan halaman tools tidak boleh terlihat — cukup "Tekan sekali lagi untuk keluar". */
+      if (D.querySelector('.rx-auth') && typeof window.__rxAuthBack === 'function' && window.__rxAuthBack() === 'handled') return 'handled';
+      if (D.body.classList.contains('rx-gated')) {
+        const t = Date.now();
+        if (t - lastBack < 2000) return 'exit';
+        lastBack = t; toast('Tekan sekali lagi untuk keluar'); return 'handled';
+      }
       /* a. dialog/lembar yang sedang terbuka -> tutup dulu */
       const ov = Array.from(D.querySelectorAll(OVERLAYS)).filter(visible).pop();
       if (ov) {

@@ -3128,10 +3128,24 @@ window.RT = RT;
 /* ---------------- Tema gelap/terang ---------------- */
 RT.theme = {
   get dark() { return document.documentElement.classList.contains('dark'); },
-  toggle() {
-    const on = !this.dark;
-    document.documentElement.classList.toggle('dark', on);
+  /* Terapkan tema ke seluruh halaman: kelas html.dark, color-scheme, warna bilah browser, ikon tombol */
+  apply() {
+    const on = this.dark, root = document.documentElement;
+    root.style.colorScheme = on ? 'dark' : 'light';
+    try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', on ? '#000000' : '#ffffff'); } catch (e) {}
+    document.querySelectorAll('#rx-theme i, .header-actions .icon-btn .fa-moon, .header-actions .icon-btn .fa-sun').forEach(i => {
+      i.classList.remove('fa-moon', 'fa-sun'); i.classList.add(on ? 'fa-moon' : 'fa-sun');
+    });
+    const b = document.getElementById('rx-theme'); if (b) b.title = on ? 'Ganti ke mode terang' : 'Ganti ke mode gelap';
+    try { window.dispatchEvent(new CustomEvent('rt:theme', { detail: { dark: on } })); } catch (e) {}
+  },
+  set(on) {
+    document.documentElement.classList.toggle('dark', !!on);
     try { localStorage.setItem('rtyn-theme', on ? 'dark' : 'light'); } catch (e) {}
+    this.apply();
+  },
+  toggle() {
+    const on = !this.dark; this.set(on);
     RT.notif && RT.notif.push('tema', 'Tema tampilan', on ? 'Mode gelap diaktifkan.' : 'Mode terang diaktifkan.');
   }
 };

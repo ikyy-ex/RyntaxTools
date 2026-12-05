@@ -237,18 +237,74 @@ if (!window.RT?.auth) {
   /* "Tetap masuk": bila tidak dicentang, sesi berakhir saat tab/browser ditutup (dicek di bagian bawah file ini) */
   const setKeep = on => { try { if (on) localStorage.setItem('rx-keep', '1'); else { localStorage.setItem('rx-keep', '0'); sessionStorage.setItem('rx-sess', '1'); } } catch {} };
 
+  /* Petir latar (seperti di video): kilat bercabang jatuh dari atas ke arah logo, berkedip, lalu hilang.
+     Digambar di kanvas .ra-bolt; berhenti sendiri saat form ditutup. Dimatikan bila pengguna memilih "kurangi gerakan". */
+  const startLightning = root => {
+    const cv = root && root.querySelector('.ra-bolt');
+    if (!cv || !cv.getContext || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let W = 0, H = 0, bolts = [], flash = 0, next = performance.now() + 650, again = 0, raf = 0;
+    const fit = () => {
+      const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
+      W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    fit(); try { new ResizeObserver(fit).observe(root); } catch (e) { addEventListener('resize', fit); }
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const make = () => {
+      const top = root.querySelector('.ra-top');
+      const yEnd = top ? Math.max(120, top.offsetTop + top.offsetHeight * rnd(.55, .95)) : H * .4;
+      const x0 = W * rnd(.18, .82), pts = [[x0, -6]]; let x = x0, y = -6;
+      while (y < yEnd) { y += rnd(9, 24); x += rnd(-22, 22); pts.push([x, y]); }
+      const branches = [];
+      pts.forEach((p, i) => {
+        if (i < 2 || i > pts.length - 2 || Math.random() > .26) return;
+        const dir = Math.random() < .5 ? -1 : 1, b = [[p[0], p[1]]]; let bx = p[0], by = p[1];
+        for (let k = 0, n = 3 + Math.floor(Math.random() * 4); k < n; k++) { bx += dir * rnd(6, 16); by += rnd(7, 18); b.push([bx, by]); }
+        branches.push(b);
+      });
+      return { pts, branches, born: performance.now(), life: rnd(420, 700), ph: rnd(0, 6) };
+    };
+    const path = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); };
+    const draw = (b, a) => {
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.shadowColor = '#3b82f6'; ctx.shadowBlur = 22;
+      ctx.strokeStyle = 'rgba(96,165,250,' + (a * .55) + ')'; ctx.lineWidth = 5; path(b.pts); ctx.stroke();
+      ctx.shadowBlur = 10; ctx.strokeStyle = 'rgba(214,232,255,' + a + ')'; ctx.lineWidth = 1.9; path(b.pts); ctx.stroke();
+      ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(214,232,255,' + (a * .75) + ')';
+      b.branches.forEach(br => { path(br); ctx.stroke(); });
+      ctx.shadowBlur = 0;
+    };
+    const frame = t => {
+      if (!cv.isConnected) return;
+      raf = requestAnimationFrame(frame);
+      if (document.hidden || !W) return;
+      if (t >= next) { bolts.push(make()); flash = 1; next = t + rnd(2400, 5200); if (Math.random() < .45) again = t + 140; }
+      if (again && t >= again) { bolts.push(make()); flash = Math.max(flash, .7); again = 0; }
+      ctx.clearRect(0, 0, W, H);
+      if (flash > .01) {
+        const g = ctx.createRadialGradient(W / 2, H * .22, 0, W / 2, H * .22, Math.max(W, H) * .7);
+        g.addColorStop(0, 'rgba(120,170,255,' + (flash * .26) + ')'); g.addColorStop(1, 'rgba(120,170,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); flash *= .9;
+      }
+      bolts = bolts.filter(b => t - b.born < b.life);
+      bolts.forEach(b => { const k = (t - b.born) / b.life; draw(b, Math.max(0, (1 - k) * (.62 + .38 * Math.sin(k * 40 + b.ph)))); });
+    };
+    raf = requestAnimationFrame(frame);
+  };
+
   // Modal Masuk / Daftar / Lanjutkan dengan Google (kode Gmail) / Lupa sandi — gaya "Welcome back" dari video referensi.
   window.RT.authModal = function (mode) {
     const modal = RT.modal(
       '<div class="rt-supa-auth rx-auth">' +
-        '<svg class="rx-bolt" viewBox="0 0 200 160" aria-hidden="true"><path d="M112 0 L84 46 L110 52 L70 108 L96 114 L58 160"/><path class="b2" d="M150 0 L134 28 L150 34 L128 70"/></svg>' +
+        '<canvas class="ra-bolt" aria-hidden="true"></canvas>' +
         '<button type="button" class="rt-supa-close" id="rt-supa-close" aria-label="Tutup"><i class="fas fa-xmark"></i></button>' +
-        '<div class="rx-top">' +
+        '<div class="ra-top">' +
           '<div class="rx-brand"><img src="' + LOGO_SRC + '" alt="" draggable="false"><span>Ryntax<i>Tools</i></span></div>' +
           '<div class="rt-supa-head"><h3 id="rt-supa-title"></h3><p id="rt-supa-sub"></p></div>' +
         '</div>' +
         '<div class="rx-sheet" id="rx-sheet">' +
-          '<div class="rx-tabs" id="rx-tabs" role="tablist"><i class="rx-pill"></i><button type="button" role="tab" data-tab="login">Masuk</button><button type="button" role="tab" data-tab="register">Daftar</button></div>' +
+          '<div class="rx-tabs" id="rx-tabs" role="tablist"><i class="ra-pill"></i><button type="button" role="tab" data-tab="login">Masuk</button><button type="button" role="tab" data-tab="register">Daftar</button></div>' +
           '<form id="rt-supa-form" novalidate><div id="rt-supa-fields"></div>' +
             '<button class="rt-supa-submit" id="rt-supa-submit" type="submit"><span class="rt-supa-spin" aria-hidden="true"></span><span id="rt-supa-label"></span></button>' +
             '<p id="rt-supa-msg" role="status" aria-live="polite"></p></form>' +
@@ -258,6 +314,7 @@ if (!window.RT?.auth) {
         '</div>' +
       '</div>');
     const $ = (s, root = modal) => root.querySelector(s);
+    const shake = () => { const sh = document.querySelector('.rx-auth .rx-sheet'); if (sh && sh.animate) sh.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 420, easing: 'ease' }); };
     /* Tap di luar kartu TIDAK menutup modal (hanya tombol ✕). Kartu bergetar halus sebagai penanda. */
     if (!modal._rtKeepAuth) {
       modal._rtKeepAuth = true;
@@ -265,9 +322,7 @@ if (!window.RT?.auth) {
         const bd = e.target;
         if (!bd.classList || !bd.classList.contains('rt-modal-backdrop') || !bd.querySelector('.rx-auth')) return;
         e.stopPropagation();
-        const c = bd.querySelector('.rx-auth'); if (!c) return;
-        c.classList.remove('rx-nudge'); void c.offsetWidth; c.classList.add('rx-nudge');
-        setTimeout(() => c.classList.remove('rx-nudge'), 500);
+        shake();
       }, true);
     }
     const fields = $('#rt-supa-fields'), form = $('#rt-supa-form'), msg = $('#rt-supa-msg'), submit = $('#rt-supa-submit'), foot = $('#rt-supa-foot');
@@ -275,7 +330,7 @@ if (!window.RT?.auth) {
     let pendingEmail = '', otpKind = 'signup', backMode = 'register', cd = 0, cdTimer = null;
 
     const field = (id, ph, type, ac, icon, extra = '') =>
-      '<div class="rx-f" data-f="' + id + '"><div class="rt-supa-input"><i class="fas ' + icon + '" aria-hidden="true"></i>' +
+      '<div class="ra-f" data-f="' + id + '"><div class="rt-supa-input"><i class="fas ' + icon + '" aria-hidden="true"></i>' +
       '<input id="' + id + '" type="' + type + '" placeholder="' + ph + '" aria-label="' + ph + '" autocomplete="' + ac + '" ' + extra + '>' +
       (type === 'password' ? '<button type="button" class="rt-supa-eye" data-eye="' + id + '" aria-label="Tampilkan sandi"><i class="fas fa-eye"></i></button>' : '') +
       '</div><small class="rx-err" role="alert"></small></div>';
@@ -331,10 +386,10 @@ if (!window.RT?.auth) {
               field('rt-supa-password', 'Sandi (8 karakter)', 'password', 'new-password', 'fa-lock', pwx) +
               field('rt-supa-confirm', 'Ulangi sandi', 'password', 'new-password', 'fa-lock', pwx) +
             '</div>' +
-            '<div class="rx-f rx-agree" data-f="rt-supa-agree"><label class="rx-chk"><input type="checkbox" id="rt-supa-agree"><span>Saya setuju dengan <b>Syarat</b> &amp; <b>Kebijakan Privasi</b></span></label><small class="rx-err" role="alert"></small></div>'
+            '<div class="ra-f rx-agree" data-f="rt-supa-agree"><label class="rx-chk"><input type="checkbox" id="rt-supa-agree"><span>Saya setuju dengan <b>Syarat</b> &amp; <b>Kebijakan Privasi</b></span></label><small class="rx-err" role="alert"></small></div>'
         : currentMode === 'otp'
           ? '<p class="rt-supa-otp-note">Masukkan kode yang dikirim ke <b>' + escapeHtml(pendingEmail) + '</b>. Cek juga folder Spam.</p>' +
-            '<div class="rx-f" data-f="rt-supa-otp"><div class="rt-supa-input rt-supa-otpbox"><input id="rt-supa-otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" minlength="6" autocomplete="one-time-code" placeholder="••••••" aria-label="Kode verifikasi"></div><small class="rx-err" role="alert"></small></div>'
+            '<div class="ra-f" data-f="rt-supa-otp"><div class="rt-supa-input rt-supa-otpbox"><input id="rt-supa-otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" minlength="6" autocomplete="one-time-code" placeholder="••••••" aria-label="Kode verifikasi"></div><small class="rx-err" role="alert"></small></div>'
         : currentMode === 'google'
           ? field('rt-supa-email', 'Alamat Gmail', 'email', 'email', 'fa-envelope', 'inputmode="email" autocapitalize="none"')
         : currentMode === 'reset'
@@ -385,11 +440,31 @@ if (!window.RT?.auth) {
       return !bad;
     };
 
+    /* Tombol kembali (HP/browser): dari Daftar/OTP/Lupa sandi -> kembali ke Masuk. Di layar Masuk tidak menutup form
+       dan tidak pernah memperlihatkan halaman tools di belakangnya (kartu hanya bergetar). */
+    let pushed = false, ignorePop = false;
+    const nudge = shake;
+    const pushMode = () => { if (!pushed) { try { history.pushState({ rxAuth: 1 }, ''); pushed = true; } catch (e) { } } };
+    const popMode = () => { if (pushed) { pushed = false; ignorePop = true; try { history.back(); } catch (e) { } setTimeout(() => { ignorePop = false; }, 500); } };
+    const onPop = () => {
+      if (!$('.rx-auth')) { removeEventListener('popstate', onPop); return; }
+      if (ignorePop) { ignorePop = false; return; }
+      pushed = false;
+      if (currentMode !== 'login') go('login', true); else nudge();
+    };
+    addEventListener('popstate', onPop);
+    window.__rxAuthBack = () => {
+      if (!$('.rx-auth')) return 'none';
+      if (currentMode !== 'login') { popMode(); go('login', true); return 'handled'; }
+      return 'root';
+    };
+
     /* Pergantian layar (Masuk <-> Daftar, dst.): isi memudar+blur -> tinggi kartu beranimasi -> isi baru naik */
     let fxBusy = false;
     const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const go = (m, fx) => {
       if (fxBusy) return;
+      if (m === 'login') popMode(); else pushMode();
       const root = $('.rx-auth'), sheet = $('#rx-sheet');
       if (!fx || !root || !sheet || reduceMotion()) { currentMode = m; render(); return; }
       fxBusy = true;
@@ -461,7 +536,7 @@ if (!window.RT?.auth) {
       } catch (err) { message(errorText(err)); }
       finally { busy(false); }
     };
-    render(); return modal;
+    render(); startLightning($('.rx-auth')); return modal;
   };
 
   sb.auth.onAuthStateChange((event, session) => {

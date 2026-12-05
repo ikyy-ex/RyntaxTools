@@ -49,6 +49,8 @@
     }
     if (logged()) { document.body.classList.remove('rx-gated'); show(false); return; }
     document.body.classList.add('rx-gated'); show(true);
+    /* Satu entri riwayat penjaga: tombol kembali pertama di layar Masuk tidak membawa pengguna ke halaman lain */
+    if (!window.__rxGuard) { window.__rxGuard = true; try { history.pushState({ rxGate: 1 }, ''); } catch (e) { } }
     if (!document.querySelector('.rt-modal-backdrop') && window.RT && typeof RT.authModal === 'function') {
       try { RT.authModal('login'); } catch (e) { /* dicoba lagi pada siklus berikutnya */ }
     }
