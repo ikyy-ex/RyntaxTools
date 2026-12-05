@@ -1,0 +1,274 @@
+/* =====================================================================
+   RYNTAX LAYOUT — tata letak baru (HP/Android < 1024px, PC >= 1024px)
+   Aktif lewat kelas html.rx-shell (dipasang oleh js/ryntax-layout.js).
+   Banner opsional: letakkan gambar di public/img/ryntax-banner.jpg
+   ===================================================================== */
+html.rx-shell{
+  --rx-bg:#000; --rx-card:#0b0b0c; --rx-card2:#141416; --rx-line:rgba(255,255,255,.16); --rx-line2:rgba(255,255,255,.34);
+  --rx-text:#f6f6f7; --rx-mut:#a6a6ad; --rx-white:#fff; --rx-top:64px; --rx-side:262px;
+  background:var(--rx-bg);
+}
+html.rx-shell body{background:var(--rx-bg); color:var(--rx-text); font-family:Outfit,'Space Grotesk',system-ui,sans-serif; padding-bottom:0}
+/* sembunyikan kerangka lama */
+html.rx-shell header:not(.rx-top),html.rx-shell .bottom-nav,html.rx-shell .bg-decor,html.rx-shell #rt-burger{display:none!important}
+html.rx-shell main.container{max-width:none!important; margin:0!important; padding:0 0 calc(150px + env(safe-area-inset-bottom))!important; background:transparent}
+html.rx-shell .page{padding-left:14px; padding-right:14px}
+html.rx-shell #home-page{padding:0 0 8px}
+html.rx-shell button{font-family:inherit}
+
+/* ---------- Header ---------- */
+.rx-top{position:sticky; top:0; z-index:900; display:flex; align-items:center; gap:10px; height:var(--rx-top); padding:0 14px; padding-top:env(safe-area-inset-top); box-sizing:content-box; background:rgba(0,0,0,.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid var(--rx-line)}
+.rx-top *{box-sizing:border-box}
+.rx-ibtn{position:relative; display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; border:0; background:transparent; color:var(--rx-text); font-size:1.25rem; cursor:pointer; border-radius:50%}
+.rx-ibtn:hover,.rx-ibtn:focus-visible{background:rgba(255,255,255,.1); outline:none}
+.rx-brand{display:flex; align-items:center; gap:10px; min-width:0; background:none; border:0; color:inherit; text-align:left; cursor:pointer; padding:0}
+.rx-brand svg{width:44px; height:44px; flex:none}
+.rx-brand b{display:block; font-style:italic; font-weight:800; font-size:1.18rem; line-height:1.1; letter-spacing:.2px; white-space:nowrap}
+.rx-brand small{display:block; color:var(--rx-mut); font-size:.78rem; white-space:nowrap}
+.rx-grow{flex:1}
+.rx-badge{position:absolute; top:3px; right:2px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#e5253d; color:#fff; font:700 .68rem/18px Outfit,sans-serif; text-align:center}
+.rx-nav-d,.rx-search-d,.rx-avatar,.rx-sep{display:none}
+
+/* ---------- Banner ---------- */
+.rx-hero{position:relative; margin:12px 14px 0; height:188px; overflow:hidden; border-radius:22px; border:1px solid var(--rx-line); background:#050505 url('../img/ryntax-banner.jpg') right center/cover no-repeat}
+.rx-slide{position:absolute; inset:0; display:flex; align-items:center; gap:14px; padding:18px 18px 28px; opacity:0; visibility:hidden; transition:opacity .6s ease,visibility .6s;
+  background:
+    linear-gradient(105deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.1) 100%),
+    repeating-linear-gradient(115deg,rgba(255,255,255,.07) 0 2px,transparent 2px 26px),
+    radial-gradient(ellipse at 85% 20%,rgba(255,255,255,.28),transparent 55%)}
+.rx-slide.on{opacity:1; visibility:visible}
+.rx-slide .rx-mark{width:96px; height:96px; flex:none}
+.rx-slide h2{margin:0; font-size:1.7rem; font-style:italic; font-weight:800; line-height:1.02}
+.rx-slide h3{margin:8px 0 0; font-size:1rem; font-weight:700; line-height:1.25}
+.rx-slide p{display:none; margin:6px 0 0; color:var(--rx-mut); font-size:.9rem}
+.rx-cta{display:inline-flex; align-items:center; gap:8px; margin-top:12px; padding:9px 16px; border:0; border-radius:999px; background:var(--rx-white); color:#000; font-weight:700; font-size:.92rem; cursor:pointer}
+.rx-cta:hover{background:#e6e6e6}
+.rx-dots{position:absolute; left:0; right:0; bottom:10px; display:flex; justify-content:center; gap:10px}
+.rx-dots button{width:11px; height:11px; padding:0; border-radius:50%; border:1px solid var(--rx-line2); background:transparent; cursor:pointer}
+.rx-dots button.on{background:#fff; border-color:#fff}
+
+/* ---------- Menu cepat (HP) ---------- */
+.rx-quick{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:14px 14px 0}
+.rx-q{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:76px; padding:8px 4px; border-radius:16px; border:1px solid var(--rx-line); background:linear-gradient(180deg,#151517,#0a0a0b); color:var(--rx-text); font-size:.82rem; font-weight:600; text-align:center; line-height:1.15; cursor:pointer}
+.rx-q i{font-size:1.5rem}
+.rx-q.on{border-color:#fff; box-shadow:0 0 0 1px #fff,0 0 18px rgba(255,255,255,.25)}
+.rx-q:active{transform:scale(.97)}
+.rx-more{position:relative}
+
+/* ---------- Kartu & musik ---------- */
+.rx-card{border:1px solid var(--rx-line); border-radius:22px; background:linear-gradient(180deg,#101012,#060607)}
+.rx-music{margin:14px 14px 0; padding:14px 14px 12px}
+.rx-mh{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+.rx-mh h2{margin:0; display:flex; align-items:center; gap:8px; font-size:1.4rem; font-weight:700}
+.rx-mh p{margin:4px 0 0; font-size:1.02rem}
+.rx-mh p b{font-weight:700}
+.rx-pill{display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border-radius:999px; border:1px solid var(--rx-line); background:rgba(255,255,255,.08); color:var(--rx-text); font-weight:600; font-size:.9rem; cursor:pointer; white-space:nowrap}
+.rx-pill:hover{background:rgba(255,255,255,.16)}
+.rx-find{display:flex; align-items:center; gap:10px; margin-top:12px; padding:0 14px; height:46px; border-radius:999px; border:1px solid var(--rx-line); background:rgba(255,255,255,.05)}
+.rx-find i{color:var(--rx-mut)}
+.rx-find input{flex:1; min-width:0; height:100%; border:0; outline:0; background:transparent; color:var(--rx-text); font:inherit; font-size:.95rem}
+.rx-find input::placeholder{color:#7d7d85}
+.rx-chips{display:flex; gap:8px; margin-top:12px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none}
+.rx-chips::-webkit-scrollbar{display:none}
+.rx-chip{flex:none; display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:999px; border:1px solid var(--rx-line); background:transparent; color:var(--rx-text); font-weight:600; font-size:.88rem; cursor:pointer}
+.rx-chip.on{background:#fff; color:#000; border-color:#fff}
+.rx-chip .rx-flag{width:20px; height:20px; border-radius:50%; background:linear-gradient(#e5253d 50%,#fff 50%); border:1px solid #444}
+.rx-chip .rx-globe{width:20px; height:20px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#8ec5ff,#1c4fa8 70%)}
+.rx-chip.d-only{display:none}
+.rx-tiles{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:12px}
+.rx-tile{position:relative; width:100%; min-width:0; height:auto; aspect-ratio:1/1.2; padding:0; overflow:hidden; border-radius:14px; border:1px solid var(--rx-line); color:#fff; text-align:left; cursor:pointer; background:var(--g,#222)}
+.rx-tile::before{content:''; position:absolute; inset:0; background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.28),transparent 55%)}
+.rx-tile::after{content:''; position:absolute; inset:0; background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.82))}
+.rx-tile .ic{position:absolute; left:0; right:0; top:22%; text-align:center; font-size:2.2rem; opacity:.92; z-index:1}
+.rx-tile .tt{position:absolute; left:7px; bottom:8px; right:7px; z-index:2; font-weight:700; font-size:.72rem; line-height:1.15; overflow-wrap:break-word; padding-bottom:30px}
+.rx-tile .tt small{display:block; margin-top:2px; font-weight:400; font-size:.7rem; color:#d0d0d6}
+.rx-tile .pl{position:absolute; right:7px; bottom:7px; z-index:2; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,.75); border:1px solid rgba(255,255,255,.6); font-size:.8rem}
+.rx-tile.d-only{display:none}
+.rx-tile:hover .pl{background:#fff; color:#000}
+
+/* ---------- Premium & koin (HP) ---------- */
+.rx-promo{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 14px 0}
+.rx-pc{position:relative; overflow:hidden; padding:12px 12px 14px; border-radius:18px; border:1px solid var(--rx-line); background:linear-gradient(135deg,#171719,#070708)}
+.rx-pc h3{margin:0 0 6px; display:flex; align-items:center; gap:8px; font-size:1.05rem}
+.rx-pc h3 i{font-size:1.5rem}
+.rx-pc p{margin:0 0 10px; font-size:.76rem; line-height:1.3; color:#ddd}
+.rx-pc .rx-cta{margin:0; padding:8px 12px; font-size:.82rem; white-space:nowrap}
+.rx-pc .deco{position:absolute; right:8px; bottom:6px; font-size:3rem; opacity:.25}
+
+/* ---------- Fitur unggulan & aside (PC saja) ---------- */
+.rx-feat,.rx-aside,.rx-foot{display:none}
+
+/* ---------- Mini player (HP) ---------- */
+.rx-mini{position:fixed; left:10px; right:10px; bottom:calc(66px + env(safe-area-inset-bottom)); z-index:950; display:none; align-items:center; gap:10px; padding:8px 10px; border-radius:999px; border:1px solid var(--rx-line); background:rgba(10,10,12,.96); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px)}
+.rx-mini.on{display:flex}
+.rx-mini .cv{width:46px; height:46px; flex:none; border-radius:12px; background:#000 center/cover; display:flex; align-items:center; justify-content:center; border:1px solid var(--rx-line)}
+.rx-mini .cv svg{width:34px; height:34px}
+.rx-mini .nm{flex:1; min-width:0}
+.rx-mini .nm b{display:block; font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rx-mini .nm small{display:block; color:var(--rx-mut); font-size:.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rx-mini .bar{position:absolute; left:22px; right:22px; bottom:2px; height:2px; border-radius:2px; background:rgba(255,255,255,.12); overflow:hidden}
+.rx-mini .bar i{display:block; height:100%; width:0; background:#fff}
+.rx-mc{border:0; background:transparent; color:#fff; font-size:1.2rem; width:40px; height:40px; border-radius:50%; cursor:pointer}
+.rx-mc.big{width:52px; height:52px; background:#fff; color:#000; font-size:1.3rem}
+.rx-mini .rx-x{border-left:1px solid var(--rx-line); border-radius:0; margin-left:2px; padding-left:6px; width:38px}
+
+/* ---------- Navigasi bawah (HP) ---------- */
+.rx-bnav{position:fixed; left:0; right:0; bottom:0; z-index:960; display:flex; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); background:rgba(0,0,0,.96); border-top:1px solid var(--rx-line); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px)}
+.rx-bnav a{position:relative; flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 2px 6px; color:#d4d4d8; font-size:.8rem; font-weight:600; cursor:pointer; text-decoration:none; -webkit-tap-highlight-color:transparent}
+.rx-bnav a i{font-size:1.35rem}
+.rx-bnav a.active{color:#fff; font-weight:700}
+.rx-bnav a.active::before{content:''; position:absolute; top:-7px; left:14%; right:14%; height:3px; border-radius:0 0 3px 3px; background:#fff}
+
+/* ---------- Popover menu ---------- */
+.rx-pop{position:fixed; z-index:1200; min-width:210px; padding:8px; border-radius:16px; border:1px solid var(--rx-line2); background:rgba(12,12,14,.98); box-shadow:0 20px 50px rgba(0,0,0,.7)}
+.rx-pop button{display:flex; align-items:center; gap:12px; width:100%; padding:11px 12px; border:0; border-radius:10px; background:transparent; color:var(--rx-text); font-size:.95rem; font-weight:600; cursor:pointer; text-align:left}
+.rx-pop button:hover{background:rgba(255,255,255,.1)}
+.rx-pop i{width:20px; text-align:center}
+
+/* ---------- Halaman lain mengikuti tema hitam-putih ---------- */
+html.rx-shell .drawer-brand,html.rx-shell .rt-panel{background:#050505; color:var(--rx-text)}
+html.rx-shell .rt-side-item.active,html.rx-shell .rt-drawer-item.active{background:rgba(255,255,255,.12); color:#fff}
+
+/* =====================================================================
+   PC (>= 1024px)
+   ===================================================================== */
+@media (min-width:1024px){
+  html.rx-shell{--rx-top:68px}
+  .rx-top{gap:14px; padding:0 22px; padding-top:0; height:var(--rx-top)}
+  .rx-top .rx-burger{display:none}
+  .rx-brand small{display:none}
+  .rx-brand b{font-size:1.12rem}
+  .rx-brand svg{width:46px; height:46px}
+  .rx-sep{display:block; width:1px; height:32px; background:var(--rx-line2)}
+  .rx-nav-d{display:flex; align-items:center; gap:6px; margin-left:6px}
+  .rx-nav-d button{display:inline-flex; align-items:center; gap:8px; height:42px; padding:0 18px; border:0; border-radius:999px; background:transparent; color:var(--rx-text); font-weight:600; font-size:.98rem; cursor:pointer; position:relative}
+  .rx-nav-d button:hover{background:rgba(255,255,255,.1)}
+  .rx-nav-d button.on{background:#fff; color:#000}
+  .rx-nav-d button.ul::after{content:''; position:absolute; left:18px; right:18px; bottom:-10px; height:2px; background:#fff}
+  .rx-nav-d button .fa-chevron-down{font-size:.65rem}
+  .rx-search-d{display:flex; align-items:center; gap:10px; width:min(330px,26vw); height:46px; padding:0 16px; border-radius:999px; border:1px solid var(--rx-line); background:rgba(255,255,255,.06)}
+  .rx-search-d i{color:var(--rx-mut)}
+  .rx-search-d input{flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--rx-text); font:inherit; font-size:.95rem}
+  .rx-top .rx-m-only{display:none}
+  .rx-avatar{display:inline-flex; width:46px; height:46px; border-radius:50%; border:1px solid var(--rx-line2); background:#1b1b1e; color:#fff; align-items:center; justify-content:center; font-size:1.2rem; cursor:pointer; overflow:hidden}
+  .rx-avatar img{width:100%; height:100%; object-fit:cover}
+
+  /* sidebar */
+  html.rx-shell #rt-sidebar{display:flex!important; flex-direction:column; position:fixed; z-index:800; left:18px; top:calc(var(--rx-top) + 12px); bottom:60px; width:var(--rx-side); padding:18px 12px 14px; overflow:auto; border-radius:24px; border:1px solid var(--rx-line); background:linear-gradient(180deg,#0d0d0f,#050506); scrollbar-width:none}
+  html.rx-shell #rt-sidebar::-webkit-scrollbar{display:none}
+  .rx-sb-brand{display:flex; flex-direction:column; align-items:center; text-align:center; padding:6px 0 16px}
+  .rx-sb-brand svg{width:96px; height:96px}
+  .rx-sb-brand b{margin-top:8px; font-size:1.45rem; font-style:italic; font-weight:800}
+  .rx-sb-brand small{color:var(--rx-mut); font-size:.82rem}
+  html.rx-shell #rt-sidebar .rx-side{display:flex; align-items:center; gap:14px; width:100%; padding:11px 14px; border:0; border-radius:10px; background:transparent; color:var(--rx-text); font-size:.98rem; font-weight:500; cursor:pointer; text-align:left}
+  html.rx-shell #rt-sidebar .rx-side i{width:22px; text-align:center; font-size:1.1rem}
+  html.rx-shell #rt-sidebar .rx-side:hover{background:rgba(255,255,255,.08)}
+  html.rx-shell #rt-sidebar .rx-side.active{background:linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,.04)); font-weight:700; border-left:3px solid #fff}
+  .rx-sb-sp{flex:1; min-height:12px}
+  .rx-sb-prem{padding:14px 12px; border-radius:16px; border:1px solid var(--rx-line); background:linear-gradient(135deg,#19191b,#09090a); text-align:center}
+  .rx-sb-prem i{font-size:1.5rem; color:#fff}
+  .rx-sb-prem b{display:block; margin-top:4px}
+  .rx-sb-prem p{margin:6px 0 10px; font-size:.78rem; color:#ccc; line-height:1.35}
+  .rx-sb-prem .rx-cta{width:100%; justify-content:center; margin:0}
+
+  html.rx-shell main.container{margin-left:calc(var(--rx-side) + 36px)!important; padding:0 22px 90px 0!important}
+  html.rx-shell .page{padding-left:0; padding-right:0}
+  html.rx-shell #home-page.active{display:grid!important; grid-template-columns:minmax(0,1fr) 340px; grid-template-areas:"hero hero" "music aside" "feat aside"; gap:16px; align-content:start; padding-top:12px}
+  .rx-hero{grid-area:hero; margin:0; height:286px; border-radius:26px}
+  .rx-slide{padding:0 44px; gap:30px}
+  .rx-slide .rx-mark{width:230px; height:230px; margin-right:6px}
+  .rx-slide>div{border-left:1px solid var(--rx-line2); padding-left:34px}
+  .rx-slide h2{font-size:3.2rem}
+  .rx-slide h3{font-size:1.5rem}
+  .rx-slide p{display:block; font-size:1.05rem}
+  .rx-cta{padding:13px 24px; font-size:1.02rem}
+  .rx-dots{bottom:14px}
+  .rx-quick,.rx-promo{display:none}
+  .rx-music{grid-area:music; margin:0; padding:18px 20px 18px}
+  .rx-mh h2{font-size:1.45rem}
+  .rx-mh p{font-size:1rem}
+  .rx-find{height:44px; border-radius:12px}
+  .rx-chips{flex-wrap:wrap; overflow:visible}
+  .rx-chip.d-only{display:inline-flex}
+  .rx-chip.m-only{display:none}
+  .rx-chip.push{margin-left:auto}
+  .rx-tiles{grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px}
+  .rx-tile{aspect-ratio:1/1.02}
+  .rx-tile .tt{font-size:.8rem; right:42px; left:9px; bottom:10px; padding-bottom:0}
+  .rx-tile .pl{width:34px; height:34px}
+  .rx-tile.d-only{display:block}
+  .rx-tile.m-only{display:none}
+  .rx-tile .ic{font-size:2.6rem; top:18%}
+  .rx-feat{grid-area:feat; display:block; padding:16px 20px 20px}
+  .rx-feat .rx-mh h2{font-size:1.3rem}
+  .rx-fgrid{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin-top:14px}
+  .rx-f{display:flex; align-items:center; gap:12px; padding:14px 12px; border-radius:14px; border:1px solid var(--rx-line); background:rgba(255,255,255,.04); color:var(--rx-text); text-align:left; cursor:pointer; min-height:92px}
+  .rx-f:hover{background:rgba(255,255,255,.1); border-color:var(--rx-line2)}
+  .rx-f>i{font-size:2.1rem; flex:none; width:46px; text-align:center}
+  .rx-f b{display:block; font-size:.98rem}
+  .rx-f small{display:block; margin-top:3px; font-size:.76rem; line-height:1.25; color:var(--rx-mut)}
+  .rx-aside{grid-area:aside; display:flex; flex-direction:column; gap:16px}
+  .rx-player{padding:16px 18px 14px}
+  .rx-ph{display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:1.1rem; padding-bottom:12px; border-bottom:1px solid var(--rx-line)}
+  .rx-ph span{display:flex; align-items:center; gap:10px}
+  .rx-ph button{width:30px; height:30px; border-radius:50%; border:0; background:rgba(255,255,255,.12); color:#fff; cursor:pointer}
+  .rx-np{display:flex; align-items:center; gap:14px; margin-top:14px}
+  .rx-np .cv{width:76px; height:76px; flex:none; border-radius:14px; background:#000 center/cover; border:1px solid var(--rx-line2); display:flex; align-items:center; justify-content:center}
+  .rx-np .cv svg{width:56px; height:56px}
+  .rx-np b{display:block; font-size:1.05rem}
+  .rx-np small{color:var(--rx-mut); font-size:.8rem}
+  .rx-seek{display:flex; align-items:center; gap:12px; margin-top:16px; font-size:.78rem; color:#ddd}
+  .rx-seek .tr{flex:1; height:4px; border-radius:2px; background:rgba(255,255,255,.2); position:relative; cursor:pointer}
+  .rx-seek .tr i{position:absolute; left:0; top:0; bottom:0; width:0; background:#fff; border-radius:2px}
+  .rx-seek .tr i::after{content:''; position:absolute; right:-5px; top:-3px; width:10px; height:10px; border-radius:50%; background:#fff}
+  .rx-ctl{display:flex; align-items:center; justify-content:space-between; margin:12px 4px 6px}
+  .rx-ctl .rx-mc{font-size:1.1rem}
+  .rx-ctl .rx-mc.on{color:#fff; text-shadow:0 0 8px #fff}
+  .rx-ctl .rx-mc.big{width:54px; height:54px}
+  .rx-ql{display:flex; flex-direction:column; gap:4px; margin-top:6px}
+  .rx-qi{display:flex; align-items:center; gap:10px; padding:5px 4px; border:0; border-radius:8px; background:transparent; color:var(--rx-text); text-align:left; font-size:.82rem; cursor:pointer}
+  .rx-qi:hover{background:rgba(255,255,255,.08)}
+  .rx-qi.cur{background:rgba(255,255,255,.12)}
+  .rx-qi .th{width:36px; height:36px; flex:none; border-radius:8px; background:#222 center/cover}
+  .rx-qi span{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .rx-qempty{padding:10px 4px; color:var(--rx-mut); font-size:.82rem}
+  .rx-plink{align-self:flex-end; margin-top:8px; background:none; border:0; color:var(--rx-text); font-size:.8rem; cursor:pointer}
+  .rx-coins{padding:16px 18px 18px}
+  .rx-coins .rx-ph{border:0; padding-bottom:0; font-size:1rem}
+  .rx-cbody{display:flex; align-items:center; gap:14px; margin-top:12px}
+  .rx-coin{width:78px; height:78px; flex:none; border-radius:18px; background:#151517; border:1px solid var(--rx-line); display:flex; align-items:center; justify-content:center}
+  .rx-coin i{font-size:2.6rem}
+  .rx-cbody b{display:block; font-size:2rem; line-height:1}
+  .rx-cbody small{color:var(--rx-mut)}
+  .rx-coins .rx-cta{width:100%; justify-content:center; margin-top:14px; background:transparent; color:#fff; border:1px solid var(--rx-line2); font-weight:600}
+  .rx-coins .rx-cta:hover{background:#fff; color:#000}
+  .rx-mini,.rx-bnav{display:none!important}
+  .rx-foot{position:fixed; left:0; right:0; bottom:0; z-index:700; display:flex; align-items:center; gap:18px; height:54px; padding:0 22px; background:rgba(0,0,0,.96); border-top:1px solid var(--rx-line); font-size:.9rem}
+  .rx-foot svg{width:40px; height:40px}
+  .rx-foot b{font-style:italic; font-size:1.05rem}
+  .rx-foot .sep{width:1px; height:24px; background:var(--rx-line2)}
+  .rx-foot .soc{display:flex; gap:20px; margin-left:auto; font-size:1.15rem}
+  .rx-foot .soc a{color:#fff; opacity:.9}
+  .rx-foot .cp{color:#ddd; font-size:.82rem}
+  html.rx-shell main.container{padding-bottom:84px!important}
+}
+/* HP lebar sedang (tablet kecil): jaga proporsi */
+@media (min-width:560px) and (max-width:1023.98px){
+  .rx-hero{height:230px}
+  .rx-slide h2{font-size:2.2rem}
+  .rx-slide p{display:block}
+  .rx-tile{aspect-ratio:1/1.1}
+  .rx-tile .tt{font-size:.95rem}
+}
+@media (max-width:360px){
+  .rx-quick{gap:7px}
+  .rx-q{font-size:.74rem}
+  .rx-slide .rx-mark{width:72px; height:72px}
+  .rx-slide h2{font-size:1.4rem}
+}
+@media (prefers-reduced-motion:reduce){.rx-slide{transition:none}}
+
+/* filter kategori musik: tampilkan semua tile yang cocok */
+.rx-tiles.flt .rx-tile.m-only,.rx-tiles.flt .rx-tile.d-only,.rx-tiles.flt .rx-tile.x-only{display:block}
+.rx-tile.x-only{display:none}
+.rx-tile[hidden]{display:none!important}
