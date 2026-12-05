@@ -13,6 +13,7 @@ const GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'E
 // kata kunci genre untuk Internet Archive (kolom subject)
 const IA_SUBJ = { pop: 'pop', rock: 'rock', 'hip-hop': 'hip hop', electronic: 'electronic', 'lo-fi': 'lofi', jazz: 'jazz', acoustic: 'acoustic', 'r&b': 'soul', classical: 'classical', ambient: 'ambient', metal: 'metal', folk: 'folk', reggae: 'reggae', house: 'house', soundtrack: 'soundtrack', latin: 'latin' };
 const gkey = s => { s = String(s || '').toLowerCase().trim(); if (/hip|rap/.test(s)) return 'hip-hop'; if (/lo-?fi/.test(s)) return 'lo-fi'; if (/r&b|rnb|soul/.test(s)) return 'r&b'; if (/electro|edm|techno|trance/.test(s)) return 'electronic'; if (/klasik|classic/.test(s)) return 'classical'; if (/akustik|acoustic/.test(s)) return 'acoustic'; return GEN[s] ? s : ''; };
+const isID = p => p.lang === 'id' || p.genre === 'indonesia' || (p.type === 'genre' && /^(lagu\s+)?indonesia$/i.test(String(p.q || '').trim()));
 const ID = /^(au|ja|ia|it):([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/;
 
 const au = async (path, params = {}) => (await getJson(`${AU}/v1${path}?` + new URLSearchParams({ ...params, app_name: APP }), { timeout: 12000 })).data;
@@ -29,6 +30,7 @@ const mix = (a, b) => { const out = []; for (let i = 0; i < Math.max(a.length, b
 /* ---------------- Audius ---------------- */
 async function audius(p) {
   let items;
+  if (p.trending && isID(p)) return [];
   if (p.trending) return list(await au('/tracks/trending', GEN[p.genre] ? { genre: GEN[p.genre], time: 'week' } : { time: 'week' })).slice(0, 24);
   if (p.type === 'artist') {
     const us = ((await au('/users/search', { query: p.q, limit: 5 })) || []).filter(u => u.track_count > 0).slice(0, 2);
@@ -103,6 +105,17 @@ async function jamendo(p) {
   if (!jaKey()) return null;
   const base = { limit: p.trending ? '12' : '20', include: 'licenses', imagesize: '300', audioformat: 'mp32', audiodlformat: 'mp32' };
   let r;
+  if (isID(p)) {
+    /* Mode Indonesia: lirik berbahasa Indonesia (lang=id) + tag indonesia, digabung */
+    const extra = p.trending || p.type === 'genre' || !p.q ? {} : { search: p.q };
+    const order = p.trending ? 'popularity_week' : 'popularity_total';
+    const [a, b] = await Promise.allSettled([
+      jaGet('/tracks/', { ...base, order, lang: 'id', ...extra }),
+      jaGet('/tracks/', { ...base, order, fuzzytags: 'indonesia', ...extra })
+    ]);
+    r = [].concat(a.status === 'fulfilled' ? a.value : [], b.status === 'fulfilled' ? b.value : []);
+    return dedupe(r.map(jaTrack).filter(Boolean));
+  }
   if (p.trending) r = await jaGet('/tracks/', { ...base, order: 'popularity_week', ...(JA_TAG[p.genre] ? { tags: JA_TAG[p.genre] } : {}) });
   else if (p.type === 'artist') r = await jaGet('/tracks/', { ...base, order: 'popularity_total', artist_name: p.q });
   else if (p.type === 'album') r = await jaGet('/tracks/', { ...base, order: 'popularity_total', album_name: p.q });
@@ -125,9 +138,12 @@ async function jaFile(id) {
 /* ---------------- Apple iTunes Search (metadata + preview resmi) ---------------- */
 const IT = 'https://itunes.apple.com';
 async function itunes(p) {
-  const term = String(p.q || '').trim();
-  if (!term || p.trending) return [];
-  const countries = p.country === 'ID' ? ['ID'] : p.country === 'US' ? ['US'] : ['ID', 'US'];
+  const id = isID(p);
+  let term = String(p.q || '').trim();
+  if (p.trending) { if (!id) return []; term = 'lagu indonesia terbaru'; }
+  else if (id && (p.type === 'genre' || !term)) term = 'lagu indonesia';
+  if (!term) return [];
+  const countries = id || p.country === 'ID' ? ['ID'] : p.country === 'US' ? ['US'] : ['ID', 'US'];
   const lists = await Promise.all(countries.map(async country => {
     const qs = new URLSearchParams({ term, country, media: 'music', entity: 'song', limit: '18' });
     const d = await getJson(`${IT}/search?${qs}`, { timeout: 12000 });
@@ -176,7 +192,7 @@ async function search(p) {
   if (a.status === 'rejected' && b.status === 'rejected' && j.status !== 'fulfilled') throw a.reason;
   const au1 = a.status === 'fulfilled' ? a.value : [], ia1 = b.status === 'fulfilled' ? b.value : [], ja1 = j.status === 'fulfilled' && j.value ? j.value : [], it1 = it.status === 'fulfilled' ? it.value : [];
   const mix3 = (...ls) => { const out = []; for (let i = 0; i < Math.max(0, ...ls.map(l => l.length)); i++) ls.forEach(l => { if (l[i]) out.push(l[i]); }); return dedupe(out); };
-  const results = p.trending ? mix3(au1, ja1) : mix3(it1, au1, ja1, ia1.slice(0, 12));
+  const results = p.trending ? (isID(p) ? mix3(ja1, it1.slice(0, 12)) : mix3(au1, ja1)) : isID(p) ? mix3(ja1, it1, au1, ia1.slice(0, 6)) : mix3(it1, au1, ja1, ia1.slice(0, 12));
   return { results: results.length || !p.trending ? results : ia1, sources, via: 'function' };
 }
 
@@ -220,6 +236,6 @@ export default wrap(async req => {
   }
   const type = param(req, 'type'), q = param(req, 'q').trim().slice(0, 80), trending = param(req, 'trending');
   if (!trending && !q) return fail('Parameter q wajib.', 400);
-  try { return json(await search({ q, type, trending, genre: param(req, 'genre') }), 200, { 'Cache-Control': 'public, max-age=300' }); }
+  try { return json(await search({ q, type, trending, genre: param(req, 'genre'), lang: param(req, 'lang') === 'id' ? 'id' : '' }), 200, { 'Cache-Control': 'public, max-age=300' }); }
   catch (e) { return fail('Sumber musik tidak dapat dihubungi: ' + e.message, 502); }
 });
