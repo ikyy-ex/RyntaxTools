@@ -436,6 +436,18 @@
 <script src="js/fitur.js?v=20261205-sk2"></script>
 <script src="js/keamanan.js?v=20261202-ux2"></script>
 <script src="js/native-feel.js?v=20261205-nf3"></script>
+<script>
+/* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+      var urls = [location.origin + '/'];
+      try { performance.getEntriesByType('resource').forEach(function (r) { if (/^(script|link|css)$/.test(r.initiatorType)) urls.push(r.name); }); } catch (e) {}
+      if (reg && reg.active) reg.active.postMessage({ type: 'precache', urls: urls });
+    }).catch(function () {});
+  });
+}
+</script>
 <script type="module" src="js/voice-chat.js?v=20261202-mickiri"></script>
 
 
