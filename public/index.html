@@ -953,10 +953,11 @@ async function renderShop(sec) {
     const error = items.error || wallet.error || owned.error || style.error;
     if (error) { body.innerHTML = `<div class="rt-card">Toko belum siap. Jalankan SQL-TOKO-KOIN.sql di Supabase.<br><small>${esc(error.message)}</small></div>`; return; }
     const w = wallet.data || { coins: 0, streak: 0 }, mine = new Set((owned.data || []).map(x => x.item_id)), used = style.data || {};
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }), done = w.last_checkin === today;
-    body.innerHTML = `<div class="rt-card" style="margin-bottom:12px"><b style="font-size:1.5rem"><i class="fas fa-coins" style="color:#fbbf24"></i> ${Number(w.coins)} koin</b>
-      <p style="color:var(--rt-muted);font-size:.8rem;margin:6px 0 10px">+5 koin per hari, bonus +30 tiap 7 hari beruntun. Streak terakhir: ${Number(w.streak)} hari.</p>
-      <button class="rt-btn primary" id="shop-checkin" ${done ? "disabled" : ""}>${done ? "Sudah check-in hari ini" : "Check-in sekarang"}</button></div>`
+    /* Saldo toko = saldo resmi yang sama dengan Beranda & Profil */
+    if (window.RT?.coins) window.RT.coins.set(w.coins);
+    const price = Object.fromEntries((items.data || []).map(i => [i.id, i]));
+    body.innerHTML = `<div class="rt-card" style="margin-bottom:12px"><b style="font-size:1.5rem"><i class="fas fa-coins" style="color:#fbbf24"></i> <span data-rt-coins>${Number(w.coins)}</span> koin</b>
+      <p style="color:var(--rt-muted);font-size:.8rem;margin:6px 0 0">Koin bertambah hanya saat kamu bermain game.</p></div>`
       + (items.data || []).map(i => {
         const have = mine.has(i.id), on = used[i.kind] === i.value;
         return `<div class="rt-card" style="margin-bottom:10px;display:flex;align-items:center;gap:12px">
@@ -969,13 +970,22 @@ async function renderShop(sec) {
       const { error } = await call();
       if (error) notice(error.message);
       await refresh();
+      return !error;
     };
-    const ci = body.querySelector("#shop-checkin");
-    ci.onclick = () => run(ci, () => sb.rpc("coin_checkin"));
-    body.querySelectorAll("[data-item]").forEach(b => b.onclick = () => {
-      const id = b.dataset.item, act = b.dataset.act;
-      if (act === "buy" && !confirm("Beli barang ini?")) return;
-      run(b, () => act === "buy" ? sb.rpc("shop_buy", { p_item: id }) : sb.rpc("shop_equip", { p_item: id, p_on: act === "on" }));
+    body.querySelectorAll("[data-item]").forEach(b => b.onclick = async () => {
+      const id = b.dataset.item, act = b.dataset.act, it = price[id] || {};
+      if (act === "buy") {
+        const cost = Number(it.price || 0), have = Number(w.coins || 0);
+        if (have < cost) { notice(`Koin kamu belum cukup. Kamu punya ${have} koin, butuh ${cost} koin untuk ${it.name || "barang ini"}. Main game untuk mengumpulkan koin.`); return; }
+        const ok = await window.RyntaxConfirm({
+          title: "Beli barang ini?", icon: "fa-store", okText: "Ya, beli", cancelText: "Batal",
+          message: `${it.name || "Barang"} seharga ${cost} koin.\nSisa koinmu setelah membeli: ${have - cost} koin.`
+        });
+        if (!ok) return;
+        if (await run(b, () => sb.rpc("shop_buy", { p_item: id }))) notice(`Berhasil membeli ${it.name || "barang"}.`);
+        return;
+      }
+      run(b, () => sb.rpc("shop_equip", { p_item: id, p_on: act === "on" }));
     });
   }
   await refresh();
@@ -990,6 +1000,8 @@ window.rtHomeStats = async () => {
     el.textContent = userCount.toLocaleString("id-ID");
   } catch (e) { el.textContent = "-"; }
   try {
+    /* Saldo Beranda memakai sumber yang sama dengan Profil & Toko */
+    if (window.RT?.coins) { await window.RT.coins.refresh(true); return; }
     const { data } = await sb.auth.getUser();
     if (!data?.user) return;
     const w = await sb.from("coin_wallets").select("coins").eq("user_id", data.user.id).maybeSingle();
