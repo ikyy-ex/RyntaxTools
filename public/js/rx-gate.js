@@ -16,7 +16,7 @@
   css.textContent =
     '#rx-gate{position:fixed;inset:0;z-index:99000;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;' +
     'padding:max(7vh,34px) 20px 0;box-sizing:border-box;text-align:center;font-family:Outfit,system-ui,sans-serif;color:#fff;' +
-    'background:radial-gradient(ellipse at 50% 18%,#10131c 0%,#05060a 60%,#000 100%);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}' +
+    'background:radial-gradient(ellipse at 50% 18%,#161616 0%,#0A0A0A 60%,#000 100%);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}' +
     '#rx-gate.on{opacity:1;visibility:visible}' +
     '#rx-gate::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:38px 38px;-webkit-mask-image:radial-gradient(ellipse at 50% 20%,#000 0%,transparent 70%);mask-image:radial-gradient(ellipse at 50% 20%,#000 0%,transparent 70%)}' +
     '#rx-gate img{position:relative;width:min(24vw,92px);height:auto;display:block;pointer-events:none;-webkit-user-drag:none}' +
