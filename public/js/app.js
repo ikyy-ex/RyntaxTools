@@ -58,7 +58,7 @@
             { id: 'remove-bg', name: 'Remove BG', desc: 'Hapus latar belakang foto otomatis', category: 'image', icon: 'fas fa-magic' },
             { id: 'cek-ip', name: 'Cek IP', desc: 'Lacak perkiraan lokasi & detail alamat IP', category: 'utility', icon: 'fas fa-search-location', hot: true },
             { id: 'pass-gen', name: 'Password Generator', desc: 'Buat password acak yang kuat dan aman', category: 'utility', icon: 'fas fa-key' },
-            { id: 'am-tools', name: 'AM Tools', desc: 'Alat Alight Motion: AM Premium & cari link preset', category: 'tools', icon: 'fas fa-cube', hot: true }
+            { id: 'am-premium', name: 'ASSET EDITING', desc: 'Aset editing Alight Motion. Rp10.000 sekali bayar, akses selamanya', category: 'tools', icon: 'fas fa-film', hot: true }
         ];
 
         let activeCategory = 'semua';
@@ -2980,8 +2980,8 @@ function searchTool(c) {
         if (q) { hist = [q].concat(hist.filter(h => h !== q)).slice(0, 8); store.set(HK, hist); drawHist(); }
         if (ep) {
           setSt(st, 'Mencari...');
-          try { const r = await fetch(ep + (ep.includes('?') ? '&' : '?') + 'q=' + encodeURIComponent(q)); if (!r.ok) throw 0; const d = await r.json(); let items = Array.isArray(d) ? d : (d.results || []); if (c.prep) items = c.prep(items); cards(items); setSt(st, items.length ? items.length + ' hasil.' : (c.prep ? 'Tidak ada lagu dengan sumber pemutaran valid. Coba kata kunci lain.' : '0 hasil.'), items.length ? '#1f8a4c' : '#b86b00'); }
-          catch (e) { cards([]); setSt(st, 'Gagal mengambil data. Periksa endpoint dan CORS.', '#d93a3a'); }
+          try { const r = await fetch(ep + (ep.includes('?') ? '&' : '?') + 'q=' + encodeURIComponent(q)); if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.error || j.message || ''; } catch (x) { } throw new Error(m || ('HTTP ' + r.status)); } const d = await r.json(); let items = Array.isArray(d) ? d : (d.results || []); if (c.prep) items = c.prep(items); cards(items); setSt(st, items.length ? items.length + ' hasil.' : (c.prep ? 'Tidak ada lagu dengan sumber pemutaran valid. Coba kata kunci lain.' : '0 hasil.'), items.length ? '#1f8a4c' : '#b86b00'); }
+          catch (e) { cards([]); setSt(st, 'Gagal mengambil data' + (e && e.message ? ': ' + e.message : '. Periksa koneksi internet.'), '#d93a3a'); }
         } else if (c.local) { const items = c.local.filter(i => (i.title + ' ' + i.desc).toLowerCase().includes(q.toLowerCase())); cards(items); setSt(st, items.length + ' hasil (data lokal contoh)' + (c.key ? '. Isi ENDPOINTS.' + c.key + ' untuk data asli.' : ''), '#b86b00'); }
         else { cards([]); setSt(st, 'Endpoint belum diatur (mode placeholder). Isi ENDPOINTS.' + c.key + ' di kode.', '#b86b00'); }
       }
@@ -3135,8 +3135,127 @@ const AM_TOOL = {
   }
 };
 registerTool(AM_TOOL);
-/* "AM Tools" (tool lama di daftar awal) memakai antarmuka yang sama agar tidak lagi berupa placeholder */
-(function () { try { const t = tools.find(x => x.id === 'am-tools'); if (t) t._tool = AM_TOOL; } catch (e) { /* abaikan */ } })();
+/* ---------- ASSET EDITING (berbayar Rp10.000, akses selamanya) ----------
+   Link folder Google Drive TIDAK ada di kode ini: server (/api/asset/*) baru mengirimnya setelah QRIS lunas.
+   Kepemilikan terikat akun Supabase; kode pesanan disimpan di akun (user_metadata) + perangkat ini. */
+const AM_PREMIUM = {
+  id: 'am-premium', name: 'ASSET EDITING',
+  mount(root) {
+    root.innerHTML =
+      '<style>' +
+      '.amp-row{display:flex;gap:.5rem;flex-wrap:wrap}' +
+      '.amp-frame{width:100%;height:68vh;min-height:420px;border:2.5px solid var(--line,#111);border-radius:10px;background:#fff;display:block}' +
+      '.amp-price{font-size:2rem;font-weight:900;line-height:1.1}' +
+      '.amp-qr{display:block;margin:0 auto;width:min(280px,80vw);height:auto;background:#fff;padding:10px;border-radius:10px;border:2.5px solid var(--line,#111)}' +
+      '.amp-tabs .chip[aria-pressed=true]{background:#ffe14d;color:#111}' +
+      '</style><div id="amp-root"><p class="text-sm font-semibold">Memuat...</p></div>';
+    const $ = s => Util.$(s, root), box = $('#amp-root');
+    const API = (location.protocol === 'file:' ? '' : location.origin) + '/api/asset';
+    const sb = window.RYNTAX_SUPABASE;
+    const rp = n => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
+    let alive = true, timer = null;
+    const stop = () => { clearInterval(timer); timer = null; };
+    const gone = () => { if (!alive || !root.isConnected) { alive = false; stop(); return true; } return false; };
+
+    async function session() { try { const { data } = await sb.auth.getSession(); return data && data.session || null; } catch (e) { return null; } }
+    async function api(path, token, body) {
+      const r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+      let d = {}; try { d = await r.json(); } catch (e) { }
+      d._http = r.status; return d;
+    }
+    const LK = uid => 'rt-asset-order:' + uid;
+    const savedOrder = (ses) => { try { return localStorage.getItem(LK(ses.user.id)) || (ses.user.user_metadata && ses.user.user_metadata.am_asset_order) || ''; } catch (e) { return (ses.user.user_metadata && ses.user.user_metadata.am_asset_order) || ''; } };
+    const saveOrder = async (ses, id) => { try { localStorage.setItem(LK(ses.user.id), id); } catch (e) { } try { await sb.auth.updateUser({ data: { am_asset_order: id } }); } catch (e) { } };
+
+    function unlocked(d) {
+      const EMBED = d.embedUrl, FOLDER = d.folderUrl;
+      box.innerHTML =
+        '<div class="stat"><b class="block mb-1">🎬 ASSET EDITING</b><p class="text-sm">Akses aktif selamanya di akunmu. Isi folder tampil di bawah, selalu sama dengan yang ada di Google Drive.</p></div>' +
+        '<div class="amp-row mt-3"><a class="btn btn-primary" href="' + esc(FOLDER) + '" target="_blank" rel="noopener noreferrer">Buka di Google Drive</a>' +
+        '<button id="amp-cp" class="btn" type="button">Salin link folder</button>' +
+        '<button id="amp-view" class="chip amp-tabs" type="button" aria-pressed="true">▦ Grid</button><button id="amp-list" class="chip amp-tabs" type="button" aria-pressed="false">☰ Daftar</button></div>' +
+        '<iframe id="amp-fr" class="amp-frame mt-3" title="Folder ASSET EDITING" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>' +
+        '<p class="muted text-xs mt-3">Ketuk file untuk membuka atau mengunduh dari Google Drive. Jika daftar kosong, gunakan tombol Buka di Google Drive. Link ini hanya untuk akunmu, jangan dibagikan. Unduh file besar lewat Wi-Fi.</p>';
+      const setView = v => { $('#amp-fr').src = EMBED + '#' + v; $('#amp-view').setAttribute('aria-pressed', String(v === 'grid')); $('#amp-list').setAttribute('aria-pressed', String(v === 'list')); };
+      $('#amp-view').onclick = () => setView('grid'); $('#amp-list').onclick = () => setView('list');
+      $('#amp-cp').onclick = () => Util.copy(FOLDER); setView('grid');
+    }
+
+    async function tryRedeem(ses, order) {
+      const d = await api('/redeem', ses.access_token, { order });
+      if (d.ok && d.folderUrl) { await saveOrder(ses, order); unlocked(d); return true; }
+      return d;
+    }
+
+    function locked(ses, note) {
+      stop();
+      box.innerHTML =
+        '<div class="stat" style="text-align:center;padding:1.2rem"><div style="font-size:2.4rem">🎬</div><b class="block text-lg mt-1">ASSET EDITING</b>' +
+        '<p class="text-sm mt-1">Kumpulan aset editing untuk Alight Motion.</p><p class="amp-price mt-3">' + rp(10000) + '</p><p class="muted text-sm">Sekali bayar · akses selamanya</p>' +
+        '<ul class="text-sm mt-3" style="list-style:disc;text-align:left;display:inline-block;padding-left:1.2rem"><li>Isi folder terbuka setelah pembayaran terverifikasi</li><li>Akses menempel di akunmu, bisa dibuka dari perangkat lain</li><li>Bayar lewat QRIS (semua bank &amp; e-wallet)</li></ul>' +
+        '<div class="mt-4"><button id="amp-pay" class="btn btn-primary" type="button" style="width:100%">Bayar ' + rp(10000) + ' dengan QRIS</button></div></div>' +
+        '<p id="amp-st" class="text-sm mt-3 font-semibold" aria-live="polite">' + (note ? esc(note) : '') + '</p>' +
+        '<details class="mt-3"><summary class="text-sm font-semibold cursor-pointer">Sudah pernah bayar? Pulihkan akses</summary><div class="amp-row mt-2"><input id="amp-code" class="field" placeholder="Kode pesanan (AST-...)" autocomplete="off"><button id="amp-rec" class="btn" type="button">Pulihkan</button></div></details>';
+      $('#amp-pay').onclick = () => pay(ses);
+      $('#amp-rec').onclick = async () => {
+        const c = $('#amp-code').value.trim(); if (!c) return;
+        setSt($('#amp-st'), 'Memeriksa...');
+        const r = await tryRedeem(ses, c);
+        if (r !== true) setSt($('#amp-st'), (r && r.message) || 'Kode tidak valid atau belum lunas.', '#d93a3a');
+      };
+    }
+
+    async function pay(ses) {
+      const btn = $('#amp-pay'); btn.disabled = true; setSt($('#amp-st'), 'Membuat QRIS...');
+      const d = await api('/charge', ses.access_token, {});
+      if (!d.ok) { btn.disabled = false; setSt($('#amp-st'), d.message || 'Gagal membuat pembayaran. Coba lagi.', '#d93a3a'); return; }
+      let img = d.qrImageUrl && /^https:\/\//.test(d.qrImageUrl) ? d.qrImageUrl : '';
+      try { if (d.qrisPayload && window.qrcode) { const q = qrcode(0, 'M'); q.addData(d.qrisPayload); q.make(); img = q.createDataURL(8, 2); } } catch (e) { }
+      try { localStorage.setItem(LK(ses.user.id) + ':pending', d.order); } catch (e) { }
+      box.innerHTML =
+        '<div class="stat" style="text-align:center;padding:1rem"><b class="block">Scan QRIS untuk membayar</b><p class="amp-price mt-2">' + rp(d.amount) + '</p>' +
+        (img ? '<img class="amp-qr mt-3" src="' + esc(img) + '" alt="Kode QRIS pembayaran">' : '<p class="text-sm mt-3" style="color:#d93a3a">QR tidak tersedia.</p>') +
+        '<p class="text-sm mt-3">Buka aplikasi bank atau e-wallet, pilih Scan/QRIS. Di HP yang sama: simpan gambar QR lalu unggah dari galeri di aplikasi pembayaranmu.</p>' +
+        '<p id="amp-left" class="muted text-xs mt-1"></p><div class="amp-row mt-3" style="justify-content:center">' +
+        (img ? '<a class="btn" href="' + esc(img) + '" download="qris-asset-editing.png">Simpan QR</a>' : '') +
+        '<button id="amp-chk" class="btn btn-primary" type="button">Saya sudah bayar</button><button id="amp-cancel" class="btn" type="button">Batal</button></div>' +
+        '<p class="muted text-xs mt-2">Kode pesanan: <b class="break-all">' + esc(d.order) + '</b> (simpan sebagai bukti)</p><p id="amp-st" class="text-sm mt-2 font-semibold" aria-live="polite"></p></div>';
+      let busy = false;
+      const check = async manual => {
+        if (busy || gone()) return; busy = true;
+        try {
+          const s = await api('/status?order=' + encodeURIComponent(d.order), ses.access_token);
+          if (s.paid) { stop(); setSt($('#amp-st'), 'Pembayaran diterima. Membuka akses...', '#1f8a4c'); const r = await tryRedeem(ses, d.order); if (r !== true) setSt($('#amp-st'), (r && r.message) || 'Gagal membuka akses. Tekan "Saya sudah bayar".', '#d93a3a'); }
+          else if (manual) setSt($('#amp-st'), 'Pembayaran belum terdeteksi. Tunggu beberapa detik lalu coba lagi.', '#b86b00');
+        } catch (e) { if (manual) setSt($('#amp-st'), 'Gagal memeriksa. Periksa koneksi.', '#d93a3a'); }
+        busy = false;
+      };
+      $('#amp-chk').onclick = () => check(true);
+      $('#amp-cancel').onclick = () => locked(ses);
+      stop(); timer = setInterval(() => {
+        if (gone()) return;
+        const left = Math.max(0, Math.round((d.expiresAt - Date.now()) / 1000)), el = $('#amp-left');
+        if (el) el.textContent = left ? 'QR berlaku ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : 'QR kedaluwarsa. Tekan Batal lalu bayar ulang.';
+        check(false);
+      }, 4000);
+    }
+
+    (async () => {
+      if (!sb) { box.innerHTML = '<div class="stat">Layanan akun belum siap. Muat ulang halaman.</div>'; return; }
+      const ses = await session();
+      if (gone()) return;
+      if (!ses) { box.innerHTML = '<div class="stat" style="text-align:center;padding:1.2rem"><div style="font-size:2.2rem">🔒</div><b class="block mt-1">ASSET EDITING · ' + rp(10000) + ' sekali bayar</b><p class="text-sm mt-2">Masuk ke akunmu dulu (menu <b>Akun</b>) agar pembelian tersimpan permanen di akunmu.</p></div>'; return; }
+      const order = savedOrder(ses);
+      if (order) { const r = await tryRedeem(ses, order); if (r === true) return; }
+      if (gone()) return;
+      let pend = ''; try { pend = localStorage.getItem(LK(ses.user.id) + ':pending') || ''; } catch (e) { }
+      if (pend) { const r = await tryRedeem(ses, pend); if (r === true) return; }
+      locked(ses);
+    })();
+  }
+};
+/* Entri "AM Tools" lama dihapus; diganti "ASSET EDITING" (id am-premium) */
+(function () { try { const t = tools.find(x => x.id === 'am-premium'); if (t) t._tool = AM_PREMIUM; } catch (e) { /* abaikan */ } })();
 
 /* ---------- Downloader tambahan (API Nexa all-in-one) ----------
    Endpoint : GET https://api.nexadev.my.id/api/aio?url=<link ter-encode>
@@ -7068,7 +7187,7 @@ T({ id: 'keamanan-wifi', name: 'Cek Keamanan WiFi Anda', category: 'Info', badge
   keywords: 'wifi keamanan password sandi router wpa2 wpa3 enkripsi jaringan rumah tetangga cek kuat lemah',
   icon: '<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
   mount(root) {
-    root.innerHTML = '<label class="block text-sm font-semibold mb-2" for="wf-p">Ketik kata sandi WiFi Anda sendiri (hanya diuji di browser ini)</label><div class="flex gap-2"><input id="wf-p" class="field" type="password" autocomplete="new-password" placeholder="mis. kata sandi router Anda"><button id="wf-go" class="btn btn-primary" type="button">Cek kekuatan</button><button id="wf-tg" class="btn" type="button">Lihat/ sembunyikan</button></div><div id="wf-score" class="mt-4"></div><h3 class="font-extrabold mt-5 mb-2">Checklist pengamanan jaringan</h3><div id="wf-chk" class="grid gap-2"></div><p class="warn mt-4">Alat ini hanya membantu mengamankan milik Anda sendiri. Membobol, menyadap, atau memakai WiFi milik orang lain tanpa izin adalah pelanggaran dan bisa dijerat hukum. Jika ingin menjelajah di tempat umum, gunakan VPN tepercaya.</p>';
+    root.innerHTML = '<label class="block text-sm font-semibold mb-2" for="wf-p">Ketik kata sandi WiFi Anda sendiri (hanya diuji di browser ini)</label><div class="flex flex-wrap gap-2"><input id="wf-p" class="field" style="flex:1 1 100%" type="password" autocomplete="new-password" placeholder="mis. kata sandi router Anda"><button id="wf-go" class="btn btn-primary" type="button" style="flex:1 1 auto;white-space:nowrap">Cek kekuatan</button><button id="wf-tg" class="btn" type="button" style="flex:1 1 auto;white-space:nowrap">Lihat / sembunyikan</button></div><div id="wf-score" class="mt-4"></div><h3 class="font-extrabold mt-5 mb-2">Checklist pengamanan jaringan</h3><div id="wf-chk" class="grid gap-2"></div><p class="warn mt-4">Alat ini hanya membantu mengamankan milik Anda sendiri. Membobol, menyadap, atau memakai WiFi milik orang lain tanpa izin adalah pelanggaran dan bisa dijerat hukum. Jika ingin menjelajah di tempat umum, gunakan VPN tepercaya.</p>';
     const $ = x => q1(root, x);
     const CHK = [
       'Gunakan WPA2-PSK atau WPA3 pada pengaturan router; jangan WEP atau terbuka (Open).',

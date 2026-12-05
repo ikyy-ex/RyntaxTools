@@ -151,8 +151,8 @@ function buildStacks() {
       desc: 'Mockup kartu lobi game: Free Fire & Mobile Legends.',
       ids: ['fake-lobby-ff', 'fake-lobby-ml'] },
     { id: 'alight', name: 'Alight Motion', icon: 'fas fa-clapperboard',
-      desc: 'Alat Alight Motion: AM Premium & cari preset.',
-      ids: ['am-tools', 'alight-preset'] },
+      desc: 'ASSET EDITING & cari preset.',
+      ids: ['am-premium', 'alight-preset'] },
     { id: 'ibadah', name: 'Ibadah', icon: 'fas fa-mosque',
       desc: 'Al-Qur\u2019an, jadwal sholat, dan target tilawah.',
       ids: ['al-quran', 'jadwal-sholat', 'satu-juz-sehari'] }
@@ -5967,7 +5967,7 @@ RT.page_admin = function (sec) {
 
   const MAP = {
     downloader: 'tiktok-dl instagram-dl youtube-dl applemusic-dl fb-video-dl mediafire-dl sfile-dl snackvideo-dl twitter-x-dl spotify-dl yt-thumbnail audio-downloader universal-url-dl',
-    media: 'ryntax-music pencari-lagu ryntax-tube ryntax-bilibili ryntax-drama ryntax-pinterest ryntax-clips ryntax-resep soundboard-indonesia anime-quote alight-preset am-tools',
+    media: 'ryntax-music pencari-lagu ryntax-tube ryntax-bilibili ryntax-drama ryntax-pinterest ryntax-clips ryntax-resep soundboard-indonesia anime-quote alight-preset am-premium',
     gambar: 'image-compressor image-resizer image-converter image-cropper image-editor color-picker palette-generator remove-bg ryntax-remini structure-designer-3d',
     kreatif: 'brat-generator brat-anime iphone-quotly fake-story fake-lobby-ff fake-lobby-ml sertifikat-tolol komik-generator majalah-cover tts-customizer',
     dokumen: 'image-to-pdf pdf-merge pdf-split pdf-rotate pdf-to-image docx-to-pdf text-to-pdf template-makalah cv-generator',
