@@ -26,7 +26,29 @@
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* abaikan */ }
       dispatchEvent(new Event('hashchange'));
     }
+    document.body.classList.remove('rm-on');
   }
+  /* Navigasi & mini-player bawaan Music HANYA boleh tampil saat layar Music benar-benar terbuka.
+     Dicek dari halaman yang aktif (bukan dari hash), supaya tidak ikut terbawa ke halaman lain. */
+  function musicViewOpen() {
+    const pg = document.querySelector('.page.active');
+    return !!(pg && pg.id === 'tool-detail-page' && pg.querySelector('.rm'));
+  }
+  function updateMusicView() {
+    const on = musicViewOpen();
+    document.body.classList.toggle('rx-music-view', on);
+    if (!on && (document.body.classList.contains('rm-on') || location.hash === MUSIC_HASH)) leaveMusic();
+  }
+  (function watchPages() {
+    let t = 0; const run = () => { clearTimeout(t); t = setTimeout(updateMusicView, 30); };
+    const start = () => {
+      const main = document.querySelector('main') || document.body;
+      new MutationObserver(run).observe(main, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+      addEventListener('hashchange', run); addEventListener('popstate', run);
+      setInterval(updateMusicView, 1000);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
   function openMusic(query) {
     const tool = (RTX.catalog ? RTX.catalog() : []).find(t => t.id === 'ryntax-music') || (window.tools || []).find(t => t.id === 'ryntax-music');
     if (!tool || typeof window.openToolDetail !== 'function') { toast('Ryntax Music sedang disiapkan.'); return; }
@@ -82,7 +104,12 @@
   }
   if (typeof window.showPage === 'function') {
     const sp = window.showPage;
-    window.showPage = function () { const r = sp.apply(this, arguments); setTimeout(syncActive, 0); return r; };
+    window.showPage = function (id) {
+      const r = sp.apply(this, arguments);
+      // keluar dari halaman Music (selain tool-detail) -> matikan mode Music agar navigasi/pemutar bawaannya tidak menempel
+      if (id !== 'tool-detail' && location.hash === MUSIC_HASH) leaveMusic();
+      setTimeout(syncActive, 0); return r;
+    };
   }
   addEventListener('hashchange', () => setTimeout(syncActive, 0));
   const origSet = RTX.nav.setActive; RTX.nav.setActive = function () { try { origSet.apply(this, arguments); } catch (e) { /* abaikan */ } syncActive(); };
@@ -369,5 +396,4 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0)); else boot();
   addEventListener('load', () => { bindPlayer(); syncActive(); });
-  addEventListener('hashchange', () => { const on = location.hash === MUSIC_HASH; const mini = $('#rx-mini'); if (mini && on) mini.style.display = 'none'; else if (mini) mini.style.display = ''; });
 })();
