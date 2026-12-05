@@ -1,17 +1,19 @@
-// Backend Ryntax Music. Sumber legal: Audius (lagu artis independen) + Internet Archive (musik bebas/CC/domain publik).
+// Backend Ryntax Music. Sumber legal: Audius (lagu artis independen) + Jamendo (musik Creative Commons, butuh JAMENDO_CLIENT_ID)
+// + Internet Archive (musik bebas/CC/domain publik). Lirik: LRCLIB (basis data lirik komunitas).
 // Param sama dengan yang dipakai frontend:
 //   ?q=kata&type=all|track|song|artist|album|genre   ?trending=1&genre=pop   -> { results:[track], sources, via }
-//   ?stream=au:<id> | ia:<id>            -> redirect ke audio stream
-//   ?download=au:<id> | ia:<id>          -> { allowed, url, filename, message }
+//   ?stream=au:<id> | ja:<id> | ia:<id>  -> redirect ke audio stream
+//   ?lyrics=1&title=&artist=&duration=   -> { found, synced, plain, source }
+//   ?download=au:<id> | ja:<id> | ia:<id> -> { allowed, url, filename, message }
 //   ?download=...&proxy=1                -> berkas diteruskan lewat server (bila browser memblokir unduhan langsung)
-import { json, fail, wrap, getJson, param, rateLimit, tooMany, CORS } from '../lib/util.mjs';
+import { json, fail, wrap, getJson, param, rateLimit, tooMany, CORS, env } from '../lib/util.mjs';
 
 const AU = 'https://api.audius.co', APP = 'RyntaxMusic', IA = 'https://archive.org';
 const GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'Electronic', 'lo-fi': 'Lo-Fi', jazz: 'Jazz', acoustic: 'Acoustic', 'r&b': 'R&B/Soul', classical: 'Classical', ambient: 'Ambient', metal: 'Metal', folk: 'Folk', reggae: 'Reggae', house: 'House', soundtrack: 'Soundtrack', latin: 'Latin' };
 // kata kunci genre untuk Internet Archive (kolom subject)
 const IA_SUBJ = { pop: 'pop', rock: 'rock', 'hip-hop': 'hip hop', electronic: 'electronic', 'lo-fi': 'lofi', jazz: 'jazz', acoustic: 'acoustic', 'r&b': 'soul', classical: 'classical', ambient: 'ambient', metal: 'metal', folk: 'folk', reggae: 'reggae', house: 'house', soundtrack: 'soundtrack', latin: 'latin' };
 const gkey = s => { s = String(s || '').toLowerCase().trim(); if (/hip|rap/.test(s)) return 'hip-hop'; if (/lo-?fi/.test(s)) return 'lo-fi'; if (/r&b|rnb|soul/.test(s)) return 'r&b'; if (/electro|edm|techno|trance/.test(s)) return 'electronic'; if (/klasik|classic/.test(s)) return 'classical'; if (/akustik|acoustic/.test(s)) return 'acoustic'; return GEN[s] ? s : ''; };
-const ID = /^(au|ia):([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/;
+const ID = /^(au|ja|ia):([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/;
 
 const au = async (path, params = {}) => (await getJson(`${AU}/v1${path}?` + new URLSearchParams({ ...params, app_name: APP }), { timeout: 12000 })).data;
 
@@ -87,24 +89,78 @@ async function iaFile(id) {
   return v;
 }
 
+/* ---------------- Jamendo (musik Creative Commons) ---------------- */
+const JA = 'https://api.jamendo.com/v3.0';
+const jaKey = () => env('JAMENDO_CLIENT_ID');
+const jaGet = async (path, params) => (await getJson(`${JA}${path}?` + new URLSearchParams({ client_id: jaKey(), format: 'json', ...params }), { timeout: 12000 })).results || [];
+const JA_TAG = { pop: 'pop', rock: 'rock', 'hip-hop': 'hiphop', electronic: 'electronic', 'lo-fi': 'lofi', jazz: 'jazz', acoustic: 'acoustic', 'r&b': 'rnb', classical: 'classical', ambient: 'ambient', metal: 'metal', folk: 'folk', reggae: 'reggae' };
+function jaTrack(x) {
+  if (!x || !x.id || !x.name || !x.audio) return null;
+  return { id: 'ja:' + x.id, src: 'jamendo', title: String(x.name).slice(0, 140), artist: String(x.artist_name || '').slice(0, 100), album: String(x.album_name || '').slice(0, 100), genre: '', duration: +x.duration || 0,
+    cover: x.image || x.album_image || '', coverLg: (x.image || x.album_image || '').replace(/([?&])width=\d+/, '$1width=500') , dl: x.audiodownload_allowed === true, link: x.shareurl || '', license: x.license_ccurl || '' };
+}
+async function jamendo(p) {
+  if (!jaKey()) return null;
+  const base = { limit: p.trending ? '12' : '20', include: 'licenses', imagesize: '300', audioformat: 'mp32', audiodlformat: 'mp32' };
+  let r;
+  if (p.trending) r = await jaGet('/tracks/', { ...base, order: 'popularity_week', ...(JA_TAG[p.genre] ? { tags: JA_TAG[p.genre] } : {}) });
+  else if (p.type === 'artist') r = await jaGet('/tracks/', { ...base, order: 'popularity_total', artist_name: p.q });
+  else if (p.type === 'album') r = await jaGet('/tracks/', { ...base, order: 'popularity_total', album_name: p.q });
+  else if (p.type === 'genre') r = await jaGet('/tracks/', { ...base, order: 'popularity_total', tags: JA_TAG[gkey(p.q)] || p.q });
+  else if (p.type === 'track' || p.type === 'song') r = await jaGet('/tracks/', { ...base, order: 'relevance', namesearch: p.q });
+  else r = await jaGet('/tracks/', { ...base, order: 'relevance', search: p.q });
+  return dedupe(r.map(jaTrack).filter(Boolean));
+}
+const jaCache = new Map();
+async function jaFile(id) {
+  const hit = jaCache.get(id); if (hit && Date.now() - hit.at < 1800e3) return hit.v;
+  if (!jaKey()) throw new Error('Jamendo belum dikonfigurasi');
+  const r = (await jaGet('/tracks/', { id, audioformat: 'mp32', audiodlformat: 'mp32' }))[0];
+  if (!r || !r.audio) throw new Error('Lagu tidak ditemukan');
+  const v = { url: r.audio, dl: r.audiodownload_allowed === true ? r.audiodownload : '', title: r.name, artist: r.artist_name };
+  jaCache.set(id, { at: Date.now(), v }); if (jaCache.size > 300) jaCache.delete(jaCache.keys().next().value);
+  return v;
+}
+
+/* ---------------- Lirik (LRCLIB) ---------------- */
+async function lyrics(title, artist, duration) {
+  const H = { 'User-Agent': 'RyntaxMusic/1.0 (https://ryntaxtools.my.id)' };
+  const pick = d => d && (d.syncedLyrics || d.plainLyrics) ? { found: true, synced: d.syncedLyrics || '', plain: d.plainLyrics || '', source: 'LRCLIB' } : null;
+  try {
+    const qs = new URLSearchParams({ track_name: title, artist_name: artist, ...(duration ? { duration: String(duration) } : {}) });
+    const r = pick(await getJson('https://lrclib.net/api/get?' + qs, { timeout: 10000, headers: H })); if (r) return r;
+  } catch { /* lanjut ke pencarian */ }
+  try {
+    const arr = await getJson('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: title, ...(artist ? { artist_name: artist } : {}) }), { timeout: 10000, headers: H });
+    const r = (Array.isArray(arr) ? arr : []).map(pick).find(Boolean); if (r) return r;
+  } catch { /* tidak ada */ }
+  return { found: false };
+}
+
 /* ---------------- Pencarian gabungan ---------------- */
 async function search(p) {
-  const jobs = [audius(p), archive(p)];
-  const [a, b] = await Promise.allSettled(jobs);
-  const sources = { audius: a.status === 'fulfilled' ? 'ok' : 'error', archive: b.status === 'fulfilled' ? 'ok' : 'error' };
-  if (a.status === 'rejected' && b.status === 'rejected') throw a.reason;
-  const au1 = a.status === 'fulfilled' ? a.value : [], ia1 = b.status === 'fulfilled' ? b.value : [];
-  const results = p.trending ? au1.concat(ia1.slice(0, 0)) : mix(au1, ia1.slice(0, 15));
+  const [a, b, j] = await Promise.allSettled([audius(p), archive(p), jamendo(p)]);
+  const st = (x, off) => x.status === 'fulfilled' ? (x.value === null ? 'off' : 'ok') : 'error';
+  const sources = { audius: st(a), archive: st(b), jamendo: st(j) };
+  if (a.status === 'rejected' && b.status === 'rejected' && j.status !== 'fulfilled') throw a.reason;
+  const au1 = a.status === 'fulfilled' ? a.value : [], ia1 = b.status === 'fulfilled' ? b.value : [], ja1 = j.status === 'fulfilled' && j.value ? j.value : [];
+  const mix3 = (...ls) => { const out = []; for (let i = 0; i < Math.max(0, ...ls.map(l => l.length)); i++) ls.forEach(l => { if (l[i]) out.push(l[i]); }); return dedupe(out); };
+  const results = p.trending ? mix3(au1, ja1) : mix3(au1, ja1, ia1.slice(0, 12));
   return { results: results.length || !p.trending ? results : ia1, sources, via: 'function' };
 }
 
 export default wrap(async req => {
   const wait = rateLimit(req, 'music', 120); if (wait) return tooMany(wait);
   const stream = param(req, 'stream'), dl = param(req, 'download');
+  if (param(req, 'lyrics')) {
+    const title = param(req, 'title').trim().slice(0, 120); if (!title) return fail('Parameter title wajib.', 400);
+    return json(await lyrics(title, param(req, 'artist').trim().slice(0, 100), Math.round(+param(req, 'duration')) || 0), 200, { 'Cache-Control': 'public, max-age=86400' });
+  }
 
   if (stream) {
     const m = ID.exec(stream); if (!m) return fail('ID lagu tidak valid.', 400);
     if (m[1] === 'au') return Response.redirect(`${AU}/v1/tracks/${m[2]}/stream?app_name=${APP}`, 302);
+    if (m[1] === 'ja') { try { return Response.redirect((await jaFile(m[2])).url, 302); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); } }
     try { return Response.redirect((await iaFile(m[2])).url, 302); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); }
   }
   if (dl) {
@@ -115,6 +171,10 @@ export default wrap(async req => {
       if (!t || !t.is_downloadable || t.is_download_gated) return json({ allowed: false, message: 'Pemilik hak tidak mengizinkan lagu ini diunduh.' });
       url = `${AU}/v1/tracks/${m[2]}/download?app_name=${APP}`;
       filename = `${t.title} - ${(t.user && t.user.name) || ''}`;
+    } else if (m[1] === 'ja') {
+      let f; try { f = await jaFile(m[2]); } catch (e) { return fail('Lagu tidak ditemukan: ' + e.message, 404); }
+      if (!f.dl) return json({ allowed: false, message: 'Pemilik hak tidak mengizinkan lagu ini diunduh.' });
+      url = f.dl; filename = `${f.title} - ${f.artist || ''}`;
     } else {
       let f; try { f = await iaFile(m[2]); } catch (e) { return fail('Lagu tidak ditemukan: ' + e.message, 404); }
       url = f.url; filename = `${f.title}${f.artist ? ' - ' + f.artist : ''}`;
