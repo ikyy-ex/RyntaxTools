@@ -6705,9 +6705,10 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
   mount(root) {
     const HK = 'alltools-lagu'; let hist = store.get(HK, []);
     root.innerHTML = `<div class="flex gap-2"><input id="lg-q" class="field" placeholder="Judul lagu atau nama artis" autocomplete="off"><button id="lg-go" class="btn btn-primary" type="button">Cari</button></div><div id="lg-h" class="flex flex-wrap gap-2 mt-3"></div><div id="lg-yt" class="mt-3"></div><audio id="lg-a" controls class="w-full mt-3 hidden"></audio><div class="flex flex-wrap items-center gap-2 mt-3"><p id="lg-st" class="text-sm font-semibold flex-1" aria-live="polite"></p><button id="lg-all" class="btn hidden" type="button">📋 Salin semua hasil + link</button></div><div id="lg-o" class="grid gap-3 mt-3 lg:grid-cols-2"></div>
-      <style>#lg-o .lg-links{display:grid;gap:.3rem;border-top:2px dashed var(--line);padding-top:.5rem}#lg-o .lg-ln{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.4rem;align-items:center}#lg-o .lg-lb{grid-column:1/-1;font-size:.72rem;font-weight:800}#lg-o .lg-lb em{font-style:normal;font-weight:600;opacity:.65}#lg-o .lg-u{font-size:.76rem;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;color:inherit;min-width:0}#lg-o .lg-cp,#lg-o .lg-sm{padding:.2rem .6rem;font-size:.75rem;min-height:0}</style>`;
+      <style>#lg-o .lg-links{display:grid;gap:.3rem;border-top:2px dashed var(--line);padding-top:.5rem}#lg-o .lg-ln{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.4rem;align-items:center}#lg-o .lg-lb{grid-column:1/-1;font-size:.72rem;font-weight:800}#lg-o .lg-lb em{font-style:normal;font-weight:600;opacity:.65}#lg-o .lg-u{font-size:.76rem;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;color:inherit;min-width:0}#lg-o .lg-cp,#lg-o .lg-sm{padding:.2rem .6rem;font-size:.75rem;min-height:0}#lg-o .lg-med{background:rgba(31,138,76,.12);border-radius:8px;padding:.3rem .4rem}#lg-o .lg-med .lg-lb{color:#1f8a4c}#lg-o .lg-note{font-size:.7rem;opacity:.75;margin:.1rem 0 0}</style>`;
     const $ = s => q1(root, s), st = (t, c) => { $('#lg-st').style.color = c || 'inherit'; $('#lg-st').textContent = t; };
-    let res = [], YTC = {};
+    let res = [], YTC = {}; const MED = {};
+    const PIPED = ['https://pipedapi.kavin.rocks', 'https://api.piped.private.coffee', 'https://pipedapi.adminforge.de', 'https://piped-api.garudalinux.org'];
     const norm = t => String(t || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^a-z0-9\u00c0-\u024f ]+/g, ' ').replace(/\s+/g, ' ').trim();
     const BAD = /cover|karaoke|remix|live|lyrics?|lirik|instrumental|sped|slowed|reverb|8d|nightcore|reaction|tutorial/;
     function pick(list, s) {
@@ -6728,7 +6729,7 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
       if (ENDPOINTS.tube && location.protocol !== 'file:') {
         try { const r = await fetch(ENDPOINTS.tube + '?q=' + encodeURIComponent(q), { signal: tmo(7000) }); if (r.ok) { const d = await r.json(); (Array.isArray(d) ? d : (d.results || [])).forEach(x => { const id = ytId(x.url); if (id) cand.push({ id, title: x.title, uploader: x.uploader || x.desc || '', dur: x.duration || 0 }); }); const b = pick(cand, s); if (b) return b.id; } } catch (e) { /* lanjut ke cadangan */ }
       }
-      const HOSTS = ['https://pipedapi.kavin.rocks', 'https://api.piped.private.coffee', 'https://pipedapi.adminforge.de', 'https://piped-api.garudalinux.org'];
+      const HOSTS = PIPED;
       for (const f of ['music_songs', 'videos']) {
         for (const h of HOSTS) {
           try {
@@ -6744,19 +6745,57 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
     const enc = encodeURIComponent, qOf = s => s.trackName + ' ' + s.artistName;
     const LINKS = s => {
       const id = YTC[s.trackId];
-      return [
+      return (MED[s.trackId] || []).map(m => ['med', m[0], m[1], false, true]).concat([
         ['yt', 'YouTube', id ? 'https://www.youtube.com/watch?v=' + id : 'https://www.youtube.com/results?search_query=' + enc(qOf(s)), !id],
         ['ytm', 'YouTube Music', id ? 'https://music.youtube.com/watch?v=' + id : 'https://music.youtube.com/search?q=' + enc(qOf(s)), !id],
         ['sp', 'Spotify', 'https://open.spotify.com/search/' + enc(qOf(s)), true],
         ['am', 'Apple Music', /^https?:\/\//.test(s.trackViewUrl || '') ? String(s.trackViewUrl).replace(/^http:/, 'https:') : 'https://music.apple.com/id/search?term=' + enc(qOf(s)), !s.trackViewUrl],
         ['pv', 'File cuplikan 30 dtk', /^https?:\/\//.test(s.previewUrl || '') ? String(s.previewUrl).replace(/^http:/, 'https:') : '', false]
-      ].filter(x => x[2]);
+      ]).filter(x => x[2]);
     };
     const linkRows = (s, i) => '<div class="lg-links mt-2" data-li="' + i + '">' + LINKS(s).map(x =>
-      '<div class="lg-ln"><span class="lg-lb">' + x[1] + (x[3] ? ' <em>(pencarian)</em>' : '') + '</span><a class="lg-u" href="' + esc(x[2]) + '" target="_blank" rel="noopener noreferrer">' + esc(x[2]) + '</a><button type="button" class="btn lg-cp" data-cp="' + esc(x[2]) + '" aria-label="Salin link ' + x[1] + '">Salin</button></div>').join('') +
-      '<div class="flex flex-wrap gap-2 mt-1">' + (YTC[s.trackId] ? '' : '<button type="button" class="btn lg-sm" data-yt="' + i + '">🔎 Cari link YouTube asli</button>') + '<button type="button" class="btn lg-sm" data-all="' + i + '">📋 Salin semua link</button></div></div>';
+      '<div class="lg-ln' + (x[4] ? ' lg-med' : '') + '"><span class="lg-lb">' + x[1] + (x[3] ? ' <em>(pencarian)</em>' : '') + '</span><a class="lg-u" href="' + esc(x[2]) + '" target="_blank" rel="noopener noreferrer">' + esc(x[2]) + '</a><button type="button" class="btn lg-cp" data-cp="' + esc(x[2]) + '" aria-label="Salin link ' + x[1] + '">Salin</button></div>').join('') +
+      (MED[s.trackId] ? '<p class="lg-note">URL file video/audio di atas adalah link langsung ke filenya (bisa diputar atau diunduh) dan biasanya hanya berlaku beberapa jam.</p>' : '') +
+      '<div class="flex flex-wrap gap-2 mt-1">' + (MED[s.trackId] ? '' : '<button type="button" class="btn btn-primary lg-sm" data-med="' + i + '">🎬 Ambil URL video & audio</button>') + (YTC[s.trackId] ? '' : '<button type="button" class="btn lg-sm" data-yt="' + i + '">🔎 Cari link YouTube asli</button>') + '<button type="button" class="btn lg-sm" data-all="' + i + '">📋 Salin semua link</button></div></div>';
     const refreshLinks = i => { const box = q1(root, '[data-li="' + i + '"]'); if (box && res[i]) box.outerHTML = linkRows(res[i], i); };
     const allText = s => s.trackName + ' - ' + s.artistName + '\n' + LINKS(s).map(x => x[1] + ': ' + x[2]).join('\n');
+    /* URL file video/audio langsung: backend /api/youtube (Cobalt), cadangan Piped */
+    const tmo2 = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
+    async function viaBackend(id) {
+      if (!ENDPOINTS.youtube || location.protocol === 'file:') throw new Error('backend tidak ada');
+      const call = body => fetch(ENDPOINTS.youtube, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ url: 'https://www.youtube.com/watch?v=' + id }, body)), signal: tmo2(40000) })
+        .then(async r => { if (!(r.headers.get('content-type') || '').includes('json')) throw new Error('backend tidak aktif'); const d = await r.json(); if (!r.ok || !Array.isArray(d.medias)) throw new Error(d.message || d.error || ('HTTP ' + r.status)); return d.medias; });
+      const [v, a] = await Promise.allSettled([call({ quality: 'best' }), call({ format: 'mp3' })]);
+      const out = [];
+      if (v.status === 'fulfilled') v.value.filter(m => m.url && m.type !== 'image' && m.type !== 'audio').forEach(m => out.push(['Video ' + (m.ext || 'mp4').toUpperCase() + ' ' + (m.quality || ''), m.url]));
+      if (a.status === 'fulfilled') a.value.filter(m => m.url).slice(0, 1).forEach(m => out.push(['Audio ' + (m.ext || 'mp3').toUpperCase(), m.url]));
+      if (!out.length) throw (v.reason || a.reason || new Error('tidak ada media'));
+      return out;
+    }
+    async function viaPiped(id) {
+      for (const h of PIPED) {
+        try {
+          const r = await fetch(h + '/streams/' + id, { signal: tmo2(9000) }); if (!r.ok) continue;
+          const d = await r.json(), out = [];
+          const vs = (d.videoStreams || []).filter(x => x.url && !x.videoOnly && /mp4/i.test(x.mimeType || x.format || '')).sort((a, b) => (parseInt(b.quality) || 0) - (parseInt(a.quality) || 0));
+          vs.slice(0, 2).forEach(x => out.push(['Video MP4 ' + (x.quality || ''), x.url]));
+          const as = (d.audioStreams || []).filter(x => x.url).sort((a, b) => (/mp4|m4a/i.test(b.mimeType || '') - /mp4|m4a/i.test(a.mimeType || '')) || ((b.bitrate || 0) - (a.bitrate || 0)));
+          if (as[0]) out.push(['Audio ' + (/webm|opus/i.test(as[0].mimeType || '') ? 'WEBM' : 'M4A') + ' ' + Math.round((as[0].bitrate || 0) / 1000) + ' kbps', as[0].url]);
+          if (out.length) return out;
+        } catch (e) { /* host berikutnya */ }
+      }
+      throw new Error('semua server cadangan gagal');
+    }
+    async function getMedia(btn) {
+      const i = +btn.dataset.med, s = res[i]; if (!s) return;
+      btn.textContent = '⏳ Mengambil URL...'; btn.disabled = true;
+      try {
+        let id = YTC[s.trackId]; if (id === undefined || id === null) { id = await findFull(s); YTC[s.trackId] = id; }
+        if (!id) throw new Error('video lagu ini tidak ditemukan');
+        let m; try { m = await viaBackend(id); } catch (e) { m = await viaPiped(id); }
+        MED[s.trackId] = m; refreshLinks(i); Util.toast('URL video & audio didapat');
+      } catch (e) { btn.disabled = false; btn.textContent = '🎬 Coba lagi ambil URL'; Util.toast('Gagal mengambil URL file: ' + (e && e.message ? e.message : 'coba lagi')); }
+    }
     async function resolveYt(btn) {
       const i = +btn.dataset.yt, s = res[i]; if (!s) return;
       btn.textContent = '⏳ Mencari...'; btn.disabled = true;
@@ -6795,6 +6834,7 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
       const h = e.target.closest('[data-h]'); if (h) { $('#lg-q').value = h.dataset.h; $('#lg-go').click(); return; }
       const cp = e.target.closest('[data-cp]'); if (cp) { Util.copy(cp.dataset.cp); return; }
       const ay = e.target.closest('[data-yt]'); if (ay) { resolveYt(ay); return; }
+      const md = e.target.closest('[data-med]'); if (md) { getMedia(md); return; }
       const al = e.target.closest('[data-all]'); if (al) { const s = res[+al.dataset.all]; if (s) Util.copy(allText(s)); return; }
       const p = e.target.closest('[data-p]'); if (p) playFull(p);
     });
