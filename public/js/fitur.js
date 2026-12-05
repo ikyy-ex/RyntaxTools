@@ -3185,7 +3185,22 @@ RT.xp = {
     }
     this.syncUI();
   },
-  save() { store.set(this._k || this._key(), this.data); this.syncUI(); RT.xp.render && RT.xp.render(); },
+  save() { store.set(this._k || this._key(), this.data); this.syncUI(); RT.xp.render && RT.xp.render(); this._push(); },
+  /* Kirim XP ke server (debounce) agar Leaderboard menampilkan level yang sama dengan Profil. Butuh SQL-XP-LEADERBOARD.sql */
+  _push() {
+    clearTimeout(this._pt);
+    this._pt = setTimeout(async () => {
+      try {
+        const xp = Math.floor(this.data && this.data.xp || 0);
+        if (xp === this._pushed) return;
+        const sb = window.RYNTAX_SUPABASE; if (!sb) return;
+        const { data: s } = await sb.auth.getSession();
+        if (!s || !s.session) return;
+        const { error } = await sb.rpc('xp_sync', { p_xp: xp });
+        if (!error) this._pushed = xp; else console.warn('[XP] Sinkron XP gagal. Jalankan SQL-XP-LEADERBOARD.sql di Supabase.', error.message);
+      } catch (e) { }
+    }, 1500);
+  },
   levelOf(xp) { let l = 1, need = 80, acc = 0; while (xp >= acc + need) { acc += need; l++; need = Math.round(need * 1.25); } return { level: l, into: xp - acc, need, acc }; },
   stampDay() { const d = new Date().toISOString().slice(0, 10); if (this.data.lastDay !== d) { this.data.lastDay = d; this.data.streak = (this.data.yesterday === d ? this.data.streak : 0); } return d; },
   /* Koin TIDAK pernah bertambah otomatis: hanya bila parameter `coins` diberikan (aksi bermain game). */
