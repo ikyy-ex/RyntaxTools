@@ -1419,14 +1419,14 @@ function genTool(c) {
   registerTool({
     id: c.id, name: c.name, category: c.category || 'Generators', badge: c.badge, description: c.description, keywords: c.keywords, icon: c.icon,
     mount(root) {
-      root.innerHTML = fieldGrid(c.fields, 'g-') + '<label for="g-out" class="block text-sm font-semibold mt-5 mb-2">Hasil</label><textarea id="g-out" class="field" rows="13" readonly></textarea><div class="flex flex-wrap gap-2 mt-3"><button id="g-gen" class="btn btn-primary" type="button">Buat / variasi baru</button>' + (AI_PROMPTS[c.id] ? '<button id="g-ai" class="btn" type="button">✨ Tulis dengan Gemini</button>' : '') + '<button id="g-copy" class="btn" type="button">Salin</button><button id="g-dl" class="btn" type="button">Unduh .txt</button></div><p id="g-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p>';
+      root.innerHTML = fieldGrid(c.fields, 'g-') + '<label for="g-out" class="block text-sm font-semibold mt-5 mb-2">Hasil</label><textarea id="g-out" class="field" rows="13" readonly></textarea><div class="flex flex-wrap gap-2 mt-3"><button id="g-gen" class="btn btn-primary" type="button">Buat / variasi baru</button>' + (AI_PROMPTS[c.id] ? '<button id="g-ai" class="btn" type="button">✨ Tulis dengan SnifoxAI</button>' : '') + '<button id="g-copy" class="btn" type="button">Salin</button><button id="g-dl" class="btn" type="button">Unduh .txt</button></div><p id="g-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p>';
       const $ = s => Util.$(s, root);
       const run = () => { const v = {}; c.fields.forEach(f => { v[f.id] = $('#g-' + f.id).value.trim(); }); $('#g-out').value = c.build(v); };
       Util.$$('input,textarea,select', root).forEach(e => { if (e.id !== 'g-out') e.addEventListener('input', run); });
       $('#g-gen').addEventListener('click', run);
       if ($('#g-ai')) $('#g-ai').addEventListener('click', async () => {
-        const v = {}; c.fields.forEach(f => { v[f.id] = $('#g-' + f.id).value.trim(); }); const st = $('#g-st'); setSt(st, 'Gemini sedang menulis...');
-        try { $('#g-out').value = await Gemini.ask([{ role: 'user', content: AI_PROMPTS[c.id](v) }]); setSt(st, 'Selesai ditulis Gemini. Periksa kembali sebelum dipakai.', '#1f8a4c'); } catch (e) { setSt(st, 'Gemini gagal: ' + e.message, '#d93a3a'); }
+        const v = {}; c.fields.forEach(f => { v[f.id] = $('#g-' + f.id).value.trim(); }); const st = $('#g-st'); setSt(st, 'SnifoxAI sedang menulis...');
+        try { $('#g-out').value = await Snifox.ask([{ role: 'user', content: AI_PROMPTS[c.id](v) }]); setSt(st, 'Selesai ditulis SnifoxAI. Periksa kembali sebelum dipakai.', '#1f8a4c'); } catch (e) { setSt(st, 'SnifoxAI gagal: ' + e.message, '#d93a3a'); }
       });
       $('#g-copy').addEventListener('click', () => Util.copy($('#g-out').value));
       $('#g-dl').addEventListener('click', () => { const u = URL.createObjectURL(new Blob([$('#g-out').value], { type: 'text/plain' })), a = document.createElement('a'); a.href = u; a.download = c.id + '.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); });
@@ -1528,7 +1528,7 @@ window.AIFormat = (function () {
 /* ---------- Ryntax AI (gaya satu pertanyaan -> hasil) ---------- */
 registerTool({
   id: 'ryntax-ai', name: 'Ryntax AI', category: 'AI', badge: 'PREMIUM',
-  description: 'Tanya apa saja, jawaban langsung muncul. Pakai Gemini atau API sendiri.', keywords: 'ai chat asisten gpt caption ringkas ide konten ryntax tanya jawab pertanyaan',
+  description: 'Tanya apa saja, minta kode, atau analisis foto. Ditenagai SnifoxAI.', keywords: 'ai snifox snifoxai coding kode program foto gambar chat asisten gpt caption ringkas ide konten ryntax tanya jawab pertanyaan',
   icon: '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>',
   mount(root) {
     if (!document.getElementById('rxq-css')) {
@@ -1555,15 +1555,15 @@ registerTool({
 .rxq summary{cursor:pointer;font-weight:600;font-size:.92rem}`;
       document.head.appendChild(st);
     }
-    const TPL = [['Caption', 'Buatkan 3 caption singkat untuk: '], ['Ringkas', 'Ringkas teks berikut: '], ['Ide konten', 'Beri 5 ide konten tentang: '], ['Perbaiki kalimat', 'Perbaiki tata bahasa: '], ['Terjemahkan', 'Terjemahkan ke bahasa Inggris: ']];
+    const TPL = [['Buat kode', 'Buatkan kode lengkap untuk: '], ['Perbaiki bug', 'Temukan dan perbaiki bug pada kode ini:\n'], ['Caption', 'Buatkan 3 caption singkat untuk: '], ['Ringkas', 'Ringkas teks berikut: '], ['Ide konten', 'Beri 5 ide konten tentang: '], ['Perbaiki kalimat', 'Perbaiki tata bahasa: '], ['Terjemahkan', 'Terjemahkan ke bahasa Inggris: ']];
     root.innerHTML = '<section class="rxq">' +
-      '<div class="rxq-head"><div class="rxq-ico"><svg viewBox="0 0 24 24">' + '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>' + '</svg></div><div><h3>Ryntax AI</h3><p>AI</p></div></div>' +
+      '<div class="rxq-head"><div class="rxq-ico"><svg viewBox="0 0 24 24">' + '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>' + '</svg></div><div><h3>Ryntax AI</h3><p>Ditenagai SnifoxAI</p></div></div>' +
       '<div><label class="rxq-lbl" for="ai-in">Pertanyaan</label><textarea id="ai-in" class="field rxq-in" rows="2" placeholder="Tulis pertanyaan, mis. apa itu API key"></textarea></div>' +
       '<div class="rxq-chips" id="ai-tpl">' + TPL.map((t, i) => '<button type="button" class="chip" data-i="' + i + '">' + t[0] + '</button>').join('') + '</div>' +
       '<button id="ai-send" class="rxq-go" type="button">Kirim</button>' +
       '<div id="ai-res" aria-live="polite"></div>' +
       '<div class="rxq-row hidden" id="ai-act"><button id="ai-copy" class="btn" type="button">Salin</button><button id="ai-clear" class="btn" type="button">Bersihkan</button></div>' +
-      '<details><summary>Pengaturan (opsional)</summary><div style="display:grid;gap:8px;margin-top:10px">' + ctl({ id: 'mode', label: 'Mode', opts: [['gemini', 'Gemini AI'], ['api', 'API sendiri']] }, 'ai-') +
+      '<details><summary>Pengaturan (opsional)</summary><div style="display:grid;gap:8px;margin-top:10px">' + ctl({ id: 'mode', label: 'Mode', opts: [['snifox', 'SnifoxAI Chat'], ['code', 'SnifoxAI Coding'], ['api', 'API sendiri']] }, 'ai-') +
       '<div class="api-box hidden"><div class="grid sm:grid-cols-3 gap-2">' + ctl({ id: 'url', label: 'Endpoint', attr: 'value="https://api.openai.com/v1/chat/completions"' }, 'ai-') + ctl({ id: 'key', label: 'API key', attr: 'type="password" autocomplete="off"' }, 'ai-') + ctl({ id: 'model', label: 'Model', attr: 'value="gpt-4o-mini"' }, 'ai-') + '</div><p class="text-xs muted mt-2">Untuk situs publik, gunakan backend/proxy agar API key tidak terekspos.</p></div></div></details></section>';
     const $ = s => Util.$(s, root); let last = '', busy = false;
     const res = $('#ai-res'), btn = $('#ai-send');
@@ -1578,7 +1578,7 @@ registerTool({
       setBusy(true); let reply = '';
       try {
         const msgs = [{ role: 'user', content: text }];
-        if ($('#ai-mode').value === 'gemini') reply = await Gemini.ask(msgs);
+        if ($('#ai-mode').value !== 'api') reply = await Snifox.ask(msgs, { mode: $('#ai-mode').value === 'code' ? 'code' : 'chat' });
         else {
           const r = await fetch($('#ai-url').value.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + $('#ai-key').value.trim() }, body: JSON.stringify({ model: $('#ai-model').value.trim(), messages: msgs }) });
           const d = await r.json(); if (!r.ok) throw new Error((d.error && d.error.message) || 'HTTP ' + r.status);
@@ -1589,7 +1589,7 @@ registerTool({
         const o = res.firstChild; if (window.AIFormat && AIFormat.format) { o.style.whiteSpace = 'normal'; o.innerHTML = AIFormat.format(reply); } else o.textContent = reply;
         $('#ai-act').classList.remove('hidden');
       } catch (e) {
-        res.innerHTML = '<div class="rxq-err"></div>'; res.firstChild.textContent = ($('#ai-mode').value === 'gemini' ? 'Gemini: ' : 'API: ') + (e.message || 'Gagal menghubungi layanan.');
+        res.innerHTML = '<div class="rxq-err"></div>'; res.firstChild.textContent = ($('#ai-mode').value !== 'api' ? 'SnifoxAI: ' : 'API: ') + (e.message || 'Gagal menghubungi layanan.');
       } finally { setBusy(false); if (!last || res.querySelector('.rxq-err')) $('#ai-act').classList.add('hidden'); }
     }
     $('#ai-mode').addEventListener('input', () => Util.$('.api-box', root).classList.toggle('hidden', $('#ai-mode').value !== 'api'));
@@ -1604,10 +1604,10 @@ registerTool({
 /* ---------- Pabrik tool layanan (endpoint eksternal) ----------
    Isi URL backend milik Anda pada ENDPOINTS. Kontrak yang diharapkan:
    POST {endpoint}  body JSON berisi nilai kolom  →  balasan {"status":"ok","title":"...","download_url":"https://..."} */
-const ENDPOINTS = { chat: 'https://ryntaxtools-default-rtdb.asia-southeast1.firebasedatabase.app' /* URL Firebase Realtime Database, contoh: https://nama-proyek-default-rtdb.firebaseio.com */, instants: '', tiktok: '/api/tiktok', instagram: '/api/instagram', youtube: '/api/youtube', nokos: '/api/nokos', tts: '/api/tts', foto: '/api/upload', file: '/api/upload', proxy: '/api/proxy?url=', rembg: '/api/rembg', gemini: '/api/gemini', fbDl: '/api/facebook', twDl: '/api/twitter', audioDl: '/api/audio', donghua: '/api/katalog/donghua', resep: '/api/resep', music: '/api/ryntax-music', tube: '/api/tube', manga: '/api/katalog/manga', bola: '/api/bola', berita: '/api/berita', clips: '/api/katalog/clips', deploy: '/api/deploy', preset: '/api/katalog/preset', bilibili: '/api/katalog/bilibili', pinterest: '/api/pinterest', npsn: '/api/katalog/npsn', drama: '/api/katalog/drama', wacheck: '/api/wacheck', qris: location.protocol === 'file:' ? '' : location.origin };
+const ENDPOINTS = { chat: 'https://ryntaxtools-default-rtdb.asia-southeast1.firebasedatabase.app' /* URL Firebase Realtime Database, contoh: https://nama-proyek-default-rtdb.firebaseio.com */, instants: '', tiktok: '/api/tiktok', instagram: '/api/instagram', youtube: '/api/youtube', nokos: '/api/nokos', tts: '/api/tts', foto: '/api/upload', file: '/api/upload', proxy: '/api/proxy?url=', rembg: '/api/rembg', snifox: '/api/snifox', snifoxImage: '/api/snifox-image', fbDl: '/api/facebook', twDl: '/api/twitter', audioDl: '/api/audio', donghua: '/api/katalog/donghua', resep: '/api/resep', music: '/api/ryntax-music', tube: '/api/tube', manga: '/api/katalog/manga', bola: '/api/bola', berita: '/api/berita', clips: '/api/katalog/clips', deploy: '/api/deploy', preset: '/api/katalog/preset', bilibili: '/api/katalog/bilibili', pinterest: '/api/pinterest', npsn: '/api/katalog/npsn', drama: '/api/katalog/drama', wacheck: '/api/wacheck', qris: location.protocol === 'file:' ? '' : location.origin };
 /* ---------- Panel TEST API (admin): buka dengan ?admin di URL ---------- */
-const ENDPOINT_META = { gemini: { fn: 'gemini', env: 'GEMINI_API_KEY', live: true }, rembg: { fn: 'rembg', env: 'REMOVEBG_API_KEY' }, proxy: { fn: 'proxy', env: null },
-  tts: { fn: 'tts', env: 'GEMINI_API_KEY' }, nokos: { fn: 'nokos', env: 'FIVESIM_API_KEY' }, deploy: { fn: 'deploy', env: 'DEPLOY_PASSWORD + NETLIFY_TOKEN' }, qris: { fn: 'qris', env: 'MIDTRANS_SERVER_KEY' }, wacheck: { fn: 'wacheck', env: 'WA_CHECK_API_URL' },
+const ENDPOINT_META = { snifox: { fn: 'snifox', env: 'SNIFOX_API_KEY', live: true }, snifoxImage: { fn: 'snifox-image', env: 'SNIFOX_API_KEY' }, rembg: { fn: 'rembg', env: 'REMOVEBG_API_KEY' }, proxy: { fn: 'proxy', env: null },
+  tts: { fn: 'tts', env: 'SNIFOX_API_KEY' }, nokos: { fn: 'nokos', env: 'FIVESIM_API_KEY' }, deploy: { fn: 'deploy', env: 'DEPLOY_PASSWORD + NETLIFY_TOKEN' }, qris: { fn: 'qris', env: 'MIDTRANS_SERVER_KEY' }, wacheck: { fn: 'wacheck', env: 'WA_CHECK_API_URL' },
   tiktok: { fn: 'tiktok', env: null }, youtube: { fn: 'youtube', env: 'COBALT_API_URL' }, instagram: { fn: 'instagram', env: 'COBALT_API_URL' }, fbDl: { fn: 'facebook', env: 'COBALT_API_URL' }, twDl: { fn: 'twitter', env: 'COBALT_API_URL' }, audioDl: { fn: 'audio', env: null },
   foto: { fn: 'upload', env: null }, file: { fn: 'upload', env: null }, resep: { fn: 'resep', env: null }, tube: { fn: 'tube', env: null }, bilibili: { fn: 'bilibili', env: null }, pinterest: { fn: 'pinterest', env: null },
   manga: { fn: 'manga', env: null }, bola: { fn: 'bola', env: null }, berita: { fn: 'berita', env: null }, npsn: { fn: 'npsn', env: null }, music: { fn: 'music', env: null }, clips: { fn: 'katalog', env: null }, donghua: { fn: 'katalog', env: null } };
@@ -1617,9 +1617,9 @@ async function testEndpoints(box) {
   const t0 = performance.now();
   try { const r = await fetch('/api/health', { signal: AbortSignal.timeout(8000) }); ms = Math.round(performance.now() - t0); if (!r.ok) throw new Error('HTTP ' + r.status); h = await r.json(); if (!h.services) throw new Error('format respons tidak sesuai'); }
   catch (e) { err = (e.message || 'gagal') + ' (backend tidak terjangkau; buka lewat situs Vercel atau npm start, bukan file lokal)'; }
-  let gem = null;
-  if (!err && h.services.gemini && h.services.gemini.configured && ENDPOINTS.gemini) {
-    try { const r = await fetch(ENDPOINTS.gemini, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'Balas hanya: OK' }] }), signal: AbortSignal.timeout(30000) }), d = await r.json(); gem = r.ok && typeof d.reply === 'string' ? { ok: 1 } : { msg: d.error || ('HTTP ' + r.status) }; } catch (e) { gem = { msg: 'timeout atau jaringan terputus' }; }
+  let gem = null; /* tes nyata SnifoxAI */
+  if (!err && h.services.snifox && h.services.snifox.configured && ENDPOINTS.snifox) {
+    try { const r = await fetch(ENDPOINTS.snifox, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'Balas hanya: OK' }] }), signal: AbortSignal.timeout(30000) }), d = await r.json(); gem = r.ok && typeof d.reply === 'string' ? { ok: 1 } : { msg: d.error || ('HTTP ' + r.status) }; } catch (e) { gem = { msg: 'timeout atau jaringan terputus' }; }
   }
   const R = '#d93a3a', Y = '#e0a800', G = '#1f8a4c';
   box.innerHTML = Object.keys(ENDPOINTS).map(k => {
@@ -2013,7 +2013,7 @@ registerTool({
     $('#ts-stop').addEventListener('click', () => speechSynthesis.cancel());
     $('#ts-dl').addEventListener('click', async () => {
       if (!ENDPOINTS.tts) { Util.toast('Backend TTS belum diatur (ENDPOINTS.tts)'); return; }
-      try { const v = vs[+$('#ts-v').value]; const r = await fetch(ENDPOINTS.tts, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: $('#ts-t').value, voice: v && v.name, lang: v && v.lang, rate: +$('#ts-r').value, pitch: +$('#ts-p').value }) }); if (!r.ok) throw 0; dlBlob(await r.blob(), 'suara.wav'); } catch (e) { Util.toast('Gagal mengunduh dari backend TTS'); }
+      try { const v = vs[+$('#ts-v').value]; const r = await fetch(ENDPOINTS.tts, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: $('#ts-t').value, voice: v && v.name, lang: v && v.lang, rate: +$('#ts-r').value, pitch: +$('#ts-p').value }) }); if (!r.ok) throw 0; const ab = await r.blob(); dlBlob(ab, /mpeg|mp3/.test(ab.type) ? 'suara.mp3' : 'suara.wav'); } catch (e) { Util.toast('Gagal mengunduh dari backend TTS'); }
     });
   }
 });
@@ -3453,18 +3453,7 @@ registerTool({
   }
 });
 searchTool({ id: 'ryntax-bilibili', key: 'bilibili', name: 'Ryntax Bilibili', description: 'Cari video Bilibili.', keywords: 'bilibili video anime cari tonton', ph: 'Cari video Bilibili', emoji: '📺', icon: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 3l3 4M16 3l-3 4M9 12v2M15 12v2"/>' });
-searchTool({ id: 'ryntax-pinterest', key: 'pinterest', name: 'Ryntax Pinterest', description: 'Cari gambar dan video inspirasi.', keywords: 'pinterest gambar video inspirasi cari foto pin', ph: 'Cari gambar atau video', emoji: '📌', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M10 17l-1 4"/>' });
-searchTool({
-  id: 'ryntax-resep', key: 'resep', name: 'Ryntax Resep Koki', badge: 'TERPOPULER', description: 'Cari resep masakan. Ada data lokal untuk dicoba.', keywords: 'resep masakan koki memasak makanan bahan langkah dapur', ph: 'Cari resep, mis. nasi, telur, mie', emoji: '🍳', icon: '<path d="M6 13h12v3a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4zM9 4c-1 1 1 2 0 3M13 4c-1 1 1 2 0 3"/>',
-  local: [
-    { title: 'Nasi Goreng Sederhana', desc: 'Nasi goreng bumbu dasar, siap 10 menit.', ing: ['2 piring nasi', '2 siung bawang putih', '3 siung bawang merah', '2 sdm kecap manis', '1 butir telur', 'garam & kaldu'], steps: ['Haluskan bawang, tumis hingga harum.', 'Masukkan telur, orak-arik.', 'Tambahkan nasi, kecap, garam, dan kaldu.', 'Aduk rata hingga panas, sajikan.'] },
-    { title: 'Telur Dadar Padat', desc: 'Telur dadar tebal ala warung.', ing: ['3 butir telur', '1 batang daun bawang', '1 sdm tepung terigu', 'garam, merica'], steps: ['Kocok telur dengan semua bahan.', 'Panaskan minyak, tuang adonan.', 'Masak api kecil, balik, angkat saat kecokelatan.'] },
-    { title: 'Mie Goreng Jawa', desc: 'Mie goreng manis gurih.', ing: ['2 bungkus mie telur', '1 butir telur', 'sawi hijau', '3 sdm kecap manis', 'bawang putih & merah'], steps: ['Rebus mie setengah matang, tiriskan.', 'Tumis bumbu halus, masukkan telur.', 'Masukkan mie, sawi, dan kecap.', 'Aduk hingga matang merata.'] },
-    { title: 'Sayur Sop Hangat', desc: 'Kuah bening segar dengan sayuran.', ing: ['wortel', 'kentang', 'kol', 'seledri', 'bawang putih', 'garam, merica'], steps: ['Didihkan air dengan bawang putih geprek.', 'Masukkan wortel dan kentang hingga empuk.', 'Tambahkan kol, garam, merica.', 'Taburi seledri sebelum disajikan.'] },
-    { title: 'Tempe Orek Kecap', desc: 'Lauk manis pedas tahan lama.', ing: ['200 g tempe', '3 sdm kecap manis', 'cabai', 'bawang merah & putih', 'gula, garam'], steps: ['Potong tempe dadu, goreng setengah kering.', 'Tumis bumbu iris hingga harum.', 'Masukkan tempe, kecap, gula, garam.', 'Aduk hingga bumbu meresap.'] },
-    { title: 'Es Teh Manis Segar', desc: 'Minuman klasik untuk cuaca panas.', ing: ['2 kantong teh', '500 ml air panas', '3 sdm gula', 'es batu'], steps: ['Seduh teh dengan air panas 3 menit.', 'Larutkan gula ke dalam teh.', 'Tuang ke gelas berisi es batu.'] }
-  ]
-});
+/* Ryntax Pinterest & Ryntax Resep Koki sekarang tool mandiri: lihat js/tools-media.js */
 
 /* ---------- Cek NPSN Sekolah ---------- */
 registerTool({
@@ -3484,7 +3473,7 @@ registerTool({
     $('#np-web').addEventListener('click', () => { if (valid()) window.open('https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/' + inp.value, '_blank', 'noopener,noreferrer'); });
   }
 });
-/* ---------- Ryntax Donghua (digabung dengan Komik jadi satu tool bertab; ID internal tetap 'ryntax-drama') ---------- */
+/* ---------- Ryntax Donghua (tool mandiri; komik dipisah ke 'ryntax-manga') ---------- */
 const DK_SUB = {};
 DK_SUB.drama = ({
   id: 'ryntax-drama',
@@ -4306,6 +4295,11 @@ DK_SUB.drama = ({
           <p class="text-xs opacity-80 max-w-md">
             Pilih <b>Muat URL Stream Resmi</b> di bawah untuk memasukkan tautan MP4/HLS yang Anda miliki izinnya, atau isi <code>sources</code> pada <code>data/katalog/donghua.json</code>. Resolusi pilihan: <b>${esc(resLabel(preferredRes))}</b>.
           </p>
+          <div class="flex flex-wrap gap-2 justify-center mt-3">
+            <a class="btn" style="padding:.3rem .7rem;font-size:.78rem" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(item.title + ' episode ' + ep.number + ' sub indo')}">▶ Cari di YouTube</a>
+            <a class="btn" style="padding:.3rem .7rem;font-size:.78rem" target="_blank" rel="noopener noreferrer" href="https://www.bilibili.com/search?keyword=${encodeURIComponent(item.title)}">📺 Cari di Bilibili</a>
+            <a class="btn" style="padding:.3rem .7rem;font-size:.78rem" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=${encodeURIComponent('nonton ' + item.title + ' episode ' + ep.number + ' legal sub indo')}">🔎 Google</a>
+          </div>
         `;
         return;
       }
@@ -5214,71 +5208,8 @@ registerTool({
   }
 });
 
-/* ---------- Ryntax Manga (jadi tab Komik) ---------- */
-DK_SUB.manga = ({
-  id: 'ryntax-manga', name: 'Ryntax Manga', category: 'Media', description: 'Baca manga • sumber pihak ke-3.', keywords: 'manga komik baca chapter reader webtoon manhwa',
-  icon: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
-  mount(root) {
-    root.innerHTML = '<div class="flex gap-2"><input id="mg-q" class="field" placeholder="Cari judul manga"><button id="mg-go" class="btn btn-primary" type="button">Cari</button></div><p id="mg-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p><div id="mg-out" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3"></div>';
-    const $ = s => Util.$(s, root), COL = ['#FFE14D', '#FF8AD1', '#9ADBFF', '#A8F0C6'];
-    async function api(p) {
-      if (ENDPOINTS.manga) { const r = await fetch(ENDPOINTS.manga + '?' + new URLSearchParams(p)); if (!r.ok) throw 0; return r.json(); }
-      throw new Error('sumber belum tersedia');
-    }
-    const back = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn col-span-full'; b.textContent = label; b.addEventListener('click', fn); $('#mg-out').appendChild(b); };
-    async function search() {
-      setSt($('#mg-st'), 'Mencari...'); $('#mg-out').className = 'grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3'; $('#mg-out').innerHTML = '';
-      try {
-        const res = await api({ q: $('#mg-q').value.trim() }); setSt($('#mg-st'), res.length ? res.length + ' judul.' : 'Tidak ada judul yang cocok.', res.length ? '#1f8a4c' : '#b86b00');
-        res.forEach((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'stat text-left'; b.style.cssText = 'padding:.5rem;cursor:pointer'; b.innerHTML = (/^https:\/\//.test(m.thumb || '') ? '<img src="' + esc(m.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;aspect-ratio:3/4;object-fit:cover;border:2px solid #111">' : '<div style="aspect-ratio:3/4;background:' + COL[i % 4] + ';border:2px solid #111;display:flex;align-items:center;justify-content:center;font-size:2.4rem;color:#111">📖</div>') + '<b class="block text-sm mt-2 leading-tight">' + esc(m.title) + '</b><span class="muted text-xs">' + esc(m.desc || '') + '</span>'; b.addEventListener('click', () => chapters(m)); $('#mg-out').appendChild(b); });
-      } catch (e) { setSt($('#mg-st'), ENDPOINTS.manga ? 'Gagal memuat dari sumber. Periksa endpoint dan CORS.' : 'Sumber manga belum tersedia.', ENDPOINTS.manga ? '#d93a3a' : '#b86b00'); }
-    }
-    async function chapters(m) {
-      setSt($('#mg-st'), 'Memuat chapter...'); $('#mg-out').className = 'grid gap-2 mt-3'; $('#mg-out').innerHTML = '';
-      try {
-        const d = await api({ id: m.id }); back('← Hasil pencarian', search); const h = document.createElement('b'); h.textContent = m.title; $('#mg-out').appendChild(h);
-        d.chapters.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn text-left'; b.textContent = c.name; b.addEventListener('click', () => read(m, d.chapters, i)); $('#mg-out').appendChild(b); }); setSt($('#mg-st'), d.chapters.length + ' chapter.', '#1f8a4c');
-      } catch (e) { setSt($('#mg-st'), 'Gagal memuat chapter.', '#d93a3a'); }
-    }
-    async function read(m, chs, i) {
-      setSt($('#mg-st'), 'Memuat halaman...'); $('#mg-out').className = 'grid gap-2 mt-3 justify-items-center'; $('#mg-out').innerHTML = '';
-      try {
-        const d = await api({ chapter: chs[i].id }); back('← Daftar chapter', () => chapters(m)); const t = document.createElement('b'); t.textContent = m.title + ' · ' + chs[i].name; $('#mg-out').appendChild(t);
-        d.pages.filter(u => /^(https:\/\/|data:image\/)/.test(u)).forEach(u => { const im = document.createElement('img'); im.src = u; im.loading = 'lazy'; im.alt = 'Halaman manga'; im.referrerPolicy = 'no-referrer'; im.style.cssText = 'width:100%;max-width:640px;border:2px solid #111'; $('#mg-out').appendChild(im); });
-        const nav = document.createElement('div'); nav.className = 'flex gap-2'; [['← Sebelumnya', i - 1], ['Berikutnya →', i + 1]].forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = x[0]; b.disabled = !chs[x[1]]; b.addEventListener('click', () => { read(m, chs, x[1]); window.scrollTo(0, 0); }); nav.appendChild(b); }); $('#mg-out').appendChild(nav); setSt($('#mg-st'), '');
-      } catch (e) { setSt($('#mg-st'), 'Gagal memuat halaman.', '#d93a3a'); }
-    }
-    $('#mg-go').addEventListener('click', search); $('#mg-q').addEventListener('keydown', e => { if (e.key === 'Enter') search(); }); search();
-  }
-});
-
-/* ---------- Donghua & Komik (gabungan, bertab) ---------- */
-registerTool({
-  id: 'ryntax-drama', name: 'Donghua & Komik', category: 'Media', badge: 'TERPOPULER',
-  description: 'Nonton anime & donghua sub Indo dan baca komik/manga/manhwa dalam satu tempat.',
-  keywords: 'donghua anime streaming sub indo episode tonton katalog komik manga manhwa webtoon baca chapter reader ryntax',
-  icon: DK_SUB.drama.icon,
-  mount(root) {
-    if (!document.getElementById('dk-css')) {
-      const st = document.createElement('style'); st.id = 'dk-css';
-      st.textContent = '.dk-tabs{display:flex;gap:4px;padding:4px;border:1px solid rgba(127,127,127,.3);border-radius:12px;background:rgba(127,127,127,.1);margin-bottom:12px}.dk-tab{flex:1;border:0;background:transparent;color:inherit;padding:10px 6px;border-radius:9px;font-weight:700;font-size:.9rem;cursor:pointer;white-space:nowrap}.dk-tab.on{background:#1f1d1a;color:#fff}.dk-pane[hidden]{display:none}';
-      document.head.appendChild(st);
-    }
-    root.innerHTML = '<div class="dk-tabs" role="tablist"><button type="button" class="dk-tab on" data-t="drama">🐉 Donghua / Anime</button><button type="button" class="dk-tab" data-t="manga">📖 Komik</button></div><div class="dk-pane" data-p="drama"></div><div class="dk-pane" data-p="manga" hidden></div>';
-    const mounted = {};
-    function show(k) {
-      root.querySelectorAll('.dk-tab').forEach(b => b.classList.toggle('on', b.dataset.t === k));
-      root.querySelectorAll('.dk-pane').forEach(p => { p.hidden = p.dataset.p !== k; });
-      if (!mounted[k]) {
-        mounted[k] = true;
-        const pane = root.querySelector('.dk-pane[data-p="' + k + '"]');
-        try { DK_SUB[k].mount(pane); } catch (e) { pane.textContent = 'Gagal memuat tab: ' + e.message; }
-      }
-    }
-    root.querySelectorAll('.dk-tab').forEach(b => b.addEventListener('click', () => show(b.dataset.t)));
-    show('drama');
-  }
-});
+/* Ryntax Komik (manga) sekarang tool mandiri: lihat js/tools-media.js */
+registerTool(DK_SUB.drama);
 
 /* ---------- Ryntax Music: streaming lagu penuh (HTML5 Audio API) ----------
    Sumber legal: Audius + Jamendo (Creative Commons) + Internet Archive. Lirik: LRCLIB.
@@ -6560,15 +6491,26 @@ registerTool({
   }
 });
 
-/* ---------- Gemini AI (lewat backend /api, kunci API aman di server) ---------- */
-const Gemini = {
-  async ask(messages) {
-    if (!ENDPOINTS.gemini) throw new Error('Endpoint Gemini belum diatur.');
+/* ---------- SnifoxAI (lewat backend /api, kunci API aman di server) ---------- */
+const Snifox = {
+  /* messages: [{role, content}], opts: { mode: 'chat'|'code'|'vision', images: [{mime, data}] } -> teks jawaban */
+  async ask(messages, opts) {
+    opts = opts || {};
+    if (!ENDPOINTS.snifox) throw new Error('Endpoint SnifoxAI belum diatur.');
     let r, d;
-    try { r = await fetch(ENDPOINTS.gemini, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages }) }); d = await r.json(); }
+    try { r = await fetch(ENDPOINTS.snifox, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages, mode: opts.mode, images: opts.images }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
     catch (e) { throw new Error('tidak bisa terhubung ke server (fungsi belum aktif atau halaman dibuka dari file lokal).'); }
     if (!r.ok) throw new Error(d.error || 'permintaan gagal (' + r.status + ').');
     return d.reply;
+  },
+  /* prompt teks -> data URL / URL gambar */
+  async image(prompt) {
+    if (!ENDPOINTS.snifoxImage) throw new Error('Endpoint gambar SnifoxAI belum diatur.');
+    let r, d;
+    try { r = await fetch(ENDPOINTS.snifoxImage, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: prompt }), signal: AbortSignal.timeout(62000) }); d = await r.json(); }
+    catch (e) { throw new Error('tidak bisa terhubung ke server gambar.'); }
+    if (!r.ok) throw new Error(d.error || 'permintaan gagal (' + r.status + ').');
+    return d.image;
   }
 };
 const AI_PROMPTS = {
@@ -8241,18 +8183,18 @@ T({ id: 'template-makalah', name: 'Template Makalah Struktur', category: 'Pendid
       .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, '');
   }
 
-  // -------------------- 4. KONEKSI GEMINI AI --------------------
-  async function askGemini(promptText, systemInstruction) {
+  // -------------------- 4. KONEKSI SNIFOXAI --------------------
+  async function askSnifox(promptText, systemInstruction) {
     const messages = [];
     if (systemInstruction) {
       messages.push({ role: 'system', content: systemInstruction });
     }
     messages.push({ role: 'user', content: promptText });
 
-    if (typeof Gemini !== 'undefined' && typeof Gemini.ask === 'function') {
-      return await Gemini.ask(messages);
+    if (typeof Snifox !== 'undefined' && typeof Snifox.ask === 'function') {
+      return await Snifox.ask(messages);
     }
-    const ep = (typeof ENDPOINTS !== 'undefined' && ENDPOINTS.gemini) || '/api/gemini';
+    const ep = (typeof ENDPOINTS !== 'undefined' && ENDPOINTS.snifox) || '/api/snifox';
     const res = await fetch(ep, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -9934,7 +9876,7 @@ ATURAN MUTLAK KEJUJURAN AKADEMIK:
           // 2. Kata Pengantar
           ui.aiPaperStep = '1/4 · Menyusun Kata Pengantar...';
           renderModal();
-          const kataPengantarRaw = await askGemini(
+          const kataPengantarRaw = await askSnifox(
             `Buatkan KATA PENGANTAR untuk ${paperType} berjudul "${form.topic}".
 Jenjang: ${form.level}. Mata pelajaran/kuliah: ${form.course || '-'}. Guru/Dosen: ${form.lecturer || '-'}. Institusi: ${form.institution || '-'}. Penyusun: ${form.author || 'Penyusun'}.
 Gunakan tag <h1>KATA PENGANTAR</h1> diikuti 3-4 paragraf <p> formal Indonesia dan diakhiri tempat/tanggal (November 2026) serta "Penyusun".`,
@@ -9945,7 +9887,7 @@ Gunakan tag <h1>KATA PENGANTAR</h1> diikuti 3-4 paragraf <p> formal Indonesia da
           ui.aiPaperStep = '2/4 · Menulis BAB I Pendahuluan (Latar Belakang, Rumusan Masalah, Tujuan, Manfaat)...';
           renderModal();
           const bab1Words = Math.round(totalTargetWords * 0.25);
-          const bab1Raw = await askGemini(
+          const bab1Raw = await askSnifox(
             `Buatkan BAB I PENDAHULUAN yang komprehensif (sekitar ${bab1Words} kata) untuk ${paperType} berjudul "${form.topic}".
 Jenjang: ${form.level}. Gaya bahasa: ${form.style}. Format sitasi: ${citStyle}.
 Instruksi tambahan: ${form.extra || 'Tidak ada'}.
@@ -9996,7 +9938,7 @@ Susun BAB II PEMBAHASAN yang sangat mendalam, kaya analisis, dan terstruktur rap
 Bagi menjadi 3 hingga 5 subbab <h2> (A, B, C, D, ...) dan sub-subbab <h3> yang mengupas tuntas landasan konsep, analisis masalah, studi faktor penyebab, dampak, serta solusi/strategi yang menjawab seluruh Rumusan Masalah secara komprehensif. JANGAN menambahkan BAB Metode Penelitian karena ini adalah makalah kajian konseptual.`;
           }
 
-          const bodyRaw = await askGemini(
+          const bodyRaw = await askSnifox(
             `Lanjutkan penulisan ${paperType} berjudul "${form.topic}" (Jenjang: ${form.level}, Gaya: ${form.style}, Sitasi: ${citStyle}).
 Instruksi tambahan / sumber dari pengguna: ${form.extra || 'Tidak ada'}.
 ${bodyStructureGuide}`,
@@ -10006,7 +9948,7 @@ ${bodyStructureGuide}`,
           // 5. Penutup & Daftar Pustaka
           ui.aiPaperStep = '4/4 · Menyusun Penutup (Kesimpulan & Saran) serta Daftar Pustaka...';
           renderModal();
-          const closingRaw = await askGemini(
+          const closingRaw = await askSnifox(
             `Buatkan bagian PENUTUP dan DAFTAR PUSTAKA untuk ${paperType} berjudul "${form.topic}" (Format sitasi: ${citStyle}).
 Sumber yang diberikan pengguna (jika ada): ${form.extra || 'Tidak ada sumber spesifik diberikan'}.
 Struktur wajib:
@@ -10071,7 +10013,7 @@ Struktur wajib:
         } catch (err) {
           ui.aiPaperLoading = false;
           renderModal();
-          Util.toast('AI gagal membuat makalah: ' + (err.message || 'Periksa koneksi Gemini'));
+          Util.toast('AI gagal membuat makalah: ' + (err.message || 'Periksa koneksi SnifoxAI'));
         }
       }
 
@@ -10113,14 +10055,14 @@ Struktur wajib:
         renderModal();
 
         try {
-          const reply = await askGemini(
+          const reply = await askSnifox(
             `${task.prompt}\n\n---\n${sourceText.slice(0, 14000)}`,
             'Anda adalah editor akademik bahasa Indonesia profesional. Berikan hasil langsung dalam bahasa Indonesia baku tanpa basa-basi pembuka dan tanpa mengarang sumber referensi fiktif.'
           );
           ui.aiAssistResult = { loading: false, taskLabel: task.label, scope, text: reply.trim() };
           renderModal();
         } catch (err) {
-          ui.aiAssistResult = { loading: false, taskLabel: task.label, scope, error: err.message || 'Gagal menghubungi Gemini AI' };
+          ui.aiAssistResult = { loading: false, taskLabel: task.label, scope, error: err.message || 'Gagal menghubungi SnifoxAI' };
           renderModal();
         }
       }
@@ -10517,7 +10459,7 @@ Struktur wajib:
             body = `
               <div class="text-center py-8">
                 <div class="ld-spin" style="width:2.2rem;height:2.2rem;border-width:4px"></div>
-                <h3 class="text-xl font-extrabold mt-4">Gemini AI Sedang Menyusun Makalah...</h3>
+                <h3 class="text-xl font-extrabold mt-4">SnifoxAI Sedang Menyusun Makalah...</h3>
                 <p class="font-bold text-sm mt-2" style="color:var(--accent)">${esc(ui.aiPaperStep)}</p>
                 <p class="muted text-xs mt-2 max-w-md mx-auto">Proses ini menyusun struktur bab akademik lengkap tanpa mengarang sumber fiktif, lalu memasukkannya langsung ke editor Word.</p>
               </div>
@@ -10744,7 +10686,7 @@ Struktur wajib:
               <div class="stat">
                 <b class="text-xs block mb-2" style="color:var(--accent)">${esc(res.taskLabel)} (${res.scope === 'selection' ? 'Teks Terpilih' : 'Seluruh Dokumen'})</b>
                 ${res.loading
-                  ? '<div class="py-4 text-center"><span class="ld-spin"></span> Memproses dengan Gemini AI...</div>'
+                  ? '<div class="py-4 text-center"><span class="ld-spin"></span> Memproses dengan SnifoxAI...</div>'
                   : res.error
                     ? `<p class="text-sm font-bold" style="color:#d93a3a">${esc(res.error)}</p>`
                     : `<textarea id="ai-assist-out" class="field text-sm" rows="7">${esc(res.text)}</textarea>

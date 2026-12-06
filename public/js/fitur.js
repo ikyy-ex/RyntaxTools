@@ -166,9 +166,12 @@ function buildStacks() {
     stacks.push({ id: f.id, name: f.name, icon: f.icon, desc: f.desc, members: ms, first: !!f.first });
   });
 
+  // Tool mandiri: tampil sebagai kartu sendiri, tidak ikut ditumpuk otomatis
+  const STANDALONE = new Set(['ryntax-resep', 'ryntax-pinterest', 'ryntax-manga', 'ryntax-drama']);
+
   // Sisanya dikelompokkan otomatis per kategori
   const auto = {};
-  live.filter(t => !used.has(t)).forEach(t => {
+  live.filter(t => !used.has(t) && !STANDALONE.has(t.id)).forEach(t => {
     const label = t.catLabel || LEGACY_LABEL[t.category] || 'Lainnya';
     const name = CAT_NAME[label] || label;
     (auto[name] = auto[name] || []).push(t);
@@ -4435,7 +4438,7 @@ dlStatus({ id: 'universal-url-dl', name: 'Universal URL Downloader', keywords: '
 /* ---------- AI Tools (lokal nyata; mode AI siap dikonfigurasi) ---------- */
 registerTool({ id: 'ai-summarizer', name: 'AI Ringkasan Teks', category: 'AI', badge: 'BERFUNGSI', description: 'Ringkas panjang langsung di browser (ekstraktif) + mode AI bila endpoint ada.', keywords: 'ringkas summary rangkum abstrak inti kalimat ai', icon: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>',
   mount(root) {
-    root.innerHTML = '<label class="text-sm font-semibold block mb-2">Teks panjang</label><textarea id="sm-in" class="field" rows="9" placeholder="Tempel artikel atau catatan panjang di sini…"></textarea><div class="flex flex-wrap items-center gap-3 mt-2"><label class="text-sm font-semibold">Jumlah kalimat <select id="sm-n" class="field" style="width:auto"><option>3</option><option selected>5</option><option>8</option></select></label><button id="sm-go" class="btn btn-primary">Ringkas (Lokal)</button><button id="sm-ai" class="btn" title="Memakai Gemini AI">Mode AI</button><button id="sm-cp" class="btn">Salin</button></div><div id="sm-out" class="stat mt-3" style="white-space:pre-wrap"></div>';
+    root.innerHTML = '<label class="text-sm font-semibold block mb-2">Teks panjang</label><textarea id="sm-in" class="field" rows="9" placeholder="Tempel artikel atau catatan panjang di sini…"></textarea><div class="flex flex-wrap items-center gap-3 mt-2"><label class="text-sm font-semibold">Jumlah kalimat <select id="sm-n" class="field" style="width:auto"><option>3</option><option selected>5</option><option>8</option></select></label><button id="sm-go" class="btn btn-primary">Ringkas (Lokal)</button><button id="sm-ai" class="btn" title="Memakai SnifoxAI">Mode AI</button><button id="sm-cp" class="btn">Salin</button></div><div id="sm-out" class="stat mt-3" style="white-space:pre-wrap"></div>';
     const stop = new Set('yang untuk dengan pada dalam adalah yaitu yaitu bahwa ini itu dari ke atau dan juga saya kamu dia mereka kita pada dengan akan sudah bisa akan tidak ada ini itu atau oleh seperti lebih yaitu yaitu'.split(' '));
     Q('#sm-go', root).onclick = () => {
       const text = Q('#sm-in', root).value.trim(); if (!text) return;
@@ -4447,9 +4450,9 @@ registerTool({ id: 'ai-summarizer', name: 'AI Ringkasan Teks', category: 'AI', b
     };
     Q('#sm-ai', root).onclick = async () => {
       const txt = Q('#sm-in', root).value.trim(), out = Q('#sm-out', root); if (!txt) return;
-      out.textContent = 'Gemini AI sedang meringkas…';
-      try { out.textContent = (await window.GeminiAI.ask('Ringkas teks ini dalam ' + Q('#sm-n', root).value + ' kalimat padat:\n' + txt.slice(0, 2500))) + (txt.length > 2500 ? '\n\n(Catatan: hanya 2.500 karakter pertama yang diringkas.)' : ''); }
-      catch (e) { out.textContent = 'Gagal menghubungi Gemini AI: ' + e.message; }
+      out.textContent = 'SnifoxAI sedang meringkas…';
+      try { out.textContent = (await window.SnifoxAI.ask('Ringkas teks ini dalam ' + Q('#sm-n', root).value + ' kalimat padat:\n' + txt.slice(0, 2500))) + (txt.length > 2500 ? '\n\n(Catatan: hanya 2.500 karakter pertama yang diringkas.)' : ''); }
+      catch (e) { out.textContent = 'Gagal menghubungi SnifoxAI: ' + e.message; }
     };
     Q('#sm-cp', root).onclick = () => Util.copy(Q('#sm-out', root).textContent);
   } });
@@ -5509,36 +5512,63 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = RT.esc, store = RT.store, toast = RT.toast;
 
 /* ================= RYNTAX AI ================= */
-/* ---- Klien Gemini AI: memanggil ENDPOINTS.gemini (kunci API hanya ada di server) ---- */
-window.GeminiAI = window.GeminiAI || {
-  endpoint: '/api/gemini',
-  async ask(q, history) {
+/* ---- Klien SnifoxAI: memanggil /api/snifox dan /api/snifox-image (kunci API hanya ada di server) ---- */
+window.SnifoxAI = window.SnifoxAI || {
+  endpoint: '/api/snifox',
+  imageEndpoint: '/api/snifox-image',
+  async ask(q, history, opts) {
+    opts = opts || {};
     const msgs = (history || []).filter(m => m && m.content).slice(-12).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }));
     msgs.push({ role: 'user', content: String(q) });
     let r, d;
-    try { r = await fetch(this.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs }), signal: AbortSignal.timeout(45000) }); d = await r.json(); }
-    catch (e) { throw new Error('server Gemini tidak terjangkau. Jalankan lewat Vercel atau "npm start".'); }
+    try { r = await fetch(this.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs, mode: opts.mode, images: opts.images }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
+    catch (e) { throw new Error('server SnifoxAI tidak terjangkau. Jalankan lewat Vercel atau "npm start".'); }
     if (!r.ok) throw new Error(d && d.error ? d.error : 'permintaan gagal (' + r.status + ')');
     return d.reply || '';
   },
+  async image(prompt) {
+    let r, d;
+    try { r = await fetch(this.imageEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: String(prompt) }), signal: AbortSignal.timeout(62000) }); d = await r.json(); }
+    catch (e) { throw new Error('server gambar SnifoxAI tidak terjangkau.'); }
+    if (!r.ok) throw new Error(d && d.error ? d.error : 'permintaan gagal (' + r.status + ')');
+    return d.image;
+  },
+  /* Perkecil foto di browser (maks 1280px, JPEG) agar muat di batas ukuran server -> { mime, data(base64), preview } */
+  async prepareImage(file) {
+    if (!file || !/^image\//.test(file.type)) throw new Error('Pilih file gambar (JPG, PNG, atau WEBP).');
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Gambar tidak bisa dibaca (format HEIC belum didukung).')); i.src = url; });
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      let q = .86, out = c.toDataURL('image/jpeg', q);
+      while (out.length > 2900000 && q > .4) { q -= .15; out = c.toDataURL('image/jpeg', q); }
+      if (out.length > 3000000) throw new Error('Gambar terlalu besar, pilih foto yang lebih kecil.');
+      return { mime: 'image/jpeg', data: out.split(',')[1], preview: out };
+    } finally { URL.revokeObjectURL(url); }
+  },
+  /* Teks -> HTML aman: blok kode dengan tombol Salin, kode inline, tebal, judul */
   format(t) {
     const e = String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    return e.replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre style="background:rgba(0,0,0,.28);padding:10px 12px;border-radius:10px;overflow:auto;margin:6px 0;font-size:.82rem"><code>$2</code></pre>')
-      .replace(/`([^`\n]+)`/g, '<code style="background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px">$1</code>')
+    return e.replace(/```([\w+#.-]*)[^\S\n]*\n?([\s\S]*?)```/g, (m, lang, code) => '<div class="sx-code"><div class="sx-code-h"><span>' + (lang || 'kode') + '</span><button type="button" data-code-copy>Salin</button></div><pre><code>' + code.replace(/\n$/, '') + '</code></pre></div>')
+      .replace(/`([^`\n]+)`/g, '<code class="sx-ic">$1</code>')
+      .replace(/^#{1,3} +(.+)$/gm, '<b>$1</b>')
       .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
   }
 };
+window.GeminiAI = window.SnifoxAI; /* alias lama agar kode lain yang masih memanggil nama lama tidak rusak */
 const AI_KEY = 'rtyn-ai-convos-v1';
 RT.ai = {
   convos: store.get(AI_KEY, []),
-  save() { store.set(AI_KEY, this.convos); },
+  save() { store.set(AI_KEY, this.convos.map(c => ({ ...c, msgs: c.msgs.map(m => { if (!m.img) return m; const { img, ...r } = m; r.hadImg = true; return r; }) }))); }, /* gambar hanya di memori: base64 terlalu besar untuk localStorage */
   activeId: null,
   current() { return this.convos.find(c => c.id === this.activeId) || null; },
   newConvo(mode) { const kosong = this.convos.find(x => !x.msgs.length); if (kosong) { this.activeId = kosong.id; return kosong; } const c = { id: 'c' + Date.now().toString(36), title: 'Percakapan Baru', mode: mode || 'text', msgs: [], at: Date.now() }; this.convos.unshift(c); this.activeId = c.id; this.save(); return c; },
   remove(id) { this.convos = this.convos.filter(c => c.id !== id); if (this.activeId === id) this.activeId = this.convos[0] ? this.convos[0].id : null; this.save(); }
 };
 const LOCAL_TEMPLATES = [
-  [/siapa kamu|kamu apa|introduce|perkenalkan/i, 'Saya Ryntax Assistant di dalam RyntaxTools. Saya terhubung dengan pusat tool lokal: downloader, developer tools, image tools, PDF, utilitas, dan game. Untuk jawaban generatif penuh, sambungkan endpoint AI pada server (ENDPOINTS.ai) — kunci API tidak pernah disimpan di sisi browser.'],
+  [/siapa kamu|kamu apa|introduce|perkenalkan/i, 'Saya SnifoxAI, asisten di dalam RyntaxTools. Saya terhubung dengan pusat tool lokal: downloader, developer tools, image tools, PDF, utilitas, dan game. Untuk jawaban generatif penuh, sambungkan endpoint AI pada server (ENDPOINTS.ai) — kunci API tidak pernah disimpan di sisi browser.'],
   [/tool|fitur|apa saja|daftar/i, 'Kategori tools yang tersedia: Downloader, AI Tools, PDF & Dokumen, Image & Desain, Developer, Text, dan Utility. Buka halaman Tools Center untuk kartu lengkap; pencarian global di beranda mencari tools dan game sekaligus.'],
   [/kode|code|javascript|python|html|bug/i, 'Saya bisa membantu kerangka kode dasar, tetapi mode lokal belum menjalankan model besar. Contoh struktur aman: 1) jelaskan tujuan, 2) tuliskan sketsa fungsi, 3) uji di konsol. Gunakan tool Developer (JSON formatter, base64, UUID, hash) untuk operasi langsung. Sambungkan ENDPOINTS.ai untuk asistensi kode penuh.'],
   [/caption|media sosial|instagram|tiktok/i, 'Gunakan tool AI Caption Generator di Tools Center: pilih platform, gaya, dan topik; hasil 3 caption + hashtag secara lokal.'],
@@ -5550,51 +5580,114 @@ function localReply(q) {
 }
 
 RT.page_ai = function (sec) {
-  const configured = true; /* Gemini AI lewat server (kunci API aman di backend) */
+  const SX = window.SnifoxAI;
+  if (!document.getElementById('sx-css')) {
+    const st = document.createElement('style'); st.id = 'sx-css';
+    st.textContent = `.sx-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;scrollbar-width:none}
+.sx-tabs::-webkit-scrollbar{display:none}
+.sx-tabs .rt-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:40px;cursor:pointer}
+.sx-code{border:1px solid rgba(127,127,127,.35);border-radius:12px;overflow:hidden;margin:8px 0;background:rgba(0,0,0,.34);white-space:normal;text-align:left}
+.sx-code-h{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:.72rem;border-bottom:1px solid rgba(127,127,127,.25)}
+.sx-code-h button,.sx-act button,.sx-act a{background:transparent;border:1px solid rgba(127,127,127,.5);color:inherit;border-radius:8px;padding:4px 11px;font-size:.74rem;cursor:pointer;text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+.sx-code pre{margin:0;padding:10px 12px;overflow:auto;font-size:.8rem;line-height:1.5;white-space:pre;max-height:420px;tab-size:2}
+.sx-ic{background:rgba(127,127,127,.22);padding:1px 6px;border-radius:6px}
+.sx-img{max-width:100%;border-radius:12px;display:block;margin-top:8px}
+.sx-thumb{max-width:190px;max-height:150px;border-radius:10px;display:block;margin-bottom:6px}
+.sx-act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.sx-prev{display:none;align-items:center;gap:10px;padding:8px 16px 0}
+.sx-prev img{width:54px;height:54px;object-fit:cover;border-radius:10px}
+.sx-prev button{background:transparent;border:1px solid rgba(127,127,127,.5);color:inherit;border-radius:8px;padding:4px 10px;font-size:.74rem;cursor:pointer}
+.sx-note{font-size:.74rem;opacity:.7}`;
+    document.head.appendChild(st);
+  }
+  const MODES = {
+    chat: { label: 'Chat', icon: 'fa-comments', ph: 'Tulis pesan untuk SnifoxAI…', tpl: [['Ringkas teks', 'Bantu saya merangkum teks berikut secara padat:\n'], ['Jelaskan sederhana', 'Jelaskan konsep ini dengan bahasa sederhana: '], ['Caption', 'Buatkan caption media menarik untuk konten berikut: '], ['Ide konten', 'Beri 5 ide konten tentang: '], ['Prompt generator', 'Bantu saya menyusun prompt yang jelas untuk: ']] },
+    code: { label: 'Coding', icon: 'fa-code', ph: 'Jelaskan kode yang dibutuhkan, atau tempel kode untuk diperbaiki…', tpl: [['Buat kode', 'Buatkan kode lengkap untuk: '], ['Perbaiki bug', 'Temukan dan perbaiki bug pada kode ini:\n'], ['Jelaskan kode', 'Jelaskan kode ini baris demi baris:\n'], ['Optimalkan', 'Optimalkan kode ini dan jelaskan perubahannya:\n'], ['Buat web 1 file', 'Buatkan satu file HTML lengkap (CSS dan JS di dalamnya), responsif untuk HP, untuk: ']] },
+    vision: { label: 'Foto', icon: 'fa-image', ph: 'Tanyakan sesuatu tentang foto (kosongkan untuk deskripsi lengkap)…', tpl: [['Deskripsikan', 'Deskripsikan foto ini secara detail.'], ['Baca teks (OCR)', 'Tulis ulang semua teks yang terbaca di foto ini.'], ['Terjemahkan teks', 'Terjemahkan teks di foto ini ke bahasa Indonesia.'], ['Buat caption', 'Buatkan 3 caption menarik untuk foto ini.'], ['Jelaskan error', 'Ini screenshot error. Jelaskan penyebab dan cara memperbaikinya.']] },
+    image: { label: 'Buat Gambar', icon: 'fa-wand-magic-sparkles', ph: 'Deskripsikan gambar yang ingin dibuat…', tpl: [['Logo', 'Logo minimalis modern untuk '], ['Poster', 'Poster promosi bergaya flat untuk '], ['Ilustrasi', 'Ilustrasi kartun lucu tentang '], ['Wallpaper', 'Wallpaper HP bertema luar angkasa dengan ']] }
+  };
+  let mode = (RT.ai.current() && MODES[RT.ai.current().mode]) ? RT.ai.current().mode : 'chat';
+  let pending = null; /* foto terlampir { mime, data, preview } */
+
   sec.innerHTML =
     '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px">' +
-      '<div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-robot" style="color:#7dd3fc"></i> Ryntax AI</h2>' +
-      '<p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Riwayat tersimpan lokal. Kunci API tidak pernah dikirim ke kode situs.</p></div>' +
+      '<div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-wand-magic-sparkles" style="color:#7dd3fc"></i> SnifoxAI</h2>' +
+      '<p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Chat, coding, analisis foto, dan pembuat gambar. Riwayat teks tersimpan lokal; kunci API tidak pernah dikirim ke kode situs.</p></div>' +
       '<div class="flex gap-2 flex-wrap"><button class="rt-btn primary" id="ai-new"><i class="fas fa-plus"></i> Percakapan Baru</button><button class="rt-btn ghost" id="ai-clear"><i class="fas fa-eraser"></i> Bersihkan</button></div></div>' +
+    '<div class="sx-tabs" id="ai-modes" role="tablist">' + Object.keys(MODES).map(k => '<button type="button" role="tab" class="rt-chip" data-mode="' + k + '"><i class="fas ' + MODES[k].icon + '"></i> ' + MODES[k].label + '</button>').join('') + '</div>' +
     '<div style="display:grid;grid-template-columns:240px 1fr;gap:14px;min-height:60vh" class="ai-wrap">' +
       '<aside class="rt-card" id="ai-list" style="padding:12px;max-height:min(66vh,260px);overflow:auto;display:flex;flex-direction:column;gap:8px"></aside>' +
       '<div class="rt-card" style="display:flex;flex-direction:column;min-height:60vh;overflow:hidden"><div id="ai-msgs" style="flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px"></div>' +
       '<div id="ai-tpl" style="display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 0"></div>' +
-      '<div style="display:flex;gap:10px;padding:12px 16px;align-items:flex-end"><textarea id="ai-in" class="rt-input" rows="2" style="flex:1;resize:vertical" placeholder="Tulis pesan untuk Ryntax AI…"></textarea>' +
-      '<button class="rt-btn primary" id="ai-send" style="min-height:42px"><i class="fas fa-paper-plane"></i></button></div></div></div>';
+      '<div class="sx-prev" id="ai-prev"><img alt="Foto terlampir" id="ai-prev-img"><span class="sx-note">Foto siap dikirim</span><button type="button" id="ai-prev-x">Hapus</button></div>' +
+      '<div style="display:flex;gap:10px;padding:12px 16px;align-items:flex-end"><button class="rt-btn ghost" id="ai-attach" type="button" title="Lampirkan foto" aria-label="Lampirkan foto" style="min-height:42px"><i class="fas fa-paperclip"></i></button><input type="file" id="ai-file" accept="image/*" hidden>' +
+      '<textarea id="ai-in" class="rt-input" rows="2" style="flex:1;resize:vertical"></textarea>' +
+      '<button class="rt-btn primary" id="ai-send" style="min-height:42px" aria-label="Kirim"><i class="fas fa-paper-plane"></i></button></div></div></div>';
 
   const wrap = $('.ai-wrap', sec);
-  const sync = () => { if (innerWidth < 760) wrap.style.gridTemplateColumns = '1fr'; else wrap.style.gridTemplateColumns = '240px 1fr'; };
+  const sync = () => { wrap.style.gridTemplateColumns = innerWidth < 760 ? '1fr' : '240px 1fr'; };
   sync(); addEventListener('resize', sync);
 
-  const listEl = $('#ai-list', sec), msgsEl = $('#ai-msgs', sec);
-  const templates = [
-    ['Ringkas teks', 'Bantu saya merangkum teks berikut secara padat:'],
-    ['Jelaskan sederhana', 'Jelaskan konsep ini dengan bahasa sederhana:'],
-    ['Bantu kode', 'Tolong bantu meninjau kode ini, sebutkan potensi bug dan perbaikan:'],
-    ['Caption', 'Buatkan caption media menarik untuk konten berikut:'],
-    ['Prompt generator', 'Bantu saya menyusun prompt yang jelas untuk:']
-  ];
-  $('#ai-tpl', sec).innerHTML = templates.map(([t, p]) => '<button class="rt-chip" data-tpl="' + esc(p) + '">' + t + '</button>').join('');
-  $$('#ai-tpl [data-tpl]', sec).forEach(b => b.onclick = () => { $('#ai-in', sec).value = b.dataset.tpl + ' '; $('#ai-in', sec).focus(); });
+  const listEl = $('#ai-list', sec), msgsEl = $('#ai-msgs', sec), inEl = $('#ai-in', sec);
+  const ICON = { chat: 'fa-comments', text: 'fa-comments', code: 'fa-code', vision: 'fa-image', image: 'fa-wand-magic-sparkles' };
+
+  function applyMode() {
+    $$('#ai-modes [data-mode]', sec).forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+    inEl.placeholder = MODES[mode].ph;
+    $('#ai-attach', sec).style.display = mode === 'image' ? 'none' : '';
+    if (mode === 'image' && pending) { pending = null; renderPrev(); }
+    $('#ai-tpl', sec).innerHTML = MODES[mode].tpl.map(([t, p]) => '<button class="rt-chip" data-tpl="' + esc(p) + '">' + t + '</button>').join('');
+    $$('#ai-tpl [data-tpl]', sec).forEach(b => b.onclick = () => { inEl.value = b.dataset.tpl; inEl.focus(); });
+  }
+  function renderPrev() {
+    const box = $('#ai-prev', sec); box.style.display = pending ? 'flex' : 'none';
+    if (pending) $('#ai-prev-img', sec).src = pending.preview;
+  }
+  $$('#ai-modes [data-mode]', sec).forEach(b => b.onclick = () => { mode = b.dataset.mode; applyMode(); if (mode === 'vision' && !pending) $('#ai-attach', sec).focus(); });
+  $('#ai-attach', sec).onclick = () => $('#ai-file', sec).click();
+  $('#ai-file', sec).onchange = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { pending = await SX.prepareImage(f); if (mode === 'chat') { mode = 'vision'; applyMode(); } renderPrev(); }
+    catch (err) { toast(err.message || 'Foto tidak bisa dipakai.'); }
+  };
+  $('#ai-prev-x', sec).onclick = () => { pending = null; renderPrev(); };
 
   const lastAt = c => (c.msgs.length && c.msgs[c.msgs.length - 1].at) || c.at;
   function renderList() {
     const riwayat = RT.ai.convos.filter(c => c.msgs.length).sort((a, b) => lastAt(b) - lastAt(a));
-    listEl.innerHTML = riwayat.length ? riwayat.map(c => '<div class="rt-file-row" data-c="' + c.id + '" style="cursor:pointer;justify-content:space-between;flex-shrink:0;' + (c.id === RT.ai.activeId ? 'border-color:#1677ff;' : '') + '"><div style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(c.title) + '</b><small>' + c.msgs.length + ' pesan · ' + new Date(lastAt(c)).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small></div><button class="rt-btn ghost" data-del="' + c.id + '" style="padding:4px 8px;min-height:30px"><i class="fas fa-trash-can"></i></button></div>').join('') : '<p style="color:var(--rt-muted);font-size:.82rem;padding:10px">Belum ada riwayat percakapan.</p>';
-    $$('[data-c]', listEl).forEach(row => row.onclick = e => { if (e.target.closest('[data-del]')) return; RT.ai.activeId = row.dataset.c; render(); });
+    listEl.innerHTML = riwayat.length ? riwayat.map(c => '<div class="rt-file-row" data-c="' + c.id + '" style="cursor:pointer;justify-content:space-between;flex-shrink:0;' + (c.id === RT.ai.activeId ? 'border-color:#1677ff;' : '') + '"><div style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="fas ' + (ICON[c.mode] || ICON.chat) + '" style="margin-right:6px;opacity:.7"></i>' + esc(c.title) + '</b><small>' + c.msgs.length + ' pesan</small></div><button class="rt-btn ghost" data-del="' + c.id + '" aria-label="Hapus percakapan" style="padding:4px 8px"><i class="fas fa-trash"></i></button></div>').join('') : '<small style="color:var(--rt-muted)">Belum ada riwayat.</small>';
+    $$('[data-c]', listEl).forEach(row => row.onclick = e => { if (e.target.closest('[data-del]')) return; RT.ai.activeId = row.dataset.c; const cc = RT.ai.current(); if (cc && MODES[cc.mode]) { mode = cc.mode; applyMode(); } render(); });
     $$('[data-del]', listEl).forEach(b => b.onclick = e => { e.stopPropagation(); RT.ai.remove(b.dataset.del); render(); });
+  }
+  function msgHtml(m, isLast) {
+    if (m.role === 'user') {
+      return '<div class="rt-msg user" style="max-width:82%;margin-left:auto;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;padding:11px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:.88rem">' +
+        (m.img ? '<img class="sx-thumb" alt="Foto terlampir" src="' + esc(m.img) + '">' : (m.hadImg ? '<div class="sx-note" style="margin-bottom:4px"><i class="fas fa-image"></i> foto tidak disimpan di riwayat</div>' : '')) + esc(m.content) + '</div>';
+    }
+    return '<div class="rt-msg assistant" style="max-width:92%;background:var(--rt-surface2,rgba(255,255,255,.06));padding:11px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:.88rem;overflow-wrap:anywhere">' + SX.format(m.content) +
+      (m.img ? '<img class="sx-img" alt="Gambar buatan SnifoxAI" src="' + esc(m.img) + '">' : (m.hadImg ? '<div class="sx-note"><i class="fas fa-image"></i> gambar tidak disimpan di riwayat</div>' : '')) +
+      '<div class="sx-act"><button type="button" data-copy><i class="fas fa-copy"></i> Salin</button>' +
+      (m.img ? '<a href="' + esc(m.img) + '" download="snifoxai.png" target="_blank" rel="noopener"><i class="fas fa-download"></i> Unduh</a>' : '') +
+      (isLast ? '<button type="button" data-regen><i class="fas fa-rotate"></i> Ulangi</button>' : '') + '</div></div>';
   }
   function render() {
     renderList();
     const c = RT.ai.current();
     if (!c) { msgsEl.innerHTML = '<div class="rt-msg" style="margin:auto;color:var(--rt-muted)">Mulai percakapan baru untuk melihat riwayat di sini.</div>'; return; }
-    msgsEl.innerHTML = c.msgs.map(m => '<div class="rt-msg ' + m.role + '" style="max-width:82%;' + (m.role === 'user' ? 'margin-left:auto;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff' : 'background:var(--rt-surface2,rgba(255,255,255,.06))') + ';padding:11px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:.88rem">' + (m.role === 'assistant' ? window.GeminiAI.format(m.content) : esc(m.content)) + (m.role === 'assistant' ? '<div style="display:flex;gap:8px;margin-top:8px"><button class="rt-btn ghost" data-copy style="padding:3px 10px;min-height:28px;font-size:.72rem"><i class="fas fa-copy"></i> Salin</button><button class="rt-btn ghost" data-regen style="padding:3px 10px;min-height:28px;font-size:.72rem"><i class="fas fa-rotate"></i> Regenerate</button></div>' : '') + '</div>').join('');
-    $$('[data-copy]', msgsEl).forEach(b => b.onclick = () => Util.copy(b.closest('.rt-msg').innerText.replace(/Salin|Regenerate/g, '').trim()));
-    $$('[data-regen]', msgsEl).forEach(b => b.onclick = () => regen());
+    if (!c.msgs.length) { msgsEl.innerHTML = '<div class="rt-msg" style="margin:auto;color:var(--rt-muted);text-align:center;max-width:340px;line-height:1.6"><i class="fas ' + MODES[mode].icon + '" style="font-size:1.8rem;display:block;margin-bottom:8px"></i>' + ({ chat: 'Tanya apa saja ke SnifoxAI.', code: 'Minta kode, perbaiki bug, atau jelaskan kode.', vision: 'Lampirkan foto lalu tanyakan isinya, baca teksnya, atau minta caption.', image: 'Tulis deskripsi, SnifoxAI membuatkan gambarnya.' }[mode]) + '</div>'; return; }
+    const lastA = c.msgs.map(m => m.role).lastIndexOf('assistant');
+    msgsEl.innerHTML = c.msgs.map((m, i) => msgHtml(m, i === lastA && i === c.msgs.length - 1)).join('');
     msgsEl.scrollTop = msgsEl.scrollHeight;
   }
-  const AI_SKEL = '<div class="rt-msg ai-skel" id="ai-typing" role="status" aria-live="polite" aria-label="Gemini AI sedang menulis"><span class="ai-sk" style="width:94%"></span><span class="ai-sk" style="width:81%"></span><span class="ai-sk" style="width:58%"></span></div>';
+  msgsEl.addEventListener('click', e => {
+    const cc = e.target.closest('[data-code-copy]');
+    if (cc) { const code = cc.closest('.sx-code').querySelector('code'); Util.copy(code.textContent); return; }
+    const cp = e.target.closest('[data-copy]');
+    if (cp) { const clone = cp.closest('.rt-msg').cloneNode(true); clone.querySelectorAll('.sx-act,.sx-code-h').forEach(x => x.remove()); Util.copy(clone.innerText.trim()); return; }
+    if (e.target.closest('[data-regen]')) regen();
+  });
+
+  const AI_SKEL = '<div class="rt-msg ai-skel" id="ai-typing" role="status" aria-live="polite" aria-label="SnifoxAI sedang menulis"><span class="ai-sk" style="width:94%"></span><span class="ai-sk" style="width:81%"></span><span class="ai-sk" style="width:58%"></span></div>';
   function showTyping() {
     $('#ai-typing', msgsEl)?.remove();
     msgsEl.insertAdjacentHTML('beforeend', AI_SKEL);
@@ -5605,43 +5698,54 @@ RT.page_ai = function (sec) {
     $('#ai-typing', msgsEl)?.remove();
     const sb = $('#ai-send', sec); if (sb) { sb.disabled = false; sb.classList.remove('ai-busy'); }
   }
+  /* Satu putaran tanya-jawab. userMsg sudah ada di c.msgs sebagai pesan terakhir. */
+  async function answer(c, userMsg, m) {
+    sec._aiBusy = true; showTyping();
+    let out;
+    try {
+      if (m === 'image') out = { role: 'assistant', content: 'Gambar untuk: “' + userMsg.content + '”', img: await SX.image(userMsg.content), at: Date.now() };
+      else {
+        const images = userMsg.img ? [{ mime: 'image/jpeg', data: String(userMsg.img).split(',')[1] }] : undefined;
+        const reply = await SX.ask(userMsg.content, c.msgs.slice(0, -1), { mode: images && m === 'chat' ? 'vision' : m, images });
+        out = { role: 'assistant', content: reply, at: Date.now() };
+      }
+    } catch (e) {
+      out = { role: 'assistant', content: 'Maaf, SnifoxAI belum bisa ' + (m === 'image' ? 'membuat gambar' : 'menjawab') + ': ' + e.message + '\nCoba tombol Ulangi beberapa saat lagi.', at: Date.now() };
+    }
+    sec._aiBusy = false; hideTyping();
+    c.msgs.push(out); RT.ai.save(); render();
+  }
   async function send() {
-    if (sec._aiBusy) return; const inp = $('#ai-in', sec); const q = inp.value.trim(); if (!q) return;
+    if (sec._aiBusy) return;
+    let q = inEl.value.trim();
+    if (mode === 'vision' && !pending) { toast('Lampirkan foto dulu dengan tombol klip.'); return; }
+    if (mode === 'vision' && !q) q = 'Deskripsikan foto ini secara detail.';
+    if (!q) return;
     let c = RT.ai.current(); if (!c) c = RT.ai.newConvo();
-    c.msgs.push({ role: 'user', content: q, at: Date.now() });
+    c.mode = mode;
+    const um = { role: 'user', content: q, at: Date.now(), mode };
+    if (pending && mode !== 'image') um.img = pending.preview;
+    c.msgs.push(um);
     if (c.msgs.length === 1) c.title = q.slice(0, 34) + (q.length > 34 ? '…' : '');
-    inp.value = ''; RT.ai.save(); render();
-    let reply;
-    if (!configured) { reply = localReply(q); c.msgs.push({ role: 'assistant', content: reply, at: Date.now() }); RT.ai.save(); render(); return; }
-    sec._aiBusy = true;
-    showTyping();
-    try { reply = await window.GeminiAI.ask(q, c.msgs.slice(0, -1)); }
-    catch (e) { reply = 'Maaf, Gemini AI belum bisa menjawab: ' + e.message + '\nCoba tombol Regenerate beberapa saat lagi.'; }
-    sec._aiBusy = false;
-    hideTyping();
-    c.msgs.push({ role: 'assistant', content: reply, at: Date.now() }); RT.ai.save(); render();
+    inEl.value = ''; pending = null; renderPrev(); RT.ai.save(); render();
+    await answer(c, um, mode);
   }
   async function regen() {
+    if (sec._aiBusy) return;
     const c = RT.ai.current(); if (!c || !c.msgs.length) return;
-    const lastUser = [...c.msgs].reverse().find(m => m.role === 'user'); if (!lastUser) return;
-    c.msgs = c.msgs.filter(m => m.role !== 'assistant'); RT.ai.save(); render();
-    if (!configured) { c.msgs.push({ role: 'assistant', content: localReply(lastUser.content), at: Date.now() }); RT.ai.save(); render(); return; }
-    if (sec._aiBusy) return; sec._aiBusy = true; showTyping();
-    try {
-      const reply = await window.GeminiAI.ask(lastUser.content, c.msgs.filter(m => m !== lastUser));
-      c.msgs.push({ role: 'assistant', content: reply, at: Date.now() });
-    } catch (e) { c.msgs.push({ role: 'assistant', content: 'Maaf, Gemini AI belum bisa menjawab: ' + e.message, at: Date.now() }); }
-    sec._aiBusy = false; hideTyping();
+    while (c.msgs.length && c.msgs[c.msgs.length - 1].role === 'assistant') c.msgs.pop();
+    const um = c.msgs[c.msgs.length - 1]; if (!um || um.role !== 'user') { RT.ai.save(); render(); return; }
     RT.ai.save(); render();
+    await answer(c, um, MODES[um.mode] ? um.mode : mode);
   }
   $('#ai-send', sec).onclick = send;
-  $('#ai-in', sec).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
-  $('#ai-new', sec).onclick = () => { RT.ai.newConvo(); render(); };
+  inEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+  $('#ai-new', sec).onclick = () => { RT.ai.newConvo(mode); render(); };
   $('#ai-clear', sec).onclick = () => { RT.ai.convos = []; RT.ai.activeId = null; RT.ai.save(); render(); toast('Semua percakapan dihapus dari perangkat ini.'); };
   // buang percakapan kosong sisa kunjungan sebelumnya
   RT.ai.convos = RT.ai.convos.filter(c => c.msgs.length || c.id === RT.ai.activeId); RT.ai.save();
-  if (!RT.ai.current()) RT.ai.newConvo();
-  render();
+  if (!RT.ai.current()) RT.ai.newConvo(mode);
+  applyMode(); render();
 };
 
 /* ================= RYNTAX CLOUD (IndexedDB lokal) ================= */
@@ -6022,7 +6126,7 @@ RT.page_admin = function (sec) {
     return;
   }
   const tools = _cat0(), games = _gc0();
-  const endpoints = [['auth', 'Autentikasi'], ['ai', 'AI generatif'], ['gemini', 'Gemini legacy'], ['chat', 'Realtime chat'], ['cloud', 'Cloud sinkron'], ['admin', 'Admin API'], ['leaderboard', 'Leaderboard'], ['aiImage', 'AI gambar'], ['aiTranslator', 'AI penerjemah'], ['fbDl', 'FB downloader'], ['twDl', 'X downloader'], ['audioDl', 'Audio downloader'], ['proxy', 'Proxy media']];
+  const endpoints = [['auth', 'Autentikasi'], ['ai', 'AI generatif'], ['snifox', 'SnifoxAI'], ['chat', 'Realtime chat'], ['cloud', 'Cloud sinkron'], ['admin', 'Admin API'], ['leaderboard', 'Leaderboard'], ['aiImage', 'AI gambar'], ['aiTranslator', 'AI penerjemah'], ['fbDl', 'FB downloader'], ['twDl', 'X downloader'], ['audioDl', 'Audio downloader'], ['proxy', 'Proxy media']];
   const ann = store.get('rtyn-announcements', []);
   sec.innerHTML =
     '<div class="rt-page-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-shield-halved" style="color:var(--rt-amber)"></i> Admin Control Center</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Demo lokal: perubahan tersimpan di browser. Produksi wajib menambahkan RBAC di fungsi server.</p></div><button class="rt-btn danger" id="ad-logout">Keluar Admin</button></div>' +
@@ -6121,7 +6225,7 @@ RT.page_admin = function (sec) {
 
   const MAP = {
     downloader: 'tiktok-dl instagram-dl youtube-dl applemusic-dl fb-video-dl mediafire-dl sfile-dl snackvideo-dl twitter-x-dl spotify-dl yt-thumbnail audio-downloader universal-url-dl',
-    media: 'ryntax-music pencari-lagu ryntax-tube ryntax-bilibili ryntax-drama ryntax-pinterest ryntax-clips ryntax-resep soundboard-indonesia anime-quote alight-preset am-premium',
+    media: 'ryntax-music pencari-lagu ryntax-tube ryntax-bilibili ryntax-drama ryntax-manga ryntax-pinterest ryntax-clips ryntax-resep soundboard-indonesia anime-quote alight-preset am-premium',
     gambar: 'image-compressor image-resizer image-converter image-cropper image-editor color-picker palette-generator remove-bg ryntax-remini structure-designer-3d',
     kreatif: 'brat-generator brat-anime iphone-quotly fake-story fake-lobby-ff fake-lobby-ml sertifikat-tolol komik-generator majalah-cover tts-customizer',
     dokumen: 'image-to-pdf pdf-merge pdf-split pdf-rotate pdf-to-image docx-to-pdf text-to-pdf template-makalah cv-generator',
