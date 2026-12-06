@@ -2,14 +2,16 @@
 // "configured" = environment variable yang dibutuhkan sudah terisi (tanpa membocorkan nilainya).
 import { storageMode } from '../lib/storage.mjs';
 const has = (...k) => k.every(x => Boolean((process.env[x] || '').trim()));
+import { hasSnifoxKey } from '../lib/snifox.mjs';
 
 export default async () =>
   new Response(JSON.stringify({
     ok: true, time: new Date().toISOString(), storage: storageMode(),
     services: {
-      gemini: { configured: has('GEMINI_API_KEY') },
-      tts: { configured: has('GEMINI_API_KEY') },
-      resep: { configured: true, note: has('GEMINI_API_KEY') ? 'gemini' : 'themealdb' },
+      snifox: { configured: hasSnifoxKey() },
+      'snifox-image': { configured: hasSnifoxKey() },
+      tts: { configured: hasSnifoxKey() },
+      resep: { configured: true, note: hasSnifoxKey() ? 'snifox' : 'themealdb' },
       rembg: { configured: has('REMOVEBG_API_KEY') },
       proxy: { configured: true },
       tiktok: { configured: true },
