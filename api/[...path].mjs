@@ -1,4 +1,4 @@
-// Satu fungsi Vercel untuk SEMUA endpoint backend (/api/gemini, /api/tiktok, /api/katalog/manga, /api/qris/charge, dst.).
+// Satu fungsi Vercel untuk SEMUA endpoint backend (/api/snifox, /api/tiktok, /api/katalog/manga, /api/qris/charge, dst.).
 // Satu fungsi = tidak kena batas jumlah fungsi paket Hobby. Logika tiap endpoint ada di server/handlers/.
 import { resolveHandler } from '../server/router.mjs';
 
