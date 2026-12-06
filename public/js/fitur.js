@@ -5841,7 +5841,21 @@ RT.page_cloud = function (sec) {
     });
   }
 
-  (async () => { store = await pick(); await refresh(); migCheck(); })();
+  const initP = (async () => { store = await pick(); await refresh(); migCheck(); })();
+  /* API untuk dialog "Simpan ke…" (js/rx-save.js): simpan hasil unduhan langsung ke folder Ryntax Cloud */
+  RT.cloudApi = {
+    ready: () => initP,
+    mode: () => store.name,
+    folders: () => folders.map(f => ({ id: f.id, name: f.name, parentId: f.parentId || 'root' })),
+    async put(file, fid) {
+      await initP;
+      if (file.size > MAX_FILE) throw new Error('Maksimal 8 MB per file untuk Cloud');
+      if (!allowed(file)) throw new Error('Tipe file ini tidak diizinkan di Cloud');
+      const used = files.reduce((t, f) => t + f.size, 0);
+      if (used + file.size > QUOTA) throw new Error('Kuota Cloud 50 MB penuh');
+      await store.addFile(file, fid || 'root'); await refresh();
+    }
+  };
 };
 })();
 } catch (e) { console.error('[fitur blok 8]', e); }

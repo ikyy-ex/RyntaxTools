@@ -40,6 +40,7 @@ function downloadWeb(blob, name) {
 }
 /* Di APK (WebView) <a download> dari blob sering diam-diam gagal -> simpan lewat plugin native bila ada */
 function download(blob, name) {
+  if (window.RxSave) { window.RxSave.save(blob, name); return; }   /* dialog "Simpan ke…" (js/rx-save.js) */
   const W = TBX.WAN;
   if (W && W.ok()) {
     W.blobB64(blob).then(data => W.call('saveFile', { name, mime: blob.type || 'application/octet-stream', data }))

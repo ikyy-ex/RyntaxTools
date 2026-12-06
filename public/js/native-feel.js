@@ -40,7 +40,7 @@
   };
   const toastMsg = m => { try { (window.Util && Util.toast) ? Util.toast(m) : console.log(m); } catch (e) { } };
   const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'video/mp4': 'mp4', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'application/pdf': 'pdf', 'text/plain': 'txt', 'application/json': 'json', 'application/zip': 'zip' };
-  const takeable = a => a && a.hasAttribute && a.hasAttribute('download') && !a.hasAttribute('data-rt-web') && /^(blob:|data:|https?:)/i.test(a.href || '') && nat();
+  const takeable = a => !window.RxSave && a && a.hasAttribute && a.hasAttribute('download') && !a.hasAttribute('data-rt-web') && /^(blob:|data:|https?:)/i.test(a.href || '') && nat();
   async function saveAnchor(a) {
     const href = a.href; let name = a.getAttribute('download') || '';
     try {
