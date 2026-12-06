@@ -3615,8 +3615,7 @@ RT.authModal = function (mode) {
   const m = RT.modal(
     '<h3 id="rt-am-title">Masuk Akun RyntaxTools</h3>' +
     '<div class="rt-chip-row" style="margin-bottom:14px"><button class="rt-chip ' + (mode !== 'forgot' ? 'active' : '') + '" data-m="login">Masuk</button><button class="rt-chip" data-m="register" data-m2="1">Daftar</button><button class="rt-chip" data-m="forgot">Lupa sandi</button></div>' +
-    '<div id="rt-am-body"></div>' +
-    '<p class="muted" style="color:var(--rt-faint);font-size:.74rem;margin-top:12px">Mode lokal demo: akun tersimpan di browser ini. Backend autentikasi terhubung melalui ENDPOINTS.auth (saat ini kosong). Akun demo: admin / admin123.</p>');
+    '<div id="rt-am-body"></div>');
   const body = $('#rt-am-body', m);
   const show = m2 => {
     $('#rt-am-title', m).textContent = { login: 'Masuk Akun', register: 'Buat Akun Baru', forgot: 'Atur Ulang Sandi' }[m2];
@@ -3682,8 +3681,7 @@ RT.profile = {
         this.item('fa-comments', 'Komunitas', 'Obrolan & teman', 'community') +
         (RT.auth.isAdmin() ? this.item('fa-shield-halved', 'Admin Control Center', 'Kelola platform', 'admin') : '') +
         this.item('fa-palette', 'Tema Gelap / Terang', 'Klik untuk berganti', 'theme') +
-      '</div>' +
-      '<p style="color:var(--rt-faint);font-size:.72rem;text-align:center;margin:18px 6px 0">Mode lokal demo: data akun & statistik tersimpan di browser ini. Hubungkan ENDPOINTS.auth untuk akun multi-perangkat yang aman.</p>';
+      '</div>';
     const lg = $('#pf-login', page); if (lg) lg.onclick = () => RT.authModal('login');
     const ed = $('#pf-edit', page); if (ed) ed.onclick = () => this.editModal();
     const out = $('#pf-out', page); if (out) out.onclick = () => RT.auth.confirmLogout();
@@ -3830,7 +3828,7 @@ RT.rewardsRender = function (host) {
       const got = d.badges.includes(b.id);
       return '<div class="rt-badge-chip ' + (got ? '' : 'locked') + '" style="flex-direction:column;align-items:flex-start;gap:8px;padding:14px"><i class="fas ' + b.icon + '" style="color:' + (got ? 'var(--rt-amber)' : 'var(--rt-faint)') + '"></i><b style="font-size:.86rem">' + b.name + '</b><small style="color:var(--rt-muted)">' + b.desc + '</small></div>';
     }).join('') + '</div>' +
-    '<div class="rt-section-title"><b><i class="fa-solid fa-ranking-star"></i> Leaderboard</b><span class="rt-more">sama dengan Global Chat</span></div><div id="rw-board"></div>' +
+    '<div class="rt-section-title"><b><i class="fa-solid fa-ranking-star"></i> Leaderboard</b></div><div id="rw-board"></div>' +
     '<div class="rt-section-title"><b><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Reward</b></div><div class="rt-card" style="max-height:220px;overflow:auto">' + (d.history.length ? d.history.slice(0, 20).map(h => '<div class="rt-row-line"><i class="fa-solid fa-star" style="color:var(--rt-amber);width:18px"></i><span style="flex:1;font-size:.82rem">' + esc(h.label) + '</span><b>+' + h.pts + ' XP</b><small style="color:var(--rt-faint)">' + new Date(h.at).toLocaleString('id-ID', { timeStyle: 'short' }) + '</small></div>').join('') : '<p style="color:var(--rt-muted);font-size:.85rem">Belum ada aktivitas reward.</p>') + '</div>';
   const board = $('#rw-board', host);
   if (window.rtLeaderboard) window.rtLeaderboard(board);
@@ -5725,7 +5723,7 @@ RT.page_cloud = function (sec) {
     '<input class="rt-input" id="cl-q" placeholder="Cari nama file atau folder…" style="margin-bottom:12px">' +
     '<div id="cl-path" class="rt-chip-row" style="margin-bottom:12px"></div><div id="cl-body"><div class="rt-card" style="color:var(--rt-muted);text-align:center;padding:30px">Memuat…</div></div>';
 
-  const note = (kind, html) => { const el = $('#cl-note', sec); if (!el) return; el.style.borderLeft = '3px solid ' + (kind === 'ok' ? '#22c55e' : '#f59e0b'); el.innerHTML = html; };
+  const note = (kind, html) => { const el = $('#cl-note', sec); if (!el) return; el.style.display = html ? '' : 'none'; el.style.borderLeft = '3px solid ' + (kind === 'ok' ? '#22c55e' : '#f59e0b'); el.innerHTML = html; };
 
   /* ---------- Penyimpanan lokal (IndexedDB) ---------- */
   const local = {
@@ -5779,7 +5777,7 @@ RT.page_cloud = function (sec) {
     try {
       const s = await sb.auth.getSession(); if (!s.data || !s.data.session) throw new Error('sesi belum aktif, coba muat ulang');
       const r = await sb.from('cloud_folders').select('id').eq('owner', uid).limit(1); if (r.error) throw r.error;
-      note('ok', '<i class="fas fa-plug-circle-check"></i> <b>Tersinkron:</b> file tersimpan di akun Anda dan bisa dibuka dari perangkat lain.' + LIM);
+      note('ok', '');
       return cloud;
     } catch (e) {
       note('warn', '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Mode lokal:</b> server Cloud belum siap (' + esc(clErr(e)) + '). File sementara hanya di perangkat ini.' + LIM);

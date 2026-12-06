@@ -1281,7 +1281,27 @@ registerTool({
   mount(root) {
     root.innerHTML = '<div id="di-out"></div>';
     const n = navigator;
-    const base = { 'User agent': n.userAgent, 'Platform': (n.userAgentData && n.userAgentData.platform) || n.platform, 'Bahasa': n.language, 'Resolusi layar': screen.width + ' × ' + screen.height, 'Area tampilan': innerWidth + ' × ' + innerHeight, 'Pixel ratio': window.devicePixelRatio, 'Inti CPU': n.hardwareConcurrency, 'Memori (perkiraan)': n.deviceMemory ? n.deviceMemory + ' GB' : 'Tidak tersedia', 'Layar sentuh': ('ontouchstart' in window || n.maxTouchPoints > 0) ? 'Ya' : 'Tidak', 'Online': n.onLine ? 'Ya' : 'Tidak' };
+    const ua = n.userAgent || '';
+    const pick = (re, i = 1) => { const m = re.exec(ua); return m ? m[i] : ''; };
+    const major = v => String(v || '').split('.')[0];
+    let browser = 'Tidak diketahui';
+    if (/Edg\//.test(ua)) browser = 'Edge ' + major(pick(/Edg\/([\d.]+)/));
+    else if (/OPR\//.test(ua)) browser = 'Opera ' + major(pick(/OPR\/([\d.]+)/));
+    else if (/SamsungBrowser\//.test(ua)) browser = 'Samsung Internet ' + major(pick(/SamsungBrowser\/([\d.]+)/));
+    else if (/Firefox\//.test(ua)) browser = 'Firefox ' + major(pick(/Firefox\/([\d.]+)/));
+    else if (/CriOS\//.test(ua)) browser = 'Chrome ' + major(pick(/CriOS\/([\d.]+)/));
+    else if (/Chrome\//.test(ua)) browser = 'Chrome ' + major(pick(/Chrome\/([\d.]+)/));
+    else if (/Version\/[\d.]+.*Safari\//.test(ua)) browser = 'Safari ' + major(pick(/Version\/([\d.]+)/));
+    let os = 'Tidak diketahui';
+    if (/Android/.test(ua)) os = 'Android ' + pick(/Android ([\d.]+)/);
+    else if (/iPhone|iPad|iPod/.test(ua)) os = 'iOS ' + pick(/OS ([\d_]+)/).replace(/_/g, '.');
+    else if (/Windows NT/.test(ua)) os = 'Windows ' + ({ '10.0': '10/11', '6.3': '8.1', '6.2': '8', '6.1': '7' }[pick(/Windows NT ([\d.]+)/)] || '');
+    else if (/Mac OS X/.test(ua)) os = 'macOS ' + pick(/Mac OS X ([\d_.]+)/).replace(/_/g, '.');
+    else if (/CrOS/.test(ua)) os = 'ChromeOS';
+    else if (/Linux/.test(ua)) os = 'Linux';
+    let model = pick(/Android [\d.]+;\s*([^;)]+?)(?:\s+Build\/|;|\))/).trim();
+    if (!model || model === 'K' || /^(wv|Mobile)$/i.test(model)) model = 'Tidak tersedia';
+    const base = { 'Browser': browser.trim(), 'Sistem operasi': os.trim(), 'Model perangkat': model, 'Mode': /; wv\)/.test(ua) ? 'Aplikasi (WebView)' : 'Browser', 'Platform': (n.userAgentData && n.userAgentData.platform) || n.platform, 'Bahasa': n.language, 'Resolusi layar': screen.width + ' × ' + screen.height, 'Area tampilan': innerWidth + ' × ' + innerHeight, 'Pixel ratio': window.devicePixelRatio, 'Inti CPU': n.hardwareConcurrency, 'Memori (perkiraan)': n.deviceMemory ? n.deviceMemory + ' GB' : 'Tidak tersedia', 'Layar sentuh': ('ontouchstart' in window || n.maxTouchPoints > 0) ? 'Ya' : 'Tidak', 'Online': n.onLine ? 'Ya' : 'Tidak' };
     const draw = extra => { Util.$('#di-out', root).innerHTML = rowsHtml(Object.assign({}, base, extra)); };
     draw({ 'Baterai': 'Memeriksa...' });
     if (n.getBattery) {
@@ -1604,12 +1624,12 @@ registerTool({
 /* ---------- Pabrik tool layanan (endpoint eksternal) ----------
    Isi URL backend milik Anda pada ENDPOINTS. Kontrak yang diharapkan:
    POST {endpoint}  body JSON berisi nilai kolom  →  balasan {"status":"ok","title":"...","download_url":"https://..."} */
-const ENDPOINTS = { chat: 'https://ryntaxtools-default-rtdb.asia-southeast1.firebasedatabase.app' /* URL Firebase Realtime Database, contoh: https://nama-proyek-default-rtdb.firebaseio.com */, instants: '', tiktok: '/api/tiktok', instagram: '/api/instagram', youtube: '/api/youtube', nokos: '/api/nokos', tts: '/api/tts', foto: '/api/upload', file: '/api/upload', proxy: '/api/proxy?url=', rembg: '/api/rembg', snifox: '/api/snifox', fbDl: '/api/facebook', twDl: '/api/twitter', audioDl: '/api/audio', donghua: '/api/katalog/donghua', resep: '/api/resep', music: '/api/ryntax-music', tube: '/api/tube', manga: '/api/katalog/manga', bola: '/api/bola', berita: '/api/berita', clips: '/api/katalog/clips', deploy: '/api/deploy', preset: '/api/katalog/preset', bilibili: '/api/katalog/bilibili', pinterest: '/api/pinterest', npsn: '/api/katalog/npsn', drama: '/api/katalog/drama', wacheck: '/api/wacheck', qris: location.protocol === 'file:' ? '' : location.origin };
+const ENDPOINTS = { chat: 'https://ryntaxtools-default-rtdb.asia-southeast1.firebasedatabase.app' /* URL Firebase Realtime Database, contoh: https://nama-proyek-default-rtdb.firebaseio.com */, instants: '', tiktok: '/api/tiktok', instagram: '/api/instagram', youtube: '/api/youtube', nokos: '/api/nokos', tts: '/api/tts', foto: '/api/upload', file: '/api/upload', proxy: '/api/proxy?url=', rembg: '/api/rembg', snifox: '/api/snifox', fbDl: '/api/facebook', twDl: '/api/twitter', audioDl: '/api/audio', donghua: '/api/katalog/donghua', resep: '/api/resep', music: '/api/ryntax-music', tube: '/api/tube', songlink: '/api/songlink', manga: '/api/katalog/manga', bola: '/api/bola', berita: '/api/berita', clips: '/api/katalog/clips', deploy: '/api/deploy', preset: '/api/katalog/preset', bilibili: '/api/katalog/bilibili', pinterest: '/api/pinterest', npsn: '/api/katalog/npsn', drama: '/api/katalog/drama', wacheck: '/api/wacheck', qris: location.protocol === 'file:' ? '' : location.origin };
 /* ---------- Panel TEST API (admin): buka dengan ?admin di URL ---------- */
 const ENDPOINT_META = { snifox: { fn: 'snifox', env: 'SNIFOX_API_KEY', live: true }, rembg: { fn: 'rembg', env: 'REMOVEBG_API_KEY' }, proxy: { fn: 'proxy', env: null },
   tts: { fn: 'tts', env: 'SNIFOX_API_KEY' }, nokos: { fn: 'nokos', env: 'FIVESIM_API_KEY' }, deploy: { fn: 'deploy', env: 'DEPLOY_PASSWORD + NETLIFY_TOKEN' }, qris: { fn: 'qris', env: 'MIDTRANS_SERVER_KEY' }, wacheck: { fn: 'wacheck', env: 'WA_CHECK_API_URL' },
   tiktok: { fn: 'tiktok', env: null }, youtube: { fn: 'youtube', env: 'COBALT_API_URL' }, instagram: { fn: 'instagram', env: 'COBALT_API_URL' }, fbDl: { fn: 'facebook', env: 'COBALT_API_URL' }, twDl: { fn: 'twitter', env: 'COBALT_API_URL' }, audioDl: { fn: 'audio', env: null },
-  foto: { fn: 'upload', env: null }, file: { fn: 'upload', env: null }, resep: { fn: 'resep', env: null }, tube: { fn: 'tube', env: null }, bilibili: { fn: 'bilibili', env: null }, pinterest: { fn: 'pinterest', env: null },
+  foto: { fn: 'upload', env: null }, file: { fn: 'upload', env: null }, resep: { fn: 'resep', env: null }, tube: { fn: 'tube', env: null }, songlink: { fn: 'songlink', env: null }, bilibili: { fn: 'bilibili', env: null }, pinterest: { fn: 'pinterest', env: null },
   manga: { fn: 'manga', env: null }, bola: { fn: 'bola', env: null }, berita: { fn: 'berita', env: null }, npsn: { fn: 'npsn', env: null }, music: { fn: 'music', env: null }, clips: { fn: 'katalog', env: null }, donghua: { fn: 'katalog', env: null } };
 async function testEndpoints(box) {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2965,7 +2985,7 @@ registerTool({
   id: 'cek-wa', name: 'Cek Banned WhatsApp', category: 'Info', description: 'Periksa format nomor dan buka tautan wa.me.', keywords: 'cek banned whatsapp wa nomor blokir terblokir wa.me format telepon',
   icon: '<path d="M21 12a8 8 0 0 1-11.7 7L4 21l2-5.2A8 8 0 1 1 21 12z"/><path d="M9 9c0 3 3 6 6 6l1-2-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z"/>',
   mount(root) {
-    root.innerHTML = ctl({ id: 'n', label: 'Nomor telepon', ph: '0812 3456 7890 atau +62 812 3456 7890', attr: 'inputmode="tel"' }, 'wa-') + '<div class="flex flex-wrap gap-2 mt-4"><button id="wa-go" class="btn btn-primary" type="button">Periksa format</button><button id="wa-open" class="btn" type="button">Buka wa.me</button><button id="wa-api" class="btn" type="button">Cek via backend</button></div><div id="wa-out" class="mt-4" aria-live="polite"></div><p class="muted text-xs mt-3">WhatsApp tidak menyediakan API publik untuk mengecek akun terblokir, jadi browser tidak bisa memastikan status banned. Yang bisa dilakukan: memvalidasi format, dan membuka wa.me untuk melihat apakah nomor terdaftar. Untuk pengecekan lanjutan isi ENDPOINTS.wacheck (POST JSON {"number":"62..."}, balasan {"status":"..."}) dengan layanan resmi yang Anda punya izinnya.</p>';
+    root.innerHTML = ctl({ id: 'n', label: 'Nomor telepon', ph: '0812 3456 7890 atau +62 812 3456 7890', attr: 'inputmode="tel"' }, 'wa-') + '<div class="flex flex-wrap gap-2 mt-4"><button id="wa-go" class="btn btn-primary" type="button">Periksa format</button><button id="wa-open" class="btn" type="button">Buka wa.me</button><button id="wa-api" class="btn" type="button">Cek via backend</button></div><div id="wa-out" class="mt-4" aria-live="polite"></div>';
     const $ = s => Util.$(s, root); let num = '';
     function norm() { let d = $('#wa-n').value.replace(/[^\d+]/g, ''); if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('0')) d = '62' + d.slice(1); else if (d.startsWith('8')) d = '62' + d; return d.replace(/\D/g, ''); }
     function check() {
@@ -3055,8 +3075,7 @@ const AM_TOOL = {
       '<div class="flex flex-wrap gap-2 mt-2"><button id="amx-paste" class="chip" type="button">📋 Tempel</button><button id="amx-clear" class="chip" type="button">✖ Bersihkan</button></div>' +
       '<div id="amx-h" class="flex flex-wrap gap-2 mt-3"></div>' +
       '<p id="amx-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p>' +
-      '<div id="amx-out" class="mt-3"></div>' +
-      '<p class="muted text-xs mt-3">Preset diambil otomatis dari komentar video TikTok oleh API Nexa. Gunakan sesuai izin pembuat preset.</p>';
+      '<div id="amx-out" class="mt-3"></div>';
 
     const $ = s => Util.$(s, root), HK = 'alltools-amx-hist';
     let hist = store.get(HK, []), data = null, filter = 'all', busy = false;
@@ -3306,8 +3325,7 @@ function nexaDl(c) {
         '<div class="flex gap-2"><input id="nxd-q" class="field" type="url" inputmode="url" placeholder="' + c.ph + '" autocomplete="off" aria-label="URL ' + esc(c.name) + '">' +
         '<button id="nxd-go" class="btn btn-primary" type="button">Proses</button></div>' +
         '<div class="flex flex-wrap gap-2 mt-2"><button id="nxd-paste" class="chip" type="button">📋 Tempel</button><button id="nxd-clear" class="chip" type="button">✖ Bersihkan</button></div>' +
-        '<p id="nxd-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p><div id="nxd-out" class="mt-3"></div>' +
-        '<p class="muted text-xs mt-3">Gunakan hanya untuk konten milik Anda atau yang diizinkan pemiliknya. Hasil disediakan oleh API Nexa.</p>';
+        '<p id="nxd-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p><div id="nxd-out" class="mt-3"></div>';
       const $ = s => Util.$(s, root); let busy = false;
       const okUrl = u => /^https?:\/\//i.test(u || '');
       const COVER = /cover|thumb|avatar|poster|icon|logo|banner/i, DL = /mp3|mp4|m4a|audio|video|download|dl|hd|sd|nowm|file|media|play|src/i;
@@ -3391,8 +3409,7 @@ registerTool({
       '<div class="flex gap-2"><input id="nxs-q" class="field" type="url" inputmode="url" placeholder="https://open.spotify.com/track/..." autocomplete="off" aria-label="URL lagu Spotify">' +
       '<button id="nxs-go" class="btn btn-primary" type="button">Proses</button></div>' +
       '<div class="flex flex-wrap gap-2 mt-2"><button id="nxs-paste" class="chip" type="button">📋 Tempel</button><button id="nxs-clear" class="chip" type="button">✖ Bersihkan</button></div>' +
-      '<p id="nxs-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p><div id="nxs-out" class="mt-3"></div>' +
-      '<p class="muted text-xs mt-3">Tempel link lagu (track) dari Spotify. Gunakan hanya untuk konten yang diizinkan pemiliknya. Hasil disediakan oleh API Nexa.</p>';
+      '<p id="nxs-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p><div id="nxs-out" class="mt-3"></div>';
     const $ = s => Util.$(s, root); let busy = false;
     const okUrl = u => /^https?:\/\//i.test(u || '');
     const txt = v => (v == null || typeof v === 'object') ? '' : String(v);
@@ -6671,11 +6688,32 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
   icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   mount(root) {
     const HK = 'alltools-lagu'; let hist = store.get(HK, []);
-    root.innerHTML = `<div class="flex gap-2"><input id="lg-q" class="field" placeholder="Judul lagu atau nama artis" autocomplete="off"><button id="lg-go" class="btn btn-primary" type="button">Cari</button></div><div id="lg-h" class="flex flex-wrap gap-2 mt-3"></div><div id="lg-yt" class="mt-3"></div><audio id="lg-a" controls class="w-full mt-3 hidden"></audio><div class="flex flex-wrap items-center gap-2 mt-3"><p id="lg-st" class="text-sm font-semibold flex-1" aria-live="polite"></p><button id="lg-all" class="btn hidden" type="button">📋 Salin semua hasil + link</button></div><div id="lg-o" class="grid gap-3 mt-3 lg:grid-cols-2"></div>
-      <style>#lg-o .lg-links{display:grid;gap:.3rem;border-top:2px dashed var(--line);padding-top:.5rem}#lg-o .lg-ln{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.4rem;align-items:center}#lg-o .lg-lb{grid-column:1/-1;font-size:.72rem;font-weight:800}#lg-o .lg-lb em{font-style:normal;font-weight:600;opacity:.65}#lg-o .lg-u{font-size:.76rem;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;color:inherit;min-width:0}#lg-o .lg-cp,#lg-o .lg-sm{padding:.2rem .6rem;font-size:.75rem;min-height:0}#lg-o .lg-med{background:rgba(31,138,76,.12);border-radius:8px;padding:.3rem .4rem}#lg-o .lg-med .lg-lb{color:#1f8a4c}#lg-o .lg-note{font-size:.7rem;opacity:.75;margin:.1rem 0 0}</style>`;
+    root.innerHTML = `<div class="flex gap-2"><input id="lg-q" class="field" placeholder="Judul lagu atau nama artis" autocomplete="off"><button id="lg-go" class="btn btn-primary" type="button">Cari</button></div><div id="lg-h" class="flex flex-wrap gap-2 mt-3"></div><div id="lg-yt" class="mt-3"></div><audio id="lg-a" controls class="w-full mt-3 hidden"></audio><div class="lg-bar"><p id="lg-st" class="text-sm font-semibold" aria-live="polite"></p><button id="lg-all" class="btn hidden" type="button">📋 Salin semua hasil + link</button></div><div id="lg-o" class="lg-list"></div>
+      <style>
+        #lg-o.lg-list{display:grid;gap:.75rem;margin-top:.75rem}@media(min-width:1024px){#lg-o.lg-list{grid-template-columns:1fr 1fr}}
+        .lg-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.75rem}.lg-bar p{flex:1 1 9rem;min-width:0}
+        #lg-o .lg-card{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:.75rem;padding:.75rem;align-items:start}
+        #lg-o .lg-art{width:4rem;height:4rem;border:2px solid #111;object-fit:cover;border-radius:10px;background:rgba(127,127,127,.2)}
+        #lg-o .lg-head{min-width:0}#lg-o .lg-t{display:block;font-weight:800;font-size:1rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        #lg-o .lg-m{display:block;font-size:.76rem;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:.1rem}
+        #lg-o .lg-act{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+        #lg-o .lg-act .btn,#lg-o .lg-cp,#lg-o .lg-op,#lg-o .lg-sm{padding:.3rem .75rem;font-size:.78rem;min-height:0;line-height:1.2;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.3rem}
+        #lg-o .lg-body{grid-column:1/-1;display:grid;gap:.4rem;border-top:2px dashed var(--line);padding-top:.6rem}
+        #lg-o .lg-ln{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.5rem;align-items:center;padding:.35rem .5rem;border-radius:10px;background:rgba(127,127,127,.1)}
+        #lg-o .lg-lb{display:flex;align-items:center;gap:.4rem;font-size:.8rem;font-weight:800}
+        #lg-o .lg-dot{width:.55rem;height:.55rem;border-radius:50%;flex:none}
+        #lg-o .lg-u{grid-column:1;font-size:.7rem;opacity:.65;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;color:inherit;text-decoration:none}
+        #lg-o .lg-btns{grid-column:2;grid-row:1/3;display:flex;gap:.3rem}
+        #lg-o .lg-wait{font-size:.76rem;opacity:.7;padding:.2rem .1rem}#lg-o .lg-miss{font-size:.76rem;color:#b86b00;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+        #lg-o .lg-more{border:1.5px solid var(--line);border-radius:10px;padding:.3rem .55rem}#lg-o .lg-more summary{cursor:pointer;font-size:.78rem;font-weight:800}
+        #lg-o .lg-more[open] summary{margin-bottom:.4rem}#lg-o .lg-med{display:grid;gap:.35rem}
+        #lg-o .lg-note{font-size:.7rem;opacity:.75;margin:.2rem 0 0}
+      </style>`;
     const $ = s => q1(root, s), st = (t, c) => { $('#lg-st').style.color = c || 'inherit'; $('#lg-st').textContent = t; };
-    let res = [], YTC = {}; const MED = {};
+    let res = [], gen = 0; const YTC = {}, LNK = {}, STA = {}, MED = {};
     const PIPED = ['https://pipedapi.kavin.rocks', 'https://api.piped.private.coffee', 'https://pipedapi.adminforge.de', 'https://piped-api.garudalinux.org'];
+    const tmo = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
+    const ytId = u => { const m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|live\/|shorts\/)|[?&]v=)([\w-]{11})/); return m ? m[1] : null; };
     const norm = t => String(t || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^a-z0-9\u00c0-\u024f ]+/g, ' ').replace(/\s+/g, ' ').trim();
     const BAD = /cover|karaoke|remix|live|lyrics?|lirik|instrumental|sped|slowed|reverb|8d|nightcore|reaction|tutorial/;
     function pick(list, s) {
@@ -6689,48 +6727,89 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
       });
       return bs >= 5 ? best : null;
     }
-    const ytId = u => { const m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|live\/|shorts\/)|[?&]v=)([\w-]{11})/); return m ? m[1] : null; };
+    /* Cadangan bila backend /api/songlink tidak ada: cari video lewat /api/tube atau Piped. Hanya mengembalikan ID video asli. */
     async function findFull(s) {
       const q = s.trackName + ' ' + s.artistName, cand = [];
-      const tmo = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
       if (ENDPOINTS.tube && location.protocol !== 'file:') {
-        try { const r = await fetch(ENDPOINTS.tube + '?q=' + encodeURIComponent(q), { signal: tmo(7000) }); if (r.ok) { const d = await r.json(); (Array.isArray(d) ? d : (d.results || [])).forEach(x => { const id = ytId(x.url); if (id) cand.push({ id, title: x.title, uploader: x.uploader || x.desc || '', dur: x.duration || 0 }); }); const b = pick(cand, s); if (b) return b.id; } } catch (e) { /* lanjut ke cadangan */ }
+        try { const r = await fetch(ENDPOINTS.tube + '?q=' + encodeURIComponent(q), { signal: tmo(8000) }); if (r.ok) { const d = await r.json(); (Array.isArray(d) ? d : (d.results || [])).forEach(x => { const id = ytId(x.url); if (id) cand.push({ id, title: x.title, uploader: x.uploader || x.desc || '', dur: x.duration || 0 }); }); const b = pick(cand, s); if (b) return b.id; } } catch (e) { /* lanjut */ }
       }
-      const HOSTS = PIPED;
       for (const f of ['music_songs', 'videos']) {
-        for (const h of HOSTS) {
+        for (const h of PIPED) {
           try {
             const r = await fetch(h + '/search?filter=' + f + '&q=' + encodeURIComponent(q), { signal: tmo(6000) }); if (!r.ok) continue;
             const items = ((await r.json()).items || []).filter(x => x.url && x.url.indexOf('/watch') === 0).map(x => ({ id: ytId('https://youtube.com' + x.url), title: x.title, uploader: x.uploaderName, dur: x.duration })).filter(x => x.id);
             if (!items.length) continue; const b = pick(items, s); if (b) return b.id; break;
-          } catch (e) { /* coba host berikutnya */ }
+          } catch (e) { /* host berikutnya */ }
         }
       }
       return null;
     }
-    /* ---------- Link URL lagu ---------- */
-    const enc = encodeURIComponent, qOf = s => s.trackName + ' ' + s.artistName;
+    async function lookup(s) {
+      const out = { youtube: '', youtubeMusic: '', spotify: '', appleMusic: '' };
+      if (ENDPOINTS.songlink && location.protocol !== 'file:') {
+        try {
+          const u = ENDPOINTS.songlink + '?title=' + encodeURIComponent(s.trackName) + '&artist=' + encodeURIComponent(s.artistName) + '&dur=' + Math.round((s.trackTimeMillis || 0) / 1000) + '&url=' + encodeURIComponent(s.trackViewUrl || '');
+          const r = await fetch(u, { signal: tmo(20000) });
+          if ((r.headers.get('content-type') || '').includes('json')) { const d = await r.json(); if (r.ok && d && d.ok) Object.keys(out).forEach(k => { out[k] = typeof d[k] === 'string' ? d[k] : ''; }); }
+        } catch (e) { /* pakai cadangan */ }
+      }
+      if (!out.youtube) { const id = await findFull(s); if (id) { out.youtube = 'https://www.youtube.com/watch?v=' + id; out.youtubeMusic = 'https://music.youtube.com/watch?v=' + id; } }
+      if (!out.appleMusic && /^https?:\/\//.test(s.trackViewUrl || '')) out.appleMusic = String(s.trackViewUrl).replace(/^http:/, 'https:');
+      return out;
+    }
+    /* Resolusi link per lagu (antrean, maks 2 sekaligus) */
+    const queue = []; let running = 0;
+    function resolve(i, force) {
+      const s = res[i]; if (!s) return Promise.resolve();
+      if (STA[s.trackId] === 'done' && !force) return Promise.resolve();
+      if (STA[s.trackId] === 'loading') return STA['p' + s.trackId];
+      STA[s.trackId] = 'loading'; refresh(i);
+      const my = gen;
+      const p = new Promise(ok => { queue.push(async () => {
+        try { const l = await lookup(s); if (my !== gen) return; LNK[s.trackId] = l; YTC[s.trackId] = ytId(l.youtube) || null; STA[s.trackId] = 'done'; }
+        catch (e) { if (my === gen) STA[s.trackId] = 'done'; }
+        if (my === gen) refresh(i); ok();
+      }); pump(); });
+      STA['p' + s.trackId] = p; return p;
+    }
+    function pump() { while (running < 2 && queue.length) { running++; queue.shift()().finally(() => { running--; pump(); }); } }
+    /* ---------- Tampilan ---------- */
+    const COL = { youtube: '#ff0033', youtubeMusic: '#ff5a1f', spotify: '#1db954', appleMusic: '#fa2d48', preview: '#8b8b8b' };
+    const shortUrl = u => String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\?.*?(v=[\w-]{11}).*$/, '?$1').replace(/\?(i|uo)=.*$/, '').replace(/\/+$/, '');
     const LINKS = s => {
-      const id = YTC[s.trackId];
-      return (MED[s.trackId] || []).map(m => ['med', m[0], m[1], false, true]).concat([
-        ['yt', 'YouTube', id ? 'https://www.youtube.com/watch?v=' + id : 'https://www.youtube.com/results?search_query=' + enc(qOf(s)), !id],
-        ['ytm', 'YouTube Music', id ? 'https://music.youtube.com/watch?v=' + id : 'https://music.youtube.com/search?q=' + enc(qOf(s)), !id],
-        ['sp', 'Spotify', 'https://open.spotify.com/search/' + enc(qOf(s)), true],
-        ['am', 'Apple Music', /^https?:\/\//.test(s.trackViewUrl || '') ? String(s.trackViewUrl).replace(/^http:/, 'https:') : 'https://music.apple.com/id/search?term=' + enc(qOf(s)), !s.trackViewUrl],
-        ['pv', 'File cuplikan 30 dtk', /^https?:\/\//.test(s.previewUrl || '') ? String(s.previewUrl).replace(/^http:/, 'https:') : '', false]
-      ]).filter(x => x[2]);
+      const l = LNK[s.trackId] || {}, rows = [['youtube', 'YouTube', l.youtube], ['youtubeMusic', 'YouTube Music', l.youtubeMusic], ['spotify', 'Spotify', l.spotify], ['appleMusic', 'Apple Music', l.appleMusic],
+        ['preview', 'Cuplikan 30 detik', /^https?:\/\//.test(s.previewUrl || '') ? String(s.previewUrl).replace(/^http:/, 'https:') : '']];
+      return rows.filter(x => x[2]);
     };
-    const linkRows = (s, i) => '<div class="lg-links mt-2" data-li="' + i + '">' + LINKS(s).map(x =>
-      '<div class="lg-ln' + (x[4] ? ' lg-med' : '') + '"><span class="lg-lb">' + x[1] + (x[3] ? ' <em>(pencarian)</em>' : '') + '</span><a class="lg-u" href="' + esc(x[2]) + '" target="_blank" rel="noopener noreferrer">' + esc(x[2]) + '</a><button type="button" class="btn lg-cp" data-cp="' + esc(x[2]) + '" aria-label="Salin link ' + x[1] + '">Salin</button></div>').join('') +
-      (MED[s.trackId] ? '<p class="lg-note">URL file video/audio di atas adalah link langsung ke filenya (bisa diputar atau diunduh) dan biasanya hanya berlaku beberapa jam.</p>' : '') +
-      '<div class="flex flex-wrap gap-2 mt-1">' + (MED[s.trackId] ? '' : '<button type="button" class="btn btn-primary lg-sm" data-med="' + i + '">🎬 Ambil URL video & audio</button>') + (YTC[s.trackId] ? '' : '<button type="button" class="btn lg-sm" data-yt="' + i + '">🔎 Cari link YouTube asli</button>') + '<button type="button" class="btn lg-sm" data-all="' + i + '">📋 Salin semua link</button></div></div>';
-    const refreshLinks = i => { const box = q1(root, '[data-li="' + i + '"]'); if (box && res[i]) box.outerHTML = linkRows(res[i], i); };
-    const allText = s => s.trackName + ' - ' + s.artistName + '\n' + LINKS(s).map(x => x[1] + ': ' + x[2]).join('\n');
+    const linkRow = x => '<div class="lg-ln"><span class="lg-lb"><i class="lg-dot" style="background:' + COL[x[0]] + '"></i>' + x[1] + '</span><span class="lg-btns"><a class="btn lg-op" href="' + esc(x[2]) + '" target="_blank" rel="noopener noreferrer">Buka</a><button type="button" class="btn lg-cp" data-cp="' + esc(x[2]) + '" aria-label="Salin link ' + x[1] + '">Salin</button></span><a class="lg-u" href="' + esc(x[2]) + '" target="_blank" rel="noopener noreferrer">' + esc(shortUrl(x[2])) + '</a></div>';
+    const medHtml = s => (MED[s.trackId] || []).map(m => linkRow(['preview', m[0], m[1]])).join('');
+    function card(s, i, openMore) {
+      const state = STA[s.trackId], l = LNK[s.trackId] || {}, rows = LINKS(s);
+      let body = rows.map(linkRow).join('');
+      if (state === 'loading') body = '<p class="lg-wait">⏳ Mencari link asli lagu ini...</p>' + body;
+      else if (state === 'done' && !l.youtube) body = '<div class="lg-miss">Video YouTube asli belum ditemukan. <button type="button" class="btn lg-sm" data-retry="' + i + '">Coba lagi</button></div>' + body;
+      else if (!state) body = '<p class="lg-wait">Link akan dimuat otomatis.</p>' + body;
+      const more = '<details class="lg-more"' + (openMore ? ' open' : '') + ' data-more="' + i + '"><summary>URL file video &amp; audio</summary>' + (MED[s.trackId]
+        ? '<div class="lg-med">' + medHtml(s) + '</div><p class="lg-note">Link langsung ke file (bisa diputar atau diunduh), biasanya hanya berlaku beberapa jam.</p>'
+        : '<button type="button" class="btn lg-sm" data-med="' + i + '"' + (l.youtube ? '' : ' disabled') + '>🎬 Ambil URL video &amp; audio</button>' + (l.youtube ? '' : '<p class="lg-note">Tersedia setelah link YouTube ditemukan.</p>')) + '</details>';
+      return '<div class="stat fx-in lg-card" data-card="' + i + '"><img class="lg-art" src="' + esc((s.artworkUrl100 || '').replace('http:', 'https:')) + '" alt="" loading="lazy"><div class="lg-head"><b class="lg-t">' + esc(s.trackName) + '</b><span class="lg-m">' + esc(s.artistName) + (s.collectionName ? ' · ' + esc(s.collectionName) : '') + '</span>' +
+        '<div class="lg-act"><button class="btn" type="button" data-i="' + i + '" data-p="' + esc(s.previewUrl || '') + '">▶ Putar</button>' + (l.youtube ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(l.youtube) + '">YouTube</a>' : '') + '<button type="button" class="btn" data-all="' + i + '">📋 Salin link</button></div></div>' +
+        '<div class="lg-body">' + body + more + '</div></div>';
+    }
+    function refresh(i) { const el = q1(root, '[data-card="' + i + '"]'); if (!el || !res[i]) return; const d = el.querySelector('[data-more]'); const wrap = document.createElement('div'); wrap.innerHTML = card(res[i], i, !!(d && d.open)); el.replaceWith(wrap.firstElementChild); watch(i); }
+    let io = null;
+    function watch(i) { const el = q1(root, '[data-card="' + i + '"]'); if (!el) return; if (!io) return; if (!STA[res[i].trackId]) io.observe(el); }
+    function setupObserver() {
+      if (io) io.disconnect();
+      if (!('IntersectionObserver' in window)) { res.forEach((s, i) => resolve(i)); return; }
+      io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); resolve(+e.target.dataset.card); } }), { rootMargin: '250px' });
+      root.querySelectorAll('[data-card]').forEach(el => io.observe(el));
+    }
+    const allText = (s, n) => (n ? n + '. ' : '') + s.trackName + ' - ' + s.artistName + '\n' + LINKS(s).filter(x => x[0] !== 'preview').map(x => '   ' + x[1] + ': ' + x[2]).join('\n');
     /* URL file video/audio langsung: backend /api/youtube (Cobalt), cadangan Piped */
-    const tmo2 = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
     async function viaBackend(id) {
       if (!ENDPOINTS.youtube || location.protocol === 'file:') throw new Error('backend tidak ada');
-      const call = body => fetch(ENDPOINTS.youtube, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ url: 'https://www.youtube.com/watch?v=' + id }, body)), signal: tmo2(40000) })
+      const call = body => fetch(ENDPOINTS.youtube, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ url: 'https://www.youtube.com/watch?v=' + id }, body)), signal: tmo(40000) })
         .then(async r => { if (!(r.headers.get('content-type') || '').includes('json')) throw new Error('backend tidak aktif'); const d = await r.json(); if (!r.ok || !Array.isArray(d.medias)) throw new Error(d.message || d.error || ('HTTP ' + r.status)); return d.medias; });
       const [v, a] = await Promise.allSettled([call({ quality: 'best' }), call({ format: 'mp3' })]);
       const out = [];
@@ -6742,7 +6821,7 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
     async function viaPiped(id) {
       for (const h of PIPED) {
         try {
-          const r = await fetch(h + '/streams/' + id, { signal: tmo2(9000) }); if (!r.ok) continue;
+          const r = await fetch(h + '/streams/' + id, { signal: tmo(9000) }); if (!r.ok) continue;
           const d = await r.json(), out = [];
           const vs = (d.videoStreams || []).filter(x => x.url && !x.videoOnly && /mp4/i.test(x.mimeType || x.format || '')).sort((a, b) => (parseInt(b.quality) || 0) - (parseInt(a.quality) || 0));
           vs.slice(0, 2).forEach(x => out.push(['Video MP4 ' + (x.quality || ''), x.url]));
@@ -6754,58 +6833,52 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
       throw new Error('semua server cadangan gagal');
     }
     async function getMedia(btn) {
-      const i = +btn.dataset.med, s = res[i]; if (!s) return;
+      const i = +btn.dataset.med, s = res[i]; if (!s) return; const id = YTC[s.trackId]; if (!id) return;
       btn.textContent = '⏳ Mengambil URL...'; btn.disabled = true;
-      try {
-        let id = YTC[s.trackId]; if (id === undefined || id === null) { id = await findFull(s); YTC[s.trackId] = id; }
-        if (!id) throw new Error('video lagu ini tidak ditemukan');
-        let m; try { m = await viaBackend(id); } catch (e) { m = await viaPiped(id); }
-        MED[s.trackId] = m; refreshLinks(i); Util.toast('URL video & audio didapat');
-      } catch (e) { btn.disabled = false; btn.textContent = '🎬 Coba lagi ambil URL'; Util.toast('Gagal mengambil URL file: ' + (e && e.message ? e.message : 'coba lagi')); }
-    }
-    async function resolveYt(btn) {
-      const i = +btn.dataset.yt, s = res[i]; if (!s) return;
-      btn.textContent = '⏳ Mencari...'; btn.disabled = true;
-      let id = YTC[s.trackId]; if (id === undefined) { id = await findFull(s); YTC[s.trackId] = id; }
-      if (id) { refreshLinks(i); Util.toast('Link YouTube ditemukan'); } else { YTC[s.trackId] = undefined; btn.textContent = 'Link asli tidak ditemukan, pakai link pencarian'; }
+      try { let m; try { m = await viaBackend(id); } catch (e) { m = await viaPiped(id); } MED[s.trackId] = m; refresh(i); const d = q1(root, '[data-more="' + i + '"]'); if (d) d.open = true; Util.toast('URL video & audio didapat'); }
+      catch (e) { btn.disabled = false; btn.textContent = '🎬 Coba lagi'; Util.toast('Gagal mengambil URL file: ' + (e && e.message ? e.message : 'coba lagi')); }
     }
     async function playFull(btn) {
-      const s = res[+btn.dataset.i], a = $('#lg-a'), box = $('#lg-yt'); if (!s) return;
+      const i = +btn.dataset.i, s = res[i], a = $('#lg-a'), box = $('#lg-yt'); if (!s) return;
       const old = btn.textContent; btn.textContent = '⏳ Memuat...'; btn.disabled = true;
       try {
-        let id = YTC[s.trackId]; if (id === undefined) { id = await findFull(s); YTC[s.trackId] = id; }
-        if (id) refreshLinks(+btn.dataset.i);
+        await resolve(i); const id = YTC[s.trackId];
         if (id) {
           a.pause(); a.classList.add('hidden');
           box.innerHTML = '<iframe title="Pemutar lagu penuh" src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:210px;border:2.5px solid #111"></iframe><p class="muted text-xs mt-1">Lagu penuh: ' + esc(s.trackName) + ' · ' + esc(s.artistName) + '. Jika tidak bisa diputar, <a class="underline" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + id + '">buka di YouTube</a>.</p>';
           st('Memutar lagu penuh.', '#1f8a4c');
         } else if (btn.dataset.p) {
           box.innerHTML = ''; a.src = btn.dataset.p; a.classList.remove('hidden'); a.play().catch(() => {});
-          st('Versi penuh tidak ditemukan, memutar cuplikan 30 detik. Gunakan tombol YouTube untuk lagu lengkap.', '#b86b00');
-        } else st('Versi penuh tidak ditemukan. Gunakan tombol YouTube.', '#b86b00');
+          st('Versi penuh tidak ditemukan, memutar cuplikan 30 detik.', '#b86b00');
+        } else st('Versi penuh tidak ditemukan.', '#b86b00');
       } finally { btn.textContent = old; btn.disabled = false; }
     }
     const drawH = () => { $('#lg-h').innerHTML = hist.map(h => '<button type="button" class="chip" data-h="' + esc(h) + '">' + esc(h) + '</button>').join(''); };
     async function run() {
       const q = $('#lg-q').value.trim(); if (!q) { st('Masukkan kata kunci.', '#d93a3a'); return; }
       hist = [q].concat(hist.filter(h => h !== q)).slice(0, 8); store.set(HK, hist); drawH(); st('Mencari...'); $('#lg-o').innerHTML = '';
+      gen++; queue.length = 0; Object.keys(STA).forEach(k => delete STA[k]); Object.keys(LNK).forEach(k => delete LNK[k]); Object.keys(YTC).forEach(k => delete YTC[k]); Object.keys(MED).forEach(k => delete MED[k]);
       try {
         const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=20&country=ID&term=' + encodeURIComponent(q)); if (!r.ok) throw 0;
         const d = (await r.json()).results || []; res = d; st(d.length ? d.length + ' lagu ditemukan.' : 'Tidak ada hasil. Coba kata kunci lain.', d.length ? '#1f8a4c' : '#b86b00');
-        $('#lg-o').innerHTML = d.map((s, i) => '<div class="stat fx-in flex gap-3" style="padding:.5rem"><img src="' + esc((s.artworkUrl100 || '').replace('http:', 'https:')) + '" alt="" loading="lazy" style="width:4.2rem;height:4.2rem;border:2px solid #111;object-fit:cover"><div style="min-width:0" class="flex-1"><b class="block truncate">' + esc(s.trackName) + '</b><span class="muted text-xs block truncate">' + esc(s.artistName) + ' · ' + esc(s.collectionName || '') + '</span><div class="flex gap-2 mt-2">' + '<button class="btn" type="button" data-i="' + i + '" data-p="' + esc(s.previewUrl || '') + '">▶ Putar</button>' + '<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(s.trackName + ' ' + s.artistName) + '">YouTube</a></div>' + linkRows(s, i) + '</div></div>').join('');
-        $('#lg-all').classList.toggle('hidden', !d.length);
+        $('#lg-o').innerHTML = d.map((s, i) => card(s, i)).join('');
+        $('#lg-all').classList.toggle('hidden', !d.length); setupObserver();
       } catch (e) { st('Gagal mengambil data. Periksa koneksi internet.', '#d93a3a'); }
     }
     $('#lg-go').addEventListener('click', e => busy(e.currentTarget, run)); $('#lg-q').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lg-go').click(); });
     root.addEventListener('click', e => {
       const h = e.target.closest('[data-h]'); if (h) { $('#lg-q').value = h.dataset.h; $('#lg-go').click(); return; }
       const cp = e.target.closest('[data-cp]'); if (cp) { Util.copy(cp.dataset.cp); return; }
-      const ay = e.target.closest('[data-yt]'); if (ay) { resolveYt(ay); return; }
+      const rt = e.target.closest('[data-retry]'); if (rt) { const s = res[+rt.dataset.retry]; if (s) { STA[s.trackId] = undefined; resolve(+rt.dataset.retry, true); } return; }
       const md = e.target.closest('[data-med]'); if (md) { getMedia(md); return; }
-      const al = e.target.closest('[data-all]'); if (al) { const s = res[+al.dataset.all]; if (s) Util.copy(allText(s)); return; }
+      const al = e.target.closest('[data-all]'); if (al) { const i = +al.dataset.all, s = res[i]; if (!s) return; al.disabled = true; resolve(i).then(() => { al.disabled = false; Util.copy(allText(s)); }); return; }
       const p = e.target.closest('[data-p]'); if (p) playFull(p);
     });
-    $('#lg-all').addEventListener('click', () => { if (res.length) Util.copy(res.map(allText).join('\n\n')); });
+    $('#lg-all').addEventListener('click', e => busy(e.currentTarget, async () => {
+      if (!res.length) return; st('Menyiapkan link asli semua lagu...', 'inherit');
+      await Promise.all(res.map((s, i) => resolve(i)));
+      Util.copy(res.map((s, i) => allText(s, i + 1)).join('\n\n')); st(res.length + ' lagu ditemukan. Semua hasil + link disalin.', '#1f8a4c');
+    }));
     drawH();
   } });
 
@@ -7062,25 +7135,227 @@ T({ id: 'target-harian', name: 'Target Harian', category: 'Harian', badge: 'BARU
     draw();
   } });
 
-/* ---------- Peringatan Batas Layar HP ---------- */
-T({ id: 'batas-layar', name: 'Batas Waktu Layar HP', category: 'Harian', badge: 'BARU', description: 'Catat sesi pemakaian layar, atur batas harian, dan pengingat istirahat mata.', keywords: 'layar hp screen time batas waktu kecanduan gadget istirahat mata peringatan',
+/* ---------- Batas Waktu Layar HP ---------- */
+T({ id: 'batas-layar', name: 'Batas Waktu Layar HP', category: 'Harian', badge: 'BARU', description: 'Hitung lama pakai HP lewat sesi, atur batas harian, dan dapat alarm getar + suara/musik saat waktu habis.', keywords: 'layar hp screen time batas waktu kecanduan gadget istirahat mata peringatan alarm getar musik',
   icon: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 7v4l2 2"/>',
   mount(root) {
-    const KEY = 'alltools-layar'; let s = store.get(KEY, { lim: 180, brk: 20, days: {}, run: 0 }), alerted = false, lastBrk = s.run || 0;
-    root.innerHTML = '<div id="ly-w"></div><div class="grid grid-cols-2 lg:grid-cols-4 gap-3"><div class="stat"><span class="muted text-sm">Hari ini</span><b id="ly-t" class="tabular">0m</b></div><div class="stat"><span class="muted text-sm">Batas harian</span><b id="ly-l" class="tabular"></b></div><div class="stat col-span-2"><span class="muted text-sm">Sisa waktu</span><b id="ly-r" class="tabular"></b></div></div><div class="mt-3" id="ly-p"></div><div class="flex flex-wrap gap-2 mt-4"><button id="ly-go" class="btn btn-primary" type="button"></button></div><div class="grid grid-cols-2 gap-3 mt-4"><div><label class="block text-sm font-semibold mb-1" for="ly-lim">Batas harian (menit)</label><input id="ly-lim" class="field" type="number" min="10"></div><div><label class="block text-sm font-semibold mb-1" for="ly-brk">Istirahat mata tiap (menit)</label><input id="ly-brk" class="field" type="number" min="5"></div></div><div class="flex gap-2 mt-3"><input id="ly-add" class="field" type="number" placeholder="Tambah manual (menit), dari menu Screen Time HP"><button id="ly-ad" class="btn" type="button">Tambah</button></div><h3 class="font-extrabold mt-5 mb-2">7 hari terakhir</h3><div id="ly-h"></div><p class="muted text-xs mt-3">Browser tidak bisa membaca Screen Time bawaan HP. Tekan Mulai saat mulai memakai HP dan Berhenti setelahnya, atau masukkan menit secara manual. Peringatan berbunyi saat halaman ini terbuka.</p>';
-    const $ = x => q1(root, x), sec = () => (s.days[ymd()] || 0) + (s.run ? (Date.now() - s.run) / 1000 : 0), mm = x => Math.floor(x / 60) >= 60 ? Math.floor(x / 3600) + 'j ' + Math.floor(x % 3600 / 60) + 'm' : Math.floor(x / 60) + 'm';
-    $('#ly-lim').value = s.lim; $('#ly-brk').value = s.brk;
-    function paint() {
-      const t = sec(), lim = s.lim * 60; $('#ly-t').textContent = mm(t); $('#ly-l').textContent = mm(lim); $('#ly-r').textContent = t >= lim ? 'Habis!' : mm(lim - t); $('#ly-p').innerHTML = pbar(t / lim * 100); $('#ly-go').textContent = s.run ? '■ Berhenti pakai HP' : '▶ Mulai sesi layar';
-      $('#ly-w').innerHTML = t >= lim ? '<div class="warn mb-3 pulse">⚠ Batas layar hari ini sudah tercapai. Letakkan HP dan istirahat!</div>' : t >= lim * .8 ? '<div class="warn mb-3">Hampir mencapai batas (' + Math.round(t / lim * 100) + '%).</div>' : '';
-      if (t >= lim && !alerted) { alerted = true; notify('Batas layar tercapai', 'Sudah ' + mm(t) + ' hari ini. Saatnya istirahat.'); }
-      if (s.run && Date.now() - lastBrk >= s.brk * 60000) { lastBrk = Date.now(); notify('Istirahat mata', 'Lihat objek jauh 20 detik, lalu kedipkan mata.'); }
+    const KEY = 'alltools-layar';
+    const DEF = { lim: 180, brk: 20, days: {}, run: 0, beat: 0, vib: true, snd: true, tone: 'alarm', vol: 80, dur: 60, snz: 5, cust: '' };
+    let s = Object.assign({}, DEF, store.get(KEY, {})); if (!s.days || typeof s.days !== 'object') s.days = {};
+    const save = () => store.set(KEY, s);
+    const opt = (list, cur) => list.map(o => '<option value="' + o[0] + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + o[1] + '</option>').join('');
+    root.innerHTML = `<div class="ly">
+      <style>
+        .ly .ly-card{display:grid;gap:.35rem;justify-items:start}.ly .ly-stl{display:flex;align-items:center;gap:.5rem;font-size:.9rem;letter-spacing:.04em}
+        .ly .ly-dot{width:.8rem;height:.8rem;border-radius:50%;background:#8b8b8b;flex:none}.ly .ly-card.on .ly-dot{background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:lyp 1.6s infinite}
+        @keyframes lyp{70%{box-shadow:0 0 0 .6rem rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+        .ly .ly-big{font-size:2.1rem;font-weight:900;line-height:1.1;opacity:.45}.ly .ly-card.on .ly-big{opacity:1}
+        .ly .ly-alarm{background:#ffd7e5;color:#16130f;border:2.5px solid var(--line);border-radius:12px;padding:.8rem .9rem;margin-top:.75rem}.ly .ly-alarm .btn{color:#16130f}
+        .ly .ly-ah{font-size:1.1rem}.ly .ly-sec{margin-top:1rem}.ly .ly-sec>h3{font-weight:800;margin-bottom:.15rem}.ly .ly-sec>.hint{font-size:.78rem;opacity:.7;margin-bottom:.6rem}
+        .ly .ly-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.ly .ly-row>div,.ly .ly-one{min-width:0}.ly .ly-one{margin-top:.7rem}
+        .ly label.lb{display:block;font-size:.85rem;font-weight:700;margin-bottom:.2rem}.ly .help{font-size:.72rem;opacity:.68;margin-top:.2rem}
+        .ly .ly-chk{display:flex;align-items:flex-start;gap:.6rem;margin-top:.6rem;font-size:.9rem;font-weight:700}.ly .ly-chk input{margin-top:.2rem;flex:none}
+        .ly .ly-hr{display:grid;grid-template-columns:4.2rem 1fr 3.6rem;align-items:center;gap:.5rem;margin-bottom:.35rem;font-size:.82rem}.ly .ly-hr .pbar>i{animation:none}
+        .ly .ly-hr .over{background:#d93a3a}.ly .ly-hr time{text-align:right}.ly details.stat summary{cursor:pointer;font-weight:800}
+        .ly ol{padding-left:1.1rem;list-style:decimal;font-size:.85rem;display:grid;gap:.3rem;margin-top:.5rem}
+      </style>
+      <div id="ly-stale" class="hidden"></div>
+      <div class="stat ly-card" id="ly-card"><div class="ly-stl"><i class="ly-dot"></i><b id="ly-sl">SESI MATI</b></div><div id="ly-tm" class="ly-big tabular">00:00:00</div><p id="ly-sd" class="muted text-sm"></p><button id="ly-go" class="btn btn-primary mt-1" type="button"></button></div>
+      <div id="ly-al" class="ly-alarm hidden" role="alert"></div>
+      <div id="ly-w" class="mt-3"></div>
+      <div class="grid grid-cols-2 gap-3 mt-3"><div class="stat"><span class="muted text-sm">Dipakai hari ini</span><b id="ly-t" class="tabular"></b></div><div class="stat"><span class="muted text-sm">Batas harian</span><b id="ly-l" class="tabular"></b></div><div class="stat col-span-2"><span class="muted text-sm">Sisa waktu</span><b id="ly-rm" class="tabular"></b></div></div>
+      <div class="pbar mt-3"><i id="ly-pi" style="width:0;animation:none"></i></div><p id="ly-pp" class="muted text-xs mt-1"></p>
+
+      <div class="stat ly-sec"><h3>1. Batas &amp; istirahat mata</h3><p class="hint">Alarm waktu habis berbunyi saat sesi aktif dan total pemakaian hari ini mencapai batas harian.</p>
+        <div class="ly-row"><div><label class="lb" for="ly-lim">Batas harian (menit)</label><input id="ly-lim" class="field" type="number" min="1" inputmode="numeric"><p class="help">Total maksimal pakai HP per hari.</p></div>
+        <div><label class="lb" for="ly-brk">Istirahat mata tiap (menit)</label><input id="ly-brk" class="field" type="number" min="1" inputmode="numeric"><p class="help">Pengingat singkat saat sesi aktif.</p></div></div></div>
+
+      <div class="stat ly-sec"><h3>2. Alarm saat waktu habis</h3><p class="hint">Pilih bagaimana Anda diingatkan. Tekan Tes alarm untuk mencoba.</p>
+        <label class="ly-chk"><input id="ly-vib" type="checkbox"><span>📳 Getar<span class="help block" id="ly-vh">Getar berulang sampai alarm dimatikan.</span></span></label>
+        <label class="ly-chk"><input id="ly-snd" type="checkbox"><span>🔊 Suara / musik<span class="help block">Nada bawaan atau musik dari HP Anda.</span></span></label>
+        <div class="ly-row ly-one"><div><label class="lb" for="ly-tone">Nada</label><select id="ly-tone" class="field"></select></div><div><label class="lb" for="ly-vol">Volume: <span id="ly-vv"></span>%</label><input id="ly-vol" type="range" min="10" max="100" step="5" style="width:100%"></div></div>
+        <div class="ly-one"><label class="lb" for="ly-file">Musik sendiri (opsional)</label><input id="ly-file" type="file" accept="audio/*" class="field"><p class="help" id="ly-fn"></p><button id="ly-fdel" class="btn mt-1 hidden" type="button">Hapus musik saya</button></div>
+        <div class="ly-row ly-one"><div><label class="lb" for="ly-dur">Lama alarm</label><select id="ly-dur" class="field"></select></div><div><label class="lb" for="ly-snz">Ingatkan lagi tiap</label><select id="ly-snz" class="field"></select></div></div>
+        <p class="help">"Ingatkan lagi" berlaku jika alarm dimatikan tetapi sesi masih berjalan.</p>
+        <button id="ly-test" class="btn mt-2" type="button">▶ Tes alarm</button></div>
+
+      <div class="stat ly-sec"><h3>3. Koreksi waktu</h3><p class="hint">Lupa menekan Berhenti atau ingin menyamakan dengan Screen Time bawaan HP? Sesuaikan di sini.</p>
+        <div class="flex gap-2"><input id="ly-add" class="field" type="number" min="1" inputmode="numeric" placeholder="Menit"><button id="ly-ad" class="btn" type="button">+ Tambah</button><button id="ly-sub" class="btn" type="button">− Kurangi</button></div>
+        <button id="ly-clr" class="btn mt-2" type="button">Hapus data hari ini</button></div>
+
+      <h3 class="font-extrabold mt-5 mb-2">7 hari terakhir</h3><div id="ly-h"></div>
+      <details class="stat ly-sec"><summary>❓ Cara kerja &amp; batasan</summary><ol>
+        <li>Tekan <b>Mulai sesi layar</b> saat mulai memakai HP, dan <b>Berhenti</b> saat selesai. Hanya waktu di antaranya yang dihitung.</li>
+        <li>Saat total hari ini mencapai batas, alarm berbunyi (getar + suara/musik) sampai Anda menekannya mati.</li>
+        <li>Menekan Berhenti langsung mematikan sesi dan alarm. Waktu yang lewat tengah malam otomatis dipisah per hari.</li>
+        <li>Browser tidak bisa membaca Screen Time bawaan HP, jadi data berasal dari sesi yang Anda catat.</li>
+        <li>Alarm hanya berbunyi selama halaman ini terbuka. Getaran tidak didukung di iPhone/Safari.</li></ol></details>
+    </div>`;
+    const $ = x => q1(root, x);
+    const mm = x => { x = Math.max(0, x); return Math.floor(x / 60) >= 60 ? Math.floor(x / 3600) + 'j ' + Math.floor(x % 3600 / 60) + 'm' : Math.floor(x / 60) + 'm'; };
+    const hms = x => { x = Math.max(0, Math.floor(x)); return [Math.floor(x / 3600), Math.floor(x % 3600 / 60), x % 60].map(v => String(v).padStart(2, '0')).join(':'); };
+    const clock = x => new Date(x).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    const dayStart = x => { const d = new Date(x); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+    const dayTotal = (k, now) => {
+      let v = s.days[k] || 0;
+      if (s.run) { const a = new Date(k + 'T00:00:00').getTime(), b = a + 86400000, lo = Math.max(s.run, a), hi = Math.min(now, b); if (hi > lo) v += (hi - lo) / 1000; }
+      return v;
+    };
+    const sec = (now = Date.now()) => dayTotal(ymd(), now);
+    function credit(a, b) { /* catat a..b (ms), dipecah per hari */
+      let cur = a; while (cur < b) { const next = dayStart(cur) + 86400000, seg = Math.min(b, next), k = ymd(new Date(cur)); s.days[k] = (s.days[k] || 0) + (seg - cur) / 1000; cur = seg; }
     }
-    function hist() { const ds = Array.from({ length: 7 }, (_, k) => addDays(ymd(), k - 6)), mx = Math.max(s.lim * 60, ...ds.map(d => s.days[d] || 0)); $('#ly-h').innerHTML = ds.map(d => '<div class="flex items-center gap-2 mb-1 text-sm"><span style="width:4.5rem">' + idn(d).slice(0, 6) + '</span><div class="flex-1">' + pbar((s.days[d] || 0) / mx * 100) + '</div><span class="tabular" style="width:3.5rem;text-align:right">' + mm(s.days[d] || 0) + '</span></div>').join(''); }
-    $('#ly-go').addEventListener('click', () => { askNotif(); if (s.run) { s.days[ymd()] = (s.days[ymd()] || 0) + (Date.now() - s.run) / 1000; s.run = 0; } else { s.run = Date.now(); lastBrk = s.run; } store.set(KEY, s); paint(); hist(); });
-    $('#ly-ad').addEventListener('click', () => { const n = parseFloat($('#ly-add').value); if (!(n > 0)) return; s.days[ymd()] = (s.days[ymd()] || 0) + n * 60; store.set(KEY, s); $('#ly-add').value = ''; alerted = false; paint(); hist(); });
-    ['lim', 'brk'].forEach(k => $('#ly-' + k).addEventListener('change', () => { s[k] = Math.max(k === 'lim' ? 10 : 5, parseFloat($('#ly-' + k).value) || s[k]); store.set(KEY, s); alerted = false; paint(); }));
-    live(root, paint, 1000); paint(); hist();
+
+    /* ---------- Mesin alarm: getar + suara / musik ---------- */
+    const AL = { on: false, ctx: null, tm: 0, vb: 0, au: null, st: 0, lt: 0, url: '' };
+    let nextAl = 0, test = false, stale = null, lastBrk = s.run || 0, lastK = '', lastSave = 0, lastH = 0;
+    const PAT = [700, 250, 700, 250, 1100], canVib = typeof navigator.vibrate === 'function';
+    const ctxGet = () => { try { if (!AL.ctx) AL.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (AL.ctx.state === 'suspended') AL.ctx.resume(); } catch (e) { AL.ctx = null; } return AL.ctx; };
+    function cycle(kind) { /* satu putaran nada; kembalikan jeda (ms) sampai putaran berikutnya */
+      const c = ctxGet(); if (!c) return 2000; const t0 = c.currentTime + .03, v = Math.max(.05, s.vol / 100) * .5;
+      const tone = (f, st, d, type, g, f2) => {
+        const o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0 + st); if (f2) o.frequency.linearRampToValueAtTime(f2, t0 + st + d);
+        a.gain.setValueAtTime(.0001, t0 + st); a.gain.exponentialRampToValueAtTime(Math.max(.0002, v * (g || 1)), t0 + st + .02); a.gain.exponentialRampToValueAtTime(.0001, t0 + st + d);
+        o.connect(a); a.connect(c.destination); o.start(t0 + st); o.stop(t0 + st + d + .05);
+      };
+      if (kind === 'bel') { tone(1046.5, 0, 1.2, 'sine'); tone(1568, 0, .9, 'sine', .4); tone(2093, 0, .5, 'sine', .2); return 1900; }
+      if (kind === 'melodi') { [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25].forEach((f, i) => tone(f, i * .22, .24, 'triangle', .9)); return 1900; }
+      if (kind === 'sirine') { tone(600, 0, .9, 'sawtooth', .5, 1200); tone(1200, .9, .9, 'sawtooth', .5, 600); return 1900; }
+      for (let k = 0; k < 4; k++) tone(k % 2 ? 660 : 880, k * .3, .22, 'square', .45); return 1700; /* alarm klasik */
+    }
+    function startSound() {
+      stopSound(); if (!s.snd) return;
+      if (s.tone === 'musik' && AL.url) {
+        const a = AL.au || (AL.au = new Audio(AL.url)); a.loop = true; a.muted = false; a.volume = Math.min(1, s.vol / 100); try { a.currentTime = 0; } catch (e) { /* abaikan */ }
+        const p = a.play(); if (p && p.catch) p.catch(() => Util.toast('Musik diblokir browser. Ketuk layar lalu tekan Tes alarm.'));
+        return;
+      }
+      const kind = s.tone === 'musik' ? 'alarm' : s.tone;
+      const loop = () => { AL.tm = setTimeout(loop, cycle(kind)); }; loop();
+    }
+    function stopSound() { clearTimeout(AL.tm); AL.tm = 0; if (AL.au) { try { AL.au.pause(); } catch (e) { /* abaikan */ } } }
+    function startVib() { stopVib(); if (!s.vib || !canVib) return; const go = () => { try { navigator.vibrate(PAT); } catch (e) { /* abaikan */ } }; go(); AL.vb = setInterval(go, 3600); }
+    function stopVib() { clearInterval(AL.vb); AL.vb = 0; try { if (canVib) navigator.vibrate(0); } catch (e) { /* abaikan */ } }
+    function unlock() { /* dipanggil dari klik pengguna agar suara boleh berbunyi nanti */
+      ctxGet(); if (AL.url) { const a = AL.au || (AL.au = new Audio(AL.url)); a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
+    }
+    function paintAlarm() {
+      const el = $('#ly-al'); el.classList.toggle('hidden', !AL.on); if (!AL.on) return;
+      el.innerHTML = test
+        ? '<b>🔊 Tes alarm</b><p class="text-sm mt-1">Begini bunyi dan getaran saat waktu habis.</p><div class="flex gap-2 mt-3"><button class="btn" data-act="off" type="button">Hentikan tes</button></div>'
+        : '<b class="ly-ah">⏰ Waktu layar habis!</b><p class="text-sm mt-1">Pemakaian ' + mm(sec()) + ' sudah mencapai batas ' + mm(s.lim * 60) + '. Letakkan HP dan istirahat.</p><div class="flex flex-wrap gap-2 mt-3"><button class="btn btn-primary" data-act="end" type="button">■ Berhenti pakai HP</button><button class="btn" data-act="off" type="button">🔕 Matikan alarm</button></div><p class="text-xs mt-2">Jika hanya alarm yang dimatikan dan sesi masih berjalan, alarm berbunyi lagi ' + s.snz + ' menit kemudian.</p>';
+    }
+    function startAlarm(isTest) {
+      if (AL.on) return; AL.on = true; test = !!isTest; startSound(); startVib();
+      clearTimeout(AL.st); const ms = test ? 8000 : (s.dur > 0 ? s.dur * 1000 : 0); if (ms) AL.st = setTimeout(() => stopAlarm(), ms);
+      if (!test) {
+        Util.toast('Batas layar tercapai. Saatnya istirahat.');
+        try { if (window.Notification && Notification.permission === 'granted') new Notification('Batas layar tercapai', { body: 'Sudah ' + mm(sec()) + ' hari ini. Letakkan HP dan istirahat.', tag: 'ly-limit', requireInteraction: true, vibrate: PAT }); } catch (e) { /* abaikan */ }
+      }
+      paintAlarm();
+    }
+    function stopAlarm() {
+      if (!AL.on) return; AL.on = false; clearTimeout(AL.st); stopSound(); stopVib();
+      if (!test) nextAl = Date.now() + s.snz * 60000; test = false; paintAlarm();
+    }
+    function startSession() {
+      askNotif(); unlock(); s.run = Date.now(); s.beat = s.run; lastBrk = s.run; nextAl = 0; stale = null; save();
+      if (sec() >= s.lim * 60) Util.toast('Batas hari ini sudah habis. Alarm akan berbunyi.');
+    }
+    function stopSession() { if (s.run) credit(s.run, Date.now()); s.run = 0; s.beat = 0; stale = null; stopAlarm(); nextAl = 0; save(); }
+
+    /* ---------- Tampilan ---------- */
+    function paintStale() {
+      const el = $('#ly-stale'); el.classList.toggle('hidden', !stale); if (!stale) return;
+      el.innerHTML = '<div class="warn mb-3"><b>Sesi lama masih tercatat berjalan.</b><p class="text-sm mt-1">Dimulai ' + clock(stale.start) + ' dan halaman terakhir aktif ' + clock(stale.beat) + '. Apakah Anda masih memakai HP?</p><div class="flex flex-wrap gap-2 mt-2"><button class="btn" data-st="keep" type="button">Ya, lanjutkan</button><button class="btn" data-st="beat" type="button">Hentikan pukul ' + clock(stale.beat) + '</button><button class="btn" data-st="now" type="button">Hentikan sekarang</button></div></div>';
+    }
+    function hist() {
+      const now = Date.now(), ds = Array.from({ length: 7 }, (_, k) => addDays(ymd(), k - 6)), lim = s.lim * 60, mx = Math.max(lim, ...ds.map(d => dayTotal(d, now)));
+      $('#ly-h').innerHTML = ds.map(d => { const v = dayTotal(d, now); return '<div class="ly-hr"><span>' + idn(d).slice(0, 6) + '</span><div class="pbar"><i class="' + (v > lim ? 'over' : '') + '" style="width:' + Math.min(100, v / mx * 100) + '%"></i></div><time class="tabular">' + mm(v) + '</time></div>'; }).join('') + '<p class="muted text-xs mt-1">Merah = melewati batas harian (' + mm(lim) + ').</p>';
+    }
+    function paint() {
+      const now = Date.now(), t = sec(now), lim = s.lim * 60, run = !!s.run, over = t >= lim;
+      $('#ly-t').textContent = mm(t); $('#ly-l').textContent = mm(lim);
+      $('#ly-rm').textContent = over ? (t - lim < 60 ? 'Habis!' : 'Lewat ' + mm(t - lim)) : mm(lim - t);
+      const pi = $('#ly-pi'); pi.style.width = Math.min(100, t / lim * 100) + '%'; pi.style.background = over ? '#d93a3a' : ''; $('#ly-pp').textContent = Math.round(t / lim * 100) + '% dari batas harian';
+      $('#ly-card').classList.toggle('on', run); $('#ly-sl').textContent = run ? 'SESI AKTIF' : 'SESI MATI';
+      $('#ly-tm').textContent = run ? hms((now - s.run) / 1000) : '00:00:00';
+      $('#ly-sd').textContent = run ? 'Dihitung sejak ' + clock(s.run) + '. Tekan Berhenti saat selesai memakai HP. Biarkan halaman ini terbuka agar alarm bisa berbunyi.' : 'Tidak ada waktu yang sedang dihitung dan alarm nonaktif. Tekan Mulai saat mulai memakai HP.';
+      $('#ly-go').textContent = run ? '■ Berhenti pakai HP' : '▶ Mulai sesi layar';
+      const k = over ? (run ? 'or' : 'o') : t >= lim * .8 ? 'n' + Math.round(t / lim * 100) : '';
+      if (k !== lastK) {
+        lastK = k;
+        $('#ly-w').innerHTML = over ? (run ? '<div class="warn">⚠ Batas hari ini terlewati dan sesi masih berjalan.</div>' : '<div class="warn">Batas hari ini sudah tercapai. Sesi mati, jadi tidak ada alarm.</div>')
+          : k ? '<div class="warn">Hampir mencapai batas (' + Math.round(t / lim * 100) + '%).</div>' : '';
+      }
+      if (run) { s.beat = now; if (now - lastSave >= 5000) { lastSave = now; save(); } }
+      if (AL.on && !test && (!run || !over)) stopAlarm();
+      if (run && over && !AL.on && !stale && now >= nextAl) startAlarm(false);
+      if (AL.on && !test) paintAlarm();
+      if (run && !over) { clearTimeout(AL.lt); AL.lt = setTimeout(paint, Math.max(200, (lim - t) * 1000 + 120)); }
+      if (run && now - lastBrk >= s.brk * 60000) { lastBrk = now; notify('Istirahat mata', 'Lihat objek jauh 20 detik, lalu kedipkan mata.'); if (s.vib && canVib) { try { navigator.vibrate(300); } catch (e) { /* abaikan */ } } }
+      if (now - lastH >= 30000) { lastH = now; hist(); }
+    }
+    function fillSettings() {
+      $('#ly-lim').value = s.lim; $('#ly-brk').value = s.brk; $('#ly-vib').checked = !!s.vib; $('#ly-snd').checked = !!s.snd; $('#ly-vol').value = s.vol; $('#ly-vv').textContent = s.vol;
+      $('#ly-tone').innerHTML = opt([['alarm', 'Alarm klasik'], ['bel', 'Bel lembut'], ['melodi', 'Melodi ceria'], ['sirine', 'Sirine']].concat(AL.url ? [['musik', 'Musik saya: ' + (s.cust || 'file')]] : []), s.tone === 'musik' && !AL.url ? 'alarm' : s.tone);
+      $('#ly-dur').innerHTML = opt([[30, '30 detik'], [60, '1 menit'], [180, '3 menit'], [0, 'Sampai saya matikan']], s.dur);
+      $('#ly-snz').innerHTML = opt([[1, '1 menit'], [3, '3 menit'], [5, '5 menit'], [10, '10 menit'], [15, '15 menit']], s.snz);
+      $('#ly-fn').textContent = AL.url ? 'Musik terpilih: ' + (s.cust || 'file') + '. Disimpan di perangkat ini.' : 'Belum ada musik sendiri. Maks 15 MB, disimpan di perangkat ini.';
+      $('#ly-fdel').classList.toggle('hidden', !AL.url);
+      if (!canVib) { $('#ly-vib').disabled = true; $('#ly-vh').textContent = 'Perangkat atau browser ini tidak mendukung getaran (iPhone/Safari tidak bisa).'; }
+    }
+
+    /* ---------- Musik sendiri (IndexedDB) ---------- */
+    const idb = () => new Promise((ok, no) => { const r = indexedDB.open('rt-layar', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    const idbDo = (mode, fn) => idb().then(db => new Promise((ok, no) => { const tx = db.transaction('f', mode), rq = fn(tx.objectStore('f')); tx.oncomplete = () => { db.close(); ok(rq && rq.result); }; tx.onerror = () => no(tx.error); }));
+    const setMusic = blob => { if (AL.url) URL.revokeObjectURL(AL.url); AL.au = null; AL.url = blob ? URL.createObjectURL(blob) : ''; };
+    try { idbDo('readonly', st => st.get('musik')).then(b => { if (b) { setMusic(b); fillSettings(); } }).catch(() => { /* tanpa musik sendiri */ }); } catch (e) { /* abaikan */ }
+
+    /* ---------- Event ---------- */
+    $('#ly-go').addEventListener('click', () => { if (s.run) stopSession(); else startSession(); paint(); hist(); });
+    root.addEventListener('click', e => {
+      const a = e.target.closest('[data-act]'); if (a) { if (a.dataset.act === 'end') { stopSession(); paint(); hist(); } else { const wasTest = test; stopAlarm(); if (!wasTest && s.run) Util.toast('Alarm dimatikan. Diingatkan lagi ' + s.snz + ' menit jika masih dipakai.'); } return; }
+      const t = e.target.closest('[data-st]'); if (t) {
+        const k = t.dataset.st; if (k === 'keep') { s.beat = Date.now(); lastBrk = Date.now(); } else { credit(stale.start, k === 'beat' ? stale.beat : Date.now()); s.run = 0; s.beat = 0; }
+        stale = null; save(); paintStale(); paint(); hist();
+      }
+    });
+    $('#ly-lim').addEventListener('change', () => { s.lim = Math.max(1, parseFloat($('#ly-lim').value) || s.lim); $('#ly-lim').value = s.lim; save(); lastK = ''; paint(); hist(); });
+    $('#ly-brk').addEventListener('change', () => { s.brk = Math.max(1, parseFloat($('#ly-brk').value) || s.brk); $('#ly-brk').value = s.brk; save(); });
+    $('#ly-vib').addEventListener('change', e => { s.vib = e.target.checked; save(); if (s.vib && canVib) { try { navigator.vibrate(200); } catch (x) { /* abaikan */ } } });
+    $('#ly-snd').addEventListener('change', e => { s.snd = e.target.checked; save(); });
+    $('#ly-tone').addEventListener('change', e => { s.tone = e.target.value; save(); });
+    $('#ly-vol').addEventListener('input', e => { s.vol = +e.target.value; $('#ly-vv').textContent = s.vol; if (AL.au) AL.au.volume = Math.min(1, s.vol / 100); });
+    $('#ly-vol').addEventListener('change', save);
+    $('#ly-dur').addEventListener('change', e => { s.dur = +e.target.value; save(); });
+    $('#ly-snz').addEventListener('change', e => { s.snz = +e.target.value; save(); });
+    $('#ly-file').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(f.name)) { Util.toast('Pilih file audio (mp3, m4a, wav, ogg).'); e.target.value = ''; return; }
+      if (f.size > 15 * 1024 * 1024) { Util.toast('Ukuran musik maksimal 15 MB.'); e.target.value = ''; return; }
+      try { await idbDo('readwrite', st => st.put(f, 'musik')); } catch (x) { Util.toast('Penyimpanan perangkat penuh atau diblokir. Musik hanya dipakai sampai halaman ditutup.'); }
+      setMusic(f); s.cust = f.name.slice(0, 60); s.tone = 'musik'; save(); fillSettings(); e.target.value = ''; Util.toast('Musik dipilih. Tekan Tes alarm untuk mencoba.');
+    });
+    $('#ly-fdel').addEventListener('click', async () => { try { await idbDo('readwrite', st => st.delete('musik')); } catch (x) { /* abaikan */ } setMusic(null); s.cust = ''; if (s.tone === 'musik') s.tone = 'alarm'; save(); fillSettings(); });
+    $('#ly-test').addEventListener('click', () => { if (AL.on) { stopAlarm(); return; } unlock(); startAlarm(true); });
+    const num = () => parseFloat($('#ly-add').value);
+    $('#ly-ad').addEventListener('click', () => { const n = num(); if (!(n > 0)) { Util.toast('Isi jumlah menit dulu.'); return; } s.days[ymd()] = (s.days[ymd()] || 0) + n * 60; save(); $('#ly-add').value = ''; lastK = ''; paint(); hist(); });
+    $('#ly-sub').addEventListener('click', () => { const n = num(); if (!(n > 0)) { Util.toast('Isi jumlah menit dulu.'); return; } s.days[ymd()] = Math.max(0, (s.days[ymd()] || 0) - n * 60); save(); $('#ly-add').value = ''; lastK = ''; paint(); hist(); });
+    let clr = 0;
+    $('#ly-clr').addEventListener('click', e => {
+      if (!clr) { e.currentTarget.textContent = 'Yakin? Ketuk lagi untuk menghapus'; clr = setTimeout(() => { clr = 0; e.currentTarget.textContent = 'Hapus data hari ini'; }, 3500); return; }
+      clearTimeout(clr); clr = 0; e.currentTarget.textContent = 'Hapus data hari ini'; delete s.days[ymd()]; if (s.run) { s.run = Date.now(); s.beat = s.run; lastBrk = s.run; } save(); lastK = ''; paint(); hist();
+    });
+    document.addEventListener('visibilitychange', onVis); function onVis() { if (!root.isConnected) { document.removeEventListener('visibilitychange', onVis); return; } if (!document.hidden) paint(); }
+
+    /* ---------- Mulai ---------- */
+    if (s.run && Date.now() - (s.beat || s.run) > 180000) stale = { start: s.run, beat: s.beat || s.run };
+    fillSettings(); paintStale(); paint(); hist();
+    const iv = setInterval(() => {
+      if (!root.isConnected) { clearInterval(iv); clearTimeout(AL.lt); clearTimeout(clr); stopAlarm(); if (AL.au) { try { AL.au.pause(); } catch (e) { /* abaikan */ } } if (AL.url) URL.revokeObjectURL(AL.url); try { if (AL.ctx) AL.ctx.close(); } catch (e) { /* abaikan */ } if (s.run) save(); return; }
+      paint();
+    }, 1000);
   } });
 
 /* ---------- Makanan Sehat (penjelasan) ---------- */
@@ -7728,7 +8003,7 @@ T({ id: 'keamanan-wifi', name: 'Cek Keamanan WiFi Anda', category: 'Info', badge
   keywords: 'wifi keamanan password sandi router wpa2 wpa3 enkripsi jaringan rumah tetangga cek kuat lemah',
   icon: '<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
   mount(root) {
-    root.innerHTML = '<label class="block text-sm font-semibold mb-2" for="wf-p">Ketik kata sandi WiFi Anda sendiri (hanya diuji di browser ini)</label><div class="flex flex-wrap gap-2"><input id="wf-p" class="field" style="flex:1 1 100%" type="password" autocomplete="new-password" placeholder="mis. kata sandi router Anda"><button id="wf-go" class="btn btn-primary" type="button" style="flex:1 1 auto;white-space:nowrap">Cek kekuatan</button><button id="wf-tg" class="btn" type="button" style="flex:1 1 auto;white-space:nowrap">Lihat / sembunyikan</button></div><div id="wf-score" class="mt-4"></div><h3 class="font-extrabold mt-5 mb-2">Checklist pengamanan jaringan</h3><div id="wf-chk" class="grid gap-2"></div><p class="warn mt-4">Alat ini hanya membantu mengamankan milik Anda sendiri. Membobol, menyadap, atau memakai WiFi milik orang lain tanpa izin adalah pelanggaran dan bisa dijerat hukum. Jika ingin menjelajah di tempat umum, gunakan VPN tepercaya.</p>';
+    root.innerHTML = '<label class="block text-sm font-semibold mb-2" for="wf-p">Ketik kata sandi WiFi Anda sendiri (hanya diuji di browser ini)</label><div class="flex flex-wrap gap-2"><input id="wf-p" class="field" style="flex:1 1 100%" type="password" autocomplete="new-password" placeholder="mis. kata sandi router Anda"><button id="wf-go" class="btn btn-primary" type="button" style="flex:1 1 auto;white-space:nowrap">Cek kekuatan</button><button id="wf-tg" class="btn" type="button" style="flex:1 1 auto;white-space:nowrap">Lihat / sembunyikan</button></div><div id="wf-score" class="mt-4"></div><h3 class="font-extrabold mt-5 mb-2">Checklist pengamanan jaringan</h3><div id="wf-chk" class="grid gap-2"></div>';
     const $ = x => q1(root, x);
     const CHK = [
       'Gunakan WPA2-PSK atau WPA3 pada pengaturan router; jangan WEP atau terbuka (Open).',
@@ -7754,7 +8029,7 @@ T({ id: 'keamanan-wifi', name: 'Cek Keamanan WiFi Anda', category: 'Info', badge
       $('#wf-score').innerHTML = '<div class="stat fx-in"><div class="flex justify-between text-sm font-semibold mb-1"><span>Kekuatan kata sandi</span><span style="color:' + lv[1] + '">' + lv[0] + ' · ' + sc + '/100</span></div><div class="pbar"><i style="width:' + sc + '%"></i></div>' + (tips.length ? '<ul class="text-sm list-disc pl-5 mt-3 gap-1 grid">' + tips.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '<p class="text-sm mt-3">Kata sandi tergolong kuat. Jangan memakainya ulang di akun lain.</p>') + '</div>';
     });
     $('#wf-tg').addEventListener('click', () => { const i = $('#wf-p'); i.type = i.type === 'password' ? 'text' : 'password'; });
-    $('#wf-chk').innerHTML = CHK.map((c, i) => '<label class="stat flex gap-3 items-start text-sm"><input type="checkbox" data-i="' + i + '" style="margin-top:.25rem"><span>' + c + '</span></label>').join('') + '<p class="muted text-xs mt-2">Centang yang sudah dilakukan; tidak ada data yang dikirim.</p>';
+    $('#wf-chk').innerHTML = CHK.map((c, i) => '<label class="stat flex gap-3 items-start text-sm"><input type="checkbox" data-i="' + i + '" style="margin-top:.25rem"><span>' + c + '</span></label>').join('');
     $('#wf-chk').addEventListener('change', () => Util.toast('Checklist diperbarui (tersimpan di sesi ini)'));
   } });
 
