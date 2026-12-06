@@ -46,6 +46,13 @@ if (!xml.includes('.fileprovider')) {
   const fpFile = path.join(xmlDir, 'file_paths.xml');
   if (!fs.existsSync(fpFile)) fs.writeFileSync(fpFile, '<?xml version="1.0" encoding="utf-8"?>\n<paths><cache-path name="cache" path="." /><external-path name="ext" path="." /></paths>\n');
 }
+/* service notifikasi pemutar musik */
+if (!xml.includes('.MusicService')) xml = xml.replace(/<\/application>/, `
+        <service
+            android:name="${appId}.MusicService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+    </application>`);
 if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
@@ -60,6 +67,15 @@ const perms = [
   ['uses-permission', 'android.permission.MODIFY_AUDIO_SETTINGS'],
   ['uses-permission', 'android.permission.ACCESS_COARSE_LOCATION'],
   ['uses-permission', 'android.permission.ACCESS_FINE_LOCATION'],
+  /* notifikasi pengingat (Pengingat Waktu Tidur, Batas Waktu Layar HP) */
+  ['uses-permission', 'android.permission.POST_NOTIFICATIONS'],
+  ['uses-permission', 'android.permission.SCHEDULE_EXACT_ALARM'],
+  ['uses-permission', 'android.permission.RECEIVE_BOOT_COMPLETED'],
+  ['uses-permission', 'android.permission.VIBRATE'],
+  ['uses-permission', 'android.permission.WAKE_LOCK'],
+  /* notifikasi pemutar musik (foreground service mediaPlayback) */
+  ['uses-permission', 'android.permission.FOREGROUND_SERVICE'],
+  ['uses-permission', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'],
   ['uses-feature', 'android.hardware.camera'],
   ['uses-feature', 'android.hardware.microphone'],
   ['uses-feature', 'android.hardware.location']
@@ -74,3 +90,40 @@ for (const [tag, name] of perms) {
 if (add) xml = xml.replace(/<application/, add + '\n    <application');
 fs.writeFileSync(manifest, xml);
 console.log('✓ AndroidManifest.xml diperbarui');
+
+/* 4. Notifikasi pengingat: ikon kecil + 4 nada (res/raw) untuk channel notifikasi Android 8+ */
+const res = path.join(root, 'android/app/src/main/res');
+fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
+fs.writeFileSync(path.join(res, 'drawable/ic_stat_rx.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,22c1.1,0 2,-0.9 2,-2h-4c0,1.1 0.89,2 2,2zM18,16v-5c0,-3.07 -1.64,-5.64 -4.5,-6.32V4c0,-0.83 -0.67,-1.5 -1.5,-1.5s-1.5,0.67 -1.5,1.5v0.68C7.63,5.36 6,7.92 6,11v5l-2,2v1h16v-1l-2,-2z"/>
+</vector>
+`);
+console.log('✓ ikon notifikasi ic_stat_rx');
+
+const SR = 22050;
+function wav(kind) {
+  const len = Math.round(SR * 6), buf = new Float32Array(len);
+  const tone = (f, st, d, type, g, f2) => {
+    const s0 = Math.round(st * SR), n = Math.round(d * SR); let ph = 0;
+    for (let i = 0; i < n && s0 + i < len; i++) {
+      const t = i / SR, fr = f2 ? f + (f2 - f) * (i / n) : f; ph += fr / SR;
+      const x = ph % 1, w = type === 'square' ? (x < .5 ? 1 : -1) : type === 'sawtooth' ? 2 * x - 1 : type === 'triangle' ? 4 * Math.abs(x - .5) - 1 : Math.sin(2 * Math.PI * ph);
+      const env = Math.min(1, t / .02) * Math.exp(-4 * t / d);
+      buf[s0 + i] += w * env * (g || 1) * .35;
+    }
+  };
+  for (let r = 0; r < 3; r++) {
+    if (kind === 'bel') { const o = r * 1.9; tone(1046.5, o, 1.2, 'sine'); tone(1568, o, .9, 'sine', .4); tone(2093, o, .5, 'sine', .2); }
+    else if (kind === 'melodi') { const o = r * 1.9; [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25].forEach((f, i) => tone(f, o + i * .22, .24, 'triangle', .9)); }
+    else if (kind === 'sirine') { const o = r * 1.9; tone(600, o, .9, 'sawtooth', .5, 1200); tone(1200, o + .9, .9, 'sawtooth', .5, 600); }
+    else { const o = r * 1.7; for (let k = 0; k < 4; k++) tone(k % 2 ? 660 : 880, o + k * .3, .22, 'square', .45); }
+  }
+  const out = Buffer.alloc(44 + len * 2);
+  out.write('RIFF', 0); out.writeUInt32LE(36 + len * 2, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22);
+  out.writeUInt32LE(SR, 24); out.writeUInt32LE(SR * 2, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(len * 2, 40);
+  for (let i = 0; i < len; i++) out.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(Math.tanh(buf[i]) * 32767))), 44 + i * 2);
+  return out;
+}
+fs.mkdirSync(path.join(res, 'raw'), { recursive: true });
+for (const k of ['alarm', 'bel', 'melodi', 'sirine']) { fs.writeFileSync(path.join(res, 'raw', `rx_${k}.wav`), wav(k)); console.log('✓ nada notifikasi rx_' + k + '.wav'); }
