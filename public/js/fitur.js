@@ -3116,6 +3116,9 @@ const store = {
 };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast = m => { if (window.Util && Util.toast) Util.toast(m); else if (window.RyntaxNotice) window.RyntaxNotice.show(m); else alert(m); };
+/* Dialog bergaya aplikasi (bukan prompt/confirm bawaan browser) */
+const askText = o => window.RyntaxPrompt ? RyntaxPrompt(o) : Promise.resolve(prompt(o.title, o.value || ''));
+const askYes = o => window.RyntaxConfirm ? RyntaxConfirm(o) : Promise.resolve(confirm(o.title));
 
 /* Perluas ENDPOINTS untuk layanan baru: kosong = belum terhubung backend. */
 try {
@@ -3124,6 +3127,7 @@ try {
 
 const RT = { $, $$, store, esc, toast, ver: '2.0.0' };
 window.RT = RT;
+RT.askText = askText; RT.askYes = askYes;
 
 /* ---------------- Tema gelap/terang ---------------- */
 RT.theme = {
@@ -5757,18 +5761,18 @@ RT.page_cloud = function (sec) {
     $$('[data-prev]', sec).forEach(b => b.onclick = () => guard(() => preview(files.find(f => f.id === b.dataset.prev))));
     $$('[data-dl]', sec).forEach(b => b.onclick = () => guard(() => download(files.find(f => f.id === b.dataset.dl))));
     $$('[data-del]', sec).forEach(b => b.onclick = () => guard(async () => {
-      const f = files.find(x => x.id === b.dataset.del); if (!f) return; if (!confirm('Hapus ' + f.name + '?')) return;
+      const f = files.find(x => x.id === b.dataset.del); if (!f) return; if (!await RT.askYes({ title: 'Hapus file?', message: f.name, danger: true, icon: 'fa-trash', okText: 'Hapus' })) return;
       await store.delFile(f); toast('File dihapus.'); await refresh();
     }));
     $$('[data-ren]', sec).forEach(b => b.onclick = () => guard(async () => {
       const f = files.find(x => x.id === b.dataset.ren); if (!f) return;
-      const n = (prompt('Nama baru:', f.name) || '').trim(); if (n) { await store.renFile(f, n); await refresh(); }
+      const n = (await RT.askText({ title: 'Ganti nama file', value: f.name, placeholder: 'Nama file', icon: 'fa-file-pen' }) || '').trim(); if (n) { await store.renFile(f, n); await refresh(); }
     }));
     $$('[data-del-f]', sec).forEach(b => b.onclick = () => guard(async () => {
       const root = folders.find(x => x.id === b.dataset.delF); if (!root) return;
       const ids = [root.id]; for (let i = 0; i < ids.length; i++) folders.forEach(x => { if (x.parentId === ids[i] && ids.indexOf(x.id) < 0) ids.push(x.id); });
       const inside = files.filter(x => ids.indexOf(x.folderId) >= 0);
-      if (!confirm('Hapus folder "' + root.name + '"' + (inside.length ? ' beserta ' + inside.length + ' file di dalamnya' : '') + '?')) return;
+      if (!await RT.askYes({ title: 'Hapus folder?', message: '"' + root.name + '"' + (inside.length ? ' beserta ' + inside.length + ' file di dalamnya' : ''), danger: true, icon: 'fa-trash', okText: 'Hapus' })) return;
       for (const f of inside) await store.delFile(f);
       for (const id of ids.slice().reverse()) { const fo = folders.find(x => x.id === id); if (fo) await store.delFolder(fo); }
       if (ids.indexOf(folderId) >= 0) folderId = root.parentId || 'root';
@@ -5776,7 +5780,7 @@ RT.page_cloud = function (sec) {
     }));
     $$('[data-ren-f]', sec).forEach(b => b.onclick = () => guard(async () => {
       const f = folders.find(x => x.id === b.dataset.renF); if (!f) return;
-      const n = (prompt('Nama folder:', f.name) || '').trim(); if (n) { await store.renFolder(f, n); await refresh(); }
+      const n = (await RT.askText({ title: 'Ganti nama folder', value: f.name, placeholder: 'Nama folder', icon: 'fa-folder-open' }) || '').trim(); if (n) { await store.renFolder(f, n); await refresh(); }
     }));
   }
 
@@ -5812,7 +5816,7 @@ RT.page_cloud = function (sec) {
     });
   });
   $('#cl-folder', sec).onclick = () => guard(async () => {
-    const name = (prompt('Nama folder baru:') || '').trim(); if (!name) return;
+    const name = (await RT.askText({ title: 'Folder Baru', message: 'Beri nama folder baru.', placeholder: 'Nama folder', icon: 'fa-folder-plus', okText: 'Buat' }) || '').trim(); if (!name) return;
     await store.addFolder(name, folderId); await refresh();
   });
   $('#cl-q', sec).addEventListener('input', render);
@@ -5825,7 +5829,7 @@ RT.page_cloud = function (sec) {
     if (!lf.length && !lfo.length) { b.hidden = true; return; }
     b.hidden = false; b.innerHTML = '<i class="fas fa-cloud-arrow-up"></i> Pindahkan ' + lf.length + ' file lokal';
     b.onclick = () => guard(async () => {
-      if (!confirm('Pindahkan ' + lf.length + ' file lokal ke server? Salinan lokal dihapus setelah berhasil.')) return;
+      if (!await RT.askYes({ title: 'Pindahkan file lokal?', message: lf.length + ' file lokal akan dipindahkan ke server. Salinan lokal dihapus setelah berhasil.', icon: 'fa-cloud-arrow-up', okText: 'Pindahkan' })) return;
       const have = new Set(folders.map(x => x.id)); let ok = 0, fail = 0, used = files.reduce((a, f) => a + f.size, 0);
       for (const fo of lfo.slice().sort((a, c) => a.at - c.at)) { if (have.has(fo.id)) continue; try { await cloud.addFolder(fo.name, fo.parentId || 'root', fo.id); have.add(fo.id); await local.delFolder(fo); } catch (e) { fail++; } }
       for (const f of lf) {
@@ -5961,8 +5965,8 @@ RT.page_community = function (sec) {
       RT.community.posts.push({ id: 'p' + Date.now().toString(36), user: meName, text: txt, at: Date.now(), likes: [], comments: [] }); RT.community.save('posts'); RT.notif.push('social', 'Postingan terbit', 'Post Anda tersimpan di mode lokal.'); render();
     };
     $$('[data-like]', host).forEach(b => b.onclick = () => { const p = RT.community.posts.find(x => x.id === b.dataset.like); const i = p.likes.indexOf(meName); i >= 0 ? p.likes.splice(i, 1) : p.likes.push(meName); RT.community.save('posts'); render(); });
-    $$('[data-cmt]', host).forEach(b => b.onclick = () => { const p = RT.community.posts.find(x => x.id === b.dataset.cmt); const txt = prompt('Komentar Anda:'); if (txt) { p.comments.push({ user: meName, text: txt.slice(0, 300), at: Date.now() }); RT.community.save('posts'); render(); } });
-    $$('[data-report]', host).forEach(b => b.onclick = () => { const p = RT.community.posts.find(x => x.id === b.dataset.report); const reason = prompt('Alasan laporan (spam / ujaran / konten melanggar / lainnya):', 'spam'); RT.community.reports.push({ id: 'r' + Date.now().toString(36), target: p.user, reason, at: Date.now() }); RT.community.save('reports'); toast('Laporan tersimpan untuk ditinjau admin lokal.'); });
+    $$('[data-cmt]', host).forEach(b => b.onclick = async () => { const p = RT.community.posts.find(x => x.id === b.dataset.cmt); const txt = await RT.askText({ title: 'Komentar', placeholder: 'Tulis komentar Anda', icon: 'fa-comment-dots', okText: 'Kirim', maxLength: 300 }); if (txt && txt.trim()) { p.comments.push({ user: meName, text: txt.slice(0, 300), at: Date.now() }); RT.community.save('posts'); render(); } });
+    $$('[data-report]', host).forEach(b => b.onclick = async () => { const p = RT.community.posts.find(x => x.id === b.dataset.report); const reason = await RT.askText({ title: 'Laporkan postingan', message: 'Alasan: spam / ujaran / konten melanggar / lainnya', value: 'spam', icon: 'fa-flag', okText: 'Laporkan' }); if (reason === null) return; RT.community.reports.push({ id: 'r' + Date.now().toString(36), target: p.user, reason, at: Date.now() }); RT.community.save('reports'); toast('Laporan tersimpan untuk ditinjau admin lokal.'); });
     $$('[data-block]', host).forEach(b => b.onclick = () => { const u = b.dataset.block; if (!blockedSet.has(u)) { blockedSet.add(u); RT.community.blocked.push(u); RT.community.save('blocked'); toast(u + ' diblokir di perangkat ini.'); render(); } });
   }
   function renderFriends() {

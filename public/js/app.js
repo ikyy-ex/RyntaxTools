@@ -504,25 +504,29 @@ const Util = {
 // Ekspos Util agar fitur.js, keamanan.js, dll. memakai notifikasi modern (bukan alert bawaan browser)
 window.Util = Util;
 
+// Gaya dialog (dipakai RyntaxConfirm & RyntaxPrompt)
+function rcfStyle() {
+  if (document.getElementById('rcf-style')) return;
+  const st = document.createElement('style'); st.id = 'rcf-style';
+  st.textContent = '.rcf-back{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,14,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:rcfFade .18s ease}' +
+    '.rcf-card{width:100%;max-width:360px;border-radius:22px;padding:26px 22px 18px;text-align:center;color:#fff;background:linear-gradient(180deg,rgba(30,38,62,.98),rgba(15,20,36,.98));border:1px solid rgba(148,163,255,.28);box-shadow:0 24px 60px rgba(0,0,0,.55);animation:rcfPop .22s cubic-bezier(.2,.9,.3,1.2)}' +
+    '.rcf-ico{width:58px;height:58px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;background:rgba(56,189,248,.15);color:#38bdf8;box-shadow:0 0 0 6px rgba(56,189,248,.08)}' +
+    '.rcf-card.danger .rcf-ico{background:rgba(239,68,68,.15);color:#f87171;box-shadow:0 0 0 6px rgba(239,68,68,.08)}' +
+    '.rcf-t{font-size:1.08rem;font-weight:700;margin:0 0 6px}.rcf-m{font-size:.88rem;line-height:1.5;color:#a1a1aa;margin:0;white-space:pre-wrap;word-break:break-word}' +
+    '.rcf-row{display:flex;gap:10px;margin-top:20px}.rcf-row button{flex:1;border:0;border-radius:14px;padding:12px;font-weight:700;font-size:.92rem;cursor:pointer;color:#fff}' +
+    '.rcf-no{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)!important}' +
+    '.rcf-yes{background:linear-gradient(135deg,#0ea5e9,#6366f1);box-shadow:0 8px 20px rgba(99,102,241,.35)}' +
+    '.rcf-card.danger .rcf-yes{background:linear-gradient(135deg,#ef4444,#be123c);box-shadow:0 8px 20px rgba(239,68,68,.35)}' +
+    '.rcf-row button:active{transform:scale(.98)}@keyframes rcfFade{from{opacity:0}to{opacity:1}}@keyframes rcfPop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}';
+  document.head.appendChild(st);
+}
+
 // Dialog konfirmasi bergaya aplikasi (pengganti confirm() bawaan browser).
 // Pakai: const ok = await RyntaxConfirm({ title, message, okText, cancelText, danger, icon })
 window.RyntaxConfirm = function (o) {
   o = o || {};
   return new Promise(function (resolve) {
-    if (!document.getElementById('rcf-style')) {
-      const st = document.createElement('style'); st.id = 'rcf-style';
-      st.textContent = '.rcf-back{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,14,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:rcfFade .18s ease}' +
-        '.rcf-card{width:100%;max-width:360px;border-radius:22px;padding:26px 22px 18px;text-align:center;color:#fff;background:linear-gradient(180deg,rgba(30,38,62,.98),rgba(15,20,36,.98));border:1px solid rgba(148,163,255,.28);box-shadow:0 24px 60px rgba(0,0,0,.55);animation:rcfPop .22s cubic-bezier(.2,.9,.3,1.2)}' +
-        '.rcf-ico{width:58px;height:58px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;background:rgba(56,189,248,.15);color:#38bdf8;box-shadow:0 0 0 6px rgba(56,189,248,.08)}' +
-        '.rcf-card.danger .rcf-ico{background:rgba(239,68,68,.15);color:#f87171;box-shadow:0 0 0 6px rgba(239,68,68,.08)}' +
-        '.rcf-t{font-size:1.08rem;font-weight:700;margin:0 0 6px}.rcf-m{font-size:.88rem;line-height:1.5;color:#a1a1aa;margin:0;white-space:pre-wrap;word-break:break-word}' +
-        '.rcf-row{display:flex;gap:10px;margin-top:20px}.rcf-row button{flex:1;border:0;border-radius:14px;padding:12px;font-weight:700;font-size:.92rem;cursor:pointer;color:#fff}' +
-        '.rcf-no{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)!important}' +
-        '.rcf-yes{background:linear-gradient(135deg,#0ea5e9,#6366f1);box-shadow:0 8px 20px rgba(99,102,241,.35)}' +
-        '.rcf-card.danger .rcf-yes{background:linear-gradient(135deg,#ef4444,#be123c);box-shadow:0 8px 20px rgba(239,68,68,.35)}' +
-        '.rcf-row button:active{transform:scale(.98)}@keyframes rcfFade{from{opacity:0}to{opacity:1}}@keyframes rcfPop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}';
-      document.head.appendChild(st);
-    }
+    rcfStyle();
     const esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     const back = document.createElement('div'); back.className = 'rcf-back'; back.setAttribute('role', 'alertdialog');
     back.innerHTML = '<div class="rcf-card' + (o.danger ? ' danger' : '') + '"><div class="rcf-ico"><i class="fas ' + esc(o.icon || (o.danger ? 'fa-right-from-bracket' : 'fa-circle-question')) + '"></i></div>' +
@@ -536,6 +540,36 @@ window.RyntaxConfirm = function (o) {
     document.addEventListener('keydown', onKey);
     (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(back);
     back.querySelector('.rcf-no').focus();
+  });
+};
+
+// Dialog input bergaya aplikasi (pengganti prompt() bawaan browser).
+// Pakai: const teks = await RyntaxPrompt({ title, message, value, placeholder, okText, cancelText, icon }) -> string, atau null bila dibatalkan
+window.RyntaxPrompt = function (o) {
+  o = o || {};
+  return new Promise(function (resolve) {
+    rcfStyle();
+    if (!document.getElementById('rcp-style')) {
+      const st = document.createElement('style'); st.id = 'rcp-style';
+      st.textContent = '.rcf-in{display:block;width:100%;box-sizing:border-box;margin-top:16px;padding:13px 14px;border-radius:14px;font:inherit;font-size:.95rem;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(148,163,255,.28);outline:0;text-align:left;transition:border-color .2s,box-shadow .2s}' +
+        '.rcf-in::placeholder{color:#71717a}.rcf-in:focus{border-color:#818cf8!important;box-shadow:0 0 0 3px rgba(99,102,241,.25)!important;outline:0!important}';
+      document.head.appendChild(st);
+    }
+    const esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    const back = document.createElement('div'); back.className = 'rcf-back'; back.setAttribute('role', 'dialog');
+    back.innerHTML = '<form class="rcf-card"><div class="rcf-ico"><i class="fas ' + esc(o.icon || 'fa-pen') + '"></i></div>' +
+      '<h3 class="rcf-t">' + esc(o.title || 'Masukkan teks') + '</h3>' + (o.message ? '<p class="rcf-m">' + esc(o.message) + '</p>' : '') +
+      '<input class="rcf-in" type="text" maxlength="' + (o.maxLength || 120) + '" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="' + esc(o.placeholder || '') + '" value="' + esc(o.value || '') + '">' +
+      '<div class="rcf-row"><button type="button" class="rcf-no">' + esc(o.cancelText || 'Batal') + '</button><button type="submit" class="rcf-yes">' + esc(o.okText || 'Simpan') + '</button></div></form>';
+    const inp = back.querySelector('input');
+    const done = function (v) { back.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+    const onKey = function (e) { if (e.key === 'Escape') done(null); };
+    back.addEventListener('click', function (e) { if (e.target === back) done(null); });
+    back.querySelector('.rcf-no').onclick = function () { done(null); };
+    back.querySelector('form').onsubmit = function (e) { e.preventDefault(); done(inp.value); };
+    document.addEventListener('keydown', onKey);
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(back);
+    setTimeout(function () { inp.focus(); inp.select(); }, 60);
   });
 };
 

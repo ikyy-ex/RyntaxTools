@@ -110,16 +110,23 @@
   function go(key) {
     if (key !== 'music') { leaveMusic(); if (RTX.closeModal) RTX.closeModal(); }
     else if (typeof showMini === 'function') showMini();   /* menekan Music memunculkan lagi pemutar mini yang sempat ditutup (X) */
+    /* Tandai menu tujuan SEGERA: pergantian halaman tertunda ±150 ms (animasi memudar), jadi tanpa ini
+       penanda membaca halaman lama dan tertinggal satu langkah (harus klik 2x). */
+    want = WANT_KEY[key] || null; clearTimeout(wantT); wantT = setTimeout(() => { want = null; syncActive(); }, 600);
     (GO[key] || GO.home)();
     if (RTX.drawer) RTX.drawer(false);
     closePop();
-    setTimeout(syncActive, 30);
+    syncActive(); setTimeout(syncActive, 30);
   }
+  let want = null, wantT = 0;
+  const WANT_KEY = { home: 'home', tools: 'tools', ai: 'ai', games: 'games', music: 'music', profile: 'profile', koin: 'koin', leaderboard: 'koin',
+    settings: 'profile', help: 'chat', chat: 'chat', cloud: 'more', fav: 'more', hist: 'more', shop: 'chat' };
   const PAGE_KEY = { home: 'home', search: 'tools', game: 'games', ai: 'ai', profile: 'profile', rewards: 'koin', community: 'chat', cloud: 'more', favorites: 'more', history: 'more' };
   function syncActive() {
     const pg = $('.page.active'); let id = pg ? pg.id.replace(/-page$/, '') : 'home';
     let key = PAGE_KEY[id] || (id === 'tool-detail' ? 'tools' : 'home');
     if (location.hash === MUSIC_HASH && id === 'tool-detail') key = 'music';
+    if (want) key = want;
     $$('[data-rx]').forEach(el => {
       const k = el.dataset.rx;
       const on = k === key || (k === 'leaderboard' && key === 'koin' && el.closest('.rx-bnav')) || (k === 'koin' && key === 'koin' && el.closest('#rt-sidebar'));
@@ -138,6 +145,11 @@
     };
   }
   addEventListener('hashchange', () => setTimeout(syncActive, 0));
+  /* Begitu halaman benar-benar berganti (class .active pindah), sinkronkan lagi */
+  (function () {
+    const start = () => { const m = document.querySelector('main') || document.body; new MutationObserver(() => syncActive()).observe(m, { attributes: true, attributeFilter: ['class'], subtree: true }); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
   const origSet = RTX.nav.setActive; RTX.nav.setActive = function () { try { origSet.apply(this, arguments); } catch (e) { /* abaikan */ } syncActive(); };
 
   /* ---------- Popover ---------- */
