@@ -1,7 +1,7 @@
 /* Ryntax Service Worker: menyimpan cadangan halaman & skrip aplikasi supaya Ryntax Music
    (dan lagu offline di penyimpanan aplikasi) tetap bisa dibuka walau tanpa internet.
    Strategi: jaringan dulu (selalu versi terbaru), cadangan dipakai saat offline / koneksi lambat. */
-const CACHE = 'ryntax-shell-v33';
+const CACHE = 'ryntax-shell-v35';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -60,5 +60,16 @@ self.addEventListener('message', e => {
         await store(cache, new Request(url.href), res);
       } catch (err) { /* abaikan */ }
     }));
+  })());
+});
+
+/* Tombol notifikasi "Sedang diputar" (Ryntax Music) diteruskan ke halaman yang terbuka */
+self.addEventListener('notificationclick', e => {
+  const n = e.notification; if (n.tag !== 'rx-music') return;
+  n.close();
+  e.waitUntil((async () => {
+    const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }), act = e.action || 'open';
+    cs.forEach(c => c.postMessage({ type: 'rx-music-action', action: act }));
+    if (act === 'open') { if (cs[0] && cs[0].focus) await cs[0].focus(); else await self.clients.openWindow('/#ryntax-music'); }
   })());
 });
