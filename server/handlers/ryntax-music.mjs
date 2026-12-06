@@ -7,7 +7,7 @@
 //   ?download=au:<id> | ja:<id> | ia:<id> -> { allowed, url, filename, message }
 //   ?download=...&proxy=1                -> berkas diteruskan lewat server (bila browser memblokir unduhan langsung)
 import { json, fail, wrap, getJson, param, rateLimit, tooMany, CORS, env } from '../lib/util.mjs';
-import { driveSearch, driveStream } from '../lib/drive.mjs';
+import { driveSearch, driveStream, driveCover } from '../lib/drive.mjs';
 
 const AU = 'https://api.audius.co', APP = 'RyntaxMusic', IA = 'https://archive.org';
 const GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'Electronic', 'lo-fi': 'Lo-Fi', jazz: 'Jazz', acoustic: 'Acoustic', 'r&b': 'R&B/Soul', classical: 'Classical', ambient: 'Ambient', metal: 'Metal', folk: 'Folk', reggae: 'Reggae', house: 'House', soundtrack: 'Soundtrack', latin: 'Latin' };
@@ -189,7 +189,7 @@ async function lyrics(title, artist, duration) {
 async function search(p) {
   // Saklar (Vercel env): MUSIC_DRIVE_ONLY=1 -> hanya Koleksi Ryntax (Drive). MUSIC_ITUNES=1 -> aktifkan lagi cuplikan iTunes 30 detik (bawaan: mati).
   const driveOnly = env('MUSIC_DRIVE_ONLY') === '1', useIt = env('MUSIC_ITUNES') === '1' && !driveOnly;
-  const [a, b, j, it, dr] = await Promise.allSettled([driveOnly ? [] : audius(p), driveOnly ? [] : archive(p), driveOnly ? null : jamendo(p), useIt ? itunes(p) : [], driveSearch(p)]);
+  const [a, b, j, it, dr] = await Promise.allSettled([driveOnly ? [] : audius(p), driveOnly ? [] : archive(p), driveOnly ? null : jamendo(p), useIt ? itunes(p) : [], driveSearch(p, p.origin)]);
   const st = (x, off) => x.status === 'fulfilled' ? (x.value === null ? 'off' : 'ok') : 'error';
   const sources = { audius: st(a), archive: st(b), jamendo: st(j), itunes: st(it), drive: st(dr) };
   const dr1 = dr.status === 'fulfilled' && dr.value ? dr.value : [];
@@ -203,7 +203,11 @@ async function search(p) {
 
 export default wrap(async req => {
   const wait = rateLimit(req, 'music', 120); if (wait) return tooMany(wait);
-  const stream = param(req, 'stream'), dl = param(req, 'download');
+  const stream = param(req, 'stream'), dl = param(req, 'download'), cover = param(req, 'cover');
+  if (cover) {
+    const m = /^dr:([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/.exec(cover); if (!m) return fail('ID sampul tidak valid.', 400);
+    try { const c = await driveCover(m[1]); return c || fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Sampul tidak tersedia.', 502); }
+  }
   if (param(req, 'lyrics')) {
     const title = param(req, 'title').trim().slice(0, 120); if (!title) return fail('Parameter title wajib.', 400);
     return json(await lyrics(title, param(req, 'artist').trim().slice(0, 100), Math.round(+param(req, 'duration')) || 0), 200, { 'Cache-Control': 'public, max-age=86400' });
@@ -246,6 +250,6 @@ export default wrap(async req => {
   }
   const type = param(req, 'type'), q = param(req, 'q').trim().slice(0, 80), trending = param(req, 'trending');
   if (!trending && !q) return fail('Parameter q wajib.', 400);
-  try { return json(await search({ q, type, trending, genre: param(req, 'genre'), lang: param(req, 'lang') === 'id' ? 'id' : '' }), 200, { 'Cache-Control': 'public, max-age=300' }); }
+  try { return json(await search({ q, type, trending, genre: param(req, 'genre'), lang: param(req, 'lang') === 'id' ? 'id' : '', origin: 'https://' + (req.headers.get('x-forwarded-host') || req.headers.get('host') || new URL(req.url).host) }), 200, { 'Cache-Control': 'public, max-age=300' }); }
   catch (e) { return fail('Sumber musik tidak dapat dihubungi: ' + e.message, 502); }
 });
