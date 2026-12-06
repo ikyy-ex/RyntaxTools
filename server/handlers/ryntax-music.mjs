@@ -2,11 +2,12 @@
 // + Internet Archive (musik bebas/CC/domain publik). Lirik: LRCLIB (basis data lirik komunitas).
 // Param sama dengan yang dipakai frontend:
 //   ?q=kata&type=all|track|song|artist|album|genre   ?trending=1&genre=pop   -> { results:[track], sources, via }
-//   ?stream=au:<id> | ja:<id> | ia:<id>  -> redirect ke audio stream
+//   ?stream=au:<id> | ja:<id> | ia:<id> | dr:<id> (Google Drive, Koleksi Ryntax)  -> redirect ke audio stream
 //   ?lyrics=1&title=&artist=&duration=   -> { found, synced, plain, source }
 //   ?download=au:<id> | ja:<id> | ia:<id> -> { allowed, url, filename, message }
 //   ?download=...&proxy=1                -> berkas diteruskan lewat server (bila browser memblokir unduhan langsung)
 import { json, fail, wrap, getJson, param, rateLimit, tooMany, CORS, env } from '../lib/util.mjs';
+import { driveSearch, driveStream } from '../lib/drive.mjs';
 
 const AU = 'https://api.audius.co', APP = 'RyntaxMusic', IA = 'https://archive.org';
 const GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'Electronic', 'lo-fi': 'Lo-Fi', jazz: 'Jazz', acoustic: 'Acoustic', 'r&b': 'R&B/Soul', classical: 'Classical', ambient: 'Ambient', metal: 'Metal', folk: 'Folk', reggae: 'Reggae', house: 'House', soundtrack: 'Soundtrack', latin: 'Latin' };
@@ -14,7 +15,7 @@ const GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'E
 const IA_SUBJ = { pop: 'pop', rock: 'rock', 'hip-hop': 'hip hop', electronic: 'electronic', 'lo-fi': 'lofi', jazz: 'jazz', acoustic: 'acoustic', 'r&b': 'soul', classical: 'classical', ambient: 'ambient', metal: 'metal', folk: 'folk', reggae: 'reggae', house: 'house', soundtrack: 'soundtrack', latin: 'latin' };
 const gkey = s => { s = String(s || '').toLowerCase().trim(); if (/hip|rap/.test(s)) return 'hip-hop'; if (/lo-?fi/.test(s)) return 'lo-fi'; if (/r&b|rnb|soul/.test(s)) return 'r&b'; if (/electro|edm|techno|trance/.test(s)) return 'electronic'; if (/klasik|classic/.test(s)) return 'classical'; if (/akustik|acoustic/.test(s)) return 'acoustic'; return GEN[s] ? s : ''; };
 const isID = p => p.lang === 'id' || p.genre === 'indonesia' || (p.type === 'genre' && /^(lagu\s+)?indonesia$/i.test(String(p.q || '').trim()));
-const ID = /^(au|ja|ia|it):([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/;
+const ID = /^(au|ja|ia|it|dr):([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/;
 
 const au = async (path, params = {}) => (await getJson(`${AU}/v1${path}?` + new URLSearchParams({ ...params, app_name: APP }), { timeout: 12000 })).data;
 
@@ -186,13 +187,15 @@ async function lyrics(title, artist, duration) {
 
 /* ---------------- Pencarian gabungan ---------------- */
 async function search(p) {
-  const [a, b, j, it] = await Promise.allSettled([audius(p), archive(p), jamendo(p), itunes(p)]);
+  const [a, b, j, it, dr] = await Promise.allSettled([audius(p), archive(p), jamendo(p), itunes(p), driveSearch(p)]);
   const st = (x, off) => x.status === 'fulfilled' ? (x.value === null ? 'off' : 'ok') : 'error';
-  const sources = { audius: st(a), archive: st(b), jamendo: st(j), itunes: st(it) };
+  const sources = { audius: st(a), archive: st(b), jamendo: st(j), itunes: st(it), drive: st(dr) };
+  const dr1 = dr.status === 'fulfilled' && dr.value ? dr.value : [];
   if (a.status === 'rejected' && b.status === 'rejected' && j.status !== 'fulfilled') throw a.reason;
   const au1 = a.status === 'fulfilled' ? a.value : [], ia1 = b.status === 'fulfilled' ? b.value : [], ja1 = j.status === 'fulfilled' && j.value ? j.value : [], it1 = it.status === 'fulfilled' ? it.value : [];
   const mix3 = (...ls) => { const out = []; for (let i = 0; i < Math.max(0, ...ls.map(l => l.length)); i++) ls.forEach(l => { if (l[i]) out.push(l[i]); }); return dedupe(out); };
-  const results = p.trending ? (isID(p) ? ja1 : mix3(au1, ja1)) : isID(p) ? mix3(ja1, it1, au1, ia1.slice(0, 6)) : mix3(it1, au1, ja1, ia1.slice(0, 12));
+  const merged = p.trending ? (isID(p) ? ja1 : mix3(au1, ja1)) : isID(p) ? mix3(ja1, it1, au1, ia1.slice(0, 6)) : mix3(it1, au1, ja1, ia1.slice(0, 12));
+  const results = dedupe([...dr1, ...merged]); // Koleksi Ryntax (Drive) tampil paling atas
   return { results: results.length || !p.trending || isID(p) ? results : ia1, sources, via: 'function' };
 }
 
@@ -206,6 +209,7 @@ export default wrap(async req => {
 
   if (stream) {
     const m = ID.exec(stream); if (!m) return fail('ID lagu tidak valid.', 400);
+    if (m[1] === 'dr') { try { const d = await driveStream(m[2], req); return d ? d.res : fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Audio Drive tidak tersedia: ' + e.message, 502); } }
     if (m[1] === 'it') { try { return Response.redirect((await itunesFile(m[2])).url, 302); } catch (e) { return fail('Preview tidak tersedia: ' + e.message, 404); } }
     if (m[1] === 'au') return Response.redirect(`${AU}/v1/tracks/${m[2]}/stream?app_name=${APP}`, 302);
     if (m[1] === 'ja') { try { return Response.redirect((await jaFile(m[2])).url, 302); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); } }
@@ -213,6 +217,10 @@ export default wrap(async req => {
   }
   if (dl) {
     const m = ID.exec(dl); if (!m) return fail('ID lagu tidak valid.', 400);
+    if (m[1] === 'dr') {
+      if (!param(req, 'proxy')) return json({ allowed: true, url: '/api/ryntax-music?stream=' + dl, filename: 'Koleksi Ryntax' });
+      try { const d = await driveStream(m[2], req); return d ? d.res : fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Audio Drive tidak tersedia: ' + e.message, 502); }
+    }
     if (m[1] === 'it') return json({ allowed: false, message: 'Preview iTunes hanya untuk diputar, bukan untuk diunduh.' });
     let url, filename;
     if (m[1] === 'au') {
