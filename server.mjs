@@ -89,5 +89,5 @@ http.createServer(async (req, res) => {
   }
 }).listen(PORT, () => {
   console.log(`RyntaxTools berjalan di http://localhost:${PORT}`);
-  console.log(process.env.GEMINI_API_KEY ? 'Gemini AI: aktif' : 'Gemini AI: GEMINI_API_KEY belum diisi (salin .env.example ke .env)');
+  console.log(((process.env.SNIFOX_API_URL && process.env.SNIFOX_API_KEY) || process.env.GEMINI_API_KEY) ? 'SnifoxAI: aktif' : 'SnifoxAI: belum dikonfigurasi (isi SNIFOX_API_URL + SNIFOX_API_KEY di .env, salin dari .env.example)');
 });
