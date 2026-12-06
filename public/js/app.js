@@ -5444,6 +5444,19 @@ const RM = (() => {
   function posState() { try { const d = dur(); if (navigator.mediaSession && navigator.mediaSession.setPositionState && d && isFinite(audio.currentTime)) navigator.mediaSession.setPositionState({ duration: d, position: Math.min(audio.currentTime, d), playbackRate: 1 }); } catch (e) { /* abaikan */ } }
   if ('mediaSession' in navigator) [['play', toggle], ['pause', toggle], ['nexttrack', () => next(false)], ['previoustrack', prev], ['seekto', d => seek(d.seekTime)], ['seekbackward', () => seek(audio.currentTime - 10)], ['seekforward', () => seek(audio.currentTime + 10)]].forEach(([k, f]) => { try { navigator.mediaSession.setActionHandler(k, f); } catch (e) { /* abaikan */ } });
 
+  /* Notifikasi "Sedang diputar" (lewat RxNotif: notifikasi APK / notifikasi browser) */
+  const npnOn = () => store.get('ryntax-music-notif', true) !== false;
+  function npnSync() {
+    try {
+      if (!window.RxNotif || !RxNotif.nowPlaying) return;
+      const t = S.queue[S.idx];
+      if (!npnOn() || !t || (!S.playing && !S.loading && !audio.getAttribute('src'))) { RxNotif.nowPlaying(null); return; }
+      RxNotif.nowPlaying(t, !!S.playing || (S.loading && !audio.paused));
+    } catch (e) { /* abaikan */ }
+  }
+  window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'next') next(false); else if (a === 'prev') prev(); });
+  document.addEventListener('visibilitychange', () => npnSync());
+
   /* ===================== API musik ===================== */
   let auBase = AU_ROOT;
   async function au(path, params) {
@@ -5862,6 +5875,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
 .rm .rm-tabs .chip.active,.rm .rm-tabs .chip[aria-selected=true]{background:linear-gradient(135deg,rgba(139,124,255,.55),rgba(90,200,250,.45))!important;color:#fff!important}
 `;
 
+  subs.add(k => { if (k === 'state' || k === 'track') npnSync(); });
   /* ===================== UI ===================== */
   const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
   const TABS = [['home', 'Beranda', 'home'], ['results', 'Cari', 'search'], ['library', 'Pustaka', 'list'], ['recent', 'Riwayat', 'clock'], ['profile', 'Profil', 'user'], ['settings', 'Pengaturan', 'gear']];
@@ -5984,6 +5998,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const row = (t, d, b) => '<div class="rm-set"><div style="min-width:0"><b>' + t + '</b><span class="muted text-xs">' + d + '</span></div>' + b + '</div>';
       return '<h3 class="rm-h">Pengaturan</h3>' +
         row('Sinkron akun', 'Simpan Pustaka (disukai, playlist) ke akunmu.', '<button type="button" class="btn' + (on ? ' active' : '') + '" data-set="sync" aria-pressed="' + on + '">' + (on ? 'Aktif' : 'Mati') + '</button>') +
+        row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi.', '<button type="button" class="btn' + (npnOn() ? ' active' : '') + '" data-set="npn" aria-pressed="' + npnOn() + '">' + (npnOn() ? 'Aktif' : 'Mati') + '</button>') +
         row('Sinkronkan sekarang', esc(SYNC.msg || 'Perbarui Pustaka dari/ke akun.'), '<button type="button" class="btn" data-set="syncnow">Sinkron</button>') +
         row('Ekspor Pustaka', 'Simpan disukai dan playlist ke file JSON.', '<button type="button" class="btn" data-set="export">Ekspor</button>') +
         row('Impor Pustaka', 'Gabungkan dari file JSON ekspor.', '<button type="button" class="btn" data-set="import">Impor</button><input type="file" id="rm-imp" accept=".json,application/json" hidden>') +
@@ -6438,7 +6453,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
       const se = e.target.closest('[data-set]');
       if (se) {
         const c = se.dataset.set, saveJson = (o, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })); a.download = n; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
-        if (c === 'sync') { store.set('ryntax-music-sync', !SYNC.enabled()); if (SYNC.enabled()) SYNC.pull().catch(() => { }); else SYNC.msg = 'Sinkron dimatikan.'; render(); }
+        if (c === 'npn') { store.set('ryntax-music-notif', !npnOn()); npnSync(); render(); }
+        else if (c === 'sync') { store.set('ryntax-music-sync', !SYNC.enabled()); if (SYNC.enabled()) SYNC.pull().catch(() => { }); else SYNC.msg = 'Sinkron dimatikan.'; render(); }
         else if (c === 'syncnow') { SYNC.msg = 'Menyinkronkan...'; render(); SYNC.pull().catch(() => { SYNC.msg = 'Sinkron gagal. Periksa koneksi.'; render(); }); }
         else if (c === 'export') saveJson({ app: 'ryntax-music', v: 1, likes: L.likes, pls: L.pls }, 'ryntax-music-pustaka.json');
         else if (c === 'import') { const f = $('#rm-imp', root); if (f) f.click(); }

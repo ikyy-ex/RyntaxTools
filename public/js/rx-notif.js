@@ -1,0 +1,219 @@
+/* =====================================================================
+   RYNTAX NOTIF — js/rx-notif.js
+   1) Notifikasi sistem untuk APK (Capacitor Local Notifications): pengingat
+      tetap berbunyi walau aplikasi ditutup. Di browser biasa, modul ini
+      hanya melapor "bukan native" dan tool memakai pengingat dalam halaman.
+   2) Mesin suara bersama (nada bawaan + musik sendiri) untuk tool pengingat.
+   Dipakai oleh tool "Pengingat Waktu Tidur" dan "Batas Waktu Layar HP".
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (window.RxNotif) return;
+
+  var TONES = [['alarm', 'Alarm klasik'], ['bel', 'Bel lembut'], ['melodi', 'Melodi ceria'], ['sirine', 'Sirine']];
+
+  /* ---------- Native (Capacitor) ---------- */
+  function cap() { return window.Capacitor; }
+  function native() {
+    try { var c = cap(); return !!(c && (c.isNativePlatform ? c.isNativePlatform() : c.getPlatform && c.getPlatform() !== 'web')); } catch (e) { return false; }
+  }
+  function plug() {
+    var c = cap(); if (!c) return null;
+    try { return (c.Plugins && c.Plugins.LocalNotifications) || (plug._p || (plug._p = c.registerPlugin('LocalNotifications'))); } catch (e) { return null; }
+  }
+
+  var permP = null, chDone = {};
+  function perm() {
+    var p = plug(); if (!native() || !p) return Promise.resolve(false);
+    if (permP) return permP;
+    permP = p.checkPermissions().then(function (r) {
+      if (r && r.display === 'granted') return true;
+      return p.requestPermissions().then(function (x) { return !!(x && x.display === 'granted'); });
+    }).then(function (ok) { if (!ok) permP = null; return ok; }).catch(function () { permP = null; return false; });
+    return permP;
+  }
+
+  /* Android 8+: bunyi ditentukan oleh channel. Satu channel per nada (file rx_<nada>.wav di res/raw). */
+  function channel(tone) {
+    var p = plug(); if (!p || !p.createChannel) return Promise.resolve();
+    var id = 'rx_' + tone; if (chDone[id]) return chDone[id];
+    var label = 'Pengingat';
+    TONES.forEach(function (t) { if (t[0] === tone) label = 'Pengingat · ' + t[1]; });
+    var def = { id: id, name: label, description: 'Notifikasi pengingat RyntaxTools', importance: 5, visibility: 1, vibration: true, lights: true };
+    if (tone !== 'layar') def.sound = 'rx_' + tone + '.wav'; /* 'layar' memakai bunyi notifikasi bawaan HP */
+    chDone[id] = p.createChannel(def).catch(function () { /* channel sudah ada */ });
+    return chDone[id];
+  }
+
+  /* Alarm tepat waktu di Android 12+ butuh izin "Alarm & pengingat"; diminta sekali saja. */
+  function exact() {
+    var p = plug(); if (!p || !p.checkExactNotificationSetting) return Promise.resolve();
+    return p.checkExactNotificationSetting().then(function (r) {
+      var denied = r && (r.exact_alarm === 'denied' || r.exactAlarm === 'denied');
+      var asked = false; try { asked = !!localStorage.getItem('rx-exact-asked'); } catch (e) { }
+      if (denied && !asked && p.changeExactNotificationSetting) {
+        try { localStorage.setItem('rx-exact-asked', '1'); } catch (e) { }
+        return p.changeExactNotificationSetting();
+      }
+    }).catch(function () { });
+  }
+
+  /* Siapkan izin + channel. Hasil: true bila notifikasi boleh dipakai. */
+  function prepare(tone) {
+    return perm().then(function (ok) {
+      if (!ok) return false;
+      return Promise.all([channel(tone || 'layar'), exact()]).then(function () { return true; });
+    });
+  }
+
+  /* list: [{ id, title, body, tone, at: ms }  atau  { id, title, body, tone, daily: [jam, menit] }] */
+  function schedule(list) {
+    var p = plug(); if (!native() || !p || !list.length) return Promise.resolve(false);
+    var items = list.map(function (n) {
+      var o = {
+        id: n.id, title: n.title, body: n.body, channelId: 'rx_' + (n.tone || 'layar'),
+        smallIcon: 'ic_stat_rx', iconColor: '#7C3AED', largeBody: n.body, autoCancel: true
+      };
+      o.schedule = n.daily ? { on: { hour: n.daily[0], minute: n.daily[1] }, allowWhileIdle: true } : { at: new Date(n.at), allowWhileIdle: true };
+      return o;
+    });
+    return p.schedule({ notifications: items }).then(function () { return true; }).catch(function () { return false; });
+  }
+  function cancel(ids) {
+    var p = plug(); if (!native() || !p || !ids.length) return Promise.resolve();
+    return p.cancel({ notifications: ids.map(function (i) { return { id: i }; }) }).catch(function () { });
+  }
+
+  /* ---------- Mesin suara (nada bawaan + musik sendiri) ---------- */
+  function makeSound(key) {
+    var S = { tone: 'alarm', vol: 80, dur: 60, cust: '' };
+    try { var j = JSON.parse(localStorage.getItem(key) || '{}'); for (var k in j) S[k] = j[k]; } catch (e) { }
+    var A = { ctx: null, tm: 0, st: 0, au: null, url: '', on: false };
+    function save() { try { localStorage.setItem(key, JSON.stringify(S)); } catch (e) { } }
+
+    function ctxGet() {
+      try { if (!A.ctx) A.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (A.ctx.state === 'suspended') A.ctx.resume(); } catch (e) { A.ctx = null; }
+      return A.ctx;
+    }
+    function cycle(kind) { /* satu putaran nada; kembalikan jeda (ms) ke putaran berikutnya */
+      var c = ctxGet(); if (!c) return 2000;
+      var t0 = c.currentTime + .03, v = Math.max(.05, S.vol / 100) * .5;
+      function tone(f, st, d, type, g, f2) {
+        var o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0 + st);
+        if (f2) o.frequency.linearRampToValueAtTime(f2, t0 + st + d);
+        a.gain.setValueAtTime(.0001, t0 + st); a.gain.exponentialRampToValueAtTime(Math.max(.0002, v * (g || 1)), t0 + st + .02); a.gain.exponentialRampToValueAtTime(.0001, t0 + st + d);
+        o.connect(a); a.connect(c.destination); o.start(t0 + st); o.stop(t0 + st + d + .05);
+      }
+      if (kind === 'bel') { tone(1046.5, 0, 1.2, 'sine'); tone(1568, 0, .9, 'sine', .4); tone(2093, 0, .5, 'sine', .2); return 1900; }
+      if (kind === 'melodi') { [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25].forEach(function (f, i) { tone(f, i * .22, .24, 'triangle', .9); }); return 1900; }
+      if (kind === 'sirine') { tone(600, 0, .9, 'sawtooth', .5, 1200); tone(1200, .9, .9, 'sawtooth', .5, 600); return 1900; }
+      for (var k2 = 0; k2 < 4; k2++) tone(k2 % 2 ? 660 : 880, k2 * .3, .22, 'square', .45);
+      return 1700;
+    }
+    function silence() { clearTimeout(A.tm); A.tm = 0; if (A.au) { try { A.au.pause(); } catch (e) { } } }
+    function stop() { clearTimeout(A.st); A.st = 0; var was = A.on; A.on = false; silence(); return was; }
+
+    /* ms: lama bunyi (0 = sampai dimatikan; kosong = pakai pengaturan "Lama bunyi"). onEnd dipanggil saat berhenti sendiri. */
+    function start(ms, onEnd) {
+      stop(); A.on = true;
+      if (S.tone === 'musik' && A.url) {
+        var a = A.au || (A.au = new Audio(A.url)); a.loop = true; a.muted = false; a.volume = Math.min(1, S.vol / 100);
+        try { a.currentTime = 0; } catch (e) { }
+        var p = a.play(); if (p && p.catch) p.catch(function () { if (window.Util && Util.toast) Util.toast('Musik diblokir browser. Ketuk layar lalu coba lagi.'); });
+      } else {
+        var kind = S.tone === 'musik' ? 'alarm' : S.tone;
+        (function loop() { if (!A.on) return; A.tm = setTimeout(loop, cycle(kind)); })();
+      }
+      var lim = ms == null ? (S.dur > 0 ? S.dur * 1000 : 0) : ms;
+      if (lim) A.st = setTimeout(function () { if (stop() && onEnd) onEnd(); }, lim);
+    }
+    function unlock() { /* dipanggil dari klik pengguna agar browser mengizinkan bunyi nanti */
+      ctxGet();
+      if (A.url) {
+        var a = A.au || (A.au = new Audio(A.url)); a.muted = true; var p = a.play();
+        if (p && p.then) p.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; });
+      }
+    }
+
+    /* Musik sendiri disimpan di IndexedDB perangkat */
+    function idb() { return new Promise(function (ok, no) { var r = indexedDB.open('rx-bunyi', 1); r.onupgradeneeded = function () { r.result.createObjectStore('f'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); }
+    function idbDo(mode, fn) {
+      return idb().then(function (db) {
+        return new Promise(function (ok, no) {
+          var tx = db.transaction('f', mode), rq = fn(tx.objectStore('f'));
+          tx.oncomplete = function () { db.close(); ok(rq && rq.result); }; tx.onerror = function () { no(tx.error); };
+        });
+      });
+    }
+    function setUrl(blob) { if (A.url) URL.revokeObjectURL(A.url); A.au = null; A.url = blob ? URL.createObjectURL(blob) : ''; }
+    function load() { try { return idbDo('readonly', function (st) { return st.get('musik'); }).then(function (b) { if (b) setUrl(b); return !!b; }).catch(function () { return false; }); } catch (e) { return Promise.resolve(false); } }
+    function setMusic(file) {
+      return idbDo('readwrite', function (st) { return st.put(file, 'musik'); }).catch(function () { if (window.Util && Util.toast) Util.toast('Penyimpanan perangkat penuh atau diblokir. Musik hanya dipakai sampai halaman ditutup.'); })
+        .then(function () { setUrl(file); S.cust = String(file.name || 'musik').slice(0, 60); S.tone = 'musik'; save(); });
+    }
+    function delMusic() {
+      return idbDo('readwrite', function (st) { return st.delete('musik'); }).catch(function () { }).then(function () { setUrl(null); S.cust = ''; if (S.tone === 'musik') S.tone = 'alarm'; save(); });
+    }
+    function destroy() { stop(); if (A.url) { URL.revokeObjectURL(A.url); A.url = ''; } try { if (A.ctx) A.ctx.close(); } catch (e) { } A.ctx = null; }
+    function setVolume() { if (A.au) A.au.volume = Math.min(1, S.vol / 100); }
+
+    return {
+      cfg: S, save: save, start: start, stop: stop, unlock: unlock, load: load, setMusic: setMusic, delMusic: delMusic, destroy: destroy, setVolume: setVolume,
+      hasMusic: function () { return !!A.url; }, isOn: function () { return A.on; },
+      toneOptions: function () { return TONES.concat(A.url ? [['musik', 'Musik saya: ' + (S.cust || 'file')]] : []); }
+    };
+  }
+
+  /* ---------- Notifikasi "Sedang diputar" (Ryntax Music) ----------
+     APK: notifikasi tetap di bilah notifikasi (tanpa bunyi) berisi judul + artis, dengan tombol Sebelumnya / Putar-Jeda / Berikutnya.
+     Browser: notifikasi muncul saat tab disembunyikan (butuh izin notifikasi), tombol aksi diteruskan lewat service worker. */
+  var MID = 770101, mSetup = null, mLast = '', mAsked = false;
+  function fire(act) { try { window.dispatchEvent(new CustomEvent('rx-music-action', { detail: act })); } catch (e) { } }
+  function musicSetup() {
+    if (mSetup) return mSetup;
+    var p = plug();
+    mSetup = perm().then(function (ok) {
+      if (!ok || !p) return false;
+      var acts = function (mid) { return [{ id: 'prev', title: 'Sebelumnya' }, { id: 'toggle', title: mid }, { id: 'next', title: 'Berikutnya' }]; };
+      return Promise.all([
+        p.createChannel ? p.createChannel({ id: 'rx_music', name: 'Pemutar Ryntax Music', description: 'Lagu yang sedang diputar', importance: 2, visibility: 1, vibration: false, lights: false }).catch(function () { }) : null,
+        p.registerActionTypes ? p.registerActionTypes({ types: [{ id: 'rx_music_play', actions: acts('Putar') }, { id: 'rx_music_pause', actions: acts('Jeda') }] }).catch(function () { }) : null
+      ]).then(function () {
+        try { p.addListener('localNotificationActionPerformed', function (ev) { if (ev && ev.notification && ev.notification.id === MID && ev.actionId && ev.actionId !== 'tap') fire(ev.actionId); }); } catch (e) { }
+        return true;
+      });
+    }).catch(function () { mSetup = null; return false; });
+    return mSetup;
+  }
+  function musicClear() {
+    mLast = '';
+    if (native()) { var p = plug(); if (p) p.cancel({ notifications: [{ id: MID }] }).catch(function () { }); return; }
+    try { if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(function (r) { return r.getNotifications({ tag: 'rx-music' }); }).then(function (l) { l.forEach(function (n) { n.close(); }); }).catch(function () { }); } catch (e) { }
+  }
+  /* t: lagu {title, artist, cover} atau null untuk menghapus; playing: true/false */
+  function nowPlaying(t, playing) {
+    if (!t) { musicClear(); return; }
+    var key = (t.id || '') + '|' + (playing ? 1 : 0) + '|' + (native() ? 'n' : document.hidden ? 'h' : 'v'); if (key === mLast) return;
+    var title = t.title || 'Ryntax Music', body = (t.artist || 'Ryntax Music') + (playing ? '' : ' · Dijeda');
+    if (native()) {
+      var p = plug(); if (!p) return; mLast = key;
+      musicSetup().then(function (ok) {
+        if (!ok) { mLast = ''; return; }
+        return p.schedule({ notifications: [{ id: MID, title: title, body: body, channelId: 'rx_music', smallIcon: 'ic_stat_rx', iconColor: '#7C3AED', ongoing: !!playing, autoCancel: false, actionTypeId: playing ? 'rx_music_pause' : 'rx_music_play' }] });
+      }).catch(function () { mLast = ''; });
+      return;
+    }
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
+    if (!document.hidden) { if (mLast) musicClear(); return; }
+    if (Notification.permission === 'default' && !mAsked) { mAsked = true; try { Notification.requestPermission(); } catch (e) { } return; }
+    if (Notification.permission !== 'granted') return;
+    mLast = key;
+    navigator.serviceWorker.ready.then(function (r) {
+      var o = { body: body, tag: 'rx-music', silent: true, renotify: false, icon: /^https:/.test(t.cover || '') ? t.cover : 'img/logo-192.png', badge: 'img/logo-192.png', actions: [{ action: 'prev', title: 'Sebelumnya' }, { action: 'toggle', title: playing ? 'Jeda' : 'Putar' }, { action: 'next', title: 'Berikutnya' }] };
+      return r.showNotification(title, o);
+    }).catch(function () { mLast = ''; });
+  }
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) { var d = ev && ev.data; if (d && d.type === 'rx-music-action') fire(d.action); }); } catch (e) { }
+
+  window.RxNotif = { TONES: TONES, native: native, prepare: prepare, schedule: schedule, cancel: cancel, sound: makeSound, nowPlaying: nowPlaying };
+})();
