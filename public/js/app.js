@@ -6011,6 +6011,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       return '<h3 class="rm-h">Pengaturan</h3>' +
         row('Sinkron akun', 'Simpan Pustaka (disukai, playlist) ke akunmu.', '<button type="button" class="btn' + (on ? ' active' : '') + '" data-set="sync" aria-pressed="' + on + '">' + (on ? 'Aktif' : 'Mati') + '</button>') +
         row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi.', '<button type="button" class="btn' + (npnOn() ? ' active' : '') + '" data-set="npn" aria-pressed="' + npnOn() + '">' + (npnOn() ? 'Aktif' : 'Mati') + '</button>') +
+        row('Tes notifikasi pemutar', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', '<button type="button" class="btn" data-set="npntest">Tes</button>') +
         row('Sinkronkan sekarang', esc(SYNC.msg || 'Perbarui Pustaka dari/ke akun.'), '<button type="button" class="btn" data-set="syncnow">Sinkron</button>') +
         row('Ekspor Pustaka', 'Simpan disukai dan playlist ke file JSON.', '<button type="button" class="btn" data-set="export">Ekspor</button>') +
         row('Impor Pustaka', 'Gabungkan dari file JSON ekspor.', '<button type="button" class="btn" data-set="import">Impor</button><input type="file" id="rm-imp" accept=".json,application/json" hidden>') +
@@ -6465,7 +6466,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
       const se = e.target.closest('[data-set]');
       if (se) {
         const c = se.dataset.set, saveJson = (o, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })); a.download = n; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
-        if (c === 'npn') { store.set('ryntax-music-notif', !npnOn()); npnSync(); render(); }
+        if (c === 'npntest') { try { const m = await RxNotif.testMusic(); alert(m); } catch (err) { alert('Tes gagal: ' + (err && err.message || err)); } }
+        else if (c === 'npn') { store.set('ryntax-music-notif', !npnOn()); npnSync(); render(); }
         else if (c === 'sync') { store.set('ryntax-music-sync', !SYNC.enabled()); if (SYNC.enabled()) SYNC.pull().catch(() => { }); else SYNC.msg = 'Sinkron dimatikan.'; render(); }
         else if (c === 'syncnow') { SYNC.msg = 'Menyinkronkan...'; render(); SYNC.pull().catch(() => { SYNC.msg = 'Sinkron gagal. Periksa koneksi.'; render(); }); }
         else if (c === 'export') saveJson({ app: 'ryntax-music', v: 1, likes: L.likes, pls: L.pls }, 'ryntax-music-pustaka.json');

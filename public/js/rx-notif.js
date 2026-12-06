@@ -233,5 +233,29 @@
   }
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) { var d = ev && ev.data; if (d && d.type === 'rx-music-action') fire(d.action); }); } catch (e) { }
 
-  window.RxNotif = { TONES: TONES, native: native, prepare: prepare, schedule: schedule, cancel: cancel, sound: makeSound, nowPlaying: nowPlaying };
+  /* Diagnosa notifikasi pemutar: menguji tiap langkah dan melaporkan hasilnya sebagai teks */
+  function testMusic() {
+    var out = []; mnBad = false;
+    out.push('Aplikasi (APK): ' + (native() ? 'ya' : 'tidak, ini browser'));
+    out.push('Plugin RxNotif: v4');
+    var mp = mnPlug(); out.push('Plugin pemutar native: ' + (mp ? 'ada' : 'tidak ada'));
+    if (!native()) return Promise.resolve(out.join('\n') + '\nDi browser, notifikasi hanya muncul saat tab disembunyikan dan izin diberikan (izin sekarang: ' + (window.Notification ? Notification.permission : 'tidak didukung') + ').');
+    return perm().then(function (ok) {
+      out.push('Izin notifikasi: ' + (ok ? 'diberikan' : 'BELUM diberikan'));
+      if (!ok) return out.join('\n');
+      if (mp) {
+        return mp.update({ title: 'Tes notifikasi', artist: 'Ryntax Music', duration: 200, position: 10, playing: true })
+          .then(function () { out.push('Plugin native update: OK (cek bilah notifikasi)'); return out.join('\n'); })
+          .catch(function (e) { out.push('Plugin native GAGAL: ' + ((e && (e.message || e.errorMessage)) || e)); return out.join('\n'); });
+      }
+      var p = plug();
+      return musicSetup().then(function (r) {
+        out.push('Persiapan channel: ' + (r ? 'OK' : 'gagal'));
+        return p.schedule({ notifications: [{ id: 770103, title: 'Tes notifikasi', body: 'Ryntax Music', channelId: 'rx_music', smallIcon: 'ic_stat_rx' }] });
+      }).then(function () { out.push('Notifikasi biasa dikirim (APK belum memuat plugin pemutar baru: build ulang APK)'); return out.join('\n'); })
+        .catch(function (e) { out.push('Notifikasi biasa GAGAL: ' + ((e && (e.message || e.errorMessage)) || e)); return out.join('\n'); });
+    });
+  }
+
+  window.RxNotif = { testMusic: testMusic, TONES: TONES, native: native, prepare: prepare, schedule: schedule, cancel: cancel, sound: makeSound, nowPlaying: nowPlaying };
 })();
