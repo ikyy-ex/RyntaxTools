@@ -5241,7 +5241,7 @@ const RM = (() => {
   const fmt = sec => { sec = Math.max(0, Math.floor(+sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), r = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0'); };
   const okImg = u => /^https:\/\//.test(u || '');
   const clean = t => ({ id: t.id, src: t.src, title: t.title, artist: t.artist, album: t.album || '', genre: t.genre || '', duration: t.duration || 0, cover: t.cover || '', coverLg: t.coverLg || '', dl: !!t.dl, link: t.link || '', license: t.license || '', availability: t.availability || '', region: t.region || '' });
-  const valid = t => t && /^(au|ja|ia|it):[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t.id || '') && t.title;
+  const valid = t => t && /^(au|ja|ia|it|dr):[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t.id || '') && t.title;
   const tmo = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
 
   /* ===================== Data tersimpan (localStorage) ===================== */
@@ -5609,7 +5609,7 @@ const RM = (() => {
   };
   const I = (n, s) => '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>';
   const cov = (t, big) => okImg(big ? (t.coverLg || t.cover) : t.cover) ? '<img src="' + esc(big ? (t.coverLg || t.cover) : t.cover) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="rm-ph">' + I('note', big ? 64 : 20) + '</span>';
-  const srcLabel = t => (t && t.src === 'itunes') ? (OFF.imp(t.id) ? 'FILE IMPOR' : 'CUPLIKAN 30 DTK') : (t && t.src === 'archive') ? 'ARCHIVE' : (t && t.src === 'jamendo') ? 'JAMENDO' : 'AUDIUS';
+  const srcLabel = t => (t && t.src === 'itunes') ? (OFF.imp(t.id) ? 'FILE IMPOR' : 'CUPLIKAN 30 DTK') : (t && t.src === 'archive') ? 'ARCHIVE' : (t && t.src === 'jamendo') ? 'JAMENDO' : (t && t.src === 'drive') ? 'KOLEKSI RYNTAX' : 'AUDIUS';
 
   /* ===================== CSS (hanya untuk Ryntax Music, memakai variabel tema yang sudah ada) ===================== */
   const CSS = `
@@ -6938,18 +6938,83 @@ T({ id: 'pengingat-tidur', name: 'Pengingat Waktu Tidur', category: 'Kesehatan',
     const KEY = 'alltools-tidur'; let cfg = store.get(KEY, { on: false, time: '22:00', lead: 30, last: '' });
     root.innerHTML = `<div class="grid sm:grid-cols-2 gap-4"><div class="stat"><label class="block text-sm font-semibold mb-2" for="sl-w">Saya ingin bangun pukul</label><input id="sl-w" class="field" type="time" value="05:00"><button id="sl-a" class="btn btn-primary mt-3" type="button">Hitung jam tidur</button></div><div class="stat"><p class="text-sm font-semibold mb-2">Atau tidur sekarang</p><button id="sl-n" class="btn mt-5" type="button">Hitung jam bangun</button></div></div><div id="sl-o" class="mt-4" aria-live="polite"></div>
       <h3 class="font-extrabold mt-6 mb-2">Pengingat tidur harian</h3><div class="grid grid-cols-2 gap-3"><div><label class="block text-sm font-semibold mb-1" for="sl-t">Jam tidur</label><input id="sl-t" class="field" type="time"></div><div><label class="block text-sm font-semibold mb-1" for="sl-l">Ingatkan sebelumnya</label><select id="sl-l" class="field"><option value="0">Tepat waktu</option><option value="15">15 menit</option><option value="30">30 menit</option><option value="60">1 jam</option></select></div></div>
-      <div class="flex flex-wrap gap-2 mt-3"><button id="sl-s" class="btn btn-primary" type="button">Aktifkan pengingat</button><button id="sl-i" class="btn" type="button">Unduh alarm harian (.ics)</button></div><p id="sl-st" class="text-sm mt-2 font-semibold"></p><p class="muted text-xs mt-2">Pengingat bunyi saat halaman ini terbuka. Untuk alarm di HP saat browser tertutup, gunakan file .ics atau aplikasi Jam.</p>`;
+      <div class="flex flex-wrap gap-2 mt-3"><button id="sl-s" class="btn btn-primary" type="button">Aktifkan pengingat</button><button id="sl-i" class="btn" type="button">Unduh alarm harian (.ics)</button></div><p id="sl-st" class="text-sm mt-2 font-semibold"></p><p id="sl-nt" class="muted text-xs mt-2"></p>
+      <div id="sl-ring" class="hidden stat mt-3" role="alert"></div>
+      <div class="stat mt-4"><h3 class="font-extrabold mb-1">Suara pengingat</h3><p class="muted text-xs mb-3">Pilih bunyi saat waktu tidur tiba. Di aplikasi (APK), nada bunyi lewat notifikasi dan volumenya mengikuti volume notifikasi HP.</p>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block text-sm font-semibold mb-1" for="sl-tone">Nada</label><select id="sl-tone" class="field"></select></div><div><label class="block text-sm font-semibold mb-1" for="sl-vol">Volume: <span id="sl-vv"></span>%</label><input id="sl-vol" type="range" min="10" max="100" step="5" style="width:100%"></div></div>
+        <div class="mt-3"><label class="block text-sm font-semibold mb-1" for="sl-file">Musik sendiri (opsional)</label><input id="sl-file" type="file" accept="audio/*" class="field"><p id="sl-fn" class="muted text-xs mt-1"></p><button id="sl-fdel" class="btn mt-1 hidden" type="button">Hapus musik saya</button></div>
+        <div class="mt-3"><label class="block text-sm font-semibold mb-1" for="sl-dur">Lama bunyi (saat halaman terbuka)</label><select id="sl-dur" class="field"></select></div>
+        <button id="sl-test" class="btn mt-3" type="button">▶ Tes bunyi</button></div>`;
     const $ = s => q1(root, s), pad = n => String(n).padStart(2, '0'), fmt = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
     $('#sl-t').value = cfg.time; $('#sl-l').value = cfg.lead;
     const list = (arr, title) => { $('#sl-o').innerHTML = '<p class="font-semibold mb-2">' + title + '</p><div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' + arr.map(([c, d]) => '<div class="stat fx-in"><b class="tabular">' + fmt(d) + '</b><span class="muted text-xs">' + c + ' siklus · ' + Util.fmt(c * 1.5, 1) + ' jam' + (c >= 5 ? ' ✓' : '') + '</span></div>').join('') + '</div><p class="muted text-xs mt-2">Waktu sudah termasuk ±15 menit untuk terlelap. Orang dewasa disarankan tidur 7–9 jam (5–6 siklus).</p>'; };
     $('#sl-a').addEventListener('click', () => { const [h, m] = $('#sl-w').value.split(':').map(Number), w = new Date(); w.setHours(h, m, 0, 0); list([6, 5, 4, 3].map(c => [c, new Date(w.getTime() - (c * 90 + 15) * 60000)]), 'Tidur pada salah satu jam ini:'); });
     $('#sl-n').addEventListener('click', () => { list([3, 4, 5, 6].map(c => [c, new Date(Date.now() + (c * 90 + 15) * 60000)]), 'Bangun pada salah satu jam ini:'); });
     const hmOf = () => { const [h, m] = $('#sl-t').value.split(':').map(Number), d = new Date(); d.setHours(h, m - (+$('#sl-l').value), 0, 0); return fmt(d); };
-    $('#sl-s').addEventListener('click', () => { cfg = { on: !cfg.on, time: $('#sl-t').value, lead: +$('#sl-l').value, last: cfg.last }; store.set(KEY, cfg); if (cfg.on) askNotif(); paint(); });
+    /* ---------- Suara + notifikasi APK ---------- */
+    const N = window.RxNotif, nat = !!(N && N.native()), Snd = N.sound('rx-snd-tidur'), SC = Snd.cfg, ID = 4101;
+    let denied = false;
+    const toneKey = () => SC.tone === 'musik' ? 'alarm' : SC.tone; /* musik sendiri hanya bisa saat halaman terbuka */
+    const opt = (list, cur) => list.map(o => '<option value="' + o[0] + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + o[1] + '</option>').join('');
+    function fillSnd() {
+      $('#sl-tone').innerHTML = opt(Snd.toneOptions(), SC.tone === 'musik' && !Snd.hasMusic() ? 'alarm' : SC.tone);
+      $('#sl-dur').innerHTML = opt([[30, '30 detik'], [60, '1 menit'], [180, '3 menit'], [0, 'Sampai saya matikan']], SC.dur);
+      $('#sl-vol').value = SC.vol; $('#sl-vv').textContent = SC.vol;
+      $('#sl-fn').textContent = Snd.hasMusic() ? 'Musik terpilih: ' + (SC.cust || 'file') + '. Disimpan di perangkat ini' + (nat ? '; di notifikasi APK nada bawaan dipakai.' : '.') : 'Belum ada musik sendiri. Maks 15 MB, disimpan di perangkat ini.';
+      $('#sl-fdel').classList.toggle('hidden', !Snd.hasMusic());
+    }
+    async function sync() { /* jadwalkan / batalkan notifikasi harian di APK */
+      if (!nat) return true;
+      if (!cfg.on) { await N.cancel([ID]); denied = false; return true; }
+      const ok = await N.prepare(toneKey()); denied = !ok; if (!ok) return false;
+      const [h, m] = hmOf().split(':').map(Number);
+      await N.cancel([ID]);
+      return await N.schedule([{ id: ID, daily: [h, m], title: 'Waktunya bersiap tidur', body: 'Matikan layar dan istirahat. Target bangun lebih segar!', tone: toneKey() }]);
+    }
+    function ring(on) {
+      const el = $('#sl-ring'); el.classList.toggle('hidden', !on); if (!on) { el.innerHTML = ''; return; }
+      el.innerHTML = '<b>🌙 Waktunya bersiap tidur</b><p class="text-sm mt-1">Matikan layar dan istirahat.</p><button id="sl-off" class="btn btn-primary mt-2" type="button">🔕 Matikan bunyi</button>';
+    }
+    root.addEventListener('click', e => { if (e.target.closest('#sl-off')) { Snd.stop(); ring(false); } });
+    $('#sl-s').addEventListener('click', async () => {
+      cfg = { on: !cfg.on, time: $('#sl-t').value, lead: +$('#sl-l').value, last: cfg.last }; store.set(KEY, cfg);
+      if (cfg.on) { askNotif(); Snd.unlock(); }
+      const ok = await sync(); paint();
+      if (cfg.on && nat && !ok) Util.toast('Izin notifikasi ditolak. Aktifkan di Pengaturan HP > Aplikasi > RyntaxTools > Notifikasi.');
+    });
+    const resync = async () => { if (!cfg.on) return; cfg = { on: true, time: $('#sl-t').value, lead: +$('#sl-l').value, last: cfg.last }; store.set(KEY, cfg); await sync(); paint(); };
+    $('#sl-t').addEventListener('change', resync); $('#sl-l').addEventListener('change', resync);
+    $('#sl-tone').addEventListener('change', e => { SC.tone = e.target.value; Snd.save(); resync(); });
+    $('#sl-vol').addEventListener('input', e => { SC.vol = +e.target.value; $('#sl-vv').textContent = SC.vol; Snd.setVolume(); });
+    $('#sl-vol').addEventListener('change', Snd.save);
+    $('#sl-dur').addEventListener('change', e => { SC.dur = +e.target.value; Snd.save(); });
+    $('#sl-file').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(f.name)) { Util.toast('Pilih file audio (mp3, m4a, wav, ogg).'); e.target.value = ''; return; }
+      if (f.size > 15 * 1024 * 1024) { Util.toast('Ukuran musik maksimal 15 MB.'); e.target.value = ''; return; }
+      await Snd.setMusic(f); fillSnd(); e.target.value = ''; Util.toast('Musik dipilih. Tekan Tes bunyi untuk mencoba.'); resync();
+    });
+    $('#sl-fdel').addEventListener('click', async () => { await Snd.delMusic(); fillSnd(); resync(); });
+    $('#sl-test').addEventListener('click', () => { if (Snd.isOn()) { Snd.stop(); ring(false); return; } Snd.unlock(); ring(true); Snd.start(8000, () => ring(false)); });
+    Snd.load().then(has => { if (has) fillSnd(); });
     $('#sl-i').addEventListener('click', () => { const t = $('#sl-t').value; if (!t) { Util.toast('Pilih jam tidur'); return; } icsFile('Waktunya tidur', ymd(), t, 'FREQ=DAILY', 'Matikan layar dan bersiap tidur.'); });
-    function paint() { $('#sl-s').textContent = cfg.on ? 'Matikan pengingat' : 'Aktifkan pengingat'; $('#sl-st').textContent = cfg.on ? 'Aktif: bunyi pukul ' + hmOf() : 'Pengingat nonaktif.'; }
-    live(root, () => { if (!cfg.on) return; const n = new Date(); if (fmt(n) === hmOf() && cfg.last !== ymd()) { cfg.last = ymd(); store.set(KEY, cfg); notify('Waktunya bersiap tidur', 'Matikan layar dan istirahat. Target bangun lebih segar!'); } }, 15000);
-    paint();
+    function paint() {
+      $('#sl-s').textContent = cfg.on ? 'Matikan pengingat' : 'Aktifkan pengingat';
+      $('#sl-st').textContent = cfg.on ? 'Aktif: bunyi pukul ' + hmOf() : 'Pengingat nonaktif.';
+      $('#sl-nt').textContent = denied ? 'Izin notifikasi ditolak. Aktifkan di Pengaturan HP > Aplikasi > RyntaxTools > Notifikasi.'
+        : nat ? 'Notifikasi aplikasi: pengingat tetap berbunyi walau aplikasi ditutup. Untuk alarm lewat kalender, bisa juga unduh file .ics.'
+        : 'Mode browser: pengingat hanya bunyi saat halaman ini terbuka. Pakai aplikasi (APK) agar notifikasi tetap berbunyi saat ditutup, atau unduh file .ics.';
+    }
+    live(root, () => {
+      if (!cfg.on) return; const n = new Date();
+      if (fmt(n) === hmOf() && cfg.last !== ymd()) {
+        cfg.last = ymd(); store.set(KEY, cfg);
+        if (nat) Util.toast('Waktunya bersiap tidur'); /* di APK bunyi dari notifikasi sistem */
+        else { notify('Waktunya bersiap tidur', 'Matikan layar dan istirahat. Target bangun lebih segar!'); ring(true); Snd.start(null, () => ring(false)); }
+      }
+    }, 15000);
+    const kill = setInterval(() => { if (!root.isConnected) { clearInterval(kill); Snd.destroy(); } }, 2000);
+    fillSnd(); paint(); if (nat && cfg.on) sync().then(paint);
   } });
 
 /* ---------- Satu Hari 1 Juz Al-Qur'an ---------- */
@@ -7135,61 +7200,32 @@ T({ id: 'target-harian', name: 'Target Harian', category: 'Harian', badge: 'BARU
     draw();
   } });
 
-/* ---------- Batas Waktu Layar HP ---------- */
-T({ id: 'batas-layar', name: 'Batas Waktu Layar HP', category: 'Harian', badge: 'BARU', description: 'Hitung lama pakai HP lewat sesi, atur batas harian, dan dapat alarm getar + suara/musik saat waktu habis.', keywords: 'layar hp screen time batas waktu kecanduan gadget istirahat mata peringatan alarm getar musik',
+/* ---------- Batas Waktu Layar HP (ringkas: sesi + pengingat notifikasi) ---------- */
+T({ id: 'batas-layar', name: 'Batas Waktu Layar HP', category: 'Harian', badge: 'BARU', description: 'Hitung lama pakai HP lewat sesi, atur batas harian, dan dapat notifikasi saat batas tercapai atau saatnya istirahat mata.', keywords: 'layar hp screen time batas waktu kecanduan gadget istirahat mata pengingat notifikasi',
   icon: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 7v4l2 2"/>',
   mount(root) {
-    const KEY = 'alltools-layar';
-    const DEF = { lim: 180, brk: 20, days: {}, run: 0, beat: 0, vib: true, snd: true, tone: 'alarm', vol: 80, dur: 60, snz: 5, cust: '' };
-    let s = Object.assign({}, DEF, store.get(KEY, {})); if (!s.days || typeof s.days !== 'object') s.days = {};
-    const save = () => store.set(KEY, s);
-    const opt = (list, cur) => list.map(o => '<option value="' + o[0] + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + o[1] + '</option>').join('');
+    const KEY = 'alltools-layar', ID_LIM = 4201, ID_EYE = 4210, ID_TEST = 4299, NEYE = 12;
+    let s = Object.assign({ lim: 180, brk: 20, days: {}, run: 0, beat: 0, fired: '' }, store.get(KEY, {})); if (!s.days || typeof s.days !== 'object') s.days = {};
+    const save = () => store.set(KEY, s), N = window.RxNotif, nat = !!(N && N.native());
     root.innerHTML = `<div class="ly">
       <style>
         .ly .ly-card{display:grid;gap:.35rem;justify-items:start}.ly .ly-stl{display:flex;align-items:center;gap:.5rem;font-size:.9rem;letter-spacing:.04em}
         .ly .ly-dot{width:.8rem;height:.8rem;border-radius:50%;background:#8b8b8b;flex:none}.ly .ly-card.on .ly-dot{background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:lyp 1.6s infinite}
         @keyframes lyp{70%{box-shadow:0 0 0 .6rem rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
         .ly .ly-big{font-size:2.1rem;font-weight:900;line-height:1.1;opacity:.45}.ly .ly-card.on .ly-big{opacity:1}
-        .ly .ly-alarm{background:#ffd7e5;color:#16130f;border:2.5px solid var(--line);border-radius:12px;padding:.8rem .9rem;margin-top:.75rem}.ly .ly-alarm .btn{color:#16130f}
-        .ly .ly-ah{font-size:1.1rem}.ly .ly-sec{margin-top:1rem}.ly .ly-sec>h3{font-weight:800;margin-bottom:.15rem}.ly .ly-sec>.hint{font-size:.78rem;opacity:.7;margin-bottom:.6rem}
-        .ly .ly-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.ly .ly-row>div,.ly .ly-one{min-width:0}.ly .ly-one{margin-top:.7rem}
+        .ly .ly-sec{margin-top:1rem}.ly .ly-sec>h3{font-weight:800;margin-bottom:.15rem}.ly .ly-sec>.hint{font-size:.78rem;opacity:.7;margin-bottom:.6rem}
+        .ly .ly-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.ly .ly-row>div{min-width:0}
         .ly label.lb{display:block;font-size:.85rem;font-weight:700;margin-bottom:.2rem}.ly .help{font-size:.72rem;opacity:.68;margin-top:.2rem}
-        .ly .ly-chk{display:flex;align-items:flex-start;gap:.6rem;margin-top:.6rem;font-size:.9rem;font-weight:700}.ly .ly-chk input{margin-top:.2rem;flex:none}
-        .ly .ly-hr{display:grid;grid-template-columns:4.2rem 1fr 3.6rem;align-items:center;gap:.5rem;margin-bottom:.35rem;font-size:.82rem}.ly .ly-hr .pbar>i{animation:none}
-        .ly .ly-hr .over{background:#d93a3a}.ly .ly-hr time{text-align:right}.ly details.stat summary{cursor:pointer;font-weight:800}
-        .ly ol{padding-left:1.1rem;list-style:decimal;font-size:.85rem;display:grid;gap:.3rem;margin-top:.5rem}
       </style>
-      <div id="ly-stale" class="hidden"></div>
       <div class="stat ly-card" id="ly-card"><div class="ly-stl"><i class="ly-dot"></i><b id="ly-sl">SESI MATI</b></div><div id="ly-tm" class="ly-big tabular">00:00:00</div><p id="ly-sd" class="muted text-sm"></p><button id="ly-go" class="btn btn-primary mt-1" type="button"></button></div>
-      <div id="ly-al" class="ly-alarm hidden" role="alert"></div>
       <div id="ly-w" class="mt-3"></div>
       <div class="grid grid-cols-2 gap-3 mt-3"><div class="stat"><span class="muted text-sm">Dipakai hari ini</span><b id="ly-t" class="tabular"></b></div><div class="stat"><span class="muted text-sm">Batas harian</span><b id="ly-l" class="tabular"></b></div><div class="stat col-span-2"><span class="muted text-sm">Sisa waktu</span><b id="ly-rm" class="tabular"></b></div></div>
       <div class="pbar mt-3"><i id="ly-pi" style="width:0;animation:none"></i></div><p id="ly-pp" class="muted text-xs mt-1"></p>
-
-      <div class="stat ly-sec"><h3>1. Batas &amp; istirahat mata</h3><p class="hint">Alarm waktu habis berbunyi saat sesi aktif dan total pemakaian hari ini mencapai batas harian.</p>
-        <div class="ly-row"><div><label class="lb" for="ly-lim">Batas harian (menit)</label><input id="ly-lim" class="field" type="number" min="1" inputmode="numeric"><p class="help">Total maksimal pakai HP per hari.</p></div>
-        <div><label class="lb" for="ly-brk">Istirahat mata tiap (menit)</label><input id="ly-brk" class="field" type="number" min="1" inputmode="numeric"><p class="help">Pengingat singkat saat sesi aktif.</p></div></div></div>
-
-      <div class="stat ly-sec"><h3>2. Alarm saat waktu habis</h3><p class="hint">Pilih bagaimana Anda diingatkan. Tekan Tes alarm untuk mencoba.</p>
-        <label class="ly-chk"><input id="ly-vib" type="checkbox"><span>📳 Getar<span class="help block" id="ly-vh">Getar berulang sampai alarm dimatikan.</span></span></label>
-        <label class="ly-chk"><input id="ly-snd" type="checkbox"><span>🔊 Suara / musik<span class="help block">Nada bawaan atau musik dari HP Anda.</span></span></label>
-        <div class="ly-row ly-one"><div><label class="lb" for="ly-tone">Nada</label><select id="ly-tone" class="field"></select></div><div><label class="lb" for="ly-vol">Volume: <span id="ly-vv"></span>%</label><input id="ly-vol" type="range" min="10" max="100" step="5" style="width:100%"></div></div>
-        <div class="ly-one"><label class="lb" for="ly-file">Musik sendiri (opsional)</label><input id="ly-file" type="file" accept="audio/*" class="field"><p class="help" id="ly-fn"></p><button id="ly-fdel" class="btn mt-1 hidden" type="button">Hapus musik saya</button></div>
-        <div class="ly-row ly-one"><div><label class="lb" for="ly-dur">Lama alarm</label><select id="ly-dur" class="field"></select></div><div><label class="lb" for="ly-snz">Ingatkan lagi tiap</label><select id="ly-snz" class="field"></select></div></div>
-        <p class="help">"Ingatkan lagi" berlaku jika alarm dimatikan tetapi sesi masih berjalan.</p>
-        <button id="ly-test" class="btn mt-2" type="button">▶ Tes alarm</button></div>
-
-      <div class="stat ly-sec"><h3>3. Koreksi waktu</h3><p class="hint">Lupa menekan Berhenti atau ingin menyamakan dengan Screen Time bawaan HP? Sesuaikan di sini.</p>
-        <div class="flex gap-2"><input id="ly-add" class="field" type="number" min="1" inputmode="numeric" placeholder="Menit"><button id="ly-ad" class="btn" type="button">+ Tambah</button><button id="ly-sub" class="btn" type="button">− Kurangi</button></div>
-        <button id="ly-clr" class="btn mt-2" type="button">Hapus data hari ini</button></div>
-
-      <h3 class="font-extrabold mt-5 mb-2">7 hari terakhir</h3><div id="ly-h"></div>
-      <details class="stat ly-sec"><summary>❓ Cara kerja &amp; batasan</summary><ol>
-        <li>Tekan <b>Mulai sesi layar</b> saat mulai memakai HP, dan <b>Berhenti</b> saat selesai. Hanya waktu di antaranya yang dihitung.</li>
-        <li>Saat total hari ini mencapai batas, alarm berbunyi (getar + suara/musik) sampai Anda menekannya mati.</li>
-        <li>Menekan Berhenti langsung mematikan sesi dan alarm. Waktu yang lewat tengah malam otomatis dipisah per hari.</li>
-        <li>Browser tidak bisa membaca Screen Time bawaan HP, jadi data berasal dari sesi yang Anda catat.</li>
-        <li>Alarm hanya berbunyi selama halaman ini terbuka. Getaran tidak didukung di iPhone/Safari.</li></ol></details>
+      <div class="stat ly-sec"><h3>Pengingat</h3><p class="hint">Notifikasi muncul saat total pemakaian hari ini mencapai batas, dan sebagai pengingat istirahat mata selama sesi berjalan.</p>
+        <div class="ly-row"><div><label class="lb" for="ly-lim">Batas harian (menit)</label><input id="ly-lim" class="field" type="number" min="1" inputmode="numeric"></div>
+        <div><label class="lb" for="ly-brk">Istirahat mata tiap (menit)</label><input id="ly-brk" class="field" type="number" min="1" inputmode="numeric"></div></div>
+        <p id="ly-nt" class="help mt-2"></p>
+        <button id="ly-test" class="btn mt-2" type="button">🔔 Tes notifikasi</button></div>
     </div>`;
     const $ = x => q1(root, x);
     const mm = x => { x = Math.max(0, x); return Math.floor(x / 60) >= 60 ? Math.floor(x / 3600) + 'j ' + Math.floor(x % 3600 / 60) + 'm' : Math.floor(x / 60) + 'm'; };
@@ -7206,73 +7242,30 @@ T({ id: 'batas-layar', name: 'Batas Waktu Layar HP', category: 'Harian', badge: 
       let cur = a; while (cur < b) { const next = dayStart(cur) + 86400000, seg = Math.min(b, next), k = ymd(new Date(cur)); s.days[k] = (s.days[k] || 0) + (seg - cur) / 1000; cur = seg; }
     }
 
-    /* ---------- Mesin alarm: getar + suara / musik ---------- */
-    const AL = { on: false, ctx: null, tm: 0, vb: 0, au: null, st: 0, lt: 0, url: '' };
-    let nextAl = 0, test = false, stale = null, lastBrk = s.run || 0, lastK = '', lastSave = 0, lastH = 0;
-    const PAT = [700, 250, 700, 250, 1100], canVib = typeof navigator.vibrate === 'function';
-    const ctxGet = () => { try { if (!AL.ctx) AL.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (AL.ctx.state === 'suspended') AL.ctx.resume(); } catch (e) { AL.ctx = null; } return AL.ctx; };
-    function cycle(kind) { /* satu putaran nada; kembalikan jeda (ms) sampai putaran berikutnya */
-      const c = ctxGet(); if (!c) return 2000; const t0 = c.currentTime + .03, v = Math.max(.05, s.vol / 100) * .5;
-      const tone = (f, st, d, type, g, f2) => {
-        const o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0 + st); if (f2) o.frequency.linearRampToValueAtTime(f2, t0 + st + d);
-        a.gain.setValueAtTime(.0001, t0 + st); a.gain.exponentialRampToValueAtTime(Math.max(.0002, v * (g || 1)), t0 + st + .02); a.gain.exponentialRampToValueAtTime(.0001, t0 + st + d);
-        o.connect(a); a.connect(c.destination); o.start(t0 + st); o.stop(t0 + st + d + .05);
-      };
-      if (kind === 'bel') { tone(1046.5, 0, 1.2, 'sine'); tone(1568, 0, .9, 'sine', .4); tone(2093, 0, .5, 'sine', .2); return 1900; }
-      if (kind === 'melodi') { [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25].forEach((f, i) => tone(f, i * .22, .24, 'triangle', .9)); return 1900; }
-      if (kind === 'sirine') { tone(600, 0, .9, 'sawtooth', .5, 1200); tone(1200, .9, .9, 'sawtooth', .5, 600); return 1900; }
-      for (let k = 0; k < 4; k++) tone(k % 2 ? 660 : 880, k * .3, .22, 'square', .45); return 1700; /* alarm klasik */
+    /* ---------- Notifikasi sistem (APK): dijadwalkan agar tetap bunyi saat aplikasi ditutup ---------- */
+    const eyeIds = Array.from({ length: NEYE }, (_, k) => ID_EYE + k);
+    let denied = false, lastBrk = s.run || 0, lastK = '';
+    async function plan() {
+      if (!nat) return true;
+      try {
+        await N.cancel([ID_LIM].concat(eyeIds));
+        if (!s.run) return true;
+        if (!(await N.prepare('layar'))) { denied = true; paintNote(); return false; }
+        denied = false; paintNote();
+        const now = Date.now(), rem = s.lim * 60 - sec(now), list = [{ id: ID_LIM, at: now + Math.max(rem, 3) * 1000, title: 'Batas layar tercapai', body: 'Pemakaian HP hari ini sudah mencapai ' + mm(s.lim * 60) + '. Letakkan HP dan istirahat.', tone: 'layar' }];
+        for (let k = 1; k <= NEYE; k++) { const t = s.run + k * s.brk * 60000; if (t > now + 5000) list.push({ id: ID_EYE + k - 1, at: t, title: 'Istirahat mata', body: 'Lihat objek jauh 20 detik, lalu kedipkan mata.', tone: 'layar' }); }
+        return await N.schedule(list);
+      } catch (e) { return false; }
     }
-    function startSound() {
-      stopSound(); if (!s.snd) return;
-      if (s.tone === 'musik' && AL.url) {
-        const a = AL.au || (AL.au = new Audio(AL.url)); a.loop = true; a.muted = false; a.volume = Math.min(1, s.vol / 100); try { a.currentTime = 0; } catch (e) { /* abaikan */ }
-        const p = a.play(); if (p && p.catch) p.catch(() => Util.toast('Musik diblokir browser. Ketuk layar lalu tekan Tes alarm.'));
-        return;
-      }
-      const kind = s.tone === 'musik' ? 'alarm' : s.tone;
-      const loop = () => { AL.tm = setTimeout(loop, cycle(kind)); }; loop();
+    function paintNote() {
+      $('#ly-nt').textContent = denied ? 'Izin notifikasi ditolak. Aktifkan di Pengaturan HP > Aplikasi > RyntaxTools > Notifikasi.'
+        : nat ? 'Notifikasi aplikasi aktif: pengingat tetap muncul walau aplikasi ditutup selama sesi berjalan.'
+        : 'Mode browser: pengingat hanya muncul saat halaman ini terbuka. Pakai aplikasi (APK) agar notifikasi tetap muncul saat ditutup.';
     }
-    function stopSound() { clearTimeout(AL.tm); AL.tm = 0; if (AL.au) { try { AL.au.pause(); } catch (e) { /* abaikan */ } } }
-    function startVib() { stopVib(); if (!s.vib || !canVib) return; const go = () => { try { navigator.vibrate(PAT); } catch (e) { /* abaikan */ } }; go(); AL.vb = setInterval(go, 3600); }
-    function stopVib() { clearInterval(AL.vb); AL.vb = 0; try { if (canVib) navigator.vibrate(0); } catch (e) { /* abaikan */ } }
-    function unlock() { /* dipanggil dari klik pengguna agar suara boleh berbunyi nanti */
-      ctxGet(); if (AL.url) { const a = AL.au || (AL.au = new Audio(AL.url)); a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
-    }
-    function paintAlarm() {
-      const el = $('#ly-al'); el.classList.toggle('hidden', !AL.on); if (!AL.on) return;
-      el.innerHTML = test
-        ? '<b>🔊 Tes alarm</b><p class="text-sm mt-1">Begini bunyi dan getaran saat waktu habis.</p><div class="flex gap-2 mt-3"><button class="btn" data-act="off" type="button">Hentikan tes</button></div>'
-        : '<b class="ly-ah">⏰ Waktu layar habis!</b><p class="text-sm mt-1">Pemakaian ' + mm(sec()) + ' sudah mencapai batas ' + mm(s.lim * 60) + '. Letakkan HP dan istirahat.</p><div class="flex flex-wrap gap-2 mt-3"><button class="btn btn-primary" data-act="end" type="button">■ Berhenti pakai HP</button><button class="btn" data-act="off" type="button">🔕 Matikan alarm</button></div><p class="text-xs mt-2">Jika hanya alarm yang dimatikan dan sesi masih berjalan, alarm berbunyi lagi ' + s.snz + ' menit kemudian.</p>';
-    }
-    function startAlarm(isTest) {
-      if (AL.on) return; AL.on = true; test = !!isTest; startSound(); startVib();
-      clearTimeout(AL.st); const ms = test ? 8000 : (s.dur > 0 ? s.dur * 1000 : 0); if (ms) AL.st = setTimeout(() => stopAlarm(), ms);
-      if (!test) {
-        Util.toast('Batas layar tercapai. Saatnya istirahat.');
-        try { if (window.Notification && Notification.permission === 'granted') new Notification('Batas layar tercapai', { body: 'Sudah ' + mm(sec()) + ' hari ini. Letakkan HP dan istirahat.', tag: 'ly-limit', requireInteraction: true, vibrate: PAT }); } catch (e) { /* abaikan */ }
-      }
-      paintAlarm();
-    }
-    function stopAlarm() {
-      if (!AL.on) return; AL.on = false; clearTimeout(AL.st); stopSound(); stopVib();
-      if (!test) nextAl = Date.now() + s.snz * 60000; test = false; paintAlarm();
-    }
-    function startSession() {
-      askNotif(); unlock(); s.run = Date.now(); s.beat = s.run; lastBrk = s.run; nextAl = 0; stale = null; save();
-      if (sec() >= s.lim * 60) Util.toast('Batas hari ini sudah habis. Alarm akan berbunyi.');
-    }
-    function stopSession() { if (s.run) credit(s.run, Date.now()); s.run = 0; s.beat = 0; stale = null; stopAlarm(); nextAl = 0; save(); }
+    function startSession() { askNotif(); s.run = Date.now(); s.beat = s.run; lastBrk = s.run; s.fired = ''; save(); plan(); }
+    function stopSession() { if (s.run) credit(s.run, Date.now()); s.run = 0; s.beat = 0; save(); plan(); }
 
     /* ---------- Tampilan ---------- */
-    function paintStale() {
-      const el = $('#ly-stale'); el.classList.toggle('hidden', !stale); if (!stale) return;
-      el.innerHTML = '<div class="warn mb-3"><b>Sesi lama masih tercatat berjalan.</b><p class="text-sm mt-1">Dimulai ' + clock(stale.start) + ' dan halaman terakhir aktif ' + clock(stale.beat) + '. Apakah Anda masih memakai HP?</p><div class="flex flex-wrap gap-2 mt-2"><button class="btn" data-st="keep" type="button">Ya, lanjutkan</button><button class="btn" data-st="beat" type="button">Hentikan pukul ' + clock(stale.beat) + '</button><button class="btn" data-st="now" type="button">Hentikan sekarang</button></div></div>';
-    }
-    function hist() {
-      const now = Date.now(), ds = Array.from({ length: 7 }, (_, k) => addDays(ymd(), k - 6)), lim = s.lim * 60, mx = Math.max(lim, ...ds.map(d => dayTotal(d, now)));
-      $('#ly-h').innerHTML = ds.map(d => { const v = dayTotal(d, now); return '<div class="ly-hr"><span>' + idn(d).slice(0, 6) + '</span><div class="pbar"><i class="' + (v > lim ? 'over' : '') + '" style="width:' + Math.min(100, v / mx * 100) + '%"></i></div><time class="tabular">' + mm(v) + '</time></div>'; }).join('') + '<p class="muted text-xs mt-1">Merah = melewati batas harian (' + mm(lim) + ').</p>';
-    }
     function paint() {
       const now = Date.now(), t = sec(now), lim = s.lim * 60, run = !!s.run, over = t >= lim;
       $('#ly-t').textContent = mm(t); $('#ly-l').textContent = mm(lim);
@@ -7280,82 +7273,41 @@ T({ id: 'batas-layar', name: 'Batas Waktu Layar HP', category: 'Harian', badge: 
       const pi = $('#ly-pi'); pi.style.width = Math.min(100, t / lim * 100) + '%'; pi.style.background = over ? '#d93a3a' : ''; $('#ly-pp').textContent = Math.round(t / lim * 100) + '% dari batas harian';
       $('#ly-card').classList.toggle('on', run); $('#ly-sl').textContent = run ? 'SESI AKTIF' : 'SESI MATI';
       $('#ly-tm').textContent = run ? hms((now - s.run) / 1000) : '00:00:00';
-      $('#ly-sd').textContent = run ? 'Dihitung sejak ' + clock(s.run) + '. Tekan Berhenti saat selesai memakai HP. Biarkan halaman ini terbuka agar alarm bisa berbunyi.' : 'Tidak ada waktu yang sedang dihitung dan alarm nonaktif. Tekan Mulai saat mulai memakai HP.';
+      $('#ly-sd').textContent = run ? 'Dihitung sejak ' + clock(s.run) + '. Tekan Berhenti saat selesai memakai HP.' : 'Tidak ada waktu yang sedang dihitung. Tekan Mulai saat mulai memakai HP.';
       $('#ly-go').textContent = run ? '■ Berhenti pakai HP' : '▶ Mulai sesi layar';
       const k = over ? (run ? 'or' : 'o') : t >= lim * .8 ? 'n' + Math.round(t / lim * 100) : '';
       if (k !== lastK) {
         lastK = k;
-        $('#ly-w').innerHTML = over ? (run ? '<div class="warn">⚠ Batas hari ini terlewati dan sesi masih berjalan.</div>' : '<div class="warn">Batas hari ini sudah tercapai. Sesi mati, jadi tidak ada alarm.</div>')
+        $('#ly-w').innerHTML = over ? (run ? '<div class="warn">⚠ Batas hari ini terlewati dan sesi masih berjalan.</div>' : '<div class="warn">Batas hari ini sudah tercapai.</div>')
           : k ? '<div class="warn">Hampir mencapai batas (' + Math.round(t / lim * 100) + '%).</div>' : '';
       }
-      if (run) { s.beat = now; if (now - lastSave >= 5000) { lastSave = now; save(); } }
-      if (AL.on && !test && (!run || !over)) stopAlarm();
-      if (run && over && !AL.on && !stale && now >= nextAl) startAlarm(false);
-      if (AL.on && !test) paintAlarm();
-      if (run && !over) { clearTimeout(AL.lt); AL.lt = setTimeout(paint, Math.max(200, (lim - t) * 1000 + 120)); }
-      if (run && now - lastBrk >= s.brk * 60000) { lastBrk = now; notify('Istirahat mata', 'Lihat objek jauh 20 detik, lalu kedipkan mata.'); if (s.vib && canVib) { try { navigator.vibrate(300); } catch (e) { /* abaikan */ } } }
-      if (now - lastH >= 30000) { lastH = now; hist(); }
+      if (run) { s.beat = now; }
+      const fk = ymd() + '|' + s.run;
+      if (run && over && s.fired !== fk) { /* pengingat saat halaman terbuka; di APK notifikasi sistem sudah dijadwalkan */
+        s.fired = fk; save();
+        if (nat) Util.toast('Batas layar tercapai. Saatnya istirahat.'); else notify('Batas layar tercapai', 'Sudah ' + mm(t) + ' hari ini. Letakkan HP dan istirahat.');
+      }
+      if (run && now - lastBrk >= s.brk * 60000) { lastBrk = now; if (!nat) notify('Istirahat mata', 'Lihat objek jauh 20 detik, lalu kedipkan mata.'); }
     }
-    function fillSettings() {
-      $('#ly-lim').value = s.lim; $('#ly-brk').value = s.brk; $('#ly-vib').checked = !!s.vib; $('#ly-snd').checked = !!s.snd; $('#ly-vol').value = s.vol; $('#ly-vv').textContent = s.vol;
-      $('#ly-tone').innerHTML = opt([['alarm', 'Alarm klasik'], ['bel', 'Bel lembut'], ['melodi', 'Melodi ceria'], ['sirine', 'Sirine']].concat(AL.url ? [['musik', 'Musik saya: ' + (s.cust || 'file')]] : []), s.tone === 'musik' && !AL.url ? 'alarm' : s.tone);
-      $('#ly-dur').innerHTML = opt([[30, '30 detik'], [60, '1 menit'], [180, '3 menit'], [0, 'Sampai saya matikan']], s.dur);
-      $('#ly-snz').innerHTML = opt([[1, '1 menit'], [3, '3 menit'], [5, '5 menit'], [10, '10 menit'], [15, '15 menit']], s.snz);
-      $('#ly-fn').textContent = AL.url ? 'Musik terpilih: ' + (s.cust || 'file') + '. Disimpan di perangkat ini.' : 'Belum ada musik sendiri. Maks 15 MB, disimpan di perangkat ini.';
-      $('#ly-fdel').classList.toggle('hidden', !AL.url);
-      if (!canVib) { $('#ly-vib').disabled = true; $('#ly-vh').textContent = 'Perangkat atau browser ini tidak mendukung getaran (iPhone/Safari tidak bisa).'; }
-    }
-
-    /* ---------- Musik sendiri (IndexedDB) ---------- */
-    const idb = () => new Promise((ok, no) => { const r = indexedDB.open('rt-layar', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-    const idbDo = (mode, fn) => idb().then(db => new Promise((ok, no) => { const tx = db.transaction('f', mode), rq = fn(tx.objectStore('f')); tx.oncomplete = () => { db.close(); ok(rq && rq.result); }; tx.onerror = () => no(tx.error); }));
-    const setMusic = blob => { if (AL.url) URL.revokeObjectURL(AL.url); AL.au = null; AL.url = blob ? URL.createObjectURL(blob) : ''; };
-    try { idbDo('readonly', st => st.get('musik')).then(b => { if (b) { setMusic(b); fillSettings(); } }).catch(() => { /* tanpa musik sendiri */ }); } catch (e) { /* abaikan */ }
 
     /* ---------- Event ---------- */
-    $('#ly-go').addEventListener('click', () => { if (s.run) stopSession(); else startSession(); paint(); hist(); });
-    root.addEventListener('click', e => {
-      const a = e.target.closest('[data-act]'); if (a) { if (a.dataset.act === 'end') { stopSession(); paint(); hist(); } else { const wasTest = test; stopAlarm(); if (!wasTest && s.run) Util.toast('Alarm dimatikan. Diingatkan lagi ' + s.snz + ' menit jika masih dipakai.'); } return; }
-      const t = e.target.closest('[data-st]'); if (t) {
-        const k = t.dataset.st; if (k === 'keep') { s.beat = Date.now(); lastBrk = Date.now(); } else { credit(stale.start, k === 'beat' ? stale.beat : Date.now()); s.run = 0; s.beat = 0; }
-        stale = null; save(); paintStale(); paint(); hist();
-      }
-    });
-    $('#ly-lim').addEventListener('change', () => { s.lim = Math.max(1, parseFloat($('#ly-lim').value) || s.lim); $('#ly-lim').value = s.lim; save(); lastK = ''; paint(); hist(); });
-    $('#ly-brk').addEventListener('change', () => { s.brk = Math.max(1, parseFloat($('#ly-brk').value) || s.brk); $('#ly-brk').value = s.brk; save(); });
-    $('#ly-vib').addEventListener('change', e => { s.vib = e.target.checked; save(); if (s.vib && canVib) { try { navigator.vibrate(200); } catch (x) { /* abaikan */ } } });
-    $('#ly-snd').addEventListener('change', e => { s.snd = e.target.checked; save(); });
-    $('#ly-tone').addEventListener('change', e => { s.tone = e.target.value; save(); });
-    $('#ly-vol').addEventListener('input', e => { s.vol = +e.target.value; $('#ly-vv').textContent = s.vol; if (AL.au) AL.au.volume = Math.min(1, s.vol / 100); });
-    $('#ly-vol').addEventListener('change', save);
-    $('#ly-dur').addEventListener('change', e => { s.dur = +e.target.value; save(); });
-    $('#ly-snz').addEventListener('change', e => { s.snz = +e.target.value; save(); });
-    $('#ly-file').addEventListener('change', async e => {
-      const f = e.target.files && e.target.files[0]; if (!f) return;
-      if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(f.name)) { Util.toast('Pilih file audio (mp3, m4a, wav, ogg).'); e.target.value = ''; return; }
-      if (f.size > 15 * 1024 * 1024) { Util.toast('Ukuran musik maksimal 15 MB.'); e.target.value = ''; return; }
-      try { await idbDo('readwrite', st => st.put(f, 'musik')); } catch (x) { Util.toast('Penyimpanan perangkat penuh atau diblokir. Musik hanya dipakai sampai halaman ditutup.'); }
-      setMusic(f); s.cust = f.name.slice(0, 60); s.tone = 'musik'; save(); fillSettings(); e.target.value = ''; Util.toast('Musik dipilih. Tekan Tes alarm untuk mencoba.');
-    });
-    $('#ly-fdel').addEventListener('click', async () => { try { await idbDo('readwrite', st => st.delete('musik')); } catch (x) { /* abaikan */ } setMusic(null); s.cust = ''; if (s.tone === 'musik') s.tone = 'alarm'; save(); fillSettings(); });
-    $('#ly-test').addEventListener('click', () => { if (AL.on) { stopAlarm(); return; } unlock(); startAlarm(true); });
-    const num = () => parseFloat($('#ly-add').value);
-    $('#ly-ad').addEventListener('click', () => { const n = num(); if (!(n > 0)) { Util.toast('Isi jumlah menit dulu.'); return; } s.days[ymd()] = (s.days[ymd()] || 0) + n * 60; save(); $('#ly-add').value = ''; lastK = ''; paint(); hist(); });
-    $('#ly-sub').addEventListener('click', () => { const n = num(); if (!(n > 0)) { Util.toast('Isi jumlah menit dulu.'); return; } s.days[ymd()] = Math.max(0, (s.days[ymd()] || 0) - n * 60); save(); $('#ly-add').value = ''; lastK = ''; paint(); hist(); });
-    let clr = 0;
-    $('#ly-clr').addEventListener('click', e => {
-      if (!clr) { e.currentTarget.textContent = 'Yakin? Ketuk lagi untuk menghapus'; clr = setTimeout(() => { clr = 0; e.currentTarget.textContent = 'Hapus data hari ini'; }, 3500); return; }
-      clearTimeout(clr); clr = 0; e.currentTarget.textContent = 'Hapus data hari ini'; delete s.days[ymd()]; if (s.run) { s.run = Date.now(); s.beat = s.run; lastBrk = s.run; } save(); lastK = ''; paint(); hist();
+    $('#ly-go').addEventListener('click', () => { if (s.run) stopSession(); else startSession(); paint(); });
+    $('#ly-lim').value = s.lim; $('#ly-brk').value = s.brk;
+    $('#ly-lim').addEventListener('change', () => { s.lim = Math.max(1, parseFloat($('#ly-lim').value) || s.lim); $('#ly-lim').value = s.lim; s.fired = ''; save(); lastK = ''; paint(); plan(); });
+    $('#ly-brk').addEventListener('change', () => { s.brk = Math.max(1, parseFloat($('#ly-brk').value) || s.brk); $('#ly-brk').value = s.brk; save(); plan(); });
+    $('#ly-test').addEventListener('click', async () => {
+      askNotif();
+      if (!nat) { notify('Tes pengingat', 'Notifikasi di browser berfungsi.'); return; }
+      if (!(await N.prepare('layar'))) { denied = true; paintNote(); return; }
+      denied = false; paintNote();
+      await N.schedule([{ id: ID_TEST, at: Date.now() + 3000, title: 'Tes pengingat', body: 'Notifikasi RyntaxTools berfungsi.', tone: 'layar' }]);
+      Util.toast('Notifikasi tes muncul 3 detik lagi. Coba tutup aplikasi untuk memastikan.');
     });
     document.addEventListener('visibilitychange', onVis); function onVis() { if (!root.isConnected) { document.removeEventListener('visibilitychange', onVis); return; } if (!document.hidden) paint(); }
 
     /* ---------- Mulai ---------- */
-    if (s.run && Date.now() - (s.beat || s.run) > 180000) stale = { start: s.run, beat: s.beat || s.run };
-    fillSettings(); paintStale(); paint(); hist();
-    const iv = setInterval(() => {
-      if (!root.isConnected) { clearInterval(iv); clearTimeout(AL.lt); clearTimeout(clr); stopAlarm(); if (AL.au) { try { AL.au.pause(); } catch (e) { /* abaikan */ } } if (AL.url) URL.revokeObjectURL(AL.url); try { if (AL.ctx) AL.ctx.close(); } catch (e) { /* abaikan */ } if (s.run) save(); return; }
-      paint();
-    }, 1000);
+    paintNote(); paint(); if (nat && s.run) plan();
+    const iv = setInterval(() => { if (!root.isConnected) { clearInterval(iv); if (s.run) save(); return; } paint(); }, 1000);
   } });
 
 /* ---------- Makanan Sehat (penjelasan) ---------- */
