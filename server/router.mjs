@@ -7,6 +7,7 @@ import * as m_bola from './handlers/bola.mjs';
 import * as m_deploy from './handlers/deploy.mjs';
 import * as m_facebook from './handlers/facebook.mjs';
 import * as m_health from './handlers/health.mjs';
+import * as m_google_drive from './handlers/google-drive.mjs';
 import * as m_instagram from './handlers/instagram.mjs';
 import * as m_katalog from './handlers/katalog.mjs';
 import * as m_manga from './handlers/manga.mjs';
@@ -37,6 +38,7 @@ const MODS = {
   'deploy': m_deploy,
   'facebook': m_facebook,
   'health': m_health,
+  'google': m_google_drive,
   'instagram': m_instagram,
   'katalog': m_katalog,
   'manga': m_manga,
