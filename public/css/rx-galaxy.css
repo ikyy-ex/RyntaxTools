@@ -821,8 +821,14 @@ html .rxa-seg button.on,
 html .rxa-go,
 html #tool-dynamic-content .btn-primary,
 html #tool-dynamic-content .btn.active,
-html #tool-dynamic-content .chip.active{
-  background:var(--gx-btn-bg)!important; color:var(--gx-btn-tx)!important; -webkit-text-fill-color:var(--gx-btn-tx);
+html #tool-dynamic-content .chip.active,
+html.dark #tool-dynamic-content .btn-primary,
+html:not(.dark) #tool-dynamic-content .btn-primary,
+html.dark #tool-dynamic-content .btn.active,
+html:not(.dark) #tool-dynamic-content .btn.active,
+html.dark #tool-dynamic-content .chip.active,
+html:not(.dark) #tool-dynamic-content .chip.active{
+  background:var(--gx-btn-bg)!important; color:var(--gx-btn-tx)!important; -webkit-text-fill-color:var(--gx-btn-tx)!important;
   border-color:transparent; box-shadow:0 6px 20px rgba(0,0,0,.25);
 }
 html.rx-shell.dark .rx-cta:hover,
@@ -904,3 +910,9 @@ html.rx-shell.dark #rt-sidebar .rx-side.active,
 html.rx-shell:not(.dark) #rt-sidebar .rx-side.active{ background:var(--gx-card-hi); border-left:3px solid var(--gx-text); color:var(--gx-text); }
 html.rx-shell.dark .rx-qi.cur,
 html.rx-shell:not(.dark) .rx-qi.cur{ background:var(--gx-card-hi); }
+
+/* ---------- Fix: teks dalam alat (mis. angka Stopwatch) ikut tema galaksi ---------- */
+html #tool-dynamic-content{ color:var(--gx-text); }
+html #tool-dynamic-content #sw-d{ color:var(--gx-text); -webkit-text-fill-color:var(--gx-text); text-shadow:0 0 18px var(--gx-glow); letter-spacing:.02em; }
+html #tool-dynamic-content .stat{ background:var(--gx-card); border-color:var(--gx-line-hi); color:var(--gx-text); box-shadow:none; }
+html #tool-dynamic-content .stat .muted{ color:var(--gx-mut); }

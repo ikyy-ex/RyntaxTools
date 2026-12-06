@@ -1,0 +1,86 @@
+/* =====================================================================
+   RYNTAX NAV FX — css/rx-navfx.css
+   Gaya cincin cahaya navigasi (dipakai js/rx-navfx.js) + dock melayang
+   di HP/tablet + transisi halaman halus. Dimuat setelah rx-galaxy.css.
+   ===================================================================== */
+
+/* ---------- Cincin cahaya ---------- */
+.nx-ring{
+  --c:var(--nx-cd,#6ee7ff);
+  position:absolute; left:0; top:0; z-index:0; pointer-events:none; box-sizing:border-box;
+  border-radius:999px; border:calc(1.6px + var(--nx-sp,0) * 1.4px) solid var(--c);
+  box-shadow:0 0 12px var(--c), inset 0 0 10px var(--c);
+  box-shadow:
+    0 0 calc(10px + var(--nx-sp,0) * 16px) color-mix(in srgb,var(--c) 60%,transparent),
+    inset 0 0 12px color-mix(in srgb,var(--c) 26%,transparent);
+  background:color-mix(in srgb,var(--c) 9%,transparent);
+  transition:border-color .35s ease, background-color .35s ease, opacity .25s ease;
+  will-change:transform,width;
+}
+html:not(.dark) .nx-ring{ --c:var(--nx-cl,#4f46e5); }
+.nx-ring.nx-hide{ opacity:0; }
+.nx-on{ touch-action:pan-y; }
+.rx-nav-d.nx-on{ position:relative; }
+.nx-on.nx-drag{ cursor:grabbing; }
+.nx-on.nx-drag *{ user-select:none; -webkit-user-select:none; }
+
+/* menu berada di atas cincin */
+.rx-bnav.nx-on > a,
+.rx-nav-d.nx-on > button{ position:relative; z-index:1; }
+
+/* penanda lama diganti cincin */
+html.rx-shell .rx-bnav.nx-on a.active::before{ display:none; }
+html.rx-shell .rx-nav-d.nx-on button.ul::after{ display:none; }
+html.rx-shell .rx-nav-d.nx-on button.on,
+html.rx-shell.dark .rx-nav-d.nx-on button.on,
+html.rx-shell:not(.dark) .rx-nav-d.nx-on button.on{ background:transparent!important; box-shadow:none!important; color:var(--gx-text,#fff); font-weight:800; }
+
+/* ikon aktif ikut warna cincin */
+.rx-bnav.nx-on a{ transition:color .3s ease; }
+.rx-bnav.nx-on a i,.rx-bnav.nx-on a svg{ transition:transform .35s cubic-bezier(.22,1,.36,1), color .3s ease, filter .3s ease; }
+html.dark .rx-bnav.nx-on a.active i{ color:var(--nx-d); filter:drop-shadow(0 0 6px var(--nx-d)); }
+html:not(.dark) .rx-bnav.nx-on a.active i{ color:var(--nx-l); }
+.rx-bnav.nx-on a.active svg{ stroke:var(--nx-d); }
+html:not(.dark) .rx-bnav.nx-on a.active svg{ stroke:var(--nx-l); }
+.rx-bnav.nx-on a:active i,.rx-bnav.nx-on a:active svg{ transform:scale(.88); }
+
+/* ---------- Dock melayang (HP & tablet) ---------- */
+@media (max-width:1023.98px){
+  html.rx-shell.dark .rx-bnav,
+  html.rx-shell:not(.dark) .rx-bnav{
+    left:max(10px,env(safe-area-inset-left)); right:max(10px,env(safe-area-inset-right));
+    bottom:calc(10px + env(safe-area-inset-bottom));
+    padding:8px 6px; border:1px solid var(--gx-line-hi,rgba(255,255,255,.3)); border-radius:26px;
+    background:var(--gx-glass-strong,rgba(8,8,14,.9));
+    -webkit-backdrop-filter:blur(18px) saturate(1.2); backdrop-filter:blur(18px) saturate(1.2);
+    box-shadow:0 16px 40px rgba(0,0,0,.4);
+  }
+  html.rx-shell:not(.dark) .rx-bnav{ box-shadow:0 14px 34px rgba(60,50,150,.2); }
+  html.rx-shell.dark .rx-mini,
+  html.rx-shell:not(.dark) .rx-mini{ bottom:calc(90px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- Transisi halaman: kabur lalu menajam ---------- */
+@keyframes nxPage{
+  from{ opacity:0; transform:translateY(14px); filter:blur(8px); }
+  to{ opacity:1; transform:none; filter:blur(0); }
+}
+html:not(.rt-lite) .page.active{ animation:nxPage .5s cubic-bezier(.22,1,.36,1) backwards; }
+
+@media (prefers-reduced-motion:reduce){
+  .nx-ring{ transition:none; }
+  html:not(.rt-lite) .page.active{ animation:none; }
+}
+
+/* ---------- Bottom nav: batang putih meluncur di tepi atas (seperti video) ---------- */
+.rx-bnav.nx-on{ overflow:visible; }
+.rx-bnav.nx-on > .nx-ring{
+  height:3px!important; border:0; border-radius:0 0 4px 4px;
+  background:var(--gx-text,#fff); box-shadow:0 0 10px color-mix(in srgb,var(--gx-text,#fff) 55%,transparent);
+}
+.rx-bnav.nx-on > a{ flex:1 1 0; min-width:0; transition:color .25s ease; }
+.rx-bnav.nx-on > a.active{ color:var(--gx-text,#fff); font-weight:800; }
+html.dark .rx-bnav.nx-on a.active i,
+html:not(.dark) .rx-bnav.nx-on a.active i{ color:var(--gx-text,#fff); filter:none; }
+.rx-bnav.nx-on a.active svg,
+html:not(.dark) .rx-bnav.nx-on a.active svg{ stroke:var(--gx-text,#fff); }
