@@ -125,6 +125,8 @@
   function syncActive() {
     const pg = $('.page.active'); let id = pg ? pg.id.replace(/-page$/, '') : 'home';
     let key = PAGE_KEY[id] || (id === 'tool-detail' ? 'tools' : 'home');
+    /* Di halaman Ryntax AI pemutar mini disembunyikan agar tidak menutupi kolom ketik; musik tetap berjalan. */
+    const miniEl = $('#rx-mini'); if (miniEl) miniEl.classList.toggle('rx-ai-hide', (want || key) === 'ai');
     if (location.hash === MUSIC_HASH && id === 'tool-detail') key = 'music';
     if (want) key = want;
     $$('[data-rx]').forEach(el => {

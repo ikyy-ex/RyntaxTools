@@ -1528,7 +1528,7 @@ window.AIFormat = (function () {
 /* ---------- Ryntax AI (gaya satu pertanyaan -> hasil) ---------- */
 registerTool({
   id: 'ryntax-ai', name: 'Ryntax AI', category: 'AI', badge: 'PREMIUM',
-  description: 'Tanya apa saja, minta kode, atau analisis foto. Ditenagai SnifoxAI.', keywords: 'ai snifox snifoxai coding kode program foto gambar chat asisten gpt caption ringkas ide konten ryntax tanya jawab pertanyaan',
+  description: 'Tanya apa saja atau minta kode. Ditenagai SnifoxAI.', keywords: 'ai snifox snifoxai coding kode program chat asisten gpt caption ringkas ide konten ryntax tanya jawab pertanyaan',
   icon: '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>',
   mount(root) {
     if (!document.getElementById('rxq-css')) {
@@ -1604,9 +1604,9 @@ registerTool({
 /* ---------- Pabrik tool layanan (endpoint eksternal) ----------
    Isi URL backend milik Anda pada ENDPOINTS. Kontrak yang diharapkan:
    POST {endpoint}  body JSON berisi nilai kolom  →  balasan {"status":"ok","title":"...","download_url":"https://..."} */
-const ENDPOINTS = { chat: 'https://ryntaxtools-default-rtdb.asia-southeast1.firebasedatabase.app' /* URL Firebase Realtime Database, contoh: https://nama-proyek-default-rtdb.firebaseio.com */, instants: '', tiktok: '/api/tiktok', instagram: '/api/instagram', youtube: '/api/youtube', nokos: '/api/nokos', tts: '/api/tts', foto: '/api/upload', file: '/api/upload', proxy: '/api/proxy?url=', rembg: '/api/rembg', snifox: '/api/snifox', snifoxImage: '/api/snifox-image', fbDl: '/api/facebook', twDl: '/api/twitter', audioDl: '/api/audio', donghua: '/api/katalog/donghua', resep: '/api/resep', music: '/api/ryntax-music', tube: '/api/tube', manga: '/api/katalog/manga', bola: '/api/bola', berita: '/api/berita', clips: '/api/katalog/clips', deploy: '/api/deploy', preset: '/api/katalog/preset', bilibili: '/api/katalog/bilibili', pinterest: '/api/pinterest', npsn: '/api/katalog/npsn', drama: '/api/katalog/drama', wacheck: '/api/wacheck', qris: location.protocol === 'file:' ? '' : location.origin };
+const ENDPOINTS = { chat: 'https://ryntaxtools-default-rtdb.asia-southeast1.firebasedatabase.app' /* URL Firebase Realtime Database, contoh: https://nama-proyek-default-rtdb.firebaseio.com */, instants: '', tiktok: '/api/tiktok', instagram: '/api/instagram', youtube: '/api/youtube', nokos: '/api/nokos', tts: '/api/tts', foto: '/api/upload', file: '/api/upload', proxy: '/api/proxy?url=', rembg: '/api/rembg', snifox: '/api/snifox', fbDl: '/api/facebook', twDl: '/api/twitter', audioDl: '/api/audio', donghua: '/api/katalog/donghua', resep: '/api/resep', music: '/api/ryntax-music', tube: '/api/tube', manga: '/api/katalog/manga', bola: '/api/bola', berita: '/api/berita', clips: '/api/katalog/clips', deploy: '/api/deploy', preset: '/api/katalog/preset', bilibili: '/api/katalog/bilibili', pinterest: '/api/pinterest', npsn: '/api/katalog/npsn', drama: '/api/katalog/drama', wacheck: '/api/wacheck', qris: location.protocol === 'file:' ? '' : location.origin };
 /* ---------- Panel TEST API (admin): buka dengan ?admin di URL ---------- */
-const ENDPOINT_META = { snifox: { fn: 'snifox', env: 'SNIFOX_API_KEY', live: true }, snifoxImage: { fn: 'snifox-image', env: 'SNIFOX_API_KEY' }, rembg: { fn: 'rembg', env: 'REMOVEBG_API_KEY' }, proxy: { fn: 'proxy', env: null },
+const ENDPOINT_META = { snifox: { fn: 'snifox', env: 'SNIFOX_API_KEY', live: true }, rembg: { fn: 'rembg', env: 'REMOVEBG_API_KEY' }, proxy: { fn: 'proxy', env: null },
   tts: { fn: 'tts', env: 'SNIFOX_API_KEY' }, nokos: { fn: 'nokos', env: 'FIVESIM_API_KEY' }, deploy: { fn: 'deploy', env: 'DEPLOY_PASSWORD + NETLIFY_TOKEN' }, qris: { fn: 'qris', env: 'MIDTRANS_SERVER_KEY' }, wacheck: { fn: 'wacheck', env: 'WA_CHECK_API_URL' },
   tiktok: { fn: 'tiktok', env: null }, youtube: { fn: 'youtube', env: 'COBALT_API_URL' }, instagram: { fn: 'instagram', env: 'COBALT_API_URL' }, fbDl: { fn: 'facebook', env: 'COBALT_API_URL' }, twDl: { fn: 'twitter', env: 'COBALT_API_URL' }, audioDl: { fn: 'audio', env: null },
   foto: { fn: 'upload', env: null }, file: { fn: 'upload', env: null }, resep: { fn: 'resep', env: null }, tube: { fn: 'tube', env: null }, bilibili: { fn: 'bilibili', env: null }, pinterest: { fn: 'pinterest', env: null },
@@ -6493,24 +6493,15 @@ registerTool({
 
 /* ---------- SnifoxAI (lewat backend /api, kunci API aman di server) ---------- */
 const Snifox = {
-  /* messages: [{role, content}], opts: { mode: 'chat'|'code'|'vision', images: [{mime, data}] } -> teks jawaban */
+  /* messages: [{role, content}], opts: { mode: 'chat'|'code' } -> teks jawaban */
   async ask(messages, opts) {
     opts = opts || {};
     if (!ENDPOINTS.snifox) throw new Error('Endpoint SnifoxAI belum diatur.');
     let r, d;
-    try { r = await fetch(ENDPOINTS.snifox, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages, mode: opts.mode, images: opts.images }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
+    try { r = await fetch(ENDPOINTS.snifox, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages, mode: opts.mode }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
     catch (e) { throw new Error('tidak bisa terhubung ke server (fungsi belum aktif atau halaman dibuka dari file lokal).'); }
     if (!r.ok) throw new Error(d.error || 'permintaan gagal (' + r.status + ').');
     return d.reply;
-  },
-  /* prompt teks -> data URL / URL gambar */
-  async image(prompt) {
-    if (!ENDPOINTS.snifoxImage) throw new Error('Endpoint gambar SnifoxAI belum diatur.');
-    let r, d;
-    try { r = await fetch(ENDPOINTS.snifoxImage, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: prompt }), signal: AbortSignal.timeout(62000) }); d = await r.json(); }
-    catch (e) { throw new Error('tidak bisa terhubung ke server gambar.'); }
-    if (!r.ok) throw new Error(d.error || 'permintaan gagal (' + r.status + ').');
-    return d.image;
   }
 };
 const AI_PROMPTS = {

@@ -5512,41 +5512,18 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = RT.esc, store = RT.store, toast = RT.toast;
 
 /* ================= RYNTAX AI ================= */
-/* ---- Klien SnifoxAI: memanggil /api/snifox dan /api/snifox-image (kunci API hanya ada di server) ---- */
+/* ---- Klien SnifoxAI: memanggil /api/snifox (kunci API hanya ada di server) ---- */
 window.SnifoxAI = window.SnifoxAI || {
   endpoint: '/api/snifox',
-  imageEndpoint: '/api/snifox-image',
-  async ask(q, history, opts) {
+    async ask(q, history, opts) {
     opts = opts || {};
     const msgs = (history || []).filter(m => m && m.content).slice(-12).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }));
     msgs.push({ role: 'user', content: String(q) });
     let r, d;
-    try { r = await fetch(this.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs, mode: opts.mode, images: opts.images }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
+    try { r = await fetch(this.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs, mode: opts.mode }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
     catch (e) { throw new Error('server SnifoxAI tidak terjangkau. Jalankan lewat Vercel atau "npm start".'); }
     if (!r.ok) throw new Error(d && d.error ? d.error : 'permintaan gagal (' + r.status + ')');
     return d.reply || '';
-  },
-  async image(prompt) {
-    let r, d;
-    try { r = await fetch(this.imageEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: String(prompt) }), signal: AbortSignal.timeout(62000) }); d = await r.json(); }
-    catch (e) { throw new Error('server gambar SnifoxAI tidak terjangkau.'); }
-    if (!r.ok) throw new Error(d && d.error ? d.error : 'permintaan gagal (' + r.status + ')');
-    return d.image;
-  },
-  /* Perkecil foto di browser (maks 1280px, JPEG) agar muat di batas ukuran server -> { mime, data(base64), preview } */
-  async prepareImage(file) {
-    if (!file || !/^image\//.test(file.type)) throw new Error('Pilih file gambar (JPG, PNG, atau WEBP).');
-    const url = URL.createObjectURL(file);
-    try {
-      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Gambar tidak bisa dibaca (format HEIC belum didukung).')); i.src = url; });
-      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-      let q = .86, out = c.toDataURL('image/jpeg', q);
-      while (out.length > 2900000 && q > .4) { q -= .15; out = c.toDataURL('image/jpeg', q); }
-      if (out.length > 3000000) throw new Error('Gambar terlalu besar, pilih foto yang lebih kecil.');
-      return { mime: 'image/jpeg', data: out.split(',')[1], preview: out };
-    } finally { URL.revokeObjectURL(url); }
   },
   /* Teks -> HTML aman: blok kode dengan tombol Salin, kode inline, tebal, judul */
   format(t) {
@@ -5603,25 +5580,20 @@ RT.page_ai = function (sec) {
   const MODES = {
     chat: { label: 'Chat', icon: 'fa-comments', ph: 'Tulis pesan untuk SnifoxAI…', tpl: [['Ringkas teks', 'Bantu saya merangkum teks berikut secara padat:\n'], ['Jelaskan sederhana', 'Jelaskan konsep ini dengan bahasa sederhana: '], ['Caption', 'Buatkan caption media menarik untuk konten berikut: '], ['Ide konten', 'Beri 5 ide konten tentang: '], ['Prompt generator', 'Bantu saya menyusun prompt yang jelas untuk: ']] },
     code: { label: 'Coding', icon: 'fa-code', ph: 'Jelaskan kode yang dibutuhkan, atau tempel kode untuk diperbaiki…', tpl: [['Buat kode', 'Buatkan kode lengkap untuk: '], ['Perbaiki bug', 'Temukan dan perbaiki bug pada kode ini:\n'], ['Jelaskan kode', 'Jelaskan kode ini baris demi baris:\n'], ['Optimalkan', 'Optimalkan kode ini dan jelaskan perubahannya:\n'], ['Buat web 1 file', 'Buatkan satu file HTML lengkap (CSS dan JS di dalamnya), responsif untuk HP, untuk: ']] },
-    vision: { label: 'Foto', icon: 'fa-image', ph: 'Tanyakan sesuatu tentang foto (kosongkan untuk deskripsi lengkap)…', tpl: [['Deskripsikan', 'Deskripsikan foto ini secara detail.'], ['Baca teks (OCR)', 'Tulis ulang semua teks yang terbaca di foto ini.'], ['Terjemahkan teks', 'Terjemahkan teks di foto ini ke bahasa Indonesia.'], ['Buat caption', 'Buatkan 3 caption menarik untuk foto ini.'], ['Jelaskan error', 'Ini screenshot error. Jelaskan penyebab dan cara memperbaikinya.']] },
-    image: { label: 'Buat Gambar', icon: 'fa-wand-magic-sparkles', ph: 'Deskripsikan gambar yang ingin dibuat…', tpl: [['Logo', 'Logo minimalis modern untuk '], ['Poster', 'Poster promosi bergaya flat untuk '], ['Ilustrasi', 'Ilustrasi kartun lucu tentang '], ['Wallpaper', 'Wallpaper HP bertema luar angkasa dengan ']] }
   };
   let mode = (RT.ai.current() && MODES[RT.ai.current().mode]) ? RT.ai.current().mode : 'chat';
-  let pending = null; /* foto terlampir { mime, data, preview } */
 
   sec.innerHTML =
     '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px">' +
       '<div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-wand-magic-sparkles" style="color:#7dd3fc"></i> SnifoxAI</h2>' +
-      '<p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Chat, coding, analisis foto, dan pembuat gambar. Riwayat teks tersimpan lokal; kunci API tidak pernah dikirim ke kode situs.</p></div>' +
+      '<p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Chat dan coding. Riwayat teks tersimpan lokal; kunci API tidak pernah dikirim ke kode situs.</p></div>' +
       '<div class="flex gap-2 flex-wrap"><button class="rt-btn primary" id="ai-new"><i class="fas fa-plus"></i> Percakapan Baru</button><button class="rt-btn ghost" id="ai-clear"><i class="fas fa-eraser"></i> Bersihkan</button></div></div>' +
     '<div class="sx-tabs" id="ai-modes" role="tablist">' + Object.keys(MODES).map(k => '<button type="button" role="tab" class="rt-chip" data-mode="' + k + '"><i class="fas ' + MODES[k].icon + '"></i> ' + MODES[k].label + '</button>').join('') + '</div>' +
     '<div style="display:grid;grid-template-columns:240px 1fr;gap:14px;min-height:60vh" class="ai-wrap">' +
       '<aside class="rt-card" id="ai-list" style="padding:12px;max-height:min(66vh,260px);overflow:auto;display:flex;flex-direction:column;gap:8px"></aside>' +
       '<div class="rt-card" style="display:flex;flex-direction:column;min-height:60vh;overflow:hidden"><div id="ai-msgs" style="flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px"></div>' +
       '<div id="ai-tpl" style="display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 0"></div>' +
-      '<div class="sx-prev" id="ai-prev"><img alt="Foto terlampir" id="ai-prev-img"><span class="sx-note">Foto siap dikirim</span><button type="button" id="ai-prev-x">Hapus</button></div>' +
-      '<div style="display:flex;gap:10px;padding:12px 16px;align-items:flex-end"><button class="rt-btn ghost" id="ai-attach" type="button" title="Lampirkan foto" aria-label="Lampirkan foto" style="min-height:42px"><i class="fas fa-paperclip"></i></button><input type="file" id="ai-file" accept="image/*" hidden>' +
-      '<textarea id="ai-in" class="rt-input" rows="2" style="flex:1;resize:vertical"></textarea>' +
+      '<div style="display:flex;gap:10px;padding:12px 16px;align-items:flex-end"><textarea id="ai-in" class="rt-input" rows="2" style="flex:1;resize:vertical"></textarea>' +
       '<button class="rt-btn primary" id="ai-send" style="min-height:42px" aria-label="Kirim"><i class="fas fa-paper-plane"></i></button></div></div></div>';
 
   const wrap = $('.ai-wrap', sec);
@@ -5629,29 +5601,15 @@ RT.page_ai = function (sec) {
   sync(); addEventListener('resize', sync);
 
   const listEl = $('#ai-list', sec), msgsEl = $('#ai-msgs', sec), inEl = $('#ai-in', sec);
-  const ICON = { chat: 'fa-comments', text: 'fa-comments', code: 'fa-code', vision: 'fa-image', image: 'fa-wand-magic-sparkles' };
+  const ICON = { chat: 'fa-comments', text: 'fa-comments', code: 'fa-code' };
 
   function applyMode() {
     $$('#ai-modes [data-mode]', sec).forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
     inEl.placeholder = MODES[mode].ph;
-    $('#ai-attach', sec).style.display = mode === 'image' ? 'none' : '';
-    if (mode === 'image' && pending) { pending = null; renderPrev(); }
     $('#ai-tpl', sec).innerHTML = MODES[mode].tpl.map(([t, p]) => '<button class="rt-chip" data-tpl="' + esc(p) + '">' + t + '</button>').join('');
     $$('#ai-tpl [data-tpl]', sec).forEach(b => b.onclick = () => { inEl.value = b.dataset.tpl; inEl.focus(); });
   }
-  function renderPrev() {
-    const box = $('#ai-prev', sec); box.style.display = pending ? 'flex' : 'none';
-    if (pending) $('#ai-prev-img', sec).src = pending.preview;
-  }
-  $$('#ai-modes [data-mode]', sec).forEach(b => b.onclick = () => { mode = b.dataset.mode; applyMode(); if (mode === 'vision' && !pending) $('#ai-attach', sec).focus(); });
-  $('#ai-attach', sec).onclick = () => $('#ai-file', sec).click();
-  $('#ai-file', sec).onchange = async e => {
-    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { pending = await SX.prepareImage(f); if (mode === 'chat') { mode = 'vision'; applyMode(); } renderPrev(); }
-    catch (err) { toast(err.message || 'Foto tidak bisa dipakai.'); }
-  };
-  $('#ai-prev-x', sec).onclick = () => { pending = null; renderPrev(); };
-
+  $$('#ai-modes [data-mode]', sec).forEach(b => b.onclick = () => { mode = b.dataset.mode; applyMode(); });
   const lastAt = c => (c.msgs.length && c.msgs[c.msgs.length - 1].at) || c.at;
   function renderList() {
     const riwayat = RT.ai.convos.filter(c => c.msgs.length).sort((a, b) => lastAt(b) - lastAt(a));
@@ -5662,19 +5620,17 @@ RT.page_ai = function (sec) {
   function msgHtml(m, isLast) {
     if (m.role === 'user') {
       return '<div class="rt-msg user" style="max-width:82%;margin-left:auto;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;padding:11px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:.88rem">' +
-        (m.img ? '<img class="sx-thumb" alt="Foto terlampir" src="' + esc(m.img) + '">' : (m.hadImg ? '<div class="sx-note" style="margin-bottom:4px"><i class="fas fa-image"></i> foto tidak disimpan di riwayat</div>' : '')) + esc(m.content) + '</div>';
+        esc(m.content) + '</div>';
     }
     return '<div class="rt-msg assistant" style="max-width:92%;background:var(--rt-surface2,rgba(255,255,255,.06));padding:11px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:.88rem;overflow-wrap:anywhere">' + SX.format(m.content) +
-      (m.img ? '<img class="sx-img" alt="Gambar buatan SnifoxAI" src="' + esc(m.img) + '">' : (m.hadImg ? '<div class="sx-note"><i class="fas fa-image"></i> gambar tidak disimpan di riwayat</div>' : '')) +
       '<div class="sx-act"><button type="button" data-copy><i class="fas fa-copy"></i> Salin</button>' +
-      (m.img ? '<a href="' + esc(m.img) + '" download="snifoxai.png" target="_blank" rel="noopener"><i class="fas fa-download"></i> Unduh</a>' : '') +
       (isLast ? '<button type="button" data-regen><i class="fas fa-rotate"></i> Ulangi</button>' : '') + '</div></div>';
   }
   function render() {
     renderList();
     const c = RT.ai.current();
     if (!c) { msgsEl.innerHTML = '<div class="rt-msg" style="margin:auto;color:var(--rt-muted)">Mulai percakapan baru untuk melihat riwayat di sini.</div>'; return; }
-    if (!c.msgs.length) { msgsEl.innerHTML = '<div class="rt-msg" style="margin:auto;color:var(--rt-muted);text-align:center;max-width:340px;line-height:1.6"><i class="fas ' + MODES[mode].icon + '" style="font-size:1.8rem;display:block;margin-bottom:8px"></i>' + ({ chat: 'Tanya apa saja ke SnifoxAI.', code: 'Minta kode, perbaiki bug, atau jelaskan kode.', vision: 'Lampirkan foto lalu tanyakan isinya, baca teksnya, atau minta caption.', image: 'Tulis deskripsi, SnifoxAI membuatkan gambarnya.' }[mode]) + '</div>'; return; }
+    if (!c.msgs.length) { msgsEl.innerHTML = '<div class="rt-msg" style="margin:auto;color:var(--rt-muted);text-align:center;max-width:340px;line-height:1.6"><i class="fas ' + MODES[mode].icon + '" style="font-size:1.8rem;display:block;margin-bottom:8px"></i>' + ({ chat: 'Tanya apa saja ke SnifoxAI.', code: 'Minta kode, perbaiki bug, atau jelaskan kode.' }[mode]) + '</div>'; return; }
     const lastA = c.msgs.map(m => m.role).lastIndexOf('assistant');
     msgsEl.innerHTML = c.msgs.map((m, i) => msgHtml(m, i === lastA && i === c.msgs.length - 1)).join('');
     msgsEl.scrollTop = msgsEl.scrollHeight;
@@ -5703,31 +5659,24 @@ RT.page_ai = function (sec) {
     sec._aiBusy = true; showTyping();
     let out;
     try {
-      if (m === 'image') out = { role: 'assistant', content: 'Gambar untuk: “' + userMsg.content + '”', img: await SX.image(userMsg.content), at: Date.now() };
-      else {
-        const images = userMsg.img ? [{ mime: 'image/jpeg', data: String(userMsg.img).split(',')[1] }] : undefined;
-        const reply = await SX.ask(userMsg.content, c.msgs.slice(0, -1), { mode: images && m === 'chat' ? 'vision' : m, images });
-        out = { role: 'assistant', content: reply, at: Date.now() };
-      }
+      const reply = await SX.ask(userMsg.content, c.msgs.slice(0, -1), { mode: m });
+      out = { role: 'assistant', content: reply, at: Date.now() };
     } catch (e) {
-      out = { role: 'assistant', content: 'Maaf, SnifoxAI belum bisa ' + (m === 'image' ? 'membuat gambar' : 'menjawab') + ': ' + e.message + '\nCoba tombol Ulangi beberapa saat lagi.', at: Date.now() };
+      out = { role: 'assistant', content: 'Maaf, SnifoxAI belum bisa menjawab: ' + e.message + '\nCoba tombol Ulangi beberapa saat lagi.', at: Date.now() };
     }
     sec._aiBusy = false; hideTyping();
     c.msgs.push(out); RT.ai.save(); render();
   }
   async function send() {
     if (sec._aiBusy) return;
-    let q = inEl.value.trim();
-    if (mode === 'vision' && !pending) { toast('Lampirkan foto dulu dengan tombol klip.'); return; }
-    if (mode === 'vision' && !q) q = 'Deskripsikan foto ini secara detail.';
+    const q = inEl.value.trim();
     if (!q) return;
     let c = RT.ai.current(); if (!c) c = RT.ai.newConvo();
     c.mode = mode;
     const um = { role: 'user', content: q, at: Date.now(), mode };
-    if (pending && mode !== 'image') um.img = pending.preview;
     c.msgs.push(um);
     if (c.msgs.length === 1) c.title = q.slice(0, 34) + (q.length > 34 ? '…' : '');
-    inEl.value = ''; pending = null; renderPrev(); RT.ai.save(); render();
+    inEl.value = ''; RT.ai.save(); render();
     await answer(c, um, mode);
   }
   async function regen() {
