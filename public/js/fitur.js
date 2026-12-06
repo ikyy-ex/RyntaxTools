@@ -3132,7 +3132,7 @@ RT.theme = {
   apply() {
     const on = this.dark, root = document.documentElement;
     root.style.colorScheme = on ? 'dark' : 'light';
-    try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', on ? '#0A0A0A' : '#ffffff'); } catch (e) {}
+    try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', on ? '#05030f' : '#f6f5ff'); } catch (e) {}
     document.querySelectorAll('#rx-theme i, .header-actions .icon-btn .fa-moon, .header-actions .icon-btn .fa-sun').forEach(i => {
       i.classList.remove('fa-moon', 'fa-sun'); i.classList.add(on ? 'fa-moon' : 'fa-sun');
     });
