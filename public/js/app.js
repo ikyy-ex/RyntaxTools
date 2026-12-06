@@ -5234,7 +5234,7 @@ registerTool(DK_SUB.drama);
    Jika backend belum aktif, pencarian otomatis memakai API publik Audius langsung dari browser. */
 const RM = (() => {
   const API = '/api/ryntax-music', AU_ROOT = 'https://api.audius.co', APP = 'RyntaxMusic';
-  const K = { likes: 'ryntax-music-likes', pls: 'ryntax-music-playlists', recent: 'ryntax-music-recent', state: 'ryntax-music-state', hist: 'ryntax-music-hist' };
+  const K = { likes: 'ryntax-music-likes', pls: 'ryntax-music-playlists', recent: 'ryntax-music-recent', state: 'ryntax-music-state', hist: 'ryntax-music-hist', plays: 'ryntax-music-plays' };
   const GEN = [['indonesia', 'Indonesia'], ['pop', 'Pop'], ['rock', 'Rock'], ['hip-hop', 'Hip-Hop'], ['electronic', 'Electronic'], ['lo-fi', 'Lo-Fi'], ['jazz', 'Jazz'], ['acoustic', 'Akustik'], ['r&b', 'R&B'], ['classical', 'Klasik'], ['ambient', 'Ambient'], ['metal', 'Metal'], ['folk', 'Folk'], ['reggae', 'Reggae'], ['house', 'House'], ['soundtrack', 'Soundtrack'], ['latin', 'Latin']];
   const AU_GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'Electronic', 'lo-fi': 'Lo-Fi', jazz: 'Jazz', acoustic: 'Acoustic', 'r&b': 'R&B/Soul', classical: 'Classical', ambient: 'Ambient', metal: 'Metal', folk: 'Folk', reggae: 'Reggae', house: 'House', soundtrack: 'Soundtrack', latin: 'Latin' };
   const gkey = s => { s = String(s || '').toLowerCase().trim(); if (!s) return ''; if (/hip|rap/.test(s)) return 'hip-hop'; if (/lo-?fi/.test(s)) return 'lo-fi'; if (/r&b|rnb|soul/.test(s)) return 'r&b'; if (/electro|edm|techno|dubstep|trance/.test(s)) return 'electronic'; if (/klasik|classic/.test(s)) return 'classical'; if (/akustik|acoustic/.test(s)) return 'acoustic'; return AU_GEN[s] ? s : ''; };
@@ -5246,11 +5246,13 @@ const RM = (() => {
 
   /* ===================== Data tersimpan (localStorage) ===================== */
   const L = {
-    likes: store.get(K.likes, []).filter(valid), pls: store.get(K.pls, []).filter(p => p && p.id && Array.isArray(p.tracks)), recent: store.get(K.recent, []).filter(valid), hist: store.get(K.hist, []),
+    likes: store.get(K.likes, []).filter(valid), pls: store.get(K.pls, []).filter(p => p && p.id && Array.isArray(p.tracks)), recent: store.get(K.recent, []).filter(valid), hist: store.get(K.hist, []), plays: store.get(K.plays, {}),
     save(k) { store.set(K[k], L[k]); if (k !== 'hist') SYNC.touch(); },
     liked(id) { return L.likes.some(t => t.id === id); },
     like(t) { if (L.liked(t.id)) { L.likes = L.likes.filter(x => x.id !== t.id); Util.toast('Dihapus dari Lagu Disukai'); } else { L.likes.unshift(clean(t)); Util.toast('Ditambahkan ke Lagu Disukai'); } L.save('likes'); emit('lib'); },
-    addRecent(t) { L.recent = [clean(t)].concat(L.recent.filter(x => x.id !== t.id)).slice(0, 50); L.save('recent'); },
+    addRecent(t) {
+      try { const p = (L.plays && typeof L.plays === 'object') ? L.plays : (L.plays = {}); p[t.id] = { n: ((p[t.id] && p[t.id].n) || 0) + 1, t: clean(t) }; const ks = Object.keys(p); if (ks.length > 120) ks.sort((a, b) => p[b].n - p[a].n).slice(100).forEach(k => { delete p[k]; }); store.set(K.plays, p); } catch (e) { /* abaikan */ }
+      L.recent = [clean(t)].concat(L.recent.filter(x => x.id !== t.id)).slice(0, 50); L.save('recent'); },
     pl(id) { return L.pls.find(p => p.id === id); },
     create(name) { const p = { id: 'pl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: String(name).trim().slice(0, 60) || 'Playlist baru', tracks: [], created: Date.now() }; L.pls.unshift(p); L.save('pls'); emit('lib'); return p; },
     rename(id, name) { const p = L.pl(id); if (!p) return; p.name = String(name).trim().slice(0, 60) || p.name; L.save('pls'); emit('lib'); },
@@ -5664,6 +5666,7 @@ const RM = (() => {
 @media (hover:none){.rm-card-cv .rm-fab{opacity:1;transform:none}}
 .rm-card .rm-t{font-size:.85rem}
 .rm-skel{border:2.5px dashed var(--line);border-radius:10px;height:3.9rem;opacity:.45;animation:fxpulse 1.1s ease-in-out infinite}
+.rm-alb .rm-dur{display:none}
 .rm-hero-pl{display:flex;gap:1rem;align-items:flex-end;flex-wrap:wrap}
 .rm-hero-cv{width:7.5rem;height:7.5rem;flex:none;border:2.5px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:4px 4px 0 var(--line);background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center}
 .rm-hero-cv img{width:100%;height:100%;object-fit:cover}
@@ -5878,7 +5881,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       '</div></div>';
   }
   function list(arr, key, extraFn) { V.lists[key] = arr; return arr.length ? '<div class="rm-list">' + arr.map((t, i) => row(t, i, key, extraFn ? extraFn(t, i) : '')).join('') + '</div>' : ''; }
-  function cards(arr, key) { V.lists[key] = arr; return '<div class="rm-cards">' + arr.map((t, i) => '<button type="button" class="btn rm-card" data-l="' + key + '" data-i="' + i + '" data-act="play" data-id="' + esc(t.id) + '"><span class="rm-card-cv">' + cov(t, false) + '<span class="rm-fab">' + I('play', 16) + '</span></span><span class="rm-t">' + esc(t.title) + '</span><span class="rm-a">' + esc(t.artist) + ' · ' + fmt(t.duration) + '</span></button>').join('') + '</div>'; }
+  function cards(arr, key) { V.lists[key] = arr; return '<div class="rm-cards">' + arr.map((t, i) => '<button type="button" class="btn rm-card" data-l="' + key + '" data-i="' + i + '" data-act="play" data-id="' + esc(t.id) + '"><span class="rm-card-cv">' + cov(t, false) + '<span class="rm-fab">' + I('play', 16) + '</span></span><span class="rm-t">' + esc(t.title) + '</span><span class="rm-a">' + esc(t.artist) + '</span></button>').join('') + '</div>'; }
   const empty = (ic, txt) => '<div class="rm-empty">' + I(ic, 34) + '<p>' + txt + '</p></div>';
   const skel = n => '<div class="rm-list">' + '<div class="rm-skel"></div>'.repeat(n) + '</div>';
   const greet = () => { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 19 ? 'Selamat sore' : 'Selamat malam'; };
@@ -5908,10 +5911,29 @@ body.rm-on .rm{padding-bottom:9.5rem}
         .map(x => '<button type="button" class="btn rm-tile" data-tab="' + x[0] + '"><span class="rm-tile-cv">' + x[1] + '</span><b>' + x[2] + '</b></button>').join('');
       const sec = (title, r, key) => '<section><h3 class="rm-h">' + title + (r && r.items && r.items.length ? '<button type="button" class="btn" data-playall="' + key + '">' + I('play', 14) + ' Putar</button>' : '') + '</h3>' +
         (!r || r.loading ? '<div class="rm-cards">' + '<div class="rm-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : r.error ? '<p class="rm-st" style="color:#d93a3a">' + esc(r.error) + ' <button type="button" class="btn" data-retry="' + key + '" style="padding:.2rem .6rem">Coba lagi</button></p>' : r.items.length ? cards(r.items.slice(0, 12), key) : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
+      const top = Object.keys(L.plays || {}).map(k => L.plays[k]).filter(x => x && valid(x.t)).sort((a, b) => b.n - a.n).slice(0, 12).map(x => x.t);
+      const pool = ((ind && ind.items) || []).concat((tr && tr.items) || []);
+      const sig = top.map(x => x.id).join(',') + '|' + pool.length;
+      if (!V.mix || V.mix.sig !== sig) {
+        const seen = new Set(top.map(x => x.id)), fill = pool.filter(x => !seen.has(x.id) && !seen.has((seen.add(x.id), '')));
+        const arr = top.concat(fill).slice(0, 12);
+        for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+        V.mix = { sig, items: arr };
+      }
+      const mixLoading = !top.length && (!ind || ind.loading) && (!tr || tr.loading);
+      const mixSec = '<section><h3 class="rm-h">Lagu acak yang sering didengar' + (V.mix.items.length ? '<button type="button" class="btn" data-playall="rec-mix">' + I('play', 14) + ' Putar</button>' : '') + '</h3>' +
+        (mixLoading ? '<div class="rm-cards">' + '<div class="rm-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : V.mix.items.length ? cards(V.mix.items, 'rec-mix') : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
+      const alb = tr && tr.items ? tr.items.slice(0, 10) : [];
+      const albSec = '<section class="rm-alb"><h3 class="rm-h">Album lagu</h3>' +
+        (!tr || tr.loading ? '<div class="rm-list">' + '<div class="rm-skel"></div>'.repeat(4) + '</div>' : tr.error ? '<p class="rm-st" style="color:#d93a3a">' + esc(tr.error) + ' <button type="button" class="btn" data-retry="rec-_" style="padding:.2rem .6rem">Coba lagi</button></p>' : alb.length ?
+          '<div class="rm-hero-pl"><div class="rm-hero-cv">' + cov(alb[0], true) + '</div><div style="min-width:0"><span class="muted text-xs font-bold">ALBUM</span><h3 class="rm-h" style="font-size:1.5rem;margin:0">Pilihan minggu ini</h3><p class="muted text-sm font-bold">' + alb.length + ' lagu</p></div></div>' +
+          '<div class="rm-btns" style="margin:.6rem 0"><button type="button" class="btn btn-primary" data-playall="rec-alb">' + I('play', 15) + ' Putar</button><button type="button" class="btn" data-shufall="rec-alb">' + I('shuffle', 15) + ' Acak</button></div>' + list(alb, 'rec-alb') : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
+      const hist = L.recent.slice(0, 10);
+      const histSec = '<section class="rm-alb"><h3 class="rm-h"><span>Riwayat lagu</span>' + (hist.length ? '<span class="rm-btns"><button type="button" class="btn" data-playall="recent">' + I('play', 14) + ' Putar</button></span>' : '') + '</h3>' +
+        (hist.length ? list(hist, 'recent') : empty('clock', 'Belum ada lagu yang kamu dengar.')) + '</section>';
       return '<section><h3 class="rm-h">' + greet() + '</h3><div class="rm-tiles">' + tiles + '</div></section>' +
         '<section><div class="rm-genres rm-scroll">' + GEN.map(x => '<button type="button" class="chip' + (x[0] === 'indonesia' ? ' active' : '') + '" data-genre="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></section>' +
-        sec('Lagu Indonesia', ind, 'rec-indonesia') +
-        sec('Trending minggu ini', tr, 'rec-_');
+        mixSec + albSec + histSec;
     },
     results() {
       const r = V.res, form = '<form class="rm-search" data-form="search" role="search"><input class="field" id="rm-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Cari judul, artis, band, album, atau genre" aria-label="Kata kunci" value="' + esc(V.q) + '"><select class="field" id="rm-type" aria-label="Jenis pencarian">' + [['all', 'Semua'], ['track', 'Judul'], ['artist', 'Artis/Band'], ['album', 'Album'], ['genre', 'Genre']].map(o => '<option value="' + o[0] + '"' + (o[0] === V.type ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><button class="btn btn-primary" type="submit">' + I('search', 15) + ' Cari</button></form><div class="rm-genres" style="margin:.1rem 0 .7rem"><button type="button" class="chip' + (V.idOnly ? ' active' : '') + '" data-idonly="1" aria-pressed="' + V.idOnly + '">Hanya lagu Indonesia</button></div>';
