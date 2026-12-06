@@ -19,7 +19,6 @@ import * as m_rembg from './handlers/rembg.mjs';
 import * as m_resep from './handlers/resep.mjs';
 import * as m_ryntax_music from './handlers/ryntax-music.mjs';
 import * as m_snifox from './handlers/snifox.mjs';
-import * as m_snifox_image from './handlers/snifox-image.mjs';
 import * as m_tiktok from './handlers/tiktok.mjs';
 import * as m_tts from './handlers/tts.mjs';
 import * as m_tube from './handlers/tube.mjs';
@@ -49,7 +48,6 @@ const MODS = {
   'resep': m_resep,
   'ryntax-music': m_ryntax_music,
   'snifox': m_snifox,
-  'snifox-image': m_snifox_image,
   'tiktok': m_tiktok,
   'tts': m_tts,
   'tube': m_tube,
