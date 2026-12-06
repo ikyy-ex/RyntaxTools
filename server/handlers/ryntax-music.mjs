@@ -187,7 +187,9 @@ async function lyrics(title, artist, duration) {
 
 /* ---------------- Pencarian gabungan ---------------- */
 async function search(p) {
-  const [a, b, j, it, dr] = await Promise.allSettled([audius(p), archive(p), jamendo(p), itunes(p), driveSearch(p)]);
+  // Saklar (Vercel env): MUSIC_DRIVE_ONLY=1 -> hanya Koleksi Ryntax (Drive). MUSIC_ITUNES=1 -> aktifkan lagi cuplikan iTunes 30 detik (bawaan: mati).
+  const driveOnly = env('MUSIC_DRIVE_ONLY') === '1', useIt = env('MUSIC_ITUNES') === '1' && !driveOnly;
+  const [a, b, j, it, dr] = await Promise.allSettled([driveOnly ? [] : audius(p), driveOnly ? [] : archive(p), driveOnly ? null : jamendo(p), useIt ? itunes(p) : [], driveSearch(p)]);
   const st = (x, off) => x.status === 'fulfilled' ? (x.value === null ? 'off' : 'ok') : 'error';
   const sources = { audius: st(a), archive: st(b), jamendo: st(j), itunes: st(it), drive: st(dr) };
   const dr1 = dr.status === 'fulfilled' && dr.value ? dr.value : [];
@@ -195,7 +197,7 @@ async function search(p) {
   const au1 = a.status === 'fulfilled' ? a.value : [], ia1 = b.status === 'fulfilled' ? b.value : [], ja1 = j.status === 'fulfilled' && j.value ? j.value : [], it1 = it.status === 'fulfilled' ? it.value : [];
   const mix3 = (...ls) => { const out = []; for (let i = 0; i < Math.max(0, ...ls.map(l => l.length)); i++) ls.forEach(l => { if (l[i]) out.push(l[i]); }); return dedupe(out); };
   const merged = p.trending ? (isID(p) ? ja1 : mix3(au1, ja1)) : isID(p) ? mix3(ja1, it1, au1, ia1.slice(0, 6)) : mix3(it1, au1, ja1, ia1.slice(0, 12));
-  const results = dedupe([...dr1, ...merged]); // Koleksi Ryntax (Drive) tampil paling atas
+  const results = driveOnly ? dedupe(dr1) : dedupe([...dr1, ...merged]); // Koleksi Ryntax (Drive) tampil paling atas
   return { results: results.length || !p.trending || isID(p) ? results : ia1, sources, via: 'function' };
 }
 
