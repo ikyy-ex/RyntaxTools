@@ -5653,30 +5653,97 @@ const dbAll = async name => { const db = await openDB(); return new Promise((res
 const dbPut = async (name, obj) => { const db = await openDB(); return new Promise((res, rej) => { const q = db.transaction(name, 'readwrite').objectStore(name).put(obj); q.onsuccess = () => res(); q.onerror = () => rej(q.error); }); };
 const dbDel = async (name, id) => { const db = await openDB(); return new Promise((res, rej) => { const q = db.transaction(name, 'readwrite').objectStore(name).delete(id); q.onsuccess = () => res(); q.onerror = () => rej(q.error); }); };
 
+const CL_BUCKET = 'cloud', CL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const clId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const clErr = e => String((e && (e.message || e.error_description || e.error)) || e || 'error').slice(0, 140);
+
 RT.page_cloud = function (sec) {
   const me = RT.auth.me(); const owner = me ? me.username : 'guest';
+  const sb = window.RYNTAX_SUPABASE, uid = (me && CL_UUID.test(me.id || '')) ? me.id : '';
   sec.innerHTML =
-    '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-cloud-arrow-up" style="color:#7dd3fc"></i> Ryntax Cloud</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Penyimpanan privat per pengguna. Mode lokal: data di IndexedDB browser ini.</p></div>' +
-    '<div class="flex gap-2 flex-wrap"><button class="rt-btn primary" id="cl-up"><i class="fas fa-upload"></i> Unggah File</button><button class="rt-btn" id="cl-folder"><i class="fas fa-folder-plus"></i> Folder Baru</button><input type="file" id="cl-file" multiple hidden></div></div>' +
-    '<div class="rt-card" style="font-size:.82rem;margin-bottom:14px;padding:12px 14px;border-left:3px solid ' + (ENDPOINTS.cloud ? '#22c55e' : '#f59e0b') + '">' +
-      (ENDPOINTS.cloud ? '<i class="fas fa-plug-circle-check"></i> Sinkronisasi server terdeteksi.' : '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Mode lokal:</b> ENDPOINTS.cloud kosong, file tidak tersinkron ke server dan hanya tampil di perangkat ini. Batas: 8 MB/file, kuota lokal 50 MB.') + '</div>' +
-    '<div class="rt-stat" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--rt-muted);margin-bottom:6px"><span>Pemakaian ' + owner + '</span><span id="cl-quota-txt">0 MB / 50 MB</span></div><div class="rt-xp-wrap"><i id="cl-bar" style="width:0%"></i></div></div>' +
+    '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-cloud-arrow-up" style="color:#7dd3fc"></i> Ryntax Cloud</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Penyimpanan privat per pengguna. Masuk ke akun agar file tersimpan di server.</p></div>' +
+    '<div class="flex gap-2 flex-wrap"><button class="rt-btn primary" id="cl-up"><i class="fas fa-upload"></i> Unggah File</button><button class="rt-btn" id="cl-folder"><i class="fas fa-folder-plus"></i> Folder Baru</button><button class="rt-btn" id="cl-mig" hidden><i class="fas fa-cloud-arrow-up"></i> Pindahkan file lokal</button><input type="file" id="cl-file" multiple hidden></div></div>' +
+    '<div class="rt-card" id="cl-note" style="font-size:.82rem;margin-bottom:14px;padding:12px 14px;border-left:3px solid #f59e0b"><i class="fas fa-spinner fa-spin"></i> Memeriksa penyimpanan…</div>' +
+    '<div class="rt-stat" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--rt-muted);margin-bottom:6px"><span>Pemakaian ' + esc(owner) + '</span><span id="cl-quota-txt">0 MB / 50 MB</span></div><div class="rt-xp-wrap"><i id="cl-bar" style="width:0%"></i></div></div>' +
     '<input class="rt-input" id="cl-q" placeholder="Cari nama file atau folder…" style="margin-bottom:12px">' +
-    '<div id="cl-path" class="rt-chip-row" style="margin-bottom:12px"></div><div id="cl-body"></div>';
-  let folderId = 'root';
-  let folders = [], files = [];
+    '<div id="cl-path" class="rt-chip-row" style="margin-bottom:12px"></div><div id="cl-body"><div class="rt-card" style="color:var(--rt-muted);text-align:center;padding:30px">Memuat…</div></div>';
+
+  const note = (kind, html) => { const el = $('#cl-note', sec); if (!el) return; el.style.borderLeft = '3px solid ' + (kind === 'ok' ? '#22c55e' : '#f59e0b'); el.innerHTML = html; };
+
+  /* ---------- Penyimpanan lokal (IndexedDB) ---------- */
+  const local = {
+    name: 'local',
+    async folders() { return (await dbAll('folders')).filter(f => f.owner === owner); },
+    async files() { return (await dbAll('files')).filter(f => f.owner === owner); },
+    async addFile(file, folderId) { const buf = await file.arrayBuffer(); await dbPut('files', { id: clId('f'), owner, name: file.name, type: file.type, size: file.size, data: buf, folderId, at: Date.now() }); },
+    async blob(f) { return new Blob([f.data], { type: f.type || 'application/octet-stream' }); },
+    async renFile(f, name) { await dbPut('files', Object.assign({}, f, { name })); },
+    async delFile(f) { await dbDel('files', f.id); },
+    async addFolder(name, parentId) { await dbPut('folders', { id: clId('fd'), owner, name, parentId, at: Date.now() }); },
+    async renFolder(f, name) { await dbPut('folders', Object.assign({}, f, { name })); },
+    async delFolder(f) { await dbDel('folders', f.id); }
+  };
+
+  /* ---------- Penyimpanan server (Supabase Storage + tabel) ---------- */
+  const cloud = {
+    name: 'cloud',
+    async folders() {
+      const { data, error } = await sb.from('cloud_folders').select('*').eq('owner', uid); if (error) throw error;
+      return (data || []).map(r => ({ id: r.id, name: r.name, parentId: r.parent_id || 'root', at: Number(r.at) }));
+    },
+    async files() {
+      const { data, error } = await sb.from('cloud_files').select('*').eq('owner', uid); if (error) throw error;
+      return (data || []).map(r => ({ id: r.id, name: r.name, type: r.type || '', size: Number(r.size), folderId: r.folder_id || 'root', path: r.path, at: Number(r.at) }));
+    },
+    async addFile(file, folderId, keepId) {
+      const id = keepId || clId('f'), path = uid + '/' + id;
+      const up = await sb.storage.from(CL_BUCKET).upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+      if (up.error) throw up.error;
+      const ins = await sb.from('cloud_files').insert({ id, owner: uid, name: file.name, type: file.type || '', size: file.size, folder_id: folderId === 'root' ? null : folderId, path, at: Date.now() });
+      if (ins.error) { await sb.storage.from(CL_BUCKET).remove([path]); throw ins.error; }
+    },
+    async blob(f) { const { data, error } = await sb.storage.from(CL_BUCKET).download(f.path); if (error) throw error; return data; },
+    async renFile(f, name) { const { error } = await sb.from('cloud_files').update({ name }).eq('id', f.id).eq('owner', uid); if (error) throw error; },
+    async delFile(f) {
+      const r = await sb.storage.from(CL_BUCKET).remove([f.path]); if (r.error) throw r.error;
+      const { error } = await sb.from('cloud_files').delete().eq('id', f.id).eq('owner', uid); if (error) throw error;
+    },
+    async addFolder(name, parentId, keepId) { const { error } = await sb.from('cloud_folders').insert({ id: keepId || clId('fd'), owner: uid, name, parent_id: parentId === 'root' ? null : parentId, at: Date.now() }); if (error) throw error; },
+    async renFolder(f, name) { const { error } = await sb.from('cloud_folders').update({ name }).eq('id', f.id).eq('owner', uid); if (error) throw error; },
+    async delFolder(f) { const { error } = await sb.from('cloud_folders').delete().eq('id', f.id).eq('owner', uid); if (error) throw error; }
+  };
+
+  let store = local, folderId = 'root', folders = [], files = [], busy = false;
+
+  async function pick() {
+    const LIM = ' Batas 8 MB per file, total 50 MB.';
+    if (!sb) { note('warn', '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Mode lokal:</b> layanan akun belum termuat, file disimpan di perangkat ini saja.' + LIM); return local; }
+    if (!uid) { note('warn', '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Mode lokal:</b> masuk ke akun agar file tersimpan di server dan bisa dibuka dari perangkat lain. Sekarang file hanya di perangkat ini.' + LIM); return local; }
+    try {
+      const s = await sb.auth.getSession(); if (!s.data || !s.data.session) throw new Error('sesi belum aktif, coba muat ulang');
+      const r = await sb.from('cloud_folders').select('id').eq('owner', uid).limit(1); if (r.error) throw r.error;
+      note('ok', '<i class="fas fa-plug-circle-check"></i> <b>Tersinkron:</b> file tersimpan di akun Anda dan bisa dibuka dari perangkat lain.' + LIM);
+      return cloud;
+    } catch (e) {
+      note('warn', '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Mode lokal:</b> server Cloud belum siap (' + esc(clErr(e)) + '). File sementara hanya di perangkat ini.' + LIM);
+      return local;
+    }
+  }
+
   const refresh = async () => {
-    folders = (await dbAll('folders')).filter(f => f.owner === owner);
-    files = (await dbAll('files')).filter(f => f.owner === owner);
+    try { const r = await Promise.all([store.folders(), store.files()]); folders = r[0]; files = r[1]; }
+    catch (e) { toast('Gagal memuat Cloud: ' + clErr(e)); }
     render();
   };
   const fmt = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
   const allowed = f => /^(image\/|text\/|audio\/|application\/pdf|video\/mp4|application\/zip|application\/json|application\/x-zip-compressed)/.test(f.type) || /\.(png|jpe?g|webp|gif|svg|pdf|txt|md|json|mp3|wav|mp4|zip)$/i.test(f.name);
+  const guard = async fn => { if (busy) { toast('Tunggu proses sebelumnya selesai.'); return; } busy = true; try { await fn(); } catch (e) { toast('Gagal: ' + clErr(e)); } busy = false; };
+
   function render() {
     const q = ($('#cl-q', sec).value || '').toLowerCase();
     const fs = folders.filter(f => (f.parentId || 'root') === folderId && (!q || f.name.toLowerCase().includes(q)));
     const fl = files.filter(f => (f.folderId || 'root') === folderId && (!q || f.name.toLowerCase().includes(q)));
-    $('#cl-path', sec).innerHTML = '<button class="rt-chip' + (folderId === 'root' ? ' active' : '') + '" data-f="root">Beranda</button>' + (folderId !== 'root' ? '<button class="rt-chip" data-up="1">↑ Naik</button>' : '');
+    $('#cl-path', sec).innerHTML = '<button class="rt-chip' + (folderId === 'root' ? ' active' : '') + '" data-f="root">Beranda</button>' + (folderId !== 'root' ? '<button class="rt-chip" data-up="1">↑ Naik</button><span class="rt-chip active" style="pointer-events:none"><i class="fas fa-folder-open"></i> ' + esc((folders.find(x => x.id === folderId) || {}).name || 'Folder') + '</span>' : '');
     $('#cl-body', sec).innerHTML = '<div class="rt-grid cols-2 cl-grid">' +
       fs.map(f => '<div class="rt-tile" data-folder="' + f.id + '"><div class="rt-tile-icon"><i class="fas fa-folder" style="color:#fbbf24"></i></div><div><h4>' + esc(f.name) + '</h4><small>' + new Date(f.at).toLocaleDateString('id-ID') + '</small></div><div class="rt-tile-foot"><button class="rt-chip" data-ren-f="' + f.id + '">Ganti nama</button><button class="rt-chip" data-del-f="' + f.id + '">Hapus</button></div></div>').join('') +
       fl.map(f => '<div class="rt-tile"><div class="rt-tile-icon"><i class="fas ' + (/^image/.test(f.type) ? 'fa-file-image' : /audio/.test(f.type) ? 'fa-file-audio' : /pdf/.test(f.type) ? 'fa-file-pdf' : /video/.test(f.type) ? 'fa-file-video' : 'fa-file-lines') + '"></i></div><div style="min-width:0"><h4 style="word-break:break-all">' + esc(f.name) + '</h4><small>' + fmt(f.size) + ' · ' + new Date(f.at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) + '</small></div><div class="rt-tile-foot"><button class="rt-chip" data-prev="' + f.id + '">Pratinjau</button><button class="rt-chip" data-dl="' + f.id + '">Unduh</button><button class="rt-chip" data-ren="' + f.id + '">Nama</button><button class="rt-chip" data-del="' + f.id + '">Hapus</button></div></div>').join('') +
@@ -5687,35 +5754,90 @@ RT.page_cloud = function (sec) {
     $$('#cl-path [data-f]', sec).forEach(b => b.onclick = () => { folderId = b.dataset.f; render(); });
     $$('#cl-path [data-up]', sec).forEach(b => b.onclick = () => { const f = folders.find(x => x.id === folderId); folderId = (f && f.parentId) || 'root'; render(); });
     $$('[data-folder]', sec).forEach(t => t.onclick = e => { if (e.target.closest('button')) return; folderId = t.dataset.folder; render(); });
-    $$('[data-prev]', sec).forEach(b => b.onclick = () => preview(files.find(f => f.id === b.dataset.prev)));
-    $$('[data-dl]', sec).forEach(b => b.onclick = () => download(files.find(f => f.id === b.dataset.dl)));
-    $$('[data-del]', sec).forEach(b => b.onclick = async () => { const f = files.find(x => x.id === b.dataset.del); if (!f) return; if (!confirm('Hapus ' + f.name + '?')) return; await dbDel('files', f.id); toast('File dihapus.'); refresh(); });
-    $$('[data-ren]', sec).forEach(b => b.onclick = async () => { const f = files.find(x => x.id === b.dataset.ren); const n = prompt('Nama baru:', f.name); if (n) { await dbPut('files', Object.assign({}, f, { name: n })); refresh(); } });
-    $$('[data-del-f]', sec).forEach(b => b.onclick = async () => { await dbDel('folders', b.dataset.delF); refresh(); });
-    $$('[data-ren-f]', sec).forEach(b => b.onclick = async () => { const f = folders.find(x => x.id === b.dataset.renF); const n = prompt('Nama folder:', f.name); if (n) { await dbPut('folders', Object.assign({}, f, { name: n })); refresh(); } });
+    $$('[data-prev]', sec).forEach(b => b.onclick = () => guard(() => preview(files.find(f => f.id === b.dataset.prev))));
+    $$('[data-dl]', sec).forEach(b => b.onclick = () => guard(() => download(files.find(f => f.id === b.dataset.dl))));
+    $$('[data-del]', sec).forEach(b => b.onclick = () => guard(async () => {
+      const f = files.find(x => x.id === b.dataset.del); if (!f) return; if (!confirm('Hapus ' + f.name + '?')) return;
+      await store.delFile(f); toast('File dihapus.'); await refresh();
+    }));
+    $$('[data-ren]', sec).forEach(b => b.onclick = () => guard(async () => {
+      const f = files.find(x => x.id === b.dataset.ren); if (!f) return;
+      const n = (prompt('Nama baru:', f.name) || '').trim(); if (n) { await store.renFile(f, n); await refresh(); }
+    }));
+    $$('[data-del-f]', sec).forEach(b => b.onclick = () => guard(async () => {
+      const root = folders.find(x => x.id === b.dataset.delF); if (!root) return;
+      const ids = [root.id]; for (let i = 0; i < ids.length; i++) folders.forEach(x => { if (x.parentId === ids[i] && ids.indexOf(x.id) < 0) ids.push(x.id); });
+      const inside = files.filter(x => ids.indexOf(x.folderId) >= 0);
+      if (!confirm('Hapus folder "' + root.name + '"' + (inside.length ? ' beserta ' + inside.length + ' file di dalamnya' : '') + '?')) return;
+      for (const f of inside) await store.delFile(f);
+      for (const id of ids.slice().reverse()) { const fo = folders.find(x => x.id === id); if (fo) await store.delFolder(fo); }
+      if (ids.indexOf(folderId) >= 0) folderId = root.parentId || 'root';
+      toast('Folder dihapus.'); await refresh();
+    }));
+    $$('[data-ren-f]', sec).forEach(b => b.onclick = () => guard(async () => {
+      const f = folders.find(x => x.id === b.dataset.renF); if (!f) return;
+      const n = (prompt('Nama folder:', f.name) || '').trim(); if (n) { await store.renFolder(f, n); await refresh(); }
+    }));
   }
-  function preview(f) {
+
+  async function preview(f) {
     if (!f) return;
-    if (/^image/.test(f.type)) { const url = URL.createObjectURL(new Blob([f.data], { type: f.type })); RT.modal('<h3>' + esc(f.name) + '</h3><img src="' + url + '" style="max-width:100%;border-radius:12px"><p style="margin-top:10px"><button class="rt-btn primary" onclick="RT.closeModal()">Tutup</button></p>'); return; }
-    if (/^text|json/.test(f.type)) { const txt = new TextDecoder().decode(f.data); RT.modal('<h3>' + esc(f.name) + '</h3><pre style="max-height:60vh;overflow:auto;white-space:pre-wrap;font-size:.82rem">' + esc(txt.slice(0, 8000)) + '</pre><button class="rt-btn primary" onclick="RT.closeModal()">Tutup</button>'); return; }
-    if (/pdf/.test(f.type)) { const url = URL.createObjectURL(new Blob([f.data], { type: 'application/pdf' })); RT.modal('<h3>' + esc(f.name) + '</h3><iframe src="' + url + '" style="width:100%;height:60vh;border:0;border-radius:10px"></iframe><button class="rt-btn primary" onclick="RT.closeModal()">Tutup</button>'); return; }
+    const typed = new Blob([await store.blob(f)], { type: f.type || 'application/octet-stream' });
+    if (/^image/.test(f.type)) { const url = URL.createObjectURL(typed); RT.modal('<h3>' + esc(f.name) + '</h3><img src="' + url + '" style="max-width:100%;border-radius:12px"><p style="margin-top:10px"><button class="rt-btn primary" onclick="RT.closeModal()">Tutup</button></p>'); return; }
+    if (/^text|json/.test(f.type)) { const txt = await typed.text(); RT.modal('<h3>' + esc(f.name) + '</h3><pre style="max-height:60vh;overflow:auto;white-space:pre-wrap;font-size:.82rem">' + esc(txt.slice(0, 8000)) + '</pre><button class="rt-btn primary" onclick="RT.closeModal()">Tutup</button>'); return; }
+    if (/pdf/.test(f.type)) { const url = URL.createObjectURL(new Blob([typed], { type: 'application/pdf' })); RT.modal('<h3>' + esc(f.name) + '</h3><iframe src="' + url + '" style="width:100%;height:60vh;border:0;border-radius:10px"></iframe><button class="rt-btn primary" onclick="RT.closeModal()">Tutup</button>'); return; }
     toast('Pratinjau belum tersedia untuk tipe ini; gunakan Unduh.');
   }
-  function download(f) {
-    if (!f) return; const url = URL.createObjectURL(new Blob([f.data], { type: f.type || 'application/octet-stream' })); const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  async function download(f) {
+    if (!f) return;
+    const typed = new Blob([await store.blob(f)], { type: f.type || 'application/octet-stream' });
+    const url = URL.createObjectURL(typed); const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
+
   $('#cl-up', sec).onclick = () => $('#cl-file', sec).click();
-  $('#cl-file', sec).addEventListener('change', async e => {
-    for (const f of e.target.files) {
-      if (!allowed(f)) { toast('Tipe tidak diizinkan: ' + f.name); continue; }
-      if (f.size > MAX_FILE) { toast('Maksimal 8 MB per file: ' + f.name); continue; }
-      const buf = await f.arrayBuffer(); await dbPut('files', { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), owner, name: f.name, type: f.type, size: f.size, data: buf, folderId, at: Date.now() });
-    }
-    e.target.value = ''; toast('File diproses.'); refresh();
+  $('#cl-file', sec).addEventListener('change', e => {
+    const picked = Array.from(e.target.files || []); e.target.value = '';
+    guard(async () => {
+      let ok = 0, used = files.reduce((a, f) => a + f.size, 0); const btn = $('#cl-up', sec); btn.disabled = true;
+      for (let i = 0; i < picked.length; i++) {
+        const f = picked[i];
+        if (!allowed(f)) { toast('Tipe tidak diizinkan: ' + f.name); continue; }
+        if (f.size > MAX_FILE) { toast('Maksimal 8 MB per file: ' + f.name); continue; }
+        if (used + f.size > QUOTA) { toast('Kuota 50 MB penuh. Hapus file lama dulu.'); break; }
+        if (picked.length > 1) toast('Mengunggah ' + (i + 1) + '/' + picked.length + '…');
+        try { await store.addFile(f, folderId); used += f.size; ok++; }
+        catch (err) { toast('Gagal menyimpan ' + f.name + ': ' + clErr(err)); break; }
+      }
+      btn.disabled = false; if (ok) toast(ok + ' file diunggah.'); await refresh();
+    });
   });
-  $('#cl-folder', sec).onclick = async () => { const name = prompt('Nama folder baru:'); if (!name) return; await dbPut('folders', { id: 'fd' + Date.now().toString(36), owner, name, parentId: folderId, at: Date.now() }); refresh(); };
+  $('#cl-folder', sec).onclick = () => guard(async () => {
+    const name = (prompt('Nama folder baru:') || '').trim(); if (!name) return;
+    await store.addFolder(name, folderId); await refresh();
+  });
   $('#cl-q', sec).addEventListener('input', render);
-  refresh();
+
+  /* Pindahkan file/folder lokal (IndexedDB) milik akun ini ke server */
+  async function migCheck() {
+    const b = $('#cl-mig', sec); if (!b) return;
+    if (store !== cloud) { b.hidden = true; return; }
+    let lf = [], lfo = []; try { lf = await local.files(); lfo = await local.folders(); } catch (e) { }
+    if (!lf.length && !lfo.length) { b.hidden = true; return; }
+    b.hidden = false; b.innerHTML = '<i class="fas fa-cloud-arrow-up"></i> Pindahkan ' + lf.length + ' file lokal';
+    b.onclick = () => guard(async () => {
+      if (!confirm('Pindahkan ' + lf.length + ' file lokal ke server? Salinan lokal dihapus setelah berhasil.')) return;
+      const have = new Set(folders.map(x => x.id)); let ok = 0, fail = 0, used = files.reduce((a, f) => a + f.size, 0);
+      for (const fo of lfo.slice().sort((a, c) => a.at - c.at)) { if (have.has(fo.id)) continue; try { await cloud.addFolder(fo.name, fo.parentId || 'root', fo.id); have.add(fo.id); await local.delFolder(fo); } catch (e) { fail++; } }
+      for (const f of lf) {
+        if (used + f.size > QUOTA) { fail++; continue; }
+        try { await cloud.addFile(new File([f.data], f.name, { type: f.type }), have.has(f.folderId) ? f.folderId : 'root'); await local.delFile(f); used += f.size; ok++; }
+        catch (e) { fail++; }
+      }
+      toast(ok + ' file dipindahkan' + (fail ? ', ' + fail + ' gagal (kuota/jaringan).' : '.')); await refresh(); migCheck();
+    });
+  }
+
+  (async () => { store = await pick(); await refresh(); migCheck(); })();
 };
 })();
 } catch (e) { console.error('[fitur blok 8]', e); }
