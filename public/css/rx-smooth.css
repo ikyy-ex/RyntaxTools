@@ -1,0 +1,62 @@
+/* =====================================================================
+   RYNTAX SMOOTH — css/rx-smooth.css  (dimuat paling akhir)
+   Animasi lebih ringan & mulus: tanpa blur animasi, kartu tanpa
+   backdrop-filter di HP, zoom pembuka lebih ringan, hint GPU.
+   ===================================================================== */
+
+/* Transisi halaman: hanya opacity + translate (GPU), tanpa filter:blur */
+@keyframes nxPage{
+  from{ opacity:0; transform:translate3d(0,10px,0); }
+  to{ opacity:1; transform:none; }
+}
+html:not(.rt-lite) .page.active{ animation:nxPage .3s cubic-bezier(.22,1,.36,1) backwards; }
+
+/* Animasi pembuka: tanpa drop-shadow filter, zoom lebih kecil + memudar */
+#rt-loader .rtl-fill,
+#rt-loader .rtl-comet{ filter:none; }
+#rt-loader .rtl-comet path{ stroke-width:9; }
+#rt-loader .rtl-zoom,
+#rt-loader .rtl-mark,
+#rt-loader .rtl-name,
+#rt-loader .rtl-tag{ will-change:transform,opacity; backface-visibility:hidden; }
+#rt-loader.zoom .rtl-zoom{
+  transform:scale(12) translateZ(0);
+  transition:transform .6s cubic-bezier(.55,0,.85,.35);
+}
+#rt-loader.zoom .rtl-fill{ opacity:.9; }
+#rt-loader.done{ transition:opacity .4s ease,visibility .4s; }
+#rt-loader canvas{ opacity:.5; }
+
+/* HP & tablet: buang blur pada elemen berulang (kartu/list), kurangi pada bar */
+@media (max-width:1023.98px){
+  html.rx-shell .rx-card, html.rx-shell .rx-coin,
+  html .rt-card, html .chat-list-item, html .neo-card,
+  html .tool-card, html .rx-f, html .rx-q{
+    -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
+  }
+  html .rt-modal-backdrop, html .rt-drawer .rt-scrim, html dialog::backdrop{
+    -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
+  }
+  html .rx-top, html .rx-foot, html header, html .rx-mini, html .rx-bnav,
+  html .rx-pop, html #toast, html .rt-modal, html .back-btn, html .rx-find{
+    -webkit-backdrop-filter:blur(8px)!important; backdrop-filter:blur(8px)!important;
+  }
+}
+
+/* Hint GPU untuk elemen yang sering bergerak */
+.nx-ring, .rx-bnav, .rx-mini, #rt-sky{ transform:translateZ(0); }
+.nx-ring{ will-change:transform,width; }
+#rt-sky{ will-change:auto; contain:strict; }
+
+/* Interaksi sentuh lebih responsif, tanpa jeda 300ms & kilatan tap */
+html{ -webkit-tap-highlight-color:transparent; }
+a, button, .btn, .chip, .rx-q, .rx-f, .rx-bnav a{ touch-action:manipulation; }
+
+/* Transisi kartu/tombol: hanya properti murah */
+.btn, .chip, .icon-btn, .rt-card, .rx-card, .rx-q, .rx-f{
+  transition-property:transform,opacity,background-color,border-color,color;
+}
+
+@media (prefers-reduced-motion:reduce){
+  #rt-loader.zoom .rtl-zoom{ transition-duration:.01s; }
+}

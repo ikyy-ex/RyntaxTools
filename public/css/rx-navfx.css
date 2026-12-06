@@ -84,3 +84,18 @@ html.dark .rx-bnav.nx-on a.active i,
 html:not(.dark) .rx-bnav.nx-on a.active i{ color:var(--gx-text,#fff); filter:none; }
 .rx-bnav.nx-on a.active svg,
 html:not(.dark) .rx-bnav.nx-on a.active svg{ stroke:var(--gx-text,#fff); }
+
+/* Batang meluncur dengan easing (ukuran tetap), dan lingkaran sentuh seperti video */
+.rx-bnav.nx-on > .nx-ring{
+  transition:transform .38s cubic-bezier(.22,1,.36,1), opacity .25s ease;
+  border-radius:0 0 4px 4px; box-shadow:none;
+}
+.rx-bnav.nx-on.nx-drag > .nx-ring{ transition:none; }
+.nx-tap{
+  position:absolute; width:38px; height:38px; margin:-19px 0 0 -19px; border-radius:50%;
+  background:rgba(150,150,165,.55); pointer-events:none; z-index:-1;
+  animation:nxTapIn .18s ease-out both;
+}
+.nx-tap.out{ opacity:0; transition:opacity .3s ease; }
+@keyframes nxTapIn{ from{ transform:scale(.5); opacity:0; } to{ transform:scale(1); opacity:1; } }
+@media (prefers-reduced-motion:reduce){ .rx-bnav.nx-on > .nx-ring{ transition:none; } }
