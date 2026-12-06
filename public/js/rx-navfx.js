@@ -46,7 +46,7 @@
       var ox = cr.left + c.clientLeft, oy = cr.top + c.clientTop, L, R, T, H;
       if (def.mode === 'icon') {
         /* batang tipis di tepi atas bar, selebar menu aktif (dengan sedikit inset) */
-        var inset = Math.round(ir.width * 0.14);
+        var inset = Math.round(ir.width * 0.2);
         L = ir.left + inset - ox; R = ir.right - inset - ox; T = 0; H = 3;
       } else { L = ir.left - ox; R = ir.right - ox; T = ir.top - oy; H = ir.height; }
       return { L: L, R: R, T: T, H: H };
@@ -59,7 +59,8 @@
       ring.style.setProperty('--nx-sp', sp.toFixed(3));
     }
     function snap(tr) {
-      st.L = st.tL = tr.L; st.R = st.tR = tr.R; st.T = tr.T; st.H = tr.H; st.vL = st.vR = 0; paint();
+      st.L = st.tL = tr.L; st.R = st.tR = tr.R; st.T = tr.T; st.H = tr.H; st.vL = st.vR = 0;
+      ring.style.transition = 'none'; paint(); void ring.offsetWidth; ring.style.transition = '';
     }
     /* Pegas: kepala kaku (k=235) mendahului, ekor lembut lalu mengeras saat kepala mendarat */
     function frame(t) {
@@ -96,6 +97,9 @@
       if (forceSnap || reduce || !st.placed) { st.placed = true; snap(tr); return; }
       var cur = (st.L + st.R) / 2, nxt = (tr.L + tr.R) / 2;
       if (Math.abs(nxt - cur) < 0.5 && Math.abs((tr.R - tr.L) - (st.R - st.L)) < 0.5) { st.tL = tr.L; st.tR = tr.R; kick(); return; }
+      if (def.mode === 'icon') {            /* nav bawah: batang berukuran tetap, meluncur mulus (transisi CSS) */
+        st.L = st.tL = tr.L; st.R = st.tR = tr.R; st.vL = st.vR = 0; paint(); return;
+      }
       st.dir = nxt >= cur ? 1 : -1; st.tL = tr.L; st.tR = tr.R;
       st.trip = Math.max(Math.abs((st.dir > 0 ? tr.R - st.R : tr.L - st.L)), 24);
       kick();
@@ -108,6 +112,20 @@
       var best = null, bd = 1e9, cr = c.getBoundingClientRect();
       st.items.forEach(function (it) { var r = it.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - x); if (d < bd) { bd = d; best = it; } });
       return best;
+    }
+    var tap = null;
+    function tapEnd() { if (!tap) return; var t = tap; tap = null; t.classList.add('out'); setTimeout(function () { t.remove(); }, 350); }
+    if (def.mode === 'icon') {
+      c.addEventListener('pointerdown', function (e) {
+        if (e.button) return;
+        var it = e.target.closest && e.target.closest(def.item); if (!it || it === ring || !c.contains(it)) return;
+        tapEnd();
+        var r = it.getBoundingClientRect(), ic = it.querySelector('i,svg'), ir = ic ? ic.getBoundingClientRect() : r;
+        tap = document.createElement('span'); tap.className = 'nx-tap';
+        tap.style.left = (ir.left + ir.width / 2 - r.left) + 'px'; tap.style.top = (ir.top + ir.height / 2 - r.top) + 'px';
+        it.appendChild(tap);
+      });
+      window.addEventListener('pointerup', tapEnd); window.addEventListener('pointercancel', tapEnd);
     }
     c.addEventListener('pointerdown', function (e) {
       if (e.button || reduce) return;

@@ -34,11 +34,11 @@
     addEventListener('resize', this.resize);
   }
   Sky.prototype.size = function () {
-    var dpr = Math.min(devicePixelRatio || 1, lite() ? 1.25 : 2);
+    var dpr = Math.min(devicePixelRatio || 1, lite() ? 1 : 1.5);
     this.W = innerWidth; this.H = innerHeight; this.dpr = dpr;
     this.cv.width = Math.round(this.W * dpr); this.cv.height = Math.round(this.H * dpr);
     this.cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var want = Math.min(lite() ? 140 : 340, Math.max(90, Math.round(this.W * this.H / 4200)));
+    var want = Math.min(lite() ? 110 : 230, Math.max(90, Math.round(this.W * this.H / 4200)));
     while (this.stars.length < want) this.stars.push(makeStar(this.W, this.H, true));
     if (this.stars.length > want) this.stars.length = want;
   };
@@ -95,7 +95,9 @@
   };
   Sky.prototype.start = function () {
     var self = this;
-    function loop(t) { if (self.stopped) return; if (!document.hidden) self.step(t); self.raf = requestAnimationFrame(loop); }
+    var lastDraw = 0;
+    /* saat tenang cukup ~30fps (hemat baterai & CPU); saat warp/scroll tetap penuh */
+    function loop(t) { if (self.stopped) return; if (!document.hidden && (self.boost > .12 || t - lastDraw >= 28)) { lastDraw = t; self.step(t); } self.raf = requestAnimationFrame(loop); }
     this.raf = requestAnimationFrame(loop);
   };
   Sky.prototype.stop = function () { this.stopped = true; cancelAnimationFrame(this.raf); removeEventListener('resize', this.resize); };
