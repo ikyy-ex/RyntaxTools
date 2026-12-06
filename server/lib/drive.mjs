@@ -1,5 +1,8 @@
 // Google Drive (Service Account) untuk "Koleksi Ryntax": daftar lagu dari SATU folder + streaming dengan dukungan Range.
-// Hanya membaca (drive.readonly). Pengguna tidak perlu login Google; kunci tetap di server.
+// Hanya membaca. Dua mode autentikasi:
+//  1) Service Account (GOOGLE_SERVICE_ACCOUNT_JSON) -> folder boleh privat, dibagikan ke email service account.
+//  2) API Key (GOOGLE_API_KEY) -> folder harus "Siapa saja yang memiliki link" (Viewer). Dipakai bila organisasi memblokir kunci service account.
+// Pengguna tidak perlu login Google; kunci tetap di server.
 import { createSign } from 'node:crypto';
 import { env } from './util.mjs';
 
@@ -15,7 +18,12 @@ function creds() {
   return email && key ? { email, key } : null;
 }
 const folderId = () => { const f = env('DRIVE_MUSIC_FOLDER_ID'); return /^[A-Za-z0-9_-]{10,}$/.test(f) ? f : ''; };
-export const driveReady = () => !!(creds() && folderId());
+const apiKey = () => env('GOOGLE_API_KEY');
+export const driveReady = () => !!(folderId() && (creds() || apiKey()));
+async function auth() {
+  if (creds()) return { headers: { Authorization: `Bearer ${await token()}` }, key: '' };
+  return { headers: {}, key: apiKey() };
+}
 
 let tok = null;
 async function token() {
@@ -51,14 +59,14 @@ let cache = null;
 export async function driveTracks(force = false) {
   if (!driveReady()) return null;
   if (!force && cache && Date.now() - cache.at < 300e3) return cache.v;
-  const t = await token(), files = []; let page = '';
+  const a = await auth(), files = []; let page = '';
   do {
     const qs = new URLSearchParams({
       q: `'${folderId()}' in parents and trashed=false and (mimeType contains 'audio/' or name contains '.mp3' or name contains '.m4a' or name contains '.flac' or name contains '.ogg' or name contains '.wav')`,
       fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime)', pageSize: '1000', orderBy: 'modifiedTime desc',
-      supportsAllDrives: 'true', includeItemsFromAllDrives: 'true', ...(page ? { pageToken: page } : {})
+      supportsAllDrives: 'true', includeItemsFromAllDrives: 'true', ...(a.key ? { key: a.key } : {}), ...(page ? { pageToken: page } : {})
     });
-    const r = await fetch(`${API}/files?${qs}`, { headers: { Authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(15000) });
+    const r = await fetch(`${API}/files?${qs}`, { headers: a.headers, signal: AbortSignal.timeout(15000) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('Drive list gagal (HTTP ' + r.status + ')');
     files.push(...(d.files || [])); page = d.nextPageToken || '';
@@ -82,9 +90,9 @@ export async function driveStream(id, req) {
   let hit = list.find(x => x.id === 'dr:' + id);
   if (!hit) { list = await driveTracks(true); hit = list.find(x => x.id === 'dr:' + id); }
   if (!hit) return null;
-  const h = { Authorization: `Bearer ${await token()}` };
+  const a = await auth(), h = { ...a.headers };
   const range = req.headers.get('range'); if (range && /^bytes=\d*-\d*$/.test(range)) h.Range = range;
-  const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, { headers: h, signal: AbortSignal.timeout(55000) });
+  const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true${a.key ? '&key=' + encodeURIComponent(a.key) : ''}`, { headers: h, signal: AbortSignal.timeout(55000) });
   if (!r.ok && r.status !== 206) throw new Error('Drive menolak (HTTP ' + r.status + ')');
   const m = meta.get(id) || { mime: 'audio/mpeg' };
   const out = { 'Content-Type': m.mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600',
