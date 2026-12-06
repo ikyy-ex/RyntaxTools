@@ -44,7 +44,9 @@ async function token() {
 }
 
 const EXT = /\.(mp3|m4a|aac|wav|flac|ogg|opus|weba)$/i;
-const meta = new Map(); // fileId -> { mime, size }
+const meta = new Map(); // fileId -> { mime, size, cover }
+const covers = new Map(); // nama dasar (huruf kecil) -> { id, mime }; 'cover' = sampul bawaan untuk semua lagu
+const baseName = n => String(n || '').replace(/\.[A-Za-z0-9]{2,5}$/, '').replace(/_/g, ' ').trim().toLowerCase();
 function toTrack(f) {
   const base = String(f.name || '').replace(EXT, '').replace(/_/g, ' ').trim();
   const i = base.indexOf(' - ');
@@ -52,7 +54,7 @@ function toTrack(f) {
   const title = (i > 0 ? base.slice(i + 3) : base).trim() || 'Tanpa judul';
   meta.set(f.id, { mime: /^audio\//.test(f.mimeType) ? f.mimeType : 'audio/mpeg', size: +f.size || 0 });
   return { id: 'dr:' + f.id, src: 'drive', title: title.slice(0, 140), artist: artist.slice(0, 100), album: 'Koleksi Ryntax', genre: '', duration: 0,
-    cover: '', coverLg: '', dl: true, link: '', license: 'Koleksi Ryntax (bebas hak cipta)', availability: 'full' };
+    cover: '', coverLg: '', dl: true, link: '', license: 'Koleksi Ryntax', availability: 'full' };
 }
 
 let cache = null;
@@ -62,7 +64,7 @@ export async function driveTracks(force = false) {
   const a = await auth(), files = []; let page = '';
   do {
     const qs = new URLSearchParams({
-      q: `'${folderId()}' in parents and trashed=false and (mimeType contains 'audio/' or name contains '.mp3' or name contains '.m4a' or name contains '.flac' or name contains '.ogg' or name contains '.wav')`,
+      q: `'${folderId()}' in parents and trashed=false and (mimeType contains 'audio/' or name contains '.mp3' or name contains '.m4a' or name contains '.flac' or name contains '.ogg' or name contains '.wav' or mimeType contains 'image/')`,
       fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime)', pageSize: '1000', orderBy: 'modifiedTime desc',
       supportsAllDrives: 'true', includeItemsFromAllDrives: 'true', ...(a.key ? { key: a.key } : {}), ...(page ? { pageToken: page } : {})
     });
@@ -71,17 +73,48 @@ export async function driveTracks(force = false) {
     if (!r.ok) throw new Error('Drive list gagal (HTTP ' + r.status + ')');
     files.push(...(d.files || [])); page = d.nextPageToken || '';
   } while (page && files.length < 3000);
-  const v = files.filter(f => EXT.test(f.name || '') || /^audio\//.test(f.mimeType)).map(toTrack);
+  const isAudio = f => EXT.test(f.name || '') || /^audio\//.test(f.mimeType);
+  covers.clear();
+  for (const f of files) if (/^image\//.test(f.mimeType || '')) covers.set(baseName(f.name), { id: f.id, mime: f.mimeType });
+  const v = files.filter(isAudio).map(f => {
+    const t = toTrack(f), c = covers.get(baseName(f.name)) || covers.get('cover') || null;
+    meta.get(f.id).cover = c; return t;
+  });
   cache = { at: Date.now(), v }; return v;
 }
 
 // Cari/urutkan lagu Drive untuk endpoint search. trending = lagu terbaru diunggah.
-export async function driveSearch(p) {
+export async function driveSearch(p, origin = '') {
   const all = await driveTracks(); if (all === null) return null;
-  if (p.trending) return all.slice(0, 12);
+  const withCover = t => { if (!/^https:\/\//.test(origin)) return t; const u = `${origin}/api/ryntax-music?cover=${t.id}`; return { ...t, cover: u, coverLg: u }; };
+  if (p.trending) return all.slice(0, 12).map(withCover);
   const q = String(p.q || '').toLowerCase().trim(); if (!q) return [];
   const hit = t => (t.title + ' ' + t.artist).toLowerCase().includes(q);
-  return all.filter(hit).slice(0, 30);
+  return all.filter(hit).slice(0, 30).map(withCover);
+}
+
+// Sampul lagu: gambar asli dari folder (nama sama dengan lagu, atau cover.jpg untuk semua), kalau tidak ada dibuat otomatis (SVG).
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function svgCover(title, artist) {
+  let h = 0; for (const ch of title + artist) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const a = h % 360, b = (a + 55) % 360;
+  const words = String(title).replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).filter(Boolean);
+  const ini = ((words[0] || '?')[0] + (words[1] ? words[1][0] : '')).toUpperCase();
+  const line = (t, n) => esc(t.length > n ? t.slice(0, n - 1) + '…' : t);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a},70%,45%)"/><stop offset="1" stop-color="hsl(${b},75%,28%)"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="470" cy="130" r="150" fill="#fff" opacity=".08"/><text x="300" y="330" text-anchor="middle" font-family="Arial,sans-serif" font-size="190" font-weight="700" fill="#fff" opacity=".92">${esc(ini)}</text><text x="300" y="450" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="#fff" opacity=".9">${line(title, 28)}</text><text x="300" y="495" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#fff" opacity=".65">${line(artist, 32)}</text></svg>`;
+}
+export async function driveCover(id) {
+  const list = await driveTracks(); if (list === null) return null;
+  const t = list.find(x => x.id === 'dr:' + id); if (!t) return null;
+  const c = (meta.get(id) || {}).cover;
+  if (c) {
+    try {
+      const a = await auth();
+      const r = await fetch(`${API}/files/${encodeURIComponent(c.id)}?alt=media&supportsAllDrives=true${a.key ? '&key=' + encodeURIComponent(a.key) : ''}`, { headers: a.headers, signal: AbortSignal.timeout(15000) });
+      if (r.ok) return new Response(r.body, { headers: { 'Content-Type': c.mime || 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
+    } catch { /* jatuh ke sampul otomatis */ }
+  }
+  return new Response(svgCover(t.title, t.artist), { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
 }
 
 // Teruskan audio dari Drive. Hanya file yang ada di folder yang boleh diputar.
