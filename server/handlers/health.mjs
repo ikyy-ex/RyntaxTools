@@ -24,6 +24,7 @@ export default async () =>
       deploy: { configured: has('DEPLOY_PASSWORD', 'NETLIFY_TOKEN') },
       qris: { configured: has('MIDTRANS_SERVER_KEY') },
       wacheck: { configured: has('WA_CHECK_API_URL') },
+      songlink: { configured: true, note: has('SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET') ? 'spotify-api' : 'songlink+youtube' },
       tube: { configured: true, note: has('YOUTUBE_API_KEY') ? 'youtube-api' : 'scrape' },
       bilibili: { configured: true }, pinterest: { configured: true }, manga: { configured: true },
       bola: { configured: true }, berita: { configured: true }, npsn: { configured: true },
