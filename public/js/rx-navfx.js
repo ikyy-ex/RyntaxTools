@@ -45,10 +45,9 @@
       if (!ir.width || !cr.width) return null;
       var ox = cr.left + c.clientLeft, oy = cr.top + c.clientTop, L, R, T, H;
       if (def.mode === 'icon') {
-        var ic = it.querySelector('i,svg'), r = ic ? ic.getBoundingClientRect() : null, cx, cy, w, h;
-        if (r && r.width > 4) { cx = r.left + r.width / 2; cy = r.top + r.height / 2; w = Math.max(r.width, 20); h = Math.max(r.height, 20); }
-        else { cx = ir.left + ir.width / 2; cy = ir.top + ir.height * 0.36; w = 22; h = 22; }
-        L = cx - w / 2 - 17 - ox; R = cx + w / 2 + 17 - ox; T = cy - h / 2 - 7 - oy; H = h + 14;
+        /* batang tipis di tepi atas bar, selebar menu aktif (dengan sedikit inset) */
+        var inset = Math.round(ir.width * 0.14);
+        L = ir.left + inset - ox; R = ir.right - inset - ox; T = 0; H = 3;
       } else { L = ir.left - ox; R = ir.right - ox; T = ir.top - oy; H = ir.height; }
       return { L: L, R: R, T: T, H: H };
     }
