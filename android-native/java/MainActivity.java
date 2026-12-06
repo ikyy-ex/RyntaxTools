@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(WaStickerPlugin.class);
+        registerPlugin(MusicNotifPlugin.class);
         super.onCreate(savedInstanceState);
 
         /*
