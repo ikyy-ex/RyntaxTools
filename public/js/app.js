@@ -5774,7 +5774,17 @@ body.rm-on .rm-mini{display:block}
 .rm select.field option{color:#111;-webkit-text-fill-color:#111}
 .rm-tabs{gap:.4rem;padding:.2rem .1rem .6rem}
 .rm-tabs .chip{padding:.45rem .85rem}
-.rm-subs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem}
+.rm-subs{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin:0 0 1rem}
+.rm-subs .chip{justify-content:center;text-align:center;padding:.5rem .4rem;min-width:0;white-space:nowrap}
+.rm-v>.rm-hero-pl{margin:.1rem 0 1rem;align-items:center;flex-wrap:nowrap}
+.rm-v>.rm-btns{margin:0 0 1rem}
+.rm-v>.rm-hero-pl>div:last-child{min-width:0;flex:1}
+.rm-v>.rm-prof{margin-bottom:1rem}
+.rm-v>.rm-stats{margin-bottom:1rem}
+.rm-v>.rm-note{margin:0 0 1rem}
+.rm-v>.rm-search{margin-bottom:1rem}
+.rm-v>.rm-tiles{margin-top:.2rem}
+.rm-v>section+section{margin-top:1rem}
 .rm-row,.rm-card,.rm-tile,.rm-set,.rm-stat,.rm-empty,.rm-note,.rm-upnext{background:var(--rm-g1)!important;border:1px solid var(--rm-bd)!important;box-shadow:none!important;border-radius:16px!important;color:var(--rm-tx)}
 .rm-empty,.rm-note{border-style:solid!important}
 .rm-row{transform:none!important;backdrop-filter:blur(14px)}
@@ -5878,8 +5888,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
   subs.add(k => { if (k === 'state' || k === 'track') npnSync(); });
   /* ===================== UI ===================== */
   const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
-  const TABS = [['home', 'Beranda', 'home'], ['results', 'Cari', 'search'], ['library', 'Pustaka', 'list'], ['recent', 'Riwayat', 'clock'], ['profile', 'Profil', 'user'], ['settings', 'Pengaturan', 'gear']];
-  const SUBS = [['liked', 'Disukai'], ['playlists', 'Playlist'], ['offline', 'Offline'], ['queue', 'Antrean']];
+  const TABS = [['home', 'Beranda', 'home'], ['results', 'Cari', 'search'], ['library', 'Pustaka', 'list'], ['recent', 'Riwayat', 'clock']];
+  const SUBS = [['liked', 'Disukai'], ['playlists', 'Playlist'], ['offline', 'Offline'], ['queue', 'Antrean'], ['profile', 'Profil'], ['settings', 'Pengaturan']];
   const inLib = k => V.tab === 'library' && V.lib === k;
   let mini, np, sheet, dlp, built = false;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -5985,7 +5995,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       return '<div class="rm-subs">' + SUBS.map(x => '<button type="button" class="chip' + (V.lib === x[0] ? ' active' : '') + '" data-tab="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + VIEWS[V.lib]();
     },
     profile() {
-      if (V.acct === undefined) { V.acct = null; acct().then(a => { V.acct = a || false; if (V.tab === 'profile') render(); }); }
+      if (V.acct === undefined) { V.acct = null; acct().then(a => { V.acct = a || false; if (inLib('profile')) render(); }); }
       const a = V.acct, mb = OFF.bytes() / 1048576, st = (n, l) => '<div class="rm-stat"><b>' + n + '</b><span>' + l + '</span></div>';
       const last = L.recent[0];
       return '<div class="rm-prof"><span class="rm-av">' + esc((a ? a.name : 'T').slice(0, 1).toUpperCase()) + '</span><div style="min-width:0"><h3 class="rm-h" style="margin:0;overflow-wrap:anywhere">' + (a ? esc(a.name) : 'Tamu') + '</h3><p class="muted text-sm">' + (a ? esc(a.email) : 'Belum masuk. Masuk lewat menu Akun agar Pustaka tersimpan di akunmu dan bisa dilanjutkan di perangkat lain.') + '</p></div></div>' +
@@ -6046,7 +6056,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
   }
   function go(tab) {
     if (tab === 'results' && !V.res && V.q) { search(V.q, V.type); return; }
-    if (['liked', 'playlists', 'offline', 'queue'].includes(tab)) { V.lib = tab; tab = 'library'; }
+    if (['liked', 'playlists', 'offline', 'queue', 'profile', 'settings'].includes(tab)) { V.lib = tab; tab = 'library'; }
     V.tab = tab; if (!(tab === 'library' && V.lib === 'playlists')) V.pl = null; render();
   }
   async function search(q, type) {
