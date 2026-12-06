@@ -60,3 +60,8 @@ a, button, .btn, .chip, .rx-q, .rx-f, .rx-bnav a{ touch-action:manipulation; }
 @media (prefers-reduced-motion:reduce){
   #rt-loader.zoom .rtl-zoom{ transition-duration:.01s; }
 }
+
+/* Garis merah transisi halaman di tepi atas layar: dihilangkan. */
+#fx-bar, #fx-bar.go{ display:none!important; }
+/* Pemutar mini disembunyikan saat berada di halaman Ryntax AI (suara tetap jalan). */
+.rx-mini.rx-ai-hide{ display:none!important; }
