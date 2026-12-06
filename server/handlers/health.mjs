@@ -9,7 +9,6 @@ export default async () =>
     ok: true, time: new Date().toISOString(), storage: storageMode(),
     services: {
       snifox: { configured: hasSnifoxKey() },
-      'snifox-image': { configured: hasSnifoxKey() },
       tts: { configured: hasSnifoxKey() },
       resep: { configured: true, note: hasSnifoxKey() ? 'snifox' : 'themealdb' },
       rembg: { configured: has('REMOVEBG_API_KEY') },
