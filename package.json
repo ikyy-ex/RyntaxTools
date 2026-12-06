@@ -1,7 +1,7 @@
 {
   "name": "ryntaxtools",
-  "version": "2.3.1",
-  "description": "RyntaxTools - kumpulan tools, game, dan asisten Gemini AI (situs statis + fungsi backend, siap Vercel).",
+  "version": "2.3.3",
+  "description": "RyntaxTools - kumpulan tools, game, dan asisten SnifoxAI (chat, coding, foto, gambar) (situs statis + fungsi backend, siap Vercel).",
   "private": true,
   "type": "module",
   "engines": {
