@@ -170,7 +170,9 @@
   var MID = 770101, mSetup = null, mLast = '', mAsked = false;
   function fire(act, pos) { try { window.dispatchEvent(new CustomEvent('rx-music-action', { detail: act, pos: pos })); } catch (e) { } }
   /* Plugin native "MusicNotif" (APK baru): notifikasi gaya pemutar dengan sampul, progres & tombol kontrol */
-  var mnBad = false, mnLis = false;
+  var mnBad = false, mnLis = false, askedP = false;
+  /* Minta izin sekali saja, hasilnya tidak menghalangi: Android sendiri yang menentukan notifikasi boleh tampil atau tidak. */
+  function permSoft() { if (askedP) return Promise.resolve(); askedP = true; return perm().then(function () { }, function () { }); }
   function mnPlug() {
     if (mnBad || !native()) return null; var c = cap(); if (!c) return null;
     try { var p = (c.Plugins && c.Plugins.MusicNotif) || (mnPlug._p || (mnPlug._p = c.registerPlugin('MusicNotif')));
@@ -205,8 +207,7 @@
     var mp = mnPlug();
     if (mp) {
       ex = ex || {};
-      perm().then(function (ok) {
-        if (!ok) return;
+      permSoft().then(function () {
         return mp.update({ title: t.title || 'Ryntax Music', artist: t.artist || '', cover: /^https:/.test(t.coverLg || t.cover || '') ? (t.cover || t.coverLg) : '', duration: +ex.duration || +t.duration || 0, position: +ex.position || 0, playing: !!playing });
       }).catch(function () { mnBad = true; mLast = ''; nowPlaying(t, playing, ex); }); /* APK lama tanpa plugin: pakai notifikasi biasa */
       return;
@@ -237,23 +238,23 @@
   function testMusic() {
     var out = []; mnBad = false;
     out.push('Aplikasi (APK): ' + (native() ? 'ya' : 'tidak, ini browser'));
-    out.push('Plugin RxNotif: v4');
+    out.push('Plugin RxNotif: v6');
     var mp = mnPlug(); out.push('Plugin pemutar native: ' + (mp ? 'ada' : 'tidak ada'));
     if (!native()) return Promise.resolve(out.join('\n') + '\nDi browser, notifikasi hanya muncul saat tab disembunyikan dan izin diberikan (izin sekarang: ' + (window.Notification ? Notification.permission : 'tidak didukung') + ').');
     return perm().then(function (ok) {
-      out.push('Izin notifikasi: ' + (ok ? 'diberikan' : 'BELUM diberikan'));
-      if (!ok) return out.join('\n');
+      out.push('Izin notifikasi (menurut aplikasi): ' + (ok ? 'diberikan' : 'belum terdeteksi'));
+      var hint = '\nJika notifikasi tidak muncul: Pengaturan HP > Aplikasi > RyntaxTools > Notifikasi, aktifkan semuanya (termasuk kategori "Pemutar Ryntax Music") dan matikan penghemat baterai untuk aplikasi ini.';
       if (mp) {
         return mp.update({ title: 'Tes notifikasi', artist: 'Ryntax Music', duration: 200, position: 10, playing: true })
-          .then(function () { out.push('Plugin native update: OK (cek bilah notifikasi)'); return out.join('\n'); })
-          .catch(function (e) { out.push('Plugin native GAGAL: ' + ((e && (e.message || e.errorMessage)) || e)); return out.join('\n'); });
+          .then(function () { out.push('Plugin native update: OK. Cek bilah notifikasi dan layar kunci.'); return out.join('\n') + hint; })
+          .catch(function (e) { out.push('Plugin native GAGAL: ' + ((e && (e.message || e.errorMessage)) || e)); return out.join('\n') + hint; });
       }
       var p = plug();
       return musicSetup().then(function (r) {
         out.push('Persiapan channel: ' + (r ? 'OK' : 'gagal'));
         return p.schedule({ notifications: [{ id: 770103, title: 'Tes notifikasi', body: 'Ryntax Music', channelId: 'rx_music', smallIcon: 'ic_stat_rx' }] });
-      }).then(function () { out.push('Notifikasi biasa dikirim (APK belum memuat plugin pemutar baru: build ulang APK)'); return out.join('\n'); })
-        .catch(function (e) { out.push('Notifikasi biasa GAGAL: ' + ((e && (e.message || e.errorMessage)) || e)); return out.join('\n'); });
+      }).then(function () { out.push('Notifikasi biasa dikirim (APK belum memuat plugin pemutar baru: build ulang APK)'); return out.join('\n') + hint; })
+        .catch(function (e) { out.push('Notifikasi biasa GAGAL: ' + ((e && (e.message || e.errorMessage)) || e)); return out.join('\n') + hint; });
     });
   }
 
