@@ -270,7 +270,17 @@ registerTool({
         const blob = new Blob(chunks, { type: rc.type }), ru = URL.createObjectURL(blob);
         q('#sv-res').innerHTML = `<p class="tb-note" style="margin:0 0 8px">Selesai ✓ Zoom otomatis ${Math.round((zoom - 1) * 100)}%. Putar hasil di bawah lalu unduh.</p><video src="${ru}" controls playsinline style="width:100%;border-radius:10px"></video><a class="tb-btn" style="display:inline-block;margin-top:8px;text-decoration:none" download="${esc(fileName)}-stabil.${rc.ext}" href="${ru}">Unduh hasil (.${rc.ext})</a>`;
         st.textContent = 'Selesai.';
+        /* bandingkan durasi asli vs hasil, supaya hasil yang terpotong langsung kelihatan */
+        const chk = document.createElement('video'); chk.preload = 'metadata'; chk.muted = true; chk.src = ru;
+        const showDur = () => {
+          const d = chk.duration, note = q('#sv-res .tb-note'); if (!note) return;
+          const ok = isFinite(d) && d >= srcDur * 0.9;
+          note.innerHTML += '<br>Durasi asli <b>' + srcDur.toFixed(1) + ' dtk</b> → hasil <b>' + (isFinite(d) ? d.toFixed(1) + ' dtk' : 'tidak terbaca') + '</b>' +
+            (ok ? '' : ' <span style="color:#f59e0b">— hasil lebih pendek dari video asli. Jangan pindah tab/kunci layar saat tahap 2, lalu coba lagi.</span>');
+        };
+        chk.onloadedmetadata = showDur; chk.onerror = () => { };
       };
+      const srcDur = v.duration;
       let done = false;
       const finish = () => {
         if (done) return; done = true; running = false; go.textContent = 'Mulai Stabilkan';
@@ -279,7 +289,16 @@ registerTool({
         ac && ac.close && ac.close().catch(() => { });
         bar.style.width = '100%';
       };
-      stopNow = finish; v.onended = finish;
+      /* Jangan berhenti seketika: encoder (terutama di HP) masih menyimpan beberapa frame terakhir.
+         Tahan frame terakhir sebentar sambil terus mengirim frame supaya ekor video ikut terekam. */
+      let ending = false, holdT = 0;
+      const finishSoon = tail => {
+        if (done || ending) return; ending = true; go.textContent = 'Menyimpan…'; st.textContent = 'Menyelesaikan rekaman…';
+        const tl = Math.max(0, v.duration - 0.001);
+        const t0 = performance.now(); draw(tl);
+        holdT = setInterval(() => { if (done) { clearInterval(holdT); return; } draw(tl); if (performance.now() - t0 >= tail) { clearInterval(holdT); finish(); } }, 33);
+      };
+      stopNow = () => finishSoon(150); v.onended = () => finishSoon(250);
 
       const draw = (t) => {
         const cx = clamp(corr(t, Cx), -mx, mx), cy = clamp(corr(t, Cy), -my, my);
@@ -290,14 +309,14 @@ registerTool({
         bar.style.width = (45 + t / v.duration * 55).toFixed(1) + '%';
       };
       const step = (now, meta) => {
-        if (done) return;
+        if (done || ending) return;
         draw(meta && meta.mediaTime !== undefined ? meta.mediaTime : v.currentTime);
         next();
       };
       const next = () => { v.requestVideoFrameCallback ? v.requestVideoFrameCallback(step) : requestAnimationFrame(() => step()); };
 
       st.textContent = 'Tahap 2/2: merender… jangan tutup tab ini.'; go.textContent = 'Berhenti & simpan';
-      draw(0); rec.start(500);
+      rec.start(500); draw(0);   /* mulai merekam DULU baru gambar frame pertama, agar frame awal tidak terlewat */
       await v.play();
       next();
     }
