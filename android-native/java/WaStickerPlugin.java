@@ -94,6 +94,55 @@ public class WaStickerPlugin extends Plugin {
         }
     }
 
+    /** Simpan file ke folder PILIHAN pengguna lewat pemilih berkas sistem Android (Storage Access Framework). */
+    private File pendingSave;
+
+    @PluginMethod
+    public void saveAs(PluginCall call) {
+        String name = safeName(call.getString("name")), mime = call.getString("mime", "application/octet-stream"), data = call.getString("data");
+        if (data == null) { call.reject("Data kosong"); return; }
+        try {
+            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+            File dir = new File(getContext().getCacheDir(), "saveas");
+            if (!dir.exists() && !dir.mkdirs()) throw new Exception("Folder sementara tidak bisa dibuat");
+            File f = new File(dir, name);
+            try (FileOutputStream out = new FileOutputStream(f)) { out.write(bytes); }
+            pendingSave = f;
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType(mime);
+            i.putExtra(Intent.EXTRA_TITLE, name);
+            startActivityForResult(call, i, "saveAsResult");
+        } catch (Exception e) {
+            call.reject("Gagal menyiapkan file: " + e.getMessage());
+        }
+    }
+
+    @ActivityCallback
+    private void saveAsResult(PluginCall call, ActivityResult result) {
+        File f = pendingSave; pendingSave = null;
+        try {
+            if (call == null) return;
+            Intent data = result.getData();
+            if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null || f == null) {
+                JSObject c = new JSObject(); c.put("cancelled", true); call.resolve(c); return;
+            }
+            Uri uri = data.getData();
+            try (java.io.InputStream in = new java.io.FileInputStream(f); OutputStream out = getContext().getContentResolver().openOutputStream(uri)) {
+                byte[] buf = new byte[16384]; int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            }
+            String where = uri.getLastPathSegment();
+            try { where = java.net.URLDecoder.decode(where == null ? "" : where, "UTF-8").replace("primary:", "Penyimpanan internal/"); } catch (Exception ignore) { }
+            JSObject r = new JSObject(); r.put("where", where); r.put("cancelled", false);
+            call.resolve(r);
+        } catch (Exception e) {
+            if (call != null) call.reject("Gagal menyimpan file: " + e.getMessage());
+        } finally {
+            if (f != null) f.delete();
+        }
+    }
+
     /** Buka lembar bagikan Android untuk satu file (WhatsApp, dll). */
     @PluginMethod
     public void shareFile(PluginCall call) {
