@@ -5446,15 +5446,17 @@ const RM = (() => {
 
   /* Notifikasi "Sedang diputar" (lewat RxNotif: notifikasi APK / notifikasi browser) */
   const npnOn = () => store.get('ryntax-music-notif', true) !== false;
+  let npLast = { pos: 0, at: 0 };
   function npnSync() {
     try {
       if (!window.RxNotif || !RxNotif.nowPlaying) return;
       const t = S.queue[S.idx];
       if (!npnOn() || !t || (!S.playing && !S.loading && !audio.getAttribute('src'))) { RxNotif.nowPlaying(null); return; }
-      RxNotif.nowPlaying(t, !!S.playing || (S.loading && !audio.paused));
+      npLast = { pos: audio.currentTime || 0, at: Date.now() };
+      RxNotif.nowPlaying(t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: audio.currentTime || 0 });
     } catch (e) { /* abaikan */ }
   }
-  window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'next') next(false); else if (a === 'prev') prev(); });
+  window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'play') { if (audio.paused) toggle(); } else if (a === 'pause') { if (!audio.paused) toggle(); } else if (a === 'seek') seek(+e.pos || 0); else if (a === 'next') next(false); else if (a === 'prev') prev(); });
   document.addEventListener('visibilitychange', () => npnSync());
 
   /* ===================== API musik ===================== */
@@ -5885,7 +5887,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
 .rm .rm-tabs .chip.active,.rm .rm-tabs .chip[aria-selected=true]{background:linear-gradient(135deg,rgba(139,124,255,.55),rgba(90,200,250,.45))!important;color:#fff!important}
 `;
 
-  subs.add(k => { if (k === 'state' || k === 'track') npnSync(); });
+  subs.add(k => { if (k === 'state' || k === 'track') npnSync(); else if (k === 'time' && S.playing && Math.abs((audio.currentTime || 0) - (npLast.pos + (Date.now() - npLast.at) / 1000)) > 2.5) npnSync(); });
   /* ===================== UI ===================== */
   const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
   const TABS = [['home', 'Beranda', 'home'], ['results', 'Cari', 'search'], ['library', 'Pustaka', 'list'], ['recent', 'Riwayat', 'clock']];
@@ -5958,7 +5960,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const albCards = '<button type="button" class="rm-mc-i" data-newalb="1"><span class="rm-mc-cv rm-mc-new">' + I('plus', 34) + '</span><b>Buat album</b><span>Album baru</span></button>' +
         L.pls.map(p => { const c0 = p.tracks.find(t => okImg(t.cover)); return '<button type="button" class="rm-mc-i" data-openpl="' + esc(p.id) + '"><span class="rm-mc-cv">' + (c0 ? '<img src="' + esc(c0.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 34)) + '</span><b>' + esc(p.name) + '</b><span>Album · ' + p.tracks.length + ' lagu</span></button>'; }).join('');
       const albSec = '<section><h3 class="rm-h"><span>Album lagu</span>' + (L.pls.length ? '<button type="button" class="btn" data-tab="playlists">Tampilkan semua</button>' : '') + '</h3><div class="rm-mc">' + albCards + '</div>' +
-        (L.pls.length ? '' : '<p class="muted text-xs">Buat album, lalu tambahkan lagu lewat menu ⋯ pada lagu → Tambah ke album.</p>') + '</section>';
+        '</section>';
       const hist = L.recent.slice(0, 12);
       const histSec = '<section><h3 class="rm-h"><span>Baru diputar</span>' + (L.recent.length ? '<button type="button" class="btn" data-tab="recent">Tampilkan semua</button>' : '') + '</h3>' +
         (hist.length ? mcards(hist, 'recent', t => 'Lagu · ' + (t.artist || '')) : empty('clock', 'Belum ada lagu yang kamu dengar.')) + '</section>';

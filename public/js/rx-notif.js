@@ -168,7 +168,15 @@
      APK: notifikasi tetap di bilah notifikasi (tanpa bunyi) berisi judul + artis, dengan tombol Sebelumnya / Putar-Jeda / Berikutnya.
      Browser: notifikasi muncul saat tab disembunyikan (butuh izin notifikasi), tombol aksi diteruskan lewat service worker. */
   var MID = 770101, mSetup = null, mLast = '', mAsked = false;
-  function fire(act) { try { window.dispatchEvent(new CustomEvent('rx-music-action', { detail: act })); } catch (e) { } }
+  function fire(act, pos) { try { window.dispatchEvent(new CustomEvent('rx-music-action', { detail: act, pos: pos })); } catch (e) { } }
+  /* Plugin native "MusicNotif" (APK baru): notifikasi gaya pemutar dengan sampul, progres & tombol kontrol */
+  var mnBad = false, mnLis = false;
+  function mnPlug() {
+    if (mnBad || !native()) return null; var c = cap(); if (!c) return null;
+    try { var p = (c.Plugins && c.Plugins.MusicNotif) || (mnPlug._p || (mnPlug._p = c.registerPlugin('MusicNotif')));
+      if (p && !mnLis && p.addListener) { mnLis = true; p.addListener('action', function (ev) { if (!ev) return; if (ev.action === 'seek') fire('seek', +ev.position || 0); else fire(ev.action); }); }
+      return p; } catch (e) { return null; }
+  }
   function musicSetup() {
     if (mSetup) return mSetup;
     var p = plug();
@@ -187,12 +195,22 @@
   }
   function musicClear() {
     mLast = '';
+    var mp = mnPlug(); if (mp) { try { mp.stop().catch(function () { }); } catch (e) { } }
     if (native()) { var p = plug(); if (p) p.cancel({ notifications: [{ id: MID }] }).catch(function () { }); return; }
     try { if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(function (r) { return r.getNotifications({ tag: 'rx-music' }); }).then(function (l) { l.forEach(function (n) { n.close(); }); }).catch(function () { }); } catch (e) { }
   }
   /* t: lagu {title, artist, cover} atau null untuk menghapus; playing: true/false */
-  function nowPlaying(t, playing) {
+  function nowPlaying(t, playing, ex) {
     if (!t) { musicClear(); return; }
+    var mp = mnPlug();
+    if (mp) {
+      ex = ex || {};
+      perm().then(function (ok) {
+        if (!ok) return;
+        return mp.update({ title: t.title || 'Ryntax Music', artist: t.artist || '', cover: /^https:/.test(t.coverLg || t.cover || '') ? (t.cover || t.coverLg) : '', duration: +ex.duration || +t.duration || 0, position: +ex.position || 0, playing: !!playing });
+      }).catch(function () { mnBad = true; mLast = ''; nowPlaying(t, playing, ex); }); /* APK lama tanpa plugin: pakai notifikasi biasa */
+      return;
+    }
     var key = (t.id || '') + '|' + (playing ? 1 : 0) + '|' + (native() ? 'n' : document.hidden ? 'h' : 'v'); if (key === mLast) return;
     var title = t.title || 'Ryntax Music', body = (t.artist || 'Ryntax Music') + (playing ? '' : ' · Dijeda');
     if (native()) {
