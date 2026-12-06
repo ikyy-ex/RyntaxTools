@@ -103,6 +103,85 @@ function svgCover(title, artist) {
   const line = (t, n) => esc(t.length > n ? t.slice(0, n - 1) + '…' : t);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a},70%,45%)"/><stop offset="1" stop-color="hsl(${b},75%,28%)"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="470" cy="130" r="150" fill="#fff" opacity=".08"/><text x="300" y="330" text-anchor="middle" font-family="Arial,sans-serif" font-size="190" font-weight="700" fill="#fff" opacity=".92">${esc(ini)}</text><text x="300" y="450" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="#fff" opacity=".9">${line(title, 28)}</text><text x="300" y="495" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#fff" opacity=".65">${line(artist, 32)}</text></svg>`;
 }
+// ---------- Sampul asli dari tag di dalam file lagu (mp3 ID3, FLAC, M4A) ----------
+const syncsafe = (b, o) => ((b[o] & 127) << 21) | ((b[o + 1] & 127) << 14) | ((b[o + 2] & 127) << 7) | (b[o + 3] & 127);
+const be32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+function sniff(b) {
+  if (b.length > 3 && b[0] === 0xFF && b[1] === 0xD8) return 'image/jpeg';
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+  if (b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  return '';
+}
+const pic = img => { const mime = sniff(img); return mime ? { buf: img, mime } : null; };
+function id3Picture(buf) {
+  if (buf.length < 10 || buf.toString('latin1', 0, 3) !== 'ID3') return null;
+  const ver = buf[3], flags = buf[5], end = Math.min(10 + syncsafe(buf, 6), buf.length);
+  let tag = buf.subarray(10, end);
+  if ((flags & 0x80) && ver < 4) tag = Buffer.from(tag.toString('latin1').replace(/\xFF\x00/g, '\xFF'), 'latin1');
+  let pos = 0;
+  if ((flags & 0x40) && ver >= 3 && tag.length >= 4) pos += ver === 4 ? syncsafe(tag, 0) : 4 + be32(tag, 0);
+  const idLen = ver === 2 ? 3 : 4, hdr = ver === 2 ? 6 : 10;
+  while (pos + hdr <= tag.length) {
+    const id = tag.toString('latin1', pos, pos + idLen); if (!/^[A-Z0-9]+$/.test(id)) break;
+    const size = ver === 2 ? ((tag[pos + 3] << 16) | (tag[pos + 4] << 8) | tag[pos + 5]) : ver === 4 ? syncsafe(tag, pos + 4) : be32(tag, pos + 4);
+    const body = pos + hdr, stop = body + size; if (size <= 0 || stop > tag.length) break;
+    if (id === 'APIC' || id === 'PIC') {
+      const enc = tag[body]; let p = body + 1;
+      if (id === 'APIC') { while (p < stop && tag[p] !== 0) p++; p++; } else p += 3; // tipe MIME / format
+      p++; // jenis gambar
+      if (enc === 1 || enc === 2) { while (p + 1 < stop && !(tag[p] === 0 && tag[p + 1] === 0)) p += 2; p += 2; } else { while (p < stop && tag[p] !== 0) p++; p++; }
+      return pic(tag.subarray(p, stop));
+    }
+    pos = stop;
+  }
+  return null;
+}
+function flacPicture(buf) {
+  if (buf.length < 8 || buf.toString('latin1', 0, 4) !== 'fLaC') return null;
+  let pos = 4;
+  while (pos + 4 <= buf.length) {
+    const last = buf[pos] & 0x80, type = buf[pos] & 0x7f, len = (buf[pos + 1] << 16) | (buf[pos + 2] << 8) | buf[pos + 3], b = pos + 4;
+    if (b + len > buf.length) return null;
+    if (type === 6) {
+      let p = b + 4; p += 4 + be32(buf, p); p += 4 + be32(buf, p) + 16; const n = be32(buf, p); p += 4;
+      return p + n <= buf.length ? pic(buf.subarray(p, p + n)) : null;
+    }
+    if (last) break; pos = b + len;
+  }
+  return null;
+}
+function m4aPicture(buf) {
+  const i = buf.indexOf('covr'); if (i < 0) return null;
+  const d = i + 4; if (d + 16 > buf.length || buf.toString('latin1', d + 4, d + 8) !== 'data') return null;
+  const size = be32(buf, d); if (d + size > buf.length) return null;
+  return pic(buf.subarray(d + 16, d + size));
+}
+async function fetchHead(id, n) {
+  const a = await auth();
+  const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true${a.key ? '&key=' + encodeURIComponent(a.key) : ''}`, { headers: { ...a.headers, Range: `bytes=0-${n - 1}` }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok && r.status !== 206) return null;
+  const chunks = []; let got = 0; const rd = r.body.getReader();
+  while (got < n) { const { done, value } = await rd.read(); if (done) break; chunks.push(Buffer.from(value)); got += value.length; }
+  try { await rd.cancel(); } catch { /* sudah selesai */ }
+  return Buffer.concat(chunks).subarray(0, n);
+}
+const emb = new Map(); // fileId -> { at, v }
+async function embeddedCover(id) {
+  const hit = emb.get(id); if (hit && Date.now() - hit.at < 3600e3) return hit.v;
+  let v = null;
+  try {
+    let b = await fetchHead(id, 262144);
+    if (b && b.length >= 10 && b.toString('latin1', 0, 3) === 'ID3') {
+      const need = Math.min(10 + syncsafe(b, 6), 4194304);
+      if (need > b.length) b = await fetchHead(id, need);
+      v = b && id3Picture(b);
+    } else if (b && b.toString('latin1', 0, 4) === 'fLaC') { b = await fetchHead(id, 2097152); v = b && flacPicture(b); }
+    else if (b && b.length > 8 && b.toString('latin1', 4, 8) === 'ftyp') { b = await fetchHead(id, 1572864); v = b && m4aPicture(b); }
+  } catch { v = null; }
+  emb.set(id, { at: Date.now(), v: v || null }); if (emb.size > 120) emb.delete(emb.keys().next().value);
+  return v || null;
+}
+
 export async function driveCover(id) {
   const list = await driveTracks(); if (list === null) return null;
   const t = list.find(x => x.id === 'dr:' + id); if (!t) return null;
@@ -114,6 +193,8 @@ export async function driveCover(id) {
       if (r.ok) return new Response(r.body, { headers: { 'Content-Type': c.mime || 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
     } catch { /* jatuh ke sampul otomatis */ }
   }
+  const e = await embeddedCover(id); // sampul asli yang tertanam di file lagu
+  if (e) return new Response(e.buf, { headers: { 'Content-Type': e.mime, 'Cache-Control': 'public, max-age=86400, s-maxage=86400', 'Access-Control-Allow-Origin': '*' } });
   return new Response(svgCover(t.title, t.artist), { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
 }
 
