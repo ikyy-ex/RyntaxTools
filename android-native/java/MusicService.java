@@ -16,7 +16,9 @@ import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
+import android.net.wifi.WifiManager;
 import android.os.Looper;
+import android.os.PowerManager;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -42,6 +44,31 @@ public class MusicService extends Service {
     private boolean playing = false;
     private Bitmap art;
     private boolean started = false;
+    private PowerManager.WakeLock wake;
+    private WifiManager.WifiLock wifi;
+    /** true selama lagu sedang diputar lewat service ini (dipakai MainActivity agar WebView tidak ikut dijeda saat layar mati). */
+    static volatile boolean active = false;
+
+    /** Jaga CPU & Wi-Fi tetap hidup selama lagu diputar agar tidak berhenti saat layar HP mati. */
+    private void keepAwake(boolean on) {
+        try {
+            if (on) {
+                if (wake == null) {
+                    PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                    if (pm != null) { wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ryntax:music"); wake.setReferenceCounted(false); }
+                }
+                if (wake != null && !wake.isHeld()) wake.acquire(6 * 60 * 60 * 1000L);
+                if (wifi == null) {
+                    WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                    if (wm != null) { wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ryntax:music"); wifi.setReferenceCounted(false); }
+                }
+                if (wifi != null && !wifi.isHeld()) wifi.acquire();
+            } else {
+                if (wake != null && wake.isHeld()) wake.release();
+                if (wifi != null && wifi.isHeld()) wifi.release();
+            }
+        } catch (Exception e) { /* abaikan */ }
+    }
 
     @Override
     public void onCreate() {
@@ -148,11 +175,15 @@ public class MusicService extends Service {
         if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         else startForeground(NID, n);
         started = true;
+        active = playing;
+        keepAwake(playing);
         if (!playing) stopForeground(false); /* dijeda: notifikasi tetap tampil tapi bisa digeser hilang */
     }
 
     @Override
     public void onDestroy() {
+        active = false;
+        keepAwake(false);
         try { session.setActive(false); session.release(); } catch (Exception e) { /* abaikan */ }
         super.onDestroy();
     }

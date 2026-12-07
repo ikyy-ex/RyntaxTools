@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WaStickerPlugin.class);
         registerPlugin(MusicNotifPlugin.class);
         super.onCreate(savedInstanceState);
+        try { getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false); } catch (Exception e) { /* abaikan */ }
 
         /*
          * Tombol kembali: tanyakan dulu ke web (window.__rtBack di native-feel.js).
@@ -41,6 +42,30 @@ public class MainActivity extends BridgeActivity {
                         });
             }
         });
+    }
+
+    /*
+     * Saat layar mati / aplikasi ke latar belakang, WebView ikut dijeda sehingga lagu bisa berhenti.
+     * Selama MusicService memutar lagu, WebView dihidupkan lagi supaya audio terus jalan.
+     */
+    @Override
+    public void onPause() {
+        super.onPause();
+        keepWebViewAlive();
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        keepWebViewAlive();
+    }
+
+    private void keepWebViewAlive() {
+        if (!MusicService.active || getBridge() == null) return;
+        WebView wv = getBridge().getWebView();
+        if (wv == null) return;
+        wv.onResume();
+        wv.resumeTimers();
     }
 
     private void fallback(OnBackPressedCallback self) {
