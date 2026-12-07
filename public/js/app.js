@@ -5532,8 +5532,11 @@ const RM = (() => {
   /* Media Session: kontrol dari layar kunci / notifikasi Android */
   function media(t) {
     if (!('mediaSession' in navigator)) return;
-    try { if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: t.album || 'Ryntax Music', artwork: okImg(t.coverLg || t.cover) ? [{ src: t.coverLg || t.cover, sizes: '480x480' }] : [] }); } catch (e) { /* abaikan */ }
+    try { if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: t.album || 'Ryntax Music', artwork: okImg(t.coverLg || t.cover) ? ['96x96', '256x256', '512x512'].map(z => ({ src: t.coverLg || t.cover, sizes: z })) : [] }); } catch (e) { /* abaikan */ }
   }
+  /* status putar/jeda untuk kartu media (layar kunci & bilah notifikasi) agar tombol dan bilah progres selalu sinkron */
+  function mState() { try { if (navigator.mediaSession) navigator.mediaSession.playbackState = !S.queue.length ? 'none' : (audio.paused ? 'paused' : 'playing'); } catch (e) { /* abaikan */ } }
+  ['play', 'playing', 'pause', 'ended', 'emptied'].forEach(ev => audio.addEventListener(ev, () => { mState(); posState(); }));
   function posState() { try { const d = dur(); if (navigator.mediaSession && navigator.mediaSession.setPositionState && d && isFinite(audio.currentTime)) navigator.mediaSession.setPositionState({ duration: d, position: Math.min(audio.currentTime, d), playbackRate: 1 }); } catch (e) { /* abaikan */ } }
   if ('mediaSession' in navigator) [['play', toggle], ['pause', toggle], ['nexttrack', () => next(false)], ['previoustrack', prev], ['seekto', d => seek(d.seekTime)], ['seekbackward', () => seek(audio.currentTime - 10)], ['seekforward', () => seek(audio.currentTime + 10)]].forEach(([k, f]) => { try { navigator.mediaSession.setActionHandler(k, f); } catch (e) { /* abaikan */ } });
 
