@@ -5532,7 +5532,7 @@ const RM = (() => {
   /* Media Session: kontrol dari layar kunci / notifikasi Android */
   function media(t) {
     if (!('mediaSession' in navigator)) return;
-    try { if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: t.album || 'Ryntax Music', artwork: okImg(t.coverLg || t.cover) ? ['96x96', '256x256', '512x512'].map(z => ({ src: t.coverLg || t.cover, sizes: z })) : [] }); } catch (e) { /* abaikan */ }
+    try { if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: t.album || 'Ryntax Music', artwork: [okImg(t.coverLg || t.cover) ? (t.coverLg || t.cover) : new URL('img/logo-192.png', location.href).href].map(src => ['96x96', '256x256', '512x512'].map(z => ({ src, sizes: z }))).flat() }); } catch (e) { /* abaikan */ }
   }
   /* status putar/jeda untuk kartu media (layar kunci & bilah notifikasi) agar tombol dan bilah progres selalu sinkron */
   function mState() { try { if (navigator.mediaSession) navigator.mediaSession.playbackState = !S.queue.length ? 'none' : (audio.paused ? 'paused' : 'playing'); } catch (e) { /* abaikan */ } }
@@ -5542,13 +5542,15 @@ const RM = (() => {
 
   /* Notifikasi "Sedang diputar" (lewat RxNotif: notifikasi APK / notifikasi browser) */
   const npnOn = () => store.get('ryntax-music-notif', true) !== false;
-  let npLast = { pos: 0, at: 0 };
+  let npLast = { pos: 0, at: 0 }, npDur = 0;
+  /* durasi biasanya baru diketahui setelah metadata audio termuat: kirim ulang supaya bilah progres & waktu di notifikasi terisi */
+  ['loadedmetadata', 'durationchange', 'playing'].forEach(ev => audio.addEventListener(ev, () => { const d = dur(); if (d && Math.abs(d - npDur) > 1) npnSync(); }));
   function npnSync() {
     try {
       if (!window.RxNotif || !RxNotif.nowPlaying) return;
       const t = S.queue[S.idx];
       if (!npnOn() || !t || (!S.playing && !S.loading && !audio.getAttribute('src'))) { RxNotif.nowPlaying(null); return; }
-      npLast = { pos: audio.currentTime || 0, at: Date.now() };
+      npLast = { pos: audio.currentTime || 0, at: Date.now() }; npDur = dur();
       RxNotif.nowPlaying(PF.saver ? Object.assign({}, t, { cover: '', coverLg: '' }) : t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: audio.currentTime || 0 });
     } catch (e) { /* abaikan */ }
   }

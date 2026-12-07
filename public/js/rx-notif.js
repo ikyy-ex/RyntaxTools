@@ -208,7 +208,7 @@
     if (mp) {
       ex = ex || {};
       permSoft().then(function () {
-        return mp.update({ title: t.title || 'Ryntax Music', artist: t.artist || '', cover: /^https:/.test(t.coverLg || t.cover || '') ? (t.cover || t.coverLg) : '', duration: +ex.duration || +t.duration || 0, position: +ex.position || 0, playing: !!playing });
+        return mp.update({ title: t.title || 'Ryntax Music', artist: t.artist || '', cover: (function (u) { u = String(u || '').replace(/^http:\/\//, 'https://'); return /^https:/.test(u) ? u : ''; })(t.coverLg || t.cover), duration: +ex.duration || +t.duration || 0, position: +ex.position || 0, playing: !!playing });
       }).catch(function () { mnBad = true; mLast = ''; nowPlaying(t, playing, ex); }); /* APK lama tanpa plugin: pakai notifikasi biasa */
       return;
     }
