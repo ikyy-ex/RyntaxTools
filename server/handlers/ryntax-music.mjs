@@ -126,13 +126,13 @@ async function jamendo(p) {
   return dedupe(r.map(jaTrack).filter(Boolean));
 }
 const jaCache = new Map();
-async function jaFile(id) {
-  const hit = jaCache.get(id); if (hit && Date.now() - hit.at < 1800e3) return hit.v;
+async function jaFile(id, fmt = 'mp32') {
+  const ck = id + ':' + fmt, hit = jaCache.get(ck); if (hit && Date.now() - hit.at < 1800e3) return hit.v;
   if (!jaKey()) throw new Error('Jamendo belum dikonfigurasi');
-  const r = (await jaGet('/tracks/', { id, audioformat: 'mp32', audiodlformat: 'mp32' }))[0];
+  const r = (await jaGet('/tracks/', { id, audioformat: fmt, audiodlformat: 'mp32' }))[0];
   if (!r || !r.audio) throw new Error('Lagu tidak ditemukan');
   const v = { url: r.audio, dl: r.audiodownload_allowed === true ? r.audiodownload : '', title: r.name, artist: r.artist_name };
-  jaCache.set(id, { at: Date.now(), v }); if (jaCache.size > 300) jaCache.delete(jaCache.keys().next().value);
+  jaCache.set(ck, { at: Date.now(), v }); if (jaCache.size > 300) jaCache.delete(jaCache.keys().next().value);
   return v;
 }
 
@@ -218,7 +218,7 @@ export default wrap(async req => {
     if (m[1] === 'dr') { try { const d = await driveStream(m[2], req); return d ? d.res : fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Audio Drive tidak tersedia: ' + e.message, 502); } }
     if (m[1] === 'it') { try { return Response.redirect((await itunesFile(m[2])).url, 302); } catch (e) { return fail('Preview tidak tersedia: ' + e.message, 404); } }
     if (m[1] === 'au') return Response.redirect(`${AU}/v1/tracks/${m[2]}/stream?app_name=${APP}`, 302);
-    if (m[1] === 'ja') { try { return Response.redirect((await jaFile(m[2])).url, 302); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); } }
+    if (m[1] === 'ja') { try { return Response.redirect((await jaFile(m[2], param(req, 'quality') === 'low' ? 'mp31' : 'mp32')).url, 302); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); } }
     try { return Response.redirect((await iaFile(m[2])).url, 302); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); }
   }
   if (dl) {
