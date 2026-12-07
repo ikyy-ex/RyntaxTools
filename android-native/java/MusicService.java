@@ -10,6 +10,8 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -121,7 +123,8 @@ public class MusicService extends Service {
         new Thread(() -> {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                c.setConnectTimeout(8000); c.setReadTimeout(8000);
+                c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setInstanceFollowRedirects(true);
+                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) RyntaxMusic");
                 InputStream in = c.getInputStream();
                 Bitmap b = BitmapFactory.decodeStream(in);
                 in.close();
@@ -143,13 +146,27 @@ public class MusicService extends Service {
         return Build.VERSION.SDK_INT >= 26 ? PendingIntent.getForegroundService(this, code, it, fl) : PendingIntent.getService(this, code, it, fl);
     }
 
+    private Bitmap fallback;
+    /** Sampul cadangan (ikon aplikasi) bila lagu tidak punya sampul atau gagal diunduh, supaya tidak tampil ikon nada polos. */
+    private Bitmap fallbackArt() {
+        if (fallback != null) return fallback;
+        try {
+            Drawable d = getPackageManager().getApplicationIcon(getPackageName());
+            Bitmap b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888);
+            Canvas cv = new Canvas(b); d.setBounds(0, 0, 256, 256); d.draw(cv);
+            fallback = b;
+        } catch (Exception e) { /* tanpa sampul */ }
+        return fallback;
+    }
+
     private void render() {
+        Bitmap shown = art != null ? art : fallbackArt();
         MediaMetadata.Builder md = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, "Ryntax Music")
-                .putLong(MediaMetadata.METADATA_KEY_DURATION, durMs);
-        if (art != null) md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, durMs > 0 ? durMs : -1);
+        if (shown != null) md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, shown);
         session.setMetadata(md.build());
         long acts = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                 | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO;
@@ -161,7 +178,7 @@ public class MusicService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
         b.setSmallIcon(small).setContentTitle(title).setContentText(artist).setShowWhen(false).setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(playing).setCategory(Notification.CATEGORY_TRANSPORT);
-        if (art != null) b.setLargeIcon(art);
+        if (shown != null) b.setLargeIcon(shown);
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (open != null) {
             b.setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0)));
