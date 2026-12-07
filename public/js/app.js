@@ -5357,7 +5357,7 @@ const RM = (() => {
     try { const c = navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))) return 'low'; } catch (e) { /* abaikan */ }
     return 'normal';
   }
-  let wantPlay = false, hiddenAt = 0, corsTried = false, noCors = false, autoBusy = false;
+  let lastEc = 0, wantPlay = false, hiddenAt = 0, corsTried = false, noCors = false, autoBusy = false;
   /* Equalizer 5 pita (Web Audio). Disambung hanya setelah lagu berhasil dimuat dengan CORS, supaya suara tidak hilang. */
   const EQ = { ctx: null, src: null, nodes: [], bad: false };
   function eqApply() { EQ.nodes.forEach((n, i) => { try { n.gain.value = PF.eq ? (PF.gains[i] || 0) : 0; } catch (e) { /* abaikan */ } }); }
@@ -5416,7 +5416,16 @@ const RM = (() => {
   }
   function tryNext(my) {
     if (my !== seq) return; clearTimeout(loadTimer);
-    if (ui >= urls.length) { S.loading = false; S.playing = false; S.err = navigator.onLine === false ? 'Tidak ada internet dan lagu ini belum disimpan offline.' : 'Lagu tidak dapat diputar: sumber audio gagal dimuat.'; audio.removeAttribute('src'); audio.load(); Util.toast(S.err); emit('state'); return; }
+    if (ui >= urls.length) {
+      S.loading = false; S.playing = false;
+      const ec = ({ 1: 'dibatalkan', 2: 'jaringan terputus', 3: 'gagal didekode', 4: 'format audio tidak didukung' })[lastEc] || '';
+      S.err = navigator.onLine === false ? 'Tidak ada internet dan lagu ini belum disimpan offline.' : 'Lagu tidak dapat diputar: sumber audio gagal dimuat' + (ec ? ' (' + ec + ')' : '') + '.';
+      audio.removeAttribute('src'); audio.load(); Util.toast(S.err); emit('state');
+      /* cari alasan sebenarnya dari server agar mudah dilacak */
+      const u0 = urls[0], tt = cur();
+      if (u0 && /^\/api\//.test(u0) && tt) fetch(u0, { headers: { Range: 'bytes=0-1' }, signal: tmo(10000) }).then(async r => { if (my !== seq || r.ok) return; let m = ''; try { m = (await r.json()).message || ''; } catch (e) { /* bukan JSON */ } S.err += ' Server: HTTP ' + r.status + (m ? ' - ' + m : '') + '.'; emit('state'); }).catch(() => { });
+      return;
+    }
     audio.crossOrigin = (!noCors && (PF.eq || EQ.ctx)) ? 'anonymous' : null; wantPlay = true;
     audio.src = urls[ui++]; audio.load();
     loadTimer = setTimeout(() => { if (my === seq && audio.readyState < 2) tryNext(my); }, 20000);
@@ -5446,6 +5455,7 @@ const RM = (() => {
   audio.addEventListener('volumechange', () => emit('vol'));
   audio.addEventListener('error', () => {
     if (!audio.getAttribute('src')) return;
+    lastEc = audio.error ? audio.error.code : 0;
     if (audio.crossOrigin === 'anonymous' && PF.eq && !EQ.ctx && !corsTried) { corsTried = true; noCors = true; ui = Math.max(0, ui - 1); Util.toast('Equalizer belum bisa dipakai di lagu ini'); }
     tryNext(seq);
   });
