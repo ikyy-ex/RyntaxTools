@@ -5350,6 +5350,7 @@ const RM = (() => {
   const EQB = [[60, 'lowshelf', '60 Hz'], [230, 'peaking', '230 Hz'], [910, 'peaking', '910 Hz'], [3600, 'peaking', '3,6 kHz'], [14000, 'highshelf', '14 kHz']];
   const EQP = { flat: ['Datar', [0, 0, 0, 0, 0]], bass: ['Bass', [7, 4, 0, -1, -1]], treble: ['Treble', [-2, -1, 0, 4, 7]], vocal: ['Vokal', [-2, 0, 4, 3, -1]], rock: ['Rock', [5, 2, -2, 3, 5]], pop: ['Pop', [-1, 3, 4, 2, -1]], dance: ['Dance', [6, 4, 0, 2, 3]], klasik: ['Klasik', [4, 3, -2, 3, 4]] };
   const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, bg: true, rand: true }, store.get(PFK, {}));
+  if (!PF.randAll) { PF.rand = true; PF.randAll = true; try { store.set(PFK, PF); } catch (e) { /* abaikan */ } } /* acak semua lagu: aktif untuk semua pengguna */
   if (!Array.isArray(PF.gains) || PF.gains.length !== 5) PF.gains = [0, 0, 0, 0, 0];
   const pfSave = () => store.set(PFK, PF);
   function qEff() {
@@ -5357,7 +5358,7 @@ const RM = (() => {
     try { const c = navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))) return 'low'; } catch (e) { /* abaikan */ }
     return 'normal';
   }
-  let lastEc = 0, wantPlay = false, hiddenAt = 0, corsTried = false, noCors = false, autoBusy = false;
+  let wantPlay = false, hiddenAt = 0, corsTried = false, noCors = false, autoBusy = false;
   /* Equalizer 5 pita (Web Audio). Disambung hanya setelah lagu berhasil dimuat dengan CORS, supaya suara tidak hilang. */
   const EQ = { ctx: null, src: null, nodes: [], bad: false };
   function eqApply() { EQ.nodes.forEach((n, i) => { try { n.gain.value = PF.eq ? (PF.gains[i] || 0) : 0; } catch (e) { /* abaikan */ } }); }
@@ -5416,16 +5417,7 @@ const RM = (() => {
   }
   function tryNext(my) {
     if (my !== seq) return; clearTimeout(loadTimer);
-    if (ui >= urls.length) {
-      S.loading = false; S.playing = false;
-      const ec = ({ 1: 'dibatalkan', 2: 'jaringan terputus', 3: 'gagal didekode', 4: 'format audio tidak didukung' })[lastEc] || '';
-      S.err = navigator.onLine === false ? 'Tidak ada internet dan lagu ini belum disimpan offline.' : 'Lagu tidak dapat diputar: sumber audio gagal dimuat' + (ec ? ' (' + ec + ')' : '') + '.';
-      audio.removeAttribute('src'); audio.load(); Util.toast(S.err); emit('state');
-      /* cari alasan sebenarnya dari server agar mudah dilacak */
-      const u0 = urls[0], tt = cur();
-      if (u0 && /^\/api\//.test(u0) && tt) fetch(u0, { headers: { Range: 'bytes=0-1' }, signal: tmo(10000) }).then(async r => { if (my !== seq || r.ok) return; let m = ''; try { m = (await r.json()).message || ''; } catch (e) { /* bukan JSON */ } S.err += ' Server: HTTP ' + r.status + (m ? ' - ' + m : '') + '.'; emit('state'); }).catch(() => { });
-      return;
-    }
+    if (ui >= urls.length) { S.loading = false; S.playing = false; S.err = navigator.onLine === false ? 'Tidak ada internet dan lagu ini belum disimpan offline.' : 'Lagu tidak dapat diputar: sumber audio gagal dimuat.'; audio.removeAttribute('src'); audio.load(); Util.toast(S.err); emit('state'); return; }
     audio.crossOrigin = (!noCors && (PF.eq || EQ.ctx)) ? 'anonymous' : null; wantPlay = true;
     audio.src = urls[ui++]; audio.load();
     loadTimer = setTimeout(() => { if (my === seq && audio.readyState < 2) tryNext(my); }, 20000);
@@ -5455,7 +5447,6 @@ const RM = (() => {
   audio.addEventListener('volumechange', () => emit('vol'));
   audio.addEventListener('error', () => {
     if (!audio.getAttribute('src')) return;
-    lastEc = audio.error ? audio.error.code : 0;
     if (audio.crossOrigin === 'anonymous' && PF.eq && !EQ.ctx && !corsTried) { corsTried = true; noCors = true; ui = Math.max(0, ui - 1); Util.toast('Equalizer belum bisa dipakai di lagu ini'); }
     tryNext(seq);
   });
@@ -5474,7 +5465,7 @@ const RM = (() => {
     const n = S.queue.length; if (!n) return;
     const off = navigator.onLine === false, ok = i => !off || OFF.has(S.queue[i].id);
     for (let i = S.idx + 1; i < n; i++) if (ok(i)) { load(i); return; }
-    if (S.repeat === 1) { for (let i = 0; i < n; i++) if (ok(i)) { load(i); return; } }
+    if (S.repeat === 1) { if (PF.rand && n > 2) { const c0 = S.queue[S.idx], rest = shuf(S.queue.filter((t, i) => i !== S.idx)); S.queue = rest.concat(c0); S.idx = S.queue.length - 1; S.order = null; emit('queue'); } for (let i = 0; i < n; i++) if (ok(i) && !(PF.rand && n > 2 && i === S.idx)) { load(i); return; } }
     if (auto && PF.autoplay && !off && !autoBusy) { autoBusy = true; Util.toast('Autoplay: mencari lagu acak...'); autoFill().then(ok => { autoBusy = false; if (!ok) endQueue(); }).catch(() => { autoBusy = false; endQueue(); }); return; }
     if (auto) endQueue();
     else Util.toast(off ? 'Tidak ada lagu offline berikutnya di antrean' : 'Ini lagu terakhir di antrean');
@@ -6126,7 +6117,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
         row('Equalizer', EQ.bad ? 'Tidak didukung di perangkat ini.' : 'Atur bass, vokal, dan treble. Jika ada lagu gagal dimuat saat aktif, matikan Equalizer.', tg('eq', PF.eq)) +
         (PF.eq ? '<div class="rm-set rm-setc"><div class="rm-genres">' + Object.keys(EQP).map(k => '<button type="button" class="chip' + (PF.preset === k ? ' active' : '') + '" data-pf="preset:' + k + '">' + EQP[k][0] + '</button>').join('') + '</div><div class="rm-eq">' + EQB.map((b, i) => '<label class="rm-eqb"><span>' + b[2] + '</span><input type="range" min="-12" max="12" step="1" value="' + (PF.gains[i] || 0) + '" data-eqb="' + i + '" aria-label="' + b[2] + '"><b>' + ((PF.gains[i] || 0) > 0 ? '+' : '') + (PF.gains[i] || 0) + '</b></label>').join('') + '</div></div>' : '') +
         grp('Crossfade', 'Lagu memudar keluar dan lagu berikutnya memudar masuk.', chip('fade', [[0, 'Mati'], [3, '3 dtk'], [5, '5 dtk'], [8, '8 dtk'], [12, '12 dtk']], PF.fade)) +
-        row('Lagu berikutnya acak', 'Lagu dari Beranda dan Pencarian diputar acak, tidak berurutan. Lagu yang kamu tambahkan ke antrean tetap diputar lebih dulu.', tg('rand', PF.rand)) +
+        row('Lagu berikutnya acak', 'Semua lagu (Beranda, Pencarian, Disukai, Playlist, Offline) diputar acak, tidak berurutan. Lagu yang kamu tambahkan ke antrean tetap diputar lebih dulu.', tg('rand', PF.rand)) +
         row('Autoplay', 'Saat antrean habis, lanjut memutar campuran lagu acak.', tg('autoplay', PF.autoplay)) +
         row('Putar saat layar mati', 'Lagu terus diputar saat layar HP mati atau aplikasi di latar belakang.', tg('bg', PF.bg)) +
         grp('Timer tidur', '<span id="rm-slrem">' + (SL.end ? 'Lagu mati dalam ' + fmtRem(sleepRemain()) : SL.eot ? 'Lagu mati setelah lagu ini selesai' : 'Timer mati') + '</span>', '<div class="rm-genres">' + [[0, 'Mati'], [5, '5 mnt'], [10, '10 mnt'], [15, '15 mnt'], [30, '30 mnt'], [45, '45 mnt'], [60, '60 mnt'], [90, '90 mnt'], [-1, 'Akhir lagu']].map(o => '<button type="button" class="chip' + ((o[0] === 0 && !SL.end && !SL.eot) || (o[0] < 0 && SL.eot) ? ' active' : '') + '" data-sl="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>') +
@@ -6607,7 +6598,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       const rt = e.target.closest('[data-retry]'); if (rt) { delete V.rec[rt.dataset.retry.slice(4)]; render(); return; }
       if (e.target.closest('[data-newalb]')) { navTo('create'); return; }
       const op = e.target.closest('[data-openpl]'); if (op) { V.pl = op.dataset.openpl; go('playlists'); return; }
-      const pa = e.target.closest('[data-playall],[data-shufall]'); if (pa) { const key = pa.dataset.playall || pa.dataset.shufall, arr = V.lists[key] || (key === 'pl' && V.pl && L.pl(V.pl) ? L.pl(V.pl).tracks : null); if (arr && arr.length) { if (pa.dataset.shufall) S.shuffle = true; playList(arr, S.shuffle ? Math.floor(Math.random() * arr.length) : 0, ctxOf(key), !['liked', 'pl', 'off'].includes(key)); } return; }
+      const pa = e.target.closest('[data-playall],[data-shufall]'); if (pa) { const key = pa.dataset.playall || pa.dataset.shufall, arr = V.lists[key] || (key === 'pl' && V.pl && L.pl(V.pl) ? L.pl(V.pl).tracks : null); if (arr && arr.length) { if (pa.dataset.shufall) S.shuffle = true; playList(arr, S.shuffle ? Math.floor(Math.random() * arr.length) : 0, ctxOf(key), true); } return; }
       const se = e.target.closest('[data-set]');
       if (se) {
         const c = se.dataset.set, saveJson = (o, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })); a.download = n; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
@@ -6638,7 +6629,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       if (act === 'play') {
         if (isCur(x.t) && audio.getAttribute('src') && !S.err) { toggle(); return; }
         if (x.list === V.lists['q-up'] || x.list === V.lists['q-now']) { const qi = S.queue.indexOf(x.t); if (qi >= 0) { load(qi); return; } }
-        playList(x.list, x.i, ctxOf(x.key), !['liked', 'pl', 'off', 'q-up', 'q-now'].includes(x.key));
+        playList(x.list, x.i, ctxOf(x.key), !['q-up', 'q-now'].includes(x.key));
       }
       else if (act === 'like') L.like(x.t);
       else if (act === 'dl') download(x.t);
