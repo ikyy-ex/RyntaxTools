@@ -5466,13 +5466,48 @@ const RM = (() => {
     const off = navigator.onLine === false, ok = i => !off || OFF.has(S.queue[i].id);
     for (let i = S.idx + 1; i < n; i++) if (ok(i)) { load(i); return; }
     if (S.repeat === 1) { if (PF.rand && n > 2) { const c0 = S.queue[S.idx], rest = shuf(S.queue.filter((t, i) => i !== S.idx)); S.queue = rest.concat(c0); S.idx = S.queue.length - 1; S.order = null; emit('queue'); } for (let i = 0; i < n; i++) if (ok(i) && !(PF.rand && n > 2 && i === S.idx)) { load(i); return; } }
-    if (auto && PF.autoplay && !off && !autoBusy) { autoBusy = true; Util.toast('Autoplay: mencari lagu acak...'); autoFill().then(ok => { autoBusy = false; if (!ok) endQueue(); }).catch(() => { autoBusy = false; endQueue(); }); return; }
+    if (PF.autoplay && !off && !autoBusy) { autoBusy = true; Util.toast('Autoplay: mencari lagu acak...'); const fail = () => { autoBusy = false; if (auto) endQueue(); else Util.toast('Ini lagu terakhir di antrean'); }; autoFill().then(ok => { autoBusy = false; if (!ok) fail(); }).catch(fail); return; }
     if (auto) endQueue();
     else Util.toast(off ? 'Tidak ada lagu offline berikutnya di antrean' : 'Ini lagu terakhir di antrean');
   }
   function endQueue() { wantPlay = false; audio.pause(); audio.currentTime = 0; Util.toast('Antrean selesai'); emit('state'); }
+  /* ---------- Acak dari SELURUH Drive ----------
+     Setelah lagu yang dipilih dari Pencarian/Beranda/Riwayat selesai, lagu berikutnya diambil acak dari semua lagu di Drive,
+     bukan dari hasil pencarian. Backend: /api/ryntax-music?random=1 (server/lib/drive.mjs -> driveRandom). */
+  let fillTok = 0;
+  const WIDE = key => key === 'res' || key === 'recent' || key === 'prof-last' || /^rec-/.test(key || '');
+  function driveEx() { const s = new Set(); S.queue.slice(-40).concat(L.recent.slice(0, 40)).forEach(t => { if (t && /^dr:/.test(t.id)) s.add(t.id); }); return Array.from(s).slice(0, 80); }
+  async function driveRand(n) {
+    if (S.fnOk === false || navigator.onLine === false) return [];
+    try {
+      const ex = driveEx(), r = await fetch(API + '?random=1&limit=' + (n || 40) + (ex.length ? '&exclude=' + encodeURIComponent(ex.join(',')) : ''), { signal: tmo(15000), cache: 'no-store' });
+      if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return [];
+      const d = await r.json(); return (Array.isArray(d.results) ? d.results : []).filter(valid);
+    } catch (e) { return []; }
+  }
+  async function extendFromDrive(fallback) {
+    const tok = ++fillTok, items = await driveRand(40);
+    if (tok !== fillTok) return; /* sudah ganti pilihan lagu */
+    const c = cur(); if (!c) return;
+    let add = items.filter(t => t.id !== c.id);
+    if (!add.length) { const have = new Set(S.queue.map(t => t.id)); add = shuf((fallback || []).filter(t => valid(t) && !have.has(t.id))); } /* Drive belum aktif: pakai hasil daftar yang dipilih */
+    if (!add.length) return;
+    const e = add.map(x => Object.assign(clean(x), { qid: qid() }));
+    S.queue = S.queue.concat(e); if (S.order) S.order = S.order.concat(e.map(t => t.qid));
+    saveState(); emit('queue');
+  }
   /* Autoplay (seperti Spotify): antrean habis -> campuran lagu acak dari beberapa genre berbeda + sedikit lagu dari Disukai/Riwayat */
   async function autoFill() {
+    const tok = ++fillTok;
+    /* 1) Utama: acak dari SELURUH lagu di Drive (Koleksi Ryntax), bukan dari hasil pencarian/beranda */
+    const dr = (await driveRand(40)).filter(t => !(cur() && cur().id === t.id));
+    if (tok !== fillTok) return true; /* pengguna sudah memilih lagu lain saat menunggu */
+    if (dr.length) {
+      const add = dr.map(x => Object.assign(clean(x), { qid: qid() })), first = S.queue.length;
+      S.queue = S.queue.concat(add); if (S.order) S.order = S.order.concat(add.map(t => t.qid));
+      emit('queue'); load(first); Util.toast('Autoplay: memutar lagu acak dari Koleksi Ryntax'); return true;
+    }
+    /* 2) Cadangan (Drive belum aktif / kosong): campuran lagu tren seperti sebelumnya */
     const have = new Set(S.queue.map(t => t.id)), gs = shuf(GEN.map(x => x[0]).filter(g => g !== 'classical' && g !== 'ambient')).slice(0, 3);
     const reqs = [{ trending: 1 }].concat(gs.map(g => ({ trending: 1, genre: g })));
     const got = await Promise.all(reqs.map(p => api(p).then(d => d.results || []).catch(() => [])));
@@ -5480,6 +5515,7 @@ const RM = (() => {
     const seen = new Set(); let items = shuf([].concat(...got).filter(t => ok(t) && !seen.has(t.id) && seen.add(t.id)));
     const mine = shuf(L.likes.concat(L.recent).filter(t => ok(t) && !seen.has(t.id) && seen.add(t.id))).slice(0, 3);
     items = shuf(items.slice(0, 9).concat(mine));
+    if (tok !== fillTok) return true;
     if (!items.length) return false;
     const add = items.map(x => Object.assign(clean(x), { qid: qid() })), first = S.queue.length;
     S.queue = S.queue.concat(add); if (S.order) S.order = S.order.concat(add.map(t => t.qid));
@@ -5500,10 +5536,17 @@ const RM = (() => {
     S.shuffle = on; saveState(); emit('queue'); Util.toast(on ? 'Acak: aktif' : 'Acak: mati');
   }
   function cycleRepeat() { S.repeat = (S.repeat + 1) % 3; saveState(); emit('state'); Util.toast(['Ulangi: mati', 'Ulangi seluruh antrean', 'Ulangi satu lagu'][S.repeat]); }
-  function playList(list, i, ctx, rand) {
+  function playList(list, i, ctx, rand, wide) {
     list = list.filter(valid); if (!list.length) return; i = Math.min(Math.max(0, i || 0), list.length - 1);
     const t = list[i];
     if (cur() && cur().id === t.id && audio.getAttribute('src') && !S.err) { if (audio.paused) toggle(); return; }
+    fillTok++;
+    if (wide && PF.rand) {
+      /* Satu lagu dipilih dari Pencarian/Beranda: putar lagu itu saja, lalu lanjut ke lagu ACAK dari seluruh Drive (bukan sisa hasil pencarian) */
+      const keep = S.queue.slice(S.idx + 1).filter(q => q.man && q.id !== t.id);
+      S.queue = [Object.assign(clean(t), { qid: qid() })].concat(keep); S.order = null; S.idx = 0; if (ctx) S.ctx = ctx;
+      emit('queue'); load(0); extendFromDrive(list.filter(x => x.id !== t.id)); return;
+    }
     const keep = (rand && PF.rand && !S.shuffle) ? S.queue.slice(S.idx + 1).filter(q => q.man && q.id !== t.id) : [];
     S.queue = list.map(x => Object.assign(clean(x), { qid: qid() })); S.order = null; S.idx = i; if (ctx) S.ctx = ctx;
     if (rand && PF.rand && !S.shuffle) {
@@ -6122,8 +6165,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
         row('Equalizer', EQ.bad ? 'Tidak didukung di perangkat ini.' : 'Atur bass, vokal, dan treble. Jika ada lagu gagal dimuat saat aktif, matikan Equalizer.', tg('eq', PF.eq)) +
         (PF.eq ? '<div class="rm-set rm-setc"><div class="rm-genres">' + Object.keys(EQP).map(k => '<button type="button" class="chip' + (PF.preset === k ? ' active' : '') + '" data-pf="preset:' + k + '">' + EQP[k][0] + '</button>').join('') + '</div><div class="rm-eq">' + EQB.map((b, i) => '<label class="rm-eqb"><span>' + b[2] + '</span><input type="range" min="-12" max="12" step="1" value="' + (PF.gains[i] || 0) + '" data-eqb="' + i + '" aria-label="' + b[2] + '"><b>' + ((PF.gains[i] || 0) > 0 ? '+' : '') + (PF.gains[i] || 0) + '</b></label>').join('') + '</div></div>' : '') +
         grp('Crossfade', 'Lagu memudar keluar dan lagu berikutnya memudar masuk.', chip('fade', [[0, 'Mati'], [3, '3 dtk'], [5, '5 dtk'], [8, '8 dtk'], [12, '12 dtk']], PF.fade)) +
-        row('Lagu berikutnya acak', 'Semua lagu (Beranda, Pencarian, Disukai, Playlist, Offline) diputar acak, tidak berurutan. Lagu yang kamu tambahkan ke antrean tetap diputar lebih dulu.', tg('rand', PF.rand)) +
-        row('Autoplay', 'Saat antrean habis, lanjut memutar campuran lagu acak.', tg('autoplay', PF.autoplay)) +
+        row('Lagu berikutnya acak', 'Setelah lagu yang kamu pilih dari Beranda/Pencarian/Riwayat selesai, lagu berikutnya diacak dari SELURUH lagu di Drive (bukan dari hasil pencarian). Disukai, Playlist, dan Offline diacak di dalam daftarnya. Lagu yang kamu tambahkan ke antrean tetap diputar lebih dulu.', tg('rand', PF.rand)) +
+        row('Autoplay', 'Saat antrean habis, lanjut memutar lagu acak dari seluruh Drive.', tg('autoplay', PF.autoplay)) +
         row('Putar saat layar mati', 'Lagu terus diputar saat layar HP mati atau aplikasi di latar belakang.', tg('bg', PF.bg)) +
         grp('Timer tidur', '<span id="rm-slrem">' + (SL.end ? 'Lagu mati dalam ' + fmtRem(sleepRemain()) : SL.eot ? 'Lagu mati setelah lagu ini selesai' : 'Timer mati') + '</span>', '<div class="rm-genres">' + [[0, 'Mati'], [5, '5 mnt'], [10, '10 mnt'], [15, '15 mnt'], [30, '30 mnt'], [45, '45 mnt'], [60, '60 mnt'], [90, '90 mnt'], [-1, 'Akhir lagu']].map(o => '<button type="button" class="chip' + ((o[0] === 0 && !SL.end && !SL.eot) || (o[0] < 0 && SL.eot) ? ' active' : '') + '" data-sl="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>') +
         row('Tes notifikasi pemutar', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', '<button type="button" class="btn" data-set="npntest">Tes</button>') +
@@ -6634,7 +6677,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       if (act === 'play') {
         if (isCur(x.t) && audio.getAttribute('src') && !S.err) { toggle(); return; }
         if (x.list === V.lists['q-up'] || x.list === V.lists['q-now']) { const qi = S.queue.indexOf(x.t); if (qi >= 0) { load(qi); return; } }
-        playList(x.list, x.i, ctxOf(x.key), !['q-up', 'q-now'].includes(x.key));
+        playList(x.list, x.i, ctxOf(x.key), !['q-up', 'q-now'].includes(x.key), WIDE(x.key));
       }
       else if (act === 'like') L.like(x.t);
       else if (act === 'dl') download(x.t);
