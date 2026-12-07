@@ -93,6 +93,20 @@ export async function driveSearch(p, origin = '') {
   return all.filter(hit).slice(0, 30).map(withCover);
 }
 
+// Lagu ACAK dari SELURUH isi folder Drive (bukan hasil pencarian). exclude = id 'dr:...' yang baru diputar supaya tidak berulang.
+// Bila sisa lagu (setelah exclude) kurang dari n, kekurangannya diisi dari lagu yang dikecualikan agar koleksi kecil tetap bisa diputar terus.
+const shufArr = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export async function driveRandom(n = 40, exclude = [], origin = '') {
+  const all = await driveTracks(); if (all === null) return null;
+  n = Math.min(100, Math.max(1, Math.floor(+n) || 40));
+  const ex = new Set(exclude);
+  const fresh = shufArr(all.filter(t => !ex.has(t.id)));
+  const pick = fresh.slice(0, n);
+  if (pick.length < n) pick.push(...shufArr(all.filter(t => ex.has(t.id))).slice(0, n - pick.length));
+  const withCover = t => { if (!/^https:\/\//.test(origin)) return t; const u = `${origin}/api/ryntax-music?cover=${t.id}`; return { ...t, cover: u, coverLg: u }; };
+  return { total: all.length, tracks: pick.map(withCover) };
+}
+
 // Sampul lagu: gambar asli dari folder (nama sama dengan lagu, atau cover.jpg untuk semua), kalau tidak ada dibuat otomatis (SVG).
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function svgCover(title, artist) {
