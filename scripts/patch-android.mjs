@@ -74,6 +74,7 @@ const perms = [
   ['uses-permission', 'android.permission.VIBRATE'],
   ['uses-permission', 'android.permission.WAKE_LOCK'],
   /* notifikasi pemutar musik (foreground service mediaPlayback) */
+  ['uses-permission', 'android.permission.ACCESS_WIFI_STATE'],
   ['uses-permission', 'android.permission.FOREGROUND_SERVICE'],
   ['uses-permission', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'],
   ['uses-feature', 'android.hardware.camera'],
