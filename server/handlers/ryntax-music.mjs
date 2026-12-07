@@ -7,7 +7,7 @@
 //   ?download=au:<id> | ja:<id> | ia:<id> -> { allowed, url, filename, message }
 //   ?download=...&proxy=1                -> berkas diteruskan lewat server (bila browser memblokir unduhan langsung)
 import { json, fail, wrap, getJson, param, rateLimit, tooMany, CORS, env } from '../lib/util.mjs';
-import { driveSearch, driveStream, driveCover } from '../lib/drive.mjs';
+import { driveSearch, driveStream, driveCover, driveRandom } from '../lib/drive.mjs';
 
 const AU = 'https://api.audius.co', APP = 'RyntaxMusic', IA = 'https://archive.org';
 const GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'Electronic', 'lo-fi': 'Lo-Fi', jazz: 'Jazz', acoustic: 'Acoustic', 'r&b': 'R&B/Soul', classical: 'Classical', ambient: 'Ambient', metal: 'Metal', folk: 'Folk', reggae: 'Reggae', house: 'House', soundtrack: 'Soundtrack', latin: 'Latin' };
@@ -207,6 +207,15 @@ export default wrap(async req => {
   if (cover) {
     const m = /^dr:([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/.exec(cover); if (!m) return fail('ID sampul tidak valid.', 400);
     try { const c = await driveCover(m[1]); return c || fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Sampul tidak tersedia.', 502); }
+  }
+  if (param(req, 'random')) {
+    // ?random=1&limit=40&exclude=dr:a,dr:b -> { results:[track], total, via } : lagu acak dari SELURUH folder Drive (untuk lanjutan antrean/autoplay)
+    const ex = param(req, 'exclude').split(',').map(s => s.trim()).filter(s => /^dr:[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/.test(s)).slice(0, 150);
+    const origin = 'https://' + (req.headers.get('x-forwarded-host') || req.headers.get('host') || new URL(req.url).host);
+    try {
+      const r = await driveRandom(+param(req, 'limit') || 40, ex, origin);
+      return json({ results: r ? r.tracks : [], total: r ? r.total : 0, drive: r ? 'ok' : 'off', via: 'function' }, 200, { 'Cache-Control': 'no-store' });
+    } catch (e) { return fail('Koleksi Ryntax (Drive) tidak dapat dihubungi: ' + e.message, 502); }
   }
   if (param(req, 'lyrics')) {
     const title = param(req, 'title').trim().slice(0, 120); if (!title) return fail('Parameter title wajib.', 400);
