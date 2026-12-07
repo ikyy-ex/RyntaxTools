@@ -5344,6 +5344,62 @@ const RM = (() => {
   let qn = 0; const qid = () => 'q' + Date.now().toString(36) + (qn++);
   S.queue.forEach(t => { if (!t.qid) t.qid = qid(); });
   audio.volume = S.vol;
+
+  /* ---------- Pengaturan pemutar: kualitas audio, equalizer, penghemat data, crossfade, autoplay, putar di latar belakang, timer tidur ---------- */
+  const PFK = 'ryntax-music-prefs';
+  const EQB = [[60, 'lowshelf', '60 Hz'], [230, 'peaking', '230 Hz'], [910, 'peaking', '910 Hz'], [3600, 'peaking', '3,6 kHz'], [14000, 'highshelf', '14 kHz']];
+  const EQP = { flat: ['Datar', [0, 0, 0, 0, 0]], bass: ['Bass', [7, 4, 0, -1, -1]], treble: ['Treble', [-2, -1, 0, 4, 7]], vocal: ['Vokal', [-2, 0, 4, 3, -1]], rock: ['Rock', [5, 2, -2, 3, 5]], pop: ['Pop', [-1, 3, 4, 2, -1]], dance: ['Dance', [6, 4, 0, 2, 3]], klasik: ['Klasik', [4, 3, -2, 3, 4]] };
+  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, bg: true }, store.get(PFK, {}));
+  if (!Array.isArray(PF.gains) || PF.gains.length !== 5) PF.gains = [0, 0, 0, 0, 0];
+  const pfSave = () => store.set(PFK, PF);
+  function qEff() {
+    if (PF.saver) return 'low'; if (PF.quality !== 'auto') return PF.quality;
+    try { const c = navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))) return 'low'; } catch (e) { /* abaikan */ }
+    return 'normal';
+  }
+  let wantPlay = false, hiddenAt = 0, corsTried = false, noCors = false, autoBusy = false;
+  /* Equalizer 5 pita (Web Audio). Disambung hanya setelah lagu berhasil dimuat dengan CORS, supaya suara tidak hilang. */
+  const EQ = { ctx: null, src: null, nodes: [], bad: false };
+  function eqApply() { EQ.nodes.forEach((n, i) => { try { n.gain.value = PF.eq ? (PF.gains[i] || 0) : 0; } catch (e) { /* abaikan */ } }); }
+  function eqAttach() {
+    if (!PF.eq && !EQ.ctx) return;
+    if (EQ.ctx) { eqApply(); if (EQ.ctx.state === 'suspended') EQ.ctx.resume().catch(() => { }); return; }
+    if (EQ.bad || audio.crossOrigin !== 'anonymous') return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { EQ.bad = true; return; }
+      EQ.ctx = new AC(); EQ.src = EQ.ctx.createMediaElementSource(audio);
+      let prev = EQ.src;
+      EQ.nodes = EQB.map(b => { const n = EQ.ctx.createBiquadFilter(); n.type = b[1]; n.frequency.value = b[0]; if (b[1] === 'peaking') n.Q.value = 1; n.gain.value = 0; prev.connect(n); prev = n; return n; });
+      prev.connect(EQ.ctx.destination);
+      EQ.ctx.addEventListener('statechange', () => { if (EQ.ctx && EQ.ctx.state === 'suspended' && wantPlay) EQ.ctx.resume().catch(() => { }); });
+      eqApply();
+    } catch (e) { EQ.bad = true; EQ.ctx = null; EQ.nodes = []; }
+  }
+  /* Crossfade (lagu memudar keluar & berikutnya memudar masuk) + pemudaran timer tidur */
+  const SL = { end: 0, eot: false };
+  function fadeVol() {
+    let f = 1; const d = dur(), t = audio.currentTime || 0;
+    if (PF.fade > 0 && d > PF.fade * 2.2) { f = Math.min(f, Math.max(.02, t / PF.fade)); if (S.repeat !== 2) f = Math.min(f, Math.max(0, (d - t) / PF.fade)); }
+    if (SL.end) { const r = (SL.end - Date.now()) / 1000; if (r < 8) f = Math.min(f, Math.max(0, r / 8)); }
+    return f;
+  }
+  function applyVol() { if (S.muted) return; const v = Math.min(1, Math.max(0, S.vol * fadeVol())); if (Math.abs(audio.volume - v) > .004) { try { audio.volume = v; } catch (e) { /* abaikan */ } } }
+  const sleepRemain = () => SL.end ? Math.max(0, Math.round((SL.end - Date.now()) / 1000)) : 0;
+  function sleepSet(m) {
+    SL.end = 0; SL.eot = false;
+    if (m > 0) SL.end = Date.now() + m * 60000; else if (m < 0) SL.eot = true;
+    applyVol(); emit('sleep');
+    Util.toast(m > 0 ? 'Timer tidur: lagu mati dalam ' + m + ' menit' : m < 0 ? 'Timer tidur: mati setelah lagu ini selesai' : 'Timer tidur dimatikan');
+  }
+  function sleepTick() {
+    if (SL.end && Date.now() >= SL.end) { SL.end = 0; wantPlay = false; audio.pause(); applyVol(); emit('sleep'); Util.toast('Timer tidur selesai: lagu dimatikan'); }
+  }
+  const fmtRem = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  setInterval(() => {
+    sleepTick(); if (SL.end || PF.fade > 0) applyVol();
+    const el = document.getElementById('rm-slrem'); if (el) el.textContent = SL.end ? 'Lagu mati dalam ' + fmtRem(sleepRemain()) : SL.eot ? 'Lagu mati setelah lagu ini selesai' : 'Timer mati';
+  }, 1000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); });
   let seq = 0, urls = [], ui = 0, loadTimer = 0, lastSave = 0, objUrl = '';
   function freeObj() { if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) { /* abaikan */ } objUrl = ''; } }
   const subs = new Set(); function emit(kind) { subs.forEach(f => { try { f(kind); } catch (e) { console.error('[Ryntax Music]', e); } }); }
@@ -5354,13 +5410,14 @@ const RM = (() => {
   const sid = t => t.id.slice(3);
   function streamUrls(t) {
     const out = [];
-    if (S.fnOk !== false) out.push(API + '?stream=' + encodeURIComponent(t.id));
+    if (S.fnOk !== false) out.push(API + '?stream=' + encodeURIComponent(t.id) + '&quality=' + qEff());
     if (t.src === 'audius') out.push(AU_ROOT + '/v1/tracks/' + encodeURIComponent(sid(t)) + '/stream?app_name=' + APP);
     return out;
   }
   function tryNext(my) {
     if (my !== seq) return; clearTimeout(loadTimer);
     if (ui >= urls.length) { S.loading = false; S.playing = false; S.err = navigator.onLine === false ? 'Tidak ada internet dan lagu ini belum disimpan offline.' : 'Lagu tidak dapat diputar: sumber audio gagal dimuat.'; audio.removeAttribute('src'); audio.load(); Util.toast(S.err); emit('state'); return; }
+    audio.crossOrigin = (!noCors && (PF.eq || EQ.ctx)) ? 'anonymous' : null; wantPlay = true;
     audio.src = urls[ui++]; audio.load();
     loadTimer = setTimeout(() => { if (my === seq && audio.readyState < 2) tryNext(my); }, 20000);
     audio.play().catch(e => { if (my !== seq) return; if (e && e.name === 'NotAllowedError') { S.loading = false; S.err = 'Tekan tombol putar untuk memulai.'; emit('state'); } });
@@ -5368,43 +5425,71 @@ const RM = (() => {
   function load(i, resumeAt) {
     const t = S.queue[i]; if (!t) return;
     const my = ++seq; S.idx = i; S.err = ''; S.loading = true; S.playing = false; S.resumeAt = resumeAt || 0;
-    audio.pause(); freeObj(); urls = streamUrls(t); ui = 0;
+    audio.pause(); freeObj(); urls = streamUrls(t); ui = 0; corsTried = false; noCors = false;
+    try { audio.volume = S.muted ? audio.volume : S.vol * (PF.fade > 0 ? .02 : 1); } catch (e) { /* abaikan */ }
     L.addRecent(t); media(t); saveState(); emit('track');
     if (OFF.has(t.id)) { OFF.url(t.id).then(u => { if (my !== seq) { URL.revokeObjectURL(u); return; } objUrl = u; urls = [u].concat(urls); tryNext(my); }).catch(() => tryNext(my)); return; }
     if (navigator.onLine === false) urls = [];
     tryNext(my);
   }
-  audio.addEventListener('playing', () => { clearTimeout(loadTimer); S.playing = true; S.loading = false; S.err = ''; emit('state'); });
-  audio.addEventListener('pause', () => { S.playing = false; emit('state'); saveState(); });
+  audio.addEventListener('playing', () => { eqAttach(); clearTimeout(loadTimer); S.playing = true; S.loading = false; S.err = ''; emit('state'); });
+  audio.addEventListener('pause', () => {
+    S.playing = false; emit('state'); saveState();
+    /* layar HP mati: sistem kadang menjeda audio WebView; lanjutkan hanya jika jedanya terjadi tepat setelah layar/aplikasi disembunyikan */
+    if (wantPlay && PF.bg && document.hidden && Date.now() - hiddenAt < 3500 && !audio.ended && !S.err && audio.getAttribute('src')) setTimeout(() => { if (wantPlay && audio.paused && audio.getAttribute('src')) audio.play().catch(() => { }); }, 300);
+  });
   audio.addEventListener('waiting', () => { S.loading = true; emit('state'); });
   audio.addEventListener('canplay', () => { clearTimeout(loadTimer); if (S.loading && audio.paused) { S.loading = false; emit('state'); } });
   audio.addEventListener('loadedmetadata', () => { if (S.resumeAt > 1 && S.resumeAt < dur() - 2) { try { audio.currentTime = S.resumeAt; } catch (e) { /* abaikan */ } } S.resumeAt = 0; emit('time'); });
   audio.addEventListener('durationchange', () => emit('time'));
-  audio.addEventListener('timeupdate', () => { emit('time'); if (Date.now() - lastSave > 5000) saveState(); posState(); });
+  audio.addEventListener('timeupdate', () => { emit('time'); if (Date.now() - lastSave > 5000) saveState(); posState(); if (PF.fade > 0 || SL.end) applyVol(); sleepTick(); });
   audio.addEventListener('volumechange', () => emit('vol'));
-  audio.addEventListener('error', () => { if (audio.getAttribute('src')) tryNext(seq); });
-  audio.addEventListener('ended', () => { if (S.repeat === 2) { audio.currentTime = 0; audio.play().catch(() => {}); return; } next(true); });
+  audio.addEventListener('error', () => {
+    if (!audio.getAttribute('src')) return;
+    if (audio.crossOrigin === 'anonymous' && PF.eq && !EQ.ctx && !corsTried) { corsTried = true; noCors = true; ui = Math.max(0, ui - 1); Util.toast('Equalizer belum bisa dipakai di lagu ini'); }
+    tryNext(seq);
+  });
+  audio.addEventListener('ended', () => {
+    if (SL.eot) { SL.eot = false; wantPlay = false; S.playing = false; emit('sleep'); emit('state'); Util.toast('Timer tidur: lagu dimatikan'); return; }
+    if (S.repeat === 2) { audio.currentTime = 0; audio.play().catch(() => {}); return; } next(true);
+  });
   window.addEventListener('pagehide', saveState);
 
   function toggle() {
     if (!S.queue.length) { Util.toast('Pilih lagu untuk diputar'); return; }
     if (!audio.getAttribute('src') || S.err) { load(S.idx, S.err ? 0 : S.resumeAt); return; }
-    if (audio.paused) audio.play().catch(() => { S.err = 'Pemutaran diblokir browser. Tekan putar lagi.'; emit('state'); }); else audio.pause();
+    if (audio.paused) { wantPlay = true; audio.play().catch(() => { S.err = 'Pemutaran diblokir browser. Tekan putar lagi.'; emit('state'); }); } else { wantPlay = false; audio.pause(); }
   }
   function next(auto) {
     const n = S.queue.length; if (!n) return;
     const off = navigator.onLine === false, ok = i => !off || OFF.has(S.queue[i].id);
     for (let i = S.idx + 1; i < n; i++) if (ok(i)) { load(i); return; }
     if (S.repeat === 1) { for (let i = 0; i < n; i++) if (ok(i)) { load(i); return; } }
-    if (auto) { audio.pause(); audio.currentTime = 0; Util.toast('Antrean selesai'); emit('state'); }
+    if (auto && PF.autoplay && !off && !autoBusy) { autoBusy = true; Util.toast('Autoplay: mencari lagu acak...'); autoFill().then(ok => { autoBusy = false; if (!ok) endQueue(); }).catch(() => { autoBusy = false; endQueue(); }); return; }
+    if (auto) endQueue();
     else Util.toast(off ? 'Tidak ada lagu offline berikutnya di antrean' : 'Ini lagu terakhir di antrean');
+  }
+  function endQueue() { wantPlay = false; audio.pause(); audio.currentTime = 0; Util.toast('Antrean selesai'); emit('state'); }
+  /* Autoplay (seperti Spotify): antrean habis -> campuran lagu acak dari beberapa genre berbeda + sedikit lagu dari Disukai/Riwayat */
+  async function autoFill() {
+    const have = new Set(S.queue.map(t => t.id)), gs = shuf(GEN.map(x => x[0]).filter(g => g !== 'classical' && g !== 'ambient')).slice(0, 3);
+    const reqs = [{ trending: 1 }].concat(gs.map(g => ({ trending: 1, genre: g })));
+    const got = await Promise.all(reqs.map(p => api(p).then(d => d.results || []).catch(() => [])));
+    const ok = t => valid(t) && t.src !== 'itunes' && !have.has(t.id);
+    const seen = new Set(); let items = shuf([].concat(...got).filter(t => ok(t) && !seen.has(t.id) && seen.add(t.id)));
+    const mine = shuf(L.likes.concat(L.recent).filter(t => ok(t) && !seen.has(t.id) && seen.add(t.id))).slice(0, 3);
+    items = shuf(items.slice(0, 9).concat(mine));
+    if (!items.length) return false;
+    const add = items.map(x => Object.assign(clean(x), { qid: qid() })), first = S.queue.length;
+    S.queue = S.queue.concat(add); if (S.order) S.order = S.order.concat(add.map(t => t.qid));
+    emit('queue'); load(first); Util.toast('Autoplay: memutar campuran lagu acak'); return true;
   }
   function prev() {
     if (audio.currentTime > 3 || !S.queue.length) { audio.currentTime = 0; return; }
     if (S.idx > 0) load(S.idx - 1); else if (S.repeat === 1) load(S.queue.length - 1); else audio.currentTime = 0;
   }
   function seek(sec) { const d = dur(); if (!d) return; if (!audio.getAttribute('src')) { S.resumeAt = sec; emit('time'); return; } try { audio.currentTime = Math.min(Math.max(0, sec), d - .25); } catch (e) { /* abaikan */ } }
-  function setVol(v) { S.vol = Math.min(1, Math.max(0, v)); audio.volume = S.vol; audio.muted = false; S.muted = false; saveState(); }
+  function setVol(v) { S.vol = Math.min(1, Math.max(0, v)); audio.volume = S.vol; applyVol(); audio.muted = false; S.muted = false; saveState(); }
   function mute() { S.muted = !S.muted; audio.muted = S.muted; emit('vol'); }
   const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function setShuffle(on) {
@@ -5453,7 +5538,7 @@ const RM = (() => {
       const t = S.queue[S.idx];
       if (!npnOn() || !t || (!S.playing && !S.loading && !audio.getAttribute('src'))) { RxNotif.nowPlaying(null); return; }
       npLast = { pos: audio.currentTime || 0, at: Date.now() };
-      RxNotif.nowPlaying(t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: audio.currentTime || 0 });
+      RxNotif.nowPlaying(PF.saver ? Object.assign({}, t, { cover: '', coverLg: '' }) : t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: audio.currentTime || 0 });
     } catch (e) { /* abaikan */ }
   }
   window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'play') { if (audio.paused) toggle(); } else if (a === 'pause') { if (!audio.paused) toggle(); } else if (a === 'seek') seek(+e.pos || 0); else if (a === 'next') next(false); else if (a === 'prev') prev(); });
@@ -5625,7 +5710,7 @@ const RM = (() => {
     home: '<path d="m3 11 9-8 9 8v10H3z"/><path d="M9 21v-7h6v7"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>', link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'
   };
   const I = (n, s) => '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>';
-  const cov = (t, big) => okImg(big ? (t.coverLg || t.cover) : t.cover) ? '<img src="' + esc(big ? (t.coverLg || t.cover) : t.cover) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="rm-ph">' + I('note', big ? 64 : 20) + '</span>';
+  const cov = (t, big) => (!PF.saver && okImg(big ? (t.coverLg || t.cover) : t.cover)) ? '<img src="' + esc(big ? (t.coverLg || t.cover) : t.cover) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="rm-ph">' + I('note', big ? 64 : 20) + '</span>';
   const srcLabel = t => (t && t.src === 'itunes') ? (OFF.imp(t.id) ? 'FILE IMPOR' : 'CUPLIKAN 30 DTK') : (t && t.src === 'archive') ? 'ARCHIVE' : (t && t.src === 'jamendo') ? 'JAMENDO' : (t && t.src === 'drive') ? 'KOLEKSI RYNTAX' : 'AUDIUS';
 
   /* ===================== CSS (hanya untuk Ryntax Music, memakai variabel tema yang sudah ada) ===================== */
@@ -5681,6 +5766,11 @@ const RM = (() => {
 @media (hover:none){.rm-card-cv .rm-fab{opacity:1;transform:none}}
 .rm-card .rm-t{font-size:.85rem}
 .rm-skel{border:2.5px dashed var(--line);border-radius:10px;height:3.9rem;opacity:.45;animation:fxpulse 1.1s ease-in-out infinite}
+.rm-setc{flex-direction:column;align-items:stretch!important;gap:.6rem}
+.rm-eq{display:grid;gap:.5rem;margin-top:.3rem}
+.rm-eqb{display:grid;grid-template-columns:3.8rem 1fr 2.3rem;align-items:center;gap:.5rem;font-size:.8rem}
+.rm-eqb input{width:100%;min-width:0}
+.rm-eqb b{text-align:right}
 .rm-mc{display:grid;grid-auto-flow:column;grid-auto-columns:8.6rem;gap:.8rem;overflow-x:auto;padding:.1rem .1rem .6rem;scroll-snap-type:x mandatory;scrollbar-width:none}
 .rm-mc::-webkit-scrollbar{display:none}
 .rm-mc-i{background:none;border:0;padding:0;margin:0;color:inherit;text-align:left;display:grid;gap:.25rem;align-content:start;min-width:0;cursor:pointer;scroll-snap-align:start;font:inherit}
@@ -5958,7 +6048,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
         (mixLoading ? '<div class="rm-cards">' + '<div class="rm-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : V.mix.items.length ? cards(V.mix.items, 'rec-mix') : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
       const mcards = (arr, key, sub) => { V.lists[key] = arr; return '<div class="rm-mc">' + arr.map((t, i) => '<button type="button" class="rm-mc-i" data-l="' + key + '" data-i="' + i + '" data-act="play" data-id="' + esc(t.id) + '"><span class="rm-mc-cv">' + cov(t, false) + '</span><b>' + esc(t.title) + '</b><span>' + esc(sub(t)) + '</span></button>').join('') + '</div>'; };
       const albCards = '<button type="button" class="rm-mc-i" data-newalb="1"><span class="rm-mc-cv rm-mc-new">' + I('plus', 34) + '</span><b>Buat album</b><span>Album baru</span></button>' +
-        L.pls.map(p => { const c0 = p.tracks.find(t => okImg(t.cover)); return '<button type="button" class="rm-mc-i" data-openpl="' + esc(p.id) + '"><span class="rm-mc-cv">' + (c0 ? '<img src="' + esc(c0.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 34)) + '</span><b>' + esc(p.name) + '</b><span>Album · ' + p.tracks.length + ' lagu</span></button>'; }).join('');
+        L.pls.map(p => { const c0 = p.tracks.find(t => okImg(t.cover)); return '<button type="button" class="rm-mc-i" data-openpl="' + esc(p.id) + '"><span class="rm-mc-cv">' + (c0 && !PF.saver ? '<img src="' + esc(c0.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 34)) + '</span><b>' + esc(p.name) + '</b><span>Album · ' + p.tracks.length + ' lagu</span></button>'; }).join('');
       const albSec = '<section><h3 class="rm-h"><span>Album lagu</span>' + (L.pls.length ? '<button type="button" class="btn" data-tab="playlists">Tampilkan semua</button>' : '') + '</h3><div class="rm-mc">' + albCards + '</div>' +
         '</section>';
       const hist = L.recent.slice(0, 12);
@@ -6007,10 +6097,21 @@ body.rm-on .rm{padding-bottom:9.5rem}
     },
     settings() {
       const on = SYNC.enabled();
+      const grp = (t, d, b) => '<div class="rm-set rm-setc"><div style="min-width:0"><b>' + t + '</b><span class="muted text-xs">' + d + '</span></div>' + b + '</div>';
+      const chip = (k, opts, cur0) => '<div class="rm-genres">' + opts.map(o => '<button type="button" class="chip' + (String(cur0) === String(o[0]) ? ' active' : '') + '" data-pf="' + k + ':' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
+      const tg = (k, on) => '<button type="button" class="btn' + (on ? ' active' : '') + '" data-pf="' + k + ':toggle" aria-pressed="' + !!on + '">' + (on ? 'Aktif' : 'Mati') + '</button>';
       const row = (t, d, b) => '<div class="rm-set"><div style="min-width:0"><b>' + t + '</b><span class="muted text-xs">' + d + '</span></div>' + b + '</div>';
       return '<h3 class="rm-h">Pengaturan</h3>' +
         row('Sinkron akun', 'Simpan Pustaka (disukai, playlist) ke akunmu.', '<button type="button" class="btn' + (on ? ' active' : '') + '" data-set="sync" aria-pressed="' + on + '">' + (on ? 'Aktif' : 'Mati') + '</button>') +
-        row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi.', '<button type="button" class="btn' + (npnOn() ? ' active' : '') + '" data-set="npn" aria-pressed="' + npnOn() + '">' + (npnOn() ? 'Aktif' : 'Mati') + '</button>') +
+        row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi. Juga menjaga lagu tetap jalan saat layar mati.', '<button type="button" class="btn' + (npnOn() ? ' active' : '') + '" data-set="npn" aria-pressed="' + npnOn() + '">' + (npnOn() ? 'Aktif' : 'Mati') + '</button>') +
+        grp('Kualitas audio', 'Sekarang: ' + ({ low: 'Rendah', normal: 'Normal', high: 'Tinggi' })[qEff()] + '. Berlaku untuk sumber yang mendukung pilihan kualitas (mis. Jamendo); sumber lain memakai kualitas dari penyedia.', chip('quality', [['auto', 'Otomatis'], ['low', 'Rendah'], ['normal', 'Normal'], ['high', 'Tinggi']], PF.quality)) +
+        row('Penghemat data', 'Pakai kualitas rendah dan jangan muat gambar sampul.', tg('saver', PF.saver)) +
+        row('Equalizer', EQ.bad ? 'Tidak didukung di perangkat ini.' : 'Atur bass, vokal, dan treble. Jika ada lagu gagal dimuat saat aktif, matikan Equalizer.', tg('eq', PF.eq)) +
+        (PF.eq ? '<div class="rm-set rm-setc"><div class="rm-genres">' + Object.keys(EQP).map(k => '<button type="button" class="chip' + (PF.preset === k ? ' active' : '') + '" data-pf="preset:' + k + '">' + EQP[k][0] + '</button>').join('') + '</div><div class="rm-eq">' + EQB.map((b, i) => '<label class="rm-eqb"><span>' + b[2] + '</span><input type="range" min="-12" max="12" step="1" value="' + (PF.gains[i] || 0) + '" data-eqb="' + i + '" aria-label="' + b[2] + '"><b>' + ((PF.gains[i] || 0) > 0 ? '+' : '') + (PF.gains[i] || 0) + '</b></label>').join('') + '</div></div>' : '') +
+        grp('Crossfade', 'Lagu memudar keluar dan lagu berikutnya memudar masuk.', chip('fade', [[0, 'Mati'], [3, '3 dtk'], [5, '5 dtk'], [8, '8 dtk'], [12, '12 dtk']], PF.fade)) +
+        row('Autoplay', 'Saat antrean habis, lanjut memutar campuran lagu acak.', tg('autoplay', PF.autoplay)) +
+        row('Putar saat layar mati', 'Lagu terus diputar saat layar HP mati atau aplikasi di latar belakang.', tg('bg', PF.bg)) +
+        grp('Timer tidur', '<span id="rm-slrem">' + (SL.end ? 'Lagu mati dalam ' + fmtRem(sleepRemain()) : SL.eot ? 'Lagu mati setelah lagu ini selesai' : 'Timer mati') + '</span>', '<div class="rm-genres">' + [[0, 'Mati'], [5, '5 mnt'], [10, '10 mnt'], [15, '15 mnt'], [30, '30 mnt'], [45, '45 mnt'], [60, '60 mnt'], [90, '90 mnt'], [-1, 'Akhir lagu']].map(o => '<button type="button" class="chip' + ((o[0] === 0 && !SL.end && !SL.eot) || (o[0] < 0 && SL.eot) ? ' active' : '') + '" data-sl="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>') +
         row('Tes notifikasi pemutar', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', '<button type="button" class="btn" data-set="npntest">Tes</button>') +
         row('Sinkronkan sekarang', esc(SYNC.msg || 'Perbarui Pustaka dari/ke akun.'), '<button type="button" class="btn" data-set="syncnow">Sinkron</button>') +
         row('Ekspor Pustaka', 'Simpan disukai dan playlist ke file JSON.', '<button type="button" class="btn" data-set="export">Ekspor</button>') +
@@ -6231,7 +6332,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       '<div class="rm-np-meta"><div class="rm-info" style="cursor:default"><span class="rm-t"></span><span class="rm-a"></span></div><button type="button" class="icon-btn rm-ib rm-plus" data-c="like" data-s="30" aria-label="Simpan ke Lagu Disukai">' + I('pcirc', 30) + '</button></div>' +
       '<div class="rm-seek2"><input type="range" class="rm-sk" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu"><div class="rm-times"><span class="rm-cu tabular">0:00</span><span class="rm-du tabular">0:00</span></div></div>' +
       '<div class="rm-np-ctl"><button type="button" class="icon-btn rm-ib rm-lg" data-c="shuffle" aria-label="Acak">' + I('shuffle', 22) + '</button><button type="button" class="icon-btn rm-ib rm-lg rm-xl" data-c="prev" aria-label="Sebelumnya">' + I('prev', 30) + '</button><button type="button" class="icon-btn rm-pp" data-c="pp" aria-label="Putar atau jeda"></button><button type="button" class="icon-btn rm-ib rm-lg rm-xl" data-c="next" aria-label="Berikutnya">' + I('next', 30) + '</button><button type="button" class="icon-btn rm-ib rm-lg" data-c="repeat" aria-label="Ulangi"></button></div>' +
-      '<div class="rm-np-bot"><span class="rm-dev">' + I('phone', 18) + '<span class="rm-devl">Perangkat ini</span></span><button type="button" class="icon-btn rm-ib" data-c="lyrics" aria-pressed="false" aria-label="Lirik layar penuh" title="Lirik layar penuh">' + I('lyr', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="dl" aria-label="Download">' + I('dl', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="share" aria-label="Bagikan">' + I('share', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="queue" aria-label="Antrean">' + I('queue', 20) + '</button></div>' +
+      '<div class="rm-np-bot"><span class="rm-dev">' + I('phone', 18) + '<span class="rm-devl">Perangkat ini</span></span><button type="button" class="icon-btn rm-ib" data-c="lyrics" aria-pressed="false" aria-label="Lirik layar penuh" title="Lirik layar penuh">' + I('lyr', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="dl" aria-label="Download">' + I('dl', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="share" aria-label="Bagikan">' + I('share', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="sleep" aria-label="Timer tidur" title="Timer tidur">' + I('clock', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="queue" aria-label="Antrean">' + I('queue', 20) + '</button></div>' +
       '<p class="rm-msg" aria-live="polite"></p></div>' +
       '<section class="rm-lycard" aria-label="Lirik"><div class="rm-lyh"><b>Lirik</b><button type="button" class="rm-lyx" data-c="lyrics" aria-label="Tampilkan lirik layar penuh">' + I('expand', 16) + '</button></div><div class="rm-lyr"></div></section>' +
       '<div class="rm-vol"><button type="button" class="icon-btn rm-ib" data-c="mute" aria-label="Bisukan"></button><input type="range" class="rm-vl" min="0" max="100" aria-label="Volume"></div>' +
@@ -6249,6 +6350,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       if (c === 'pp') toggle(); else if (c === 'next') next(false); else if (c === 'prev') prev(); else if (c === 'shuffle') setShuffle(!S.shuffle); else if (c === 'repeat') cycleRepeat(); else if (c === 'mute') mute();
       else if (c === 'np') { if (t) openNp(); else Util.toast('Pilih lagu untuk diputar'); } else if (c === 'close') closeNp();
       else if (c === 'queue') { closeNp(); if (location.hash !== '#ryntax-music') location.hash = 'ryntax-music'; go('queue'); window.scrollTo(0, 0); }
+      else if (c === 'sleep') sleepSheet();
       else if (c === 'lyrics') setLyFull(!LY.full); else if (c === 'lyretry') { LY.st = ''; loadLyrics(); }
       else if (t && c === 'like') L.like(t); else if (c === 'share') shareTrack(t); else if (t && c === 'dl') download(t); else if (t && c === 'imp') importFull(t); else if (t && c === 'more') moreMenu(t);
     };
@@ -6377,6 +6479,22 @@ body.rm-on .rm{padding-bottom:2rem!important}
   }
   function openNp() { np.classList.add('open'); document.documentElement.style.overflow = 'hidden'; $('.rm-np-in', np).scrollTop = 0; paintPlayer('track'); loadLyrics(); setTimeout(() => { const b = $('[data-c=pp]', np); if (b) b.focus(); }, 30); }
   function closeNp() { np.classList.remove('open'); document.documentElement.style.overflow = ''; if (LY.full) setLyFull(false); }
+  function pfSet(spec) {
+    const i = spec.indexOf(':'), k = spec.slice(0, i), v = spec.slice(i + 1);
+    if (k === 'quality') PF.quality = v;
+    else if (k === 'saver') { PF.saver = !PF.saver; Util.toast(PF.saver ? 'Penghemat data aktif' : 'Penghemat data mati'); }
+    else if (k === 'eq') { PF.eq = !PF.eq; if (PF.eq && S.playing && !EQ.ctx && !EQ.bad) { const pos = audio.currentTime || 0; setTimeout(() => load(S.idx, pos), 0); } }
+    else if (k === 'preset' && EQP[v]) { PF.preset = v; PF.gains = EQP[v][1].slice(); }
+    else if (k === 'fade') { PF.fade = +v || 0; }
+    else if (k === 'autoplay') PF.autoplay = !PF.autoplay;
+    else if (k === 'bg') PF.bg = !PF.bg;
+    pfSave(); eqApply(); applyVol(); npnSync(); render();
+  }
+  function sleepSheet() {
+    const o = [[0, 'Mati'], [5, '5 menit'], [10, '10 menit'], [15, '15 menit'], [30, '30 menit'], [45, '45 menit'], [60, '60 menit'], [90, '90 menit'], [-1, 'Sampai lagu selesai']];
+    openSheet('<b class="text-sm">Timer tidur</b><p class="muted text-xs" id="rm-slrem">' + (SL.end ? 'Lagu mati dalam ' + fmtRem(sleepRemain()) : SL.eot ? 'Lagu mati setelah lagu ini selesai' : 'Timer mati') + '</p><div class="rm-genres">' + o.map(x => '<button type="button" class="chip" data-sl="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>',
+      inner => inner.addEventListener('click', e => { const b = e.target.closest('[data-sl]'); if (!b) return; sleepSet(+b.dataset.sl); closeSheet(); }));
+  }
   function navTo(k) {
     closeNp(); if (location.hash !== '#ryntax-music') location.hash = 'ryntax-music';
     if (k === 'create') { ask('Nama playlist baru', 'Playlist ' + (L.pls.length + 1), 'Buat').then(n => { if (!n) return; const p = L.create(n); Util.toast('Playlist "' + p.name + '" dibuat'); V.pl = p.id; go('playlists'); window.scrollTo(0, 0); }); return; }
@@ -6453,7 +6571,15 @@ body.rm-on .rm{padding-bottom:2rem!important}
       } catch (x) { Util.toast('File tidak valid'); }
       e.target.value = '';
     });
+    root.addEventListener('input', e => {
+      const sl = e.target.closest('[data-eqb]'); if (!sl) return;
+      PF.gains[+sl.dataset.eqb] = +sl.value; PF.preset = 'custom'; eqApply(); pfSave();
+      const b = sl.parentNode && sl.parentNode.querySelector('b'); if (b) b.textContent = (+sl.value > 0 ? '+' : '') + sl.value;
+    });
+    root.addEventListener('change', e => { if (e.target.closest && e.target.closest('[data-eqb]')) render(); });
     root.addEventListener('click', async e => {
+      const pf = e.target.closest('[data-pf]'); if (pf) { pfSet(pf.dataset.pf); return; }
+      const sl0 = e.target.closest('[data-sl]'); if (sl0) { sleepSet(+sl0.dataset.sl); render(); return; }
       const tb = e.target.closest('[data-tab]'); if (tb) { go(tb.dataset.tab); return; }
       if (e.target.closest('[data-idonly]')) { V.idOnly = !V.idOnly; if (V.q) search(V.q, V.type); else render(); return; }
       const g = e.target.closest('[data-genre]'); if (g) { search(g.dataset.genre, 'genre'); return; }
