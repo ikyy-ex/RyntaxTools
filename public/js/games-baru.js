@@ -618,9 +618,9 @@ registerGame({
 @keyframes blPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
 .bl3d-stage{background:#0d0820}
 .bl3d-pwr{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:38px;height:min(64%,270px);border-radius:20px;padding:5px;background:rgba(13,8,32,.72);border:1px solid var(--ln);backdrop-filter:blur(6px);touch-action:none;--p:.55}
-.bl3d-pwr .trk{position:relative;width:100%;height:100%;border-radius:14px;overflow:hidden;background:linear-gradient(#22c55e,#eab308 55%,#ef4444)}
-.bl3d-pwr .msk{position:absolute;left:0;right:0;bottom:0;top:calc(var(--p)*100%);background:rgba(13,8,32,.84)}
-.bl3d-pwr .knb{position:absolute;left:-3px;right:-3px;top:calc(var(--p)*(100% - 26px));height:26px;border-radius:9px;background:linear-gradient(180deg,#fff,#d7dcea);color:#1b1233;font-size:.62rem;font-weight:900;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.bl3d-pwr .trk{position:relative;width:100%;height:100%;border-radius:14px;overflow:hidden;background:linear-gradient(to top,#22c55e,#eab308 55%,#ef4444)}
+.bl3d-pwr .msk{position:absolute;left:0;right:0;top:0;bottom:calc(var(--p)*100%);background:rgba(13,8,32,.84)}
+.bl3d-pwr .knb{position:absolute;left:-3px;right:-3px;bottom:calc(var(--p)*(100% - 26px));height:26px;border-radius:9px;background:linear-gradient(180deg,#fff,#d7dcea);color:#1b1233;font-size:.62rem;font-weight:900;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.5)}
 .bl3d-pwr.off,.bl3d-spad.off{opacity:.38;pointer-events:none}
 .bl3d-spad{position:absolute;right:12px;bottom:12px;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9dee9 60%,#aab2c4);border:3px solid rgba(13,8,32,.75);box-shadow:0 4px 14px rgba(0,0,0,.55);touch-action:none;--sy:0}
 .bl3d-spad::before,.bl3d-spad::after{content:"";position:absolute;background:rgba(0,0,0,.18)}
@@ -1255,7 +1255,7 @@ registerGame({
     E.pw.addEventListener('input', () => { power = E.pw.value / 100; E.pwv.textContent = E.pw.value + '%'; sendAim(); paintCtl(); });
     E.sp.addEventListener('input', () => { spin = E.sp.value / 100; paintCtl(); E.spv.textContent = spin === 0 ? 'normal' : (spin < 0 ? 'tarik ' : 'dorong ') + Math.abs(E.sp.value) + '%'; });
     E.shoot.addEventListener('click', () => { audio(); doShot(); });
-    /* ---- Bar kekuatan (tarik ke bawah, lepas = pukul) & panel efek bola ---- */
+    /* ---- Bar kekuatan (geser dari bawah ke atas, lepas = pukul) & panel efek bola ---- */
     let shownP = -1;
     function paintCtl(pv) {
       const p = pv == null ? power : pv;
@@ -1265,7 +1265,7 @@ registerGame({
     let pDrag = null;
     const setPowerFrom = e => {
       const r = E.pbar.querySelector('.trk').getBoundingClientRect();
-      const p = clamp((e.clientY - r.top) / r.height, 0.02, 1);
+      const p = clamp((r.bottom - e.clientY) / r.height, 0.02, 1);
       const old = power; E.pw.value = Math.round(p * 100); E.pw.dispatchEvent(new Event('input'));
       if (Math.floor(old * 12) !== Math.floor(p * 12)) sfx('tick');
     };
@@ -1625,7 +1625,8 @@ registerGame({
     }
     function topDist(aspect, portrait) {
       const t = Math.tan(V.camera.fov * Math.PI / 360);
-      const hl = HX + CUSH + 0.17, hs = HY + CUSH + 0.17;
+      const mg = portrait ? 0.17 : 0.115; /* landscape: meja dibuat memenuhi layar */
+      const hl = HX + CUSH + mg, hs = HY + CUSH + mg;
       const vh = portrait ? hl : hs, vw = portrait ? hs : hl;
       return Math.max(vh / t, vw / (t * aspect));
     }
@@ -1635,9 +1636,10 @@ registerGame({
       let px, py, pz, tx = 0, ty = 0, tz = 0, k;
       const overview = phase === 'roll' || phase === 'wait' || phase === 'over' || !S.balls[0].on;
       if (camMode === 'top') {
-        /* Tampilan atas selalu tegak: sisi pemukul di bawah, tembakan mengarah dari bawah ke atas layar */
-        const d = topDist(aspect, true);
-        px = -d * 0.02; py = d; pz = 0;
+        /* Portrait: meja tegak (sisi pemukul di bawah). Landscape: meja mendatar memenuhi layar (sisi pemukul di kiri, segitiga bola di kanan) */
+        const d = topDist(aspect, portrait);
+        if (portrait) { px = -d * 0.02; py = d; pz = 0; }
+        else { px = 0; py = d; pz = d * 0.02; }
         k = 1 - Math.exp(-dt * 5);
       } else if (overview) {
         const back = portrait ? 2.2 : 1.6, h = portrait ? 2.0 : 1.35;

@@ -1577,6 +1577,14 @@ html.dark .pg-st{color:#f1f5f9}
 .sn-pn.ready .sn-dice{cursor:pointer;animation:snReady 1s ease-in-out infinite}
 .sn-dice.roll{animation:pgRoll .5s ease-in-out!important}
 @keyframes snReady{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,.8),0 3px 8px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 9px rgba(245,197,66,0),0 3px 8px rgba(0,0,0,.35)}}
+/* ===== Ludo mode landscape: papan pas satu layar, panel pemain + dadu di sudut ===== */
+.rx-land.rx-eff-land:has(.pg-board.lu){background:radial-gradient(120% 100% at 50% 35%,#24408f 0%,#13224f 55%,#080e24 100%)!important;color:#fff}
+.rx-land.rx-eff-land .rx-land-body .arc.pg:has(.pg-board.lu){max-width:none!important;width:100%;margin:0;background:transparent}
+.rx-land.rx-eff-land .rx-land-body .arc-stack .pg-board.lu{width:100%;margin:0}
+.rx-land.rx-eff-land .arc-stack:has(.pg-board.lu) .d3p>*{rotate:1 0 0 14deg!important;scale:.97!important;transform-origin:50% 55%!important;border:3px solid #f1d27a;box-shadow:0 14px 28px rgba(0,0,0,.55)}
+.rx-land.rx-eff-land .arc-stack:has(.pg-board.lu) .tk{rotate:1 0 0 -14deg!important}
+.lu-av{flex:none;box-sizing:border-box;width:clamp(30px,calc(var(--lh,100dvh) * .11),46px);height:clamp(30px,calc(var(--lh,100dvh) * .11),46px);border-radius:50%;border:3px solid var(--c);background:#fff center/cover no-repeat;color:var(--c);display:grid;place-items:center;font-weight:900;font-size:1rem;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.sn-pn.lu-pn .nm{max-width:84px}
 `;
   const ensurePg = () => { ensureCss(); if (document.getElementById('pg-css')) return; const s = document.createElement('style'); s.id = 'pg-css'; s.textContent = PG_CSS; document.head.appendChild(s); };
 
@@ -2020,7 +2028,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
   /* ---------- Papan Ludo ---------- */
   function buildLudo(host, X) {
     NR.load(); if (!document.getElementById('nr-css')) { const s = document.createElement('style'); s.id = 'nr-css'; s.textContent = NR.CSS; document.head.appendChild(s); }
-    host.innerHTML = '<div class="d3p"><div class="pg-board" data-bd></div></div>';
+    host.innerHTML = '<div class="d3p"><div class="pg-board lu" data-bd></div></div>';
     const bd = host.querySelector('.pg-board'), u = 100 / 15, hom = {}, stc = {}, star = {}; let h = '';
     LHOME.forEach((a, ci) => a.forEach(rc => hom[rc] = ci));
     LSTART.forEach((s, ci) => stc[LPATH[s]] = ci);
@@ -2181,6 +2189,44 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     },
     dice(V, n) { const d = V && V.querySelector('.sn-pn.last .sn-dice'); if (d) d.innerHTML = pipsHtml(n); },
     roll(V) { const d = V && V.querySelector('.sn-pn.last .sn-dice'); if (d) { d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); } }
+  };
+
+  /* ---------- Tampilan landscape Ludo: panel pemain (avatar + nama) di empat sudut sesuai warna kandang, dadu di samping avatar pemain yang sedang giliran ---------- */
+  const LSLOT = ['tl', 'tr', 'br', 'bl'];
+  const ludoSkin = {
+    sync(V, S, X) {
+      const stack = V.querySelector('.arc-stack'); if (!stack) return;
+      V._ls = S;
+      const n = S.seats.length;
+      let ov = stack.querySelector('.sn-corners');
+      const key = n + '|' + S.seats.join() + '|' + X.my + '|' + X.local;
+      if (!ov) { ov = document.createElement('div'); ov.className = 'sn-corners'; stack.appendChild(ov); }
+      ov._S = S; ov._X = X;
+      if (ov.dataset.k !== key) {
+        ov.dataset.k = key;
+        ov.innerHTML = '<div class="sn-stat"></div>' + S.seats.map((ci, j) => {
+          const slot = LSLOT[ci] || 'bl';
+          return '<div class="sn-pn lu-pn s-' + slot + (X.local && (slot === 'tl' || slot === 'tr') ? ' flip' : '') + '" data-j="' + j + '" style="--c:' + PCOL[ci] + '"><div class="sn-in"><div class="lu-av"></div><b class="nm"></b></div><div class="sn-dice" data-sd></div></div>';
+        }).join('');
+        ov.querySelectorAll('.sn-pn').forEach(pn => { pn.querySelector('.sn-dice').onclick = () => { const o = ov._S; if (o && o.turn === +pn.dataset.j && o.ph !== 'over') ov._X.roll(); }; });
+      }
+      ov.querySelectorAll('.sn-pn').forEach(pn => {
+        const j = +pn.dataset.j, on = S.turn === j && S.ph !== 'over';
+        pn.classList.toggle('on', on); pn.classList.toggle('last', on); pn.classList.toggle('gone', !!S.gone[j]); pn.classList.toggle('ready', on && !!X.canRoll());
+        const name = X.nm(j); pn.querySelector('.nm').textContent = (S.gone[j] ? '🤖 ' : '') + name;
+        const av = pn.querySelector('.lu-av'), src = X.av ? X.av(j) : '';
+        if (av.dataset.s !== src + '|' + name) {
+          av.dataset.s = src + '|' + name;
+          if (src) { av.style.backgroundImage = 'url("' + String(src).replace(/["\\\n\r]/g, '') + '")'; av.textContent = ''; }
+          else { av.style.backgroundImage = ''; av.textContent = (String(name).trim().charAt(0) || '?').toUpperCase(); }
+        }
+        pn.querySelector('.sn-dice').innerHTML = on && S.ph !== 'roll' && S.rid > 0 ? pipsHtml(S.dice) : '';
+      });
+      const st = V.querySelector('[data-st]'), sb = ov.querySelector('.sn-stat');
+      if (st && sb) sb.innerHTML = st.innerHTML;
+    },
+    dice(V, n) { const o = V && V._ls; if (o && o.ph === 'roll') return; const d = V && V.querySelector('.sn-pn.on .sn-dice'); if (d) d.innerHTML = pipsHtml(n); },
+    roll(V) { const d = V && V.querySelector('.sn-pn.on .sn-dice'); if (d) { d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); } }
   };
 
   /* ---------- Kerangka bersama (menu, room kode, giliran) ---------- */
@@ -2392,7 +2438,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       let k = 0; const iv = setInterval(() => { diceFace(1 + rnd(6), S.d2 ? 1 + rnd(6) : 0); if (++k > 6) { clearInterval(iv); diceFace(n, S.d2); } }, 75);
     }
     const NMS = C.names || PNAME, nm = j => local ? NMS[S.seats[j]] : (j === my ? 'Kamu' : NMS[S.seats[j]]);
-    function skin() { if (C.skin && V && S) { try { C.skin.sync(V, S, { nm, my, local, canRoll, roll: () => { if (canRoll()) doAct({ k: 'roll' }); } }); } catch (e) { } } }
+    function skin() { if (C.skin && V && S) { try { C.skin.sync(V, S, { nm, my, local, canRoll, av: j => local ? (j === 0 ? PAV : '') : ((net.host ? avm() : net.av)[j] || ''), roll: () => { if (canRoll()) doAct({ k: 'roll' }); } }); } catch (e) { } } }
     function chips() {
       const p = V && V.querySelector('[data-pls]'); if (!p) return;
       p.innerHTML = S.seats.map((ci, j) => '<div class="pg-pl' + (S.turn === j && S.ph !== 'over' ? ' on' : '') + (S.gone[j] ? ' gone' : '') + '" style="--c:' + PCOL[ci] + '"><i></i><span>' + (S.gone[j] ? '🤖 ' : '') + esc(nm(j)) + '</span></div>').join('');
@@ -2443,7 +2489,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     lobby();
   }
 
-  const CLUDO = { name: 'Ludo', names: LNAME, prefix: 'ryntaxtools-ludo-v1-', icon: 'fa-dice', bg: 'linear-gradient(135deg,#ef4444,#f97316)', tag: 'Ludo Ninja! Pion Naruto, Kakashi, Minato & Sasuke 3D. Angka 6 untuk keluar kandang, makan pion lawan dengan jurus anime!', build: buildLudo };
+  const CLUDO = { name: 'Ludo', names: LNAME, prefix: 'ryntaxtools-ludo-v1-', icon: 'fa-dice', bg: 'linear-gradient(135deg,#ef4444,#f97316)', tag: 'Ludo Ninja! Pion Naruto, Kakashi, Minato & Sasuke 3D. Angka 6 untuk keluar kandang, makan pion lawan dengan jurus anime!', build: buildLudo, skin: ludoSkin };
   const CSNAKE = { name: 'Ular Tangga', prefix: 'ryntaxtools-ulartangga-v1-', icon: 'fa-dragon', bg: 'linear-gradient(135deg,#16a34a,#0d9488)', tag: 'Naik tangga, hindari ular, dan jadilah yang pertama sampai kotak 100.', build: buildSnake, skin: snakeSkin };
   const mountLudo = r => mountParty(r, LUDO, CLUDO), mountSnake = r => mountParty(r, SNAKE, CSNAKE);
 
