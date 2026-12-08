@@ -815,6 +815,7 @@ html.dark .arc{color:#f1f5f9}
           box.classList.add('ready');
           $('[data-st]').textContent = 'Menunggu lawan bergabung…';
           $('[data-a=copy]').disabled = false; $('[data-a=share]').disabled = false;
+          try { window.dispatchEvent(new CustomEvent('ryntax:invite-room', { detail: { code: code, game: 'chess', host: true } })); } catch (e) { }
           snd('tap');
         });
         peer.on('connection', conn => {
@@ -2340,6 +2341,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
           if (gen !== net.gen) return;
           const box = $('[data-code]'); box.innerHTML = code.split('').map((c, i) => '<span style="animation-delay:' + i * .06 + 's">' + c + '</span>').join(''); box.classList.add('ready');
           $('[data-st]').textContent = 'Menunggu teman bergabung…'; $('[data-a=copy]').disabled = false; $('[data-a=share]').disabled = false; snd('tap');
+          try { window.dispatchEvent(new CustomEvent('ryntax:invite-room', { detail: { code: code, game: /ludo/.test(C.prefix) ? 'ludo' : /ulartangga/.test(C.prefix) ? 'snake' : /monopoli/.test(C.prefix) ? 'mono' : C.prefix, host: true } })); } catch (e) { }
         });
         peer.on('connection', conn => {
           if (gen !== net.gen) return;
@@ -2848,7 +2850,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
 .dc{display:none!important}
 .thr{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}
 .td{position:absolute;left:0;top:0;width:var(--ds,44px);height:var(--ds,44px);margin:calc(var(--ds,44px)/-2) 0 0 calc(var(--ds,44px)/-2);opacity:0;perspective:520px;will-change:transform}
-.td.on{opacity:1;backface-visibility:hidden;contain:layout style}
+.td.on{opacity:1}
 .td .sd{position:absolute;left:8%;top:62%;width:84%;height:44%;border-radius:50%;background:radial-gradient(#000a,#0000 70%)}
 .td .lf{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
 .td .tcb{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
@@ -2933,18 +2935,19 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       let W = 0, H = 0, ds = 44, raf = 0, drag = null, atReady = false, sT = 0, minT = 0, hT = 0;
       const D = TD.map((e, k) => ({ e, k, lf: e.querySelector('.lf'), cb: e.querySelector('.tcb'), sd: e.querySelector('.sd'), x: 0, y: 0, z: 0, rx: -28, ry: -32, rz: 0, st: 'hide', last: 0 }));
       const where = () => D.some(d => d.st === 'still' && d.at === 'rest') ? 'rest' : 'ready';
-      const rest = k => [W / 2 + (k ? 1 : -1) * ds * .85, H / 2 + (k ? .25 : -.25) * ds];
+      const rest = k => [W / 2 + (k ? 1 : -1) * ds * .85, Math.min(H - ds * 1.6, vis(1).b - ds * 1.1) + (k ? .12 : -.12) * ds];
       const rdy = k => [W / 2 + (k ? 1 : -1) * ds * .85, H - ds * 1.95];
       const busy = () => D.some(d => d.st !== 'still' && d.st !== 'hide');
       const rnd2 = () => (Math.random() < .5 ? -1 : 1) * (.45 + Math.random() * .6);
-      /* batas atas area yang benar-benar terlihat di layar (dalam koordinat scene) agar dadu tidak pernah keluar layar */
-      let vtC = 0, vtT = 0;
-      const visTop = () => {
-        const now = performance.now(); if (now - vtT < 120) return vtC; vtT = now; vtC = 0;
+      /* batas atas/bawah area scene yang benar-benar terlihat di layar (koordinat scene); di-cache supaya tidak memaksa layout tiap frame */
+      let vC = { t: 0, b: 0 }, vT = -1e9;
+      const vis = force => {
+        const now = performance.now(); if (!force && now - vT < 600) return vC; vT = now; vC = { t: 0, b: H || sc.clientHeight || 0 };
         try { const r = sc.getBoundingClientRect(), cw = sc.clientWidth || 1, ch = sc.clientHeight || 1, kx = r.width / cw, ky = r.height / ch;
-          if (ky > 0 && Math.abs(kx - ky) < .06 && r.top < 0) vtC = Math.min(ch * .4, -r.top / ky); } catch (e) { }
-        return vtC;
+          if (ky > 0 && Math.abs(kx - ky) < .06) { vC.t = Math.max(0, Math.min(ch * .4, -r.top / ky)); vC.b = Math.min(ch, Math.max(ch * .6, (innerHeight - r.top) / ky)); } } catch (e) { }
+        return vC;
       };
+      const visTop = () => vis().t;
       const paint = d => {
         if (d.z > 0 && (d.st === 'fly' || d.st === 'settle' || d.st === 'move' || d.st === 'drag')) { const lim = visTop() + ds * .85; if (d.y - d.z < lim) d.z = Math.max(0, d.y - lim); }
         d.e.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0)';
@@ -2967,10 +2970,16 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
           const dt = Math.min(40, now - (d.last || now)); d.last = now;
           if (d.st === 'fly') {
             live = true; const t = now - d.t0; if (t < 0) return;
-            if (t < d.D1) { const p = t / d.D1, q = 1 - Math.pow(1 - p, 3); d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - p) + 4 * d.h * p * (1 - p); }
-            else if (t < d.D1 + d.D2) { if (!d.hit) { d.hit = 1; X.snd('dice'); } const p = (t - d.D1) / d.D2; d.x = d.x1 + d.dx2 * p; d.y = d.y1 + d.dy2 * p; d.z = 4 * d.h2 * p * (1 - p); }
-            else { d.st = 'tumble'; d.tu = now; d.z = 0; d.x = d.x1 + d.dx2; d.y = d.y1 + d.dy2; }
-            d.rx += d.wx * dt; d.ry += d.wy * dt; d.rz += d.wz * dt; paint(d);
+            /* satu lintasan kontinu: meluncur turun ke bawah sambil memantul 4x (tinggi pantulan mengecil), putaran melambat halus */
+            const p = Math.min(1, t / d.T), e = 1 - Math.pow(1 - p, 2.2);
+            d.x = d.x0 + (d.x1 - d.x0) * e; d.y = d.y0 + (d.y1 - d.y0) * e;
+            let z = 0, a0 = 0;
+            for (let i = 0; i < d.sg.length; i++) { const sgm = d.sg[i]; if (p <= sgm[0]) { const u = (p - a0) / (sgm[0] - a0); z = 4 * sgm[1] * u * (1 - u); if (i === 0) z += d.z0 * (1 - u); break; } a0 = sgm[0]; }
+            d.z = z;
+            while (d.bi < d.sg.length && p >= d.sg[d.bi][0]) { if (d.bi < 3) X.snd('dice'); d.bi++; }
+            const rk = 1 - .7 * p; d.rx += d.wx * dt * rk; d.ry += d.wy * dt * rk; d.rz += d.wz * dt * rk;
+            if (p >= 1) { d.st = 'tumble'; d.tu = now; d.z = 0; d.x = d.x1; d.y = d.y1; }
+            paint(d);
           } else if (d.st === 'tumble') {
             live = true; d.rx += d.wx * .3 * dt; d.ry += d.wy * .3 * dt; d.rz += d.wz * .3 * dt; paint(d);
             if (now - d.tu > 7000) { d.st = 'still'; d.at = 'rest'; }
@@ -2991,18 +3000,14 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       const show = () => D.forEach(d => d.e.classList.add('on'));
       function fly(sx, sy, vx, vy, auto) {
         const now = performance.now(), sp = Math.min(3, Math.hypot(vx, vy)); atReady = false; show(); clearTimeout(hT); thH.classList.remove('on');
+        const V = vis(1), vt = V.t, cx = v => Math.max(ds * .9, Math.min(W - ds * .9, v)), cy = v => Math.max(ds * 1.1 + vt, Math.min(V.b - ds * .9, v));
         D.forEach((d, k) => {
-          const q = rest(k), x0 = auto ? rdy(k)[0] : sx + (k ? 1 : -1) * ds * .7, y0 = auto ? rdy(k)[1] : sy;
-          d.st = 'fly'; d.hit = 0; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : d.z; d.x = x0; d.y = y0;
-          d.x1 = q[0] + Math.max(-ds, Math.min(ds, vx * ds * .45)); d.y1 = q[1] + Math.max(-ds * .6, Math.min(ds * .6, vy * ds * .35));
-          d.h = ds * (1.5 + Math.min(1.5, sp)); d.D1 = auto ? 520 : 560 + Math.random() * 80; d.D2 = 240; d.h2 = ds * .45; d.dx2 = (Math.random() - .5) * ds * .5; d.dy2 = (Math.random() - .5) * ds * .3;
-          d.wx = rnd2(); d.wy = rnd2(); d.wz = rnd2() * .5; minT = Math.max(minT, d.t0 + d.D1 + 120);
-          /* jaga dadu tetap terlihat: titik awal/akhir di dalam layar & tinggi lompatan dibatasi agar tidak keluar dari tepi atas */
-          { const vt = visTop(), cx = v => Math.max(ds * .9, Math.min(W - ds * .9, v)), cy = v => Math.max(ds * 1.1 + vt, Math.min(H - ds * .9, v));
-            d.x0 = cx(d.x0); d.y0 = cy(d.y0); d.x1 = cx(d.x1); d.y1 = cy(d.y1); d.x = d.x0; d.y = d.y0;
-            d.dx2 = cx(d.x1 + d.dx2) - d.x1; d.dy2 = cy(d.y1 + d.dy2) - d.y1;
-            let h = d.h; for (let it = 0; it < 14; it++) { let ok = true; for (let p = .05; p < 1; p += .05) { const q = 1 - Math.pow(1 - p, 3), y = d.y0 + (d.y1 - d.y0) * q, z = d.z0 * (1 - p) + 4 * h * p * (1 - p); if (y - z < ds * 1.15 + vt) { ok = false; break; } } if (ok) break; h *= .82; }
-            d.h = Math.max(h, ds * .3); d.h2 = Math.min(d.h2, d.h * .6 + ds * .1); }
+          const q = rest(k), x0 = auto ? W / 2 + (k ? 1 : -1) * ds * .85 : cx(sx + (k ? 1 : -1) * ds * .7), y0 = auto ? vt + ds * 1.3 : cy(sy);
+          d.st = 'fly'; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : Math.min(d.z || 0, ds * .6); d.x = x0; d.y = y0; d.bi = 0;
+          d.x1 = cx(q[0] + (auto ? 0 : Math.max(-ds * .5, Math.min(ds * .5, vx * ds * .25)))); d.y1 = q[1];
+          d.T = auto ? 1150 : 1250; const h0 = ds * (.9 + Math.min(1, sp) * .5);
+          d.sg = [[.34, h0], [.62, h0 * .42], [.82, h0 * .16], [1, h0 * .05]];
+          d.wx = rnd2(); d.wy = rnd2(); d.wz = rnd2() * .5; minT = Math.max(minT, d.t0 + d.T + 60);
         });
         kick();
       }
@@ -3198,6 +3203,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     ensureCss();
     openToolDetail(g);
   }
+  window.RTX_openGame = open; /* dipakai js/game-invite.js untuk membuka game dari undangan teman */
   return { open: open };
 })();
 

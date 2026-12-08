@@ -140,7 +140,6 @@ registerGame({
       const a = B[i]; if (!a.on) continue;
       for (let j = i + 1; j < 16; j++) {
         const c = B[j]; if (!c.on) continue;
-        if (i === 0 && S.ban && S.ban.indexOf(j) >= 0) continue; /* bola lawan / bola terlarang: tidak bisa dipukul (ditembus) */
         const dx = c.x - a.x, dy = c.y - a.y, d2 = dx * dx + dy * dy;
         if (d2 >= D2) continue;
         let d = Math.sqrt(d2), nx, ny;
@@ -229,7 +228,6 @@ registerGame({
     c.on = true; c.vx = shot.vx; c.vy = shot.vy;
     const sp = Math.sqrt(shot.vx * shot.vx + shot.vy * shot.vy) || 1;
     S.spin = shot.sp || 0; S.spinDx = shot.vx / sp; S.spinDy = shot.vy / sp; S.spinUsed = false;
-    S.ban = banFor(S);
   }
   /* Bola yang tidak boleh dipukul pemain yang sedang giliran (kelompok lawan; bola 8 sebelum kelompoknya habis) */
   function banFor(S) {
@@ -258,7 +256,7 @@ registerGame({
     c.x = Math.max(-HX + R, Math.min(HX - R, c.x)); c.y = Math.max(-HY + R, Math.min(HY - R, c.y));
   }
   function cloneState(S) {
-    return { balls: S.balls.map(o => ({ n: o.n, x: o.x, y: o.y, vx: 0, vy: 0, on: o.on })), spin: 0, spinUsed: true, groups: S.groups.slice(), turn: S.turn };
+    return { balls: S.balls.map(o => ({ n: o.n, x: o.x, y: o.y, vx: 0, vy: 0, on: o.on })), spin: 0, spinUsed: true, groups: S.groups.slice() };
   }
   function runSim(S, shot) {
     const ev = newEv(); applyShot(S, shot);
@@ -303,7 +301,6 @@ registerGame({
   }
   function resolveShot(S, ev) {
     const p = S.turn, o = 1 - p, wasBreak = S.isBreak, target = S.shotTarget;
-    S.ban = null; fixCueOverlap(S);
     const potted = ev.potted, scratch = potted.includes(0), eightIn = potted.includes(8);
     let foul = false, reason = '';
     if (scratch) { foul = true; reason = 'scratch'; }
@@ -998,9 +995,14 @@ registerGame({
       const handRing = new T.Mesh(new T.RingGeometry(R * 1.35, R * 1.6, 40), new T.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.8, side: T.DoubleSide, depthWrite: false }));
       handRing.rotation.x = -Math.PI / 2; scene.add(handRing);
 
+      // tanda X (bidikan mengarah ke bola lawan)
+      const xc = document.createElement('canvas'); xc.width = xc.height = 128; { const g = xc.getContext('2d'); g.lineCap = 'round'; g.strokeStyle = '#000'; g.lineWidth = 26; g.beginPath(); g.moveTo(22, 22); g.lineTo(106, 106); g.moveTo(106, 22); g.lineTo(22, 106); g.stroke(); g.strokeStyle = '#ef4444'; g.lineWidth = 16; g.stroke(); }
+      const xTex = new T.CanvasTexture(xc);
+      const xMark = new T.Mesh(new T.PlaneGeometry(R * 2.6, R * 2.6), new T.MeshBasicMaterial({ map: xTex, transparent: true, depthWrite: false, depthTest: false }));
+      xMark.rotation.x = -Math.PI / 2; xMark.renderOrder = 20; xMark.visible = false; scene.add(xMark);
       const callRing = new T.Mesh(new T.RingGeometry(0.052, 0.074, 40), new T.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false }));
       callRing.rotation.x = -Math.PI / 2; callRing.visible = false; scene.add(callRing);
-      return { renderer, scene, camera, balls, cueRoot, cueSlide, cueMats, lines, lineMat, ghost, ring, handRing, callRing,
+      return { renderer, scene, camera, balls, cueRoot, cueSlide, cueMats, lines, lineMat, ghost, ring, xMark, handRing, callRing,
         ray: new T.Raycaster(), plane: new T.Plane(new T.Vector3(0, 1, 0), -R),
         camPos: new T.Vector3(-2, 1.2, 0), camTgt: new T.Vector3(0, 0, 0) };
     }
@@ -1082,6 +1084,7 @@ registerGame({
     }
     function doShot() {
       if (!canInput()) return;
+      { const h0 = castAim(S.aimAngle); if (h0.ball && banFor(S).indexOf(h0.ball.n) >= 0) { toast('Tidak boleh memukul bola lawan', 1800); return; } }
       const c = S.balls[0];
       const shot = makeShot(S.aimAngle, power, spin, c.x, c.y);
       shot.cp = targetFor(S, S.turn) === 'eight' ? S.callPocket : null;
@@ -1193,9 +1196,9 @@ registerGame({
     /* ---------- Bidikan & prediksi ---------- */
     function castAim(a) {
       const c = S.balls[0], dx = Math.cos(a), dy = Math.sin(a);
-      let best = 1e9, hit = null; const ban = banFor(S);
+      let best = 1e9, hit = null;
       for (let i = 1; i < 16; i++) {
-        const b = S.balls[i]; if (!b.on || ban.indexOf(i) >= 0) continue;
+        const b = S.balls[i]; if (!b.on) continue;
         const fx = c.x - b.x, fy = c.y - b.y, B = fx * dx + fy * dy, C = fx * fx + fy * fy - 4 * R * R, disc = B * B - C;
         if (disc < 0) continue;
         const t = -B - Math.sqrt(disc);
@@ -1643,7 +1646,7 @@ registerGame({
     function updateGuide() {
       const c = S.balls[0];
       const show = phase === 'aim' && c.on && S.winner == null;
-      V.lineMat.color.setHex(isLocalTurn() ? 0xffffff : 0xfbbf24);
+      V.lineMat.color.setHex(isLocalTurn() ? 0xffffff : 0xfbbf24); V.xMark.visible = false; V.ring.material.color.setHex(0xffffff); V.ghost.material.color.setHex(0xffffff);
       const y = R * 0.3;
       if (!show) { V.lines.forEach(l => { l.visible = false; }); V.ghost.visible = V.ring.visible = false; }
       else {
@@ -1654,6 +1657,11 @@ registerGame({
         setLine(V.lines[0], sx, sz, ox, oz, y, true);
         V.ghost.visible = V.ring.visible = true;
         V.ghost.position.set(ox, R, oz); V.ring.position.set(ox, 0.001, oz);
+        if (hit.ball && banFor(S).indexOf(hit.ball.n) >= 0) {
+          /* mengarah ke bola lawan: garis merah + tanda X di ujung bidikan, tembakan diblokir */
+          V.lineMat.color.setHex(0xef4444); V.ring.material.color.setHex(0xef4444); V.ghost.material.color.setHex(0xef4444);
+          V.xMark.position.set(ox, 0.004, oz); V.xMark.visible = true;
+        }
         if (hit.ball) {
           const b = hit.ball; let nx = b.x - ex, nz = b.y - ez; const d = Math.hypot(nx, nz) || 1; nx /= d; nz /= d;
           const cosv = hit.dx * nx + hit.dy * nz, L1 = 0.08 + 0.32 * Math.max(0, cosv);
