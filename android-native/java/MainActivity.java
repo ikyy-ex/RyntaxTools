@@ -1,7 +1,10 @@
 package id.my.ryntaxtools.app;
 
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.WebView;
 
 import androidx.activity.OnBackPressedCallback;
@@ -56,10 +59,30 @@ public class MainActivity extends BridgeActivity {
     private void hideStatusBar() {
         try {
             Window w = getWindow();
+            /* cara lama (semua versi Android): layar penuh tanpa bar status */
+            w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            if (Build.VERSION.SDK_INT >= 28) {
+                WindowManager.LayoutParams lp = w.getAttributes();
+                lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                w.setAttributes(lp);
+            }
+            /* cara baru (Android 11+, edge-to-edge): sembunyikan bar status lewat insets controller */
             WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
-            if (c == null) return;
-            c.hide(WindowInsetsCompat.Type.statusBars());
-            c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            if (c != null) {
+                c.hide(WindowInsetsCompat.Type.statusBars());
+                c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+            /* bila bar sempat muncul lagi (geser dari atas, keyboard, dll) sembunyikan kembali */
+            final View dv = w.getDecorView();
+            dv.setOnSystemUiVisibilityChangeListener(v -> dv.postDelayed(this::hideStatusBarQuiet, 1500));
+        } catch (Exception e) { /* abaikan */ }
+    }
+
+    private void hideStatusBarQuiet() {
+        try {
+            Window w = getWindow();
+            WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
+            if (c != null) c.hide(WindowInsetsCompat.Type.statusBars());
         } catch (Exception e) { /* abaikan */ }
     }
 
