@@ -23,7 +23,7 @@ html.rx-land-lock,html.rx-land-lock body{overflow:hidden!important;overscroll-be
 .rx-land-body>*{max-width:980px;margin-left:auto;margin-right:auto}
 .rx-land.rx-eff-land .rx-land-body .ch-board,.rx-land.rx-eff-land .rx-land-body .pg-board{width:min(100%,max(180px,calc(var(--lh,100dvh) - 84px)));margin-left:auto;margin-right:auto}
 .rx-land.rx-eff-land .rx-land-body .tt-board{max-width:min(340px,max(180px,calc(var(--lh,100dvh) - 110px)))}
-.rx-land-x{position:absolute;z-index:50;right:calc(8px + env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));width:30px;height:30px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;font:700 .85rem/1 inherit;font-family:inherit;color:#fff;background:rgba(0,0,0,.42);cursor:pointer;opacity:.85}
+.rx-land-x{position:absolute;z-index:50;left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(6px + env(safe-area-inset-top,0px));width:34px;height:34px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;font-size:.95rem;line-height:1;font-family:inherit;color:#222;background:#f5c542;box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer}
 .rx-land:has([data-a=exit],[data-gf-exit]) .rx-land-x{display:none}
 .rx-land-cf{position:absolute;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,14,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .rx-land-cf .card{width:100%;max-width:340px;border-radius:22px;padding:24px 20px 18px;text-align:center;color:#fff;background:linear-gradient(180deg,rgba(30,38,62,.98),rgba(15,20,36,.98));border:1px solid rgba(148,163,255,.28);box-shadow:0 24px 60px rgba(0,0,0,.55)}
@@ -176,7 +176,7 @@ html.rx-land-lock,html.rx-land-lock body{overflow:hidden!important;overscroll-be
       const portal = document.createElement('div'); portal.className = 'rx-land';
       const cs = getComputedStyle(root);
       portal.style.background = bgOf(ph.parentNode); portal.style.color = cs.color;
-      portal.innerHTML = '<button type="button" class="rx-land-x" data-x aria-label="Keluar">✕</button><div class="rx-land-body"></div>';
+      portal.innerHTML = '<button type="button" class="rx-land-x" data-x aria-label="Keluar"><i class="fas fa-arrow-left"></i></button><div class="rx-land-body"></div>';
       const body = portal.querySelector('.rx-land-body');
       document.body.appendChild(portal); body.appendChild(root);
       const prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';

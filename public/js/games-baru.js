@@ -558,6 +558,13 @@ registerGame({
 .bl3d-tools{position:absolute;top:8px;right:8px;display:flex;gap:6px}
 .bl3d-tools button{width:36px;height:36px;border-radius:10px;background:rgba(10,15,28,.6);backdrop-filter:blur(6px);border:1px solid var(--ln);font-size:.85rem;display:grid;place-items:center}
 .bl3d-back{position:absolute;top:8px;left:8px}
+.bl3d-cf{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,14,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.bl3d-cf .card{width:100%;max-width:340px;border-radius:22px;padding:24px 20px 18px;text-align:center;color:#fff;background:linear-gradient(180deg,rgba(30,38,62,.98),rgba(15,20,36,.98));border:1px solid rgba(148,163,255,.28);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.bl3d-cf .ico{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;background:rgba(239,68,68,.15);box-shadow:0 0 0 6px rgba(239,68,68,.08)}
+.bl3d-cf h4{margin:0 0 6px;font-size:1.08rem;font-weight:700}.bl3d-cf p{margin:0;font-size:.86rem;line-height:1.5;color:#a1a1aa}
+.bl3d-cf .row{display:flex;gap:10px;margin-top:18px}
+.bl3d-cf .row button{flex:1;border:0;border-radius:14px;padding:12px;font:700 .92rem inherit;font-family:inherit;cursor:pointer;color:#fff}
+.bl3d-cf .no{background:rgba(255,255,255,.08)}.bl3d-cf .yes{background:linear-gradient(135deg,#ef4444,#be123c)}
 .bl3d-back button{height:36px;padding:0 12px;border-radius:10px;background:rgba(10,15,28,.6);backdrop-filter:blur(6px);border:1px solid var(--ln);font-size:.8rem;font-weight:700}
 .bl3d-hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:.72rem;color:#cbd5e1;background:rgba(10,15,28,.55);padding:4px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 .bl3d-toast{position:absolute;left:50%;top:54px;transform:translate(-50%,-8px);background:rgba(10,15,28,.82);border:1px solid var(--ln);padding:8px 14px;border-radius:12px;font-weight:700;font-size:.85rem;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;text-align:center;max-width:90%}
@@ -1357,7 +1364,18 @@ registerGame({
       E.status.textContent = msg || '';
       leaveFull();
     }
-    E.menuBtn.addEventListener('click', () => { if (mode === 'online') netSend({ t: 'bye' }); cleanupNet(); showMenu(''); });
+    const leaveGame = () => { if (mode === 'online') netSend({ t: 'bye' }); cleanupNet(); showMenu(''); };
+    /* peringatan sebelum keluar (sama seperti game lain); tanpa peringatan bila permainan sudah selesai */
+    E.menuBtn.addEventListener('click', () => {
+      if (phase === 'over' || phase === 'menu') return leaveGame();
+      if (document.querySelector('.bl3d-cf')) return;
+      const d = document.createElement('div'); d.className = 'bl3d-cf'; d.setAttribute('role', 'alertdialog');
+      d.innerHTML = '<div class="card"><div class="ico">\u{1F6AA}</div><h4>Keluar dari game?</h4><p>' + (mode === 'online' ? 'Permainan akan berakhir dan lawanmu akan diberi tahu.' : 'Permainan yang sedang berjalan akan dihentikan.') + '</p><div class="row"><button type="button" class="no">Batal</button><button type="button" class="yes">Keluar</button></div></div>';
+      d.addEventListener('click', e => { if (e.target === d) d.remove(); });
+      d.querySelector('.no').onclick = () => d.remove();
+      d.querySelector('.yes').onclick = () => { d.remove(); leaveGame(); };
+      (document.fullscreenElement || document.body).appendChild(d);
+    });
     E.ovMenu.addEventListener('click', () => { if (mode === 'online') netSend({ t: 'bye' }); cleanupNet(); showMenu(''); });
     E.again.addEventListener('click', () => {
       if (mode === 'online') {
