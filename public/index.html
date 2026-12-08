@@ -107,7 +107,7 @@
 <body>
 
     <!-- Animasi pembuka: Loading (langit bintang + warp) -> Sambutan -> Web (langit bintang yang sama) -->
-    <script src="js/rx-notif.js?v=20261206-nt10"></script>
+    <script src="js/rx-notif.js?v=20261206-nt9"></script>
     <script src="js/sky.js?v=20261203-sky1"></script>
     <div id="rt-loader" role="status" aria-label="Memuat RyntaxTools">
         <style>
@@ -508,7 +508,7 @@
     <div id="fx-bar"></div>
     <div id="toast" role="status" aria-live="polite"></div>
 
-    <script src="js/app.js?v=20261206-nt10"></script>
+    <script src="js/app.js?v=20261206-nt9"></script>
 <script src="js/tools-media.js?v=20261206-md1"></script>
 <script src="js/tools-baru.js?v=20261206-tb5"></script>
 <script src="js/games-baru.js?v=20261202-bil2"></script>
@@ -978,7 +978,16 @@ async function renderFriends(sec) {
   body.querySelector("#sb-friend-send").onclick=async()=>{
     const username=body.querySelector("#sb-friend-name").value.trim().toLowerCase().replace(/^@/,"");
     if(!username)return;
-    const {data:profile,error}=await sb.from("profiles").select("id").eq("username",username).maybeSingle();
+    /* Leaderboard menampilkan nama tampilan, jadi cari lewat username ATAU nama tampilan (tanpa peduli huruf besar/kecil) */
+    const esc_=username.replace(/[%,()\\]/g,"").replace(/_/g,"\\_");
+    let profile=null,error=null;
+    ({data:profile,error}=await sb.from("profiles").select("id,username").ilike("username",esc_).limit(1).maybeSingle());
+    if(!profile&&!error){
+      const r=await sb.from("profiles").select("id,username").ilike("display_name",esc_).limit(2);
+      error=r.error;
+      if(!error&&r.data&&r.data.length>1)return notice("Ada beberapa pengguna dengan nama itu. Gunakan username (@) persisnya.");
+      profile=r.data&&r.data[0]||null;
+    }
     if(error||!profile)return notice("Username tidak ditemukan.");
     if(profile.id===currentUser.id)return notice("Tidak dapat menambahkan diri sendiri.");
     const {error:sendError}=await sb.from("community_friend_requests").insert({sender_id:currentUser.id,receiver_id:profile.id});
@@ -1002,7 +1011,7 @@ async function renderBoard(sec) {
   body.innerHTML=error?`<div class="rt-card">${esc(error.message)}</div>`:
     `<div class="rt-card">${data.map((p,i)=>`<div class="rt-row-line">
       <b style="width:30px;color:${i===0?"var(--rt-amber)":"var(--rt-muted)"}">${i+1}</b>
-      <span style="flex:1">${styledName(p.id, p.id===currentUser.id ? (localMe()?.displayName||localMe()?.username||p.display_name||p.username) : (p.display_name||p.username||"Pengguna"))} ${p.id===currentUser.id?"(Anda)":""}</span>
+      <span style="flex:1">${styledName(p.id, p.id===currentUser.id ? (localMe()?.displayName||localMe()?.username||p.display_name||p.username) : (p.display_name||p.username||"Pengguna"))} ${p.id===currentUser.id?"(Anda)":""}${p.username?` <small style="color:var(--rt-muted)">@${esc(p.username)}</small>`:""}</span>
       <b>Level ${p._lvl}</b></div>`).join("")||"Belum ada peringkat."}</div>`;
 }
 /* Leaderboard di halaman Profil/Rewards: data yang sama dengan tab Global Chat */
