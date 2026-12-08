@@ -2849,14 +2849,20 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
 .pg-throw [data-roll],.pg-throw .pg-dice{display:none!important}
 .dc{display:none!important}
 .thr{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}
-.td{position:absolute;left:0;top:0;width:var(--ds,44px);height:var(--ds,44px);margin:calc(var(--ds,44px)/-2) 0 0 calc(var(--ds,44px)/-2);opacity:0;perspective:520px;will-change:transform}
+.td{position:absolute;left:0;top:0;width:var(--ds,44px);height:var(--ds,44px);margin:calc(var(--ds,44px)/-2) 0 0 calc(var(--ds,44px)/-2);opacity:0;perspective:560px;will-change:transform,filter}
 .td.on{opacity:1}
-.td .sd{position:absolute;left:8%;top:62%;width:84%;height:44%;border-radius:50%;background:radial-gradient(#000a,#0000 70%)}
+.td .sd{position:absolute;left:2%;top:58%;width:96%;height:52%;border-radius:50%;background:radial-gradient(#0009,#0000 68%)}
 .td .lf{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
 .td .tcb{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
-.tf{position:absolute;inset:0;background:linear-gradient(135deg,#fff,#d5dae2);border-radius:calc(var(--ds,44px)*.17);display:grid;grid:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--ds,44px)*.13);backface-visibility:hidden;box-shadow:inset 0 0 0 1px #0003,inset 0 -3px 6px #0002}
-.tf span{margin:auto;width:64%;aspect-ratio:1;border-radius:50%}.tf span.p{background:radial-gradient(circle at 35% 30%,#555,#000)}.tf.a1 span.p{background:radial-gradient(circle at 35% 30%,#f87171,#b91c1c)}
+.tf,.tc{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.tf{border-radius:calc(var(--ds,44px)*.22);background:linear-gradient(145deg,#fffefb 0%,#f3f1ea 55%,#e2e0d8 100%);display:grid;grid:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--ds,44px)*.14);box-shadow:inset 0 0 0 calc(var(--ds,44px)*.012) rgba(120,108,90,.28),inset 0 calc(var(--ds,44px)*-.04) calc(var(--ds,44px)*.08) rgba(120,105,80,.22),inset 0 calc(var(--ds,44px)*.03) calc(var(--ds,44px)*.05) rgba(255,255,255,.9)}
+.tc{inset:4.5%;background:#e6e3db}
+.tf::after,.tc::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,var(--hl,0)) 0%,rgba(255,255,255,0) 50%),rgba(38,48,92,var(--sh,.12))}
+.tf span{margin:auto;width:80%;aspect-ratio:1;border-radius:50%}
+.tf span.p{background:radial-gradient(circle at 38% 32%,#4b4b4b 0,#141414 45%,#000 100%);box-shadow:inset 0 calc(var(--ds,44px)*.012) calc(var(--ds,44px)*.02) rgba(255,255,255,.16),0 0 0 calc(var(--ds,44px)*.01) rgba(0,0,0,.14)}
+.tf.a1 span.p{width:108%;background:radial-gradient(circle at 38% 32%,#ff9a8f 0,#e82a2a 45%,#a40d0d 100%)}
 .tf.a1{transform:translateZ(calc(var(--ds,44px)/2))}.tf.a6{transform:rotateY(180deg) translateZ(calc(var(--ds,44px)/2))}.tf.a2{transform:rotateY(90deg) translateZ(calc(var(--ds,44px)/2))}.tf.a5{transform:rotateY(-90deg) translateZ(calc(var(--ds,44px)/2))}.tf.a3{transform:rotateX(90deg) translateZ(calc(var(--ds,44px)/2))}.tf.a4{transform:rotateX(-90deg) translateZ(calc(var(--ds,44px)/2))}
+.tc.a1{transform:translateZ(calc(var(--ds,44px)*.455))}.tc.a6{transform:rotateY(180deg) translateZ(calc(var(--ds,44px)*.455))}.tc.a2{transform:rotateY(90deg) translateZ(calc(var(--ds,44px)*.455))}.tc.a5{transform:rotateY(-90deg) translateZ(calc(var(--ds,44px)*.455))}.tc.a3{transform:rotateX(90deg) translateZ(calc(var(--ds,44px)*.455))}.tc.a4{transform:rotateX(-90deg) translateZ(calc(var(--ds,44px)*.455))}
 .thr-h{position:absolute;left:50%;bottom:50px;transform:translateX(-50%);z-index:13;background:#000a;color:#fde047;font:800 .78rem var(--font-head);padding:3px 12px;border-radius:99px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
 .thr-h.on{opacity:1;animation:thrH 1.4s ease-in-out infinite}
 @keyframes thrH{50%{transform:translateX(-50%) translateY(-4px)}}
@@ -2921,7 +2927,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     h += bx(44, 22, .8, 12, 10, 4, '#f1f5f9', 'win') + bx(43, 21, 4.8, 14, 12, .8, '#38bdf8') + bx(48, 25, 5.6, 4, 4, 2, '#e0f2fe', 'win');
     h += bx(41, 70, .8, 17, 12, .7, '#f1f5f9') + bx(42, 71, 1.5, 15, 10, .9, '#f97316', 'dk', '?');
     h += [[43, 60], [58, 60]].map((q, k) => '<div class="dc" style="left:' + q[0] + '%;top:' + q[1] + '%"><div class="dj" data-dj><div class="cb" data-cb="' + k + '">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="cf f' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('');
-    h += '</div></div><div class="g3-cards" data-kc><div class="kt" data-kt></div><div class="kr" data-kr></div></div><div class="mg-pn" data-pn></div><div class="mg-dec" data-dec></div><div class="thr" data-thr>' + [0, 1].map(k => '<div class="td" data-td="' + k + '"><i class="sd"></i><div class="lf"><div class="tcb">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="tf a' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('') + '</div><div class="thr-h" data-th>🎲 Geser lalu lepas dadu untuk melempar</div>';
+    h += '</div></div><div class="g3-cards" data-kc><div class="kt" data-kt></div><div class="kr" data-kr></div></div><div class="mg-pn" data-pn></div><div class="mg-dec" data-dec></div><div class="thr" data-thr>' + [0, 1].map(k => '<div class="td" data-td="' + k + '"><i class="sd"></i><div class="lf"><div class="tcb">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="tc a' + n + '"></div><div class="tf a' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('') + '</div><div class="thr-h" data-th>🎲 Geser lalu lepas dadu untuk melempar</div>';
     host.innerHTML = '<div class="mg-cash" data-cs></div><div class="g3" data-sc>' + h + '</div>';
     const $q = s => host.querySelector(s), sc = $q('[data-sc]'), bd = $q('[data-bd]'), cs = $q('[data-cs]'), dec = $q('[data-dec]'), pn = $q('[data-pn]'), rd = $q('[data-rd]'), kc = $q('[data-kc]'), kt = $q('[data-kt]'), kr = $q('[data-kr]'), cbs = host.querySelectorAll('[data-cb]'), djs = host.querySelectorAll('[data-dj]');
     dec.onclick = e => { const b = e.target.closest('[data-o]'); if (b) X.pick(+b.dataset.o); };
@@ -2933,12 +2939,23 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     /* Dadu 3D yang dilempar dengan gestur: tahan, geser, lepas. Dadu terbang, memantul, berguling lalu berhenti sesuai hasil. */
     const DICE = (() => {
       let W = 0, H = 0, ds = 44, raf = 0, drag = null, atReady = false, sT = 0, minT = 0, hT = 0;
-      const D = TD.map((e, k) => ({ e, k, lf: e.querySelector('.lf'), cb: e.querySelector('.tcb'), sd: e.querySelector('.sd'), x: 0, y: 0, z: 0, rx: -28, ry: -32, rz: 0, st: 'hide', last: 0 }));
-      const where = () => D.some(d => d.st === 'still' && d.at === 'rest') ? 'rest' : 'ready';
+      /* ---- Rotasi benda tegar (quaternion [x,y,z,w]): putaran halus tanpa gimbal/patah, lalu mendarat tepat di angka hasil ---- */
+      const RAD = Math.PI / 180, NL = [null, [0, 0, 1], [1, 0, 0], [0, -1, 0], [0, 1, 0], [-1, 0, 0], [0, 0, -1]], LT = [-.42, -.72, .55];
+      const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+      const qn = q => { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
+      const qa = (x, y, z, r) => { const s = Math.sin(r / 2); return [x * s, y * s, z * s, Math.cos(r / 2)]; };
+      const qx = a => qa(1, 0, 0, a * RAD), qy = a => qa(0, 1, 0, a * RAD), qz = a => qa(0, 0, 1, a * RAD);
+      const qd = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+      const qs = (a, b, t) => { let d = qd(a, b); if (d < 0) { b = [-b[0], -b[1], -b[2], -b[3]]; d = -d; } if (d > .9995) return qn([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]); const th = Math.acos(d), s = Math.sin(th), k0 = Math.sin((1 - t) * th) / s, k1 = Math.sin(t * th) / s; return [a[0] * k0 + b[0] * k1, a[1] * k0 + b[1] * k1, a[2] * k0 + b[2] * k1, a[3] * k0 + b[3] * k1]; };
+      const qM = q => { const x = q[0], y = q[1], z = q[2], w = q[3]; return [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]; };
+      const QR = qm(qx(-28), qy(-32));            /* pose siap lempar / pose lihat: sisi depan, atas & samping terlihat (seperti di GIF) */
+      const D = TD.map((e, k) => ({ e, k, lf: e.querySelector('.lf'), cb: e.querySelector('.tcb'), sd: e.querySelector('.sd'), fc: [1, 2, 3, 4, 5, 6].map(n => e.querySelectorAll('.a' + n)), fs: [], x: 0, y: 0, z: 0, q: QR, w: [0, 0, 0], bl: 0, bs: '', st: 'hide', last: 0 }));
       const rest = k => [W / 2 + (k ? 1 : -1) * ds * .85, Math.min(H - ds * 1.6, vis(1).b - ds * 1.1) + (k ? .12 : -.12) * ds];
       const rdy = k => [W / 2 + (k ? 1 : -1) * ds * .85, H - ds * 1.95];
       const busy = () => D.some(d => d.st !== 'still' && d.st !== 'hide');
-      const rnd2 = () => (Math.random() < .5 ? -1 : 1) * (.45 + Math.random() * .6);
+      const randW = () => { let x, y, z, l; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; l = x * x + y * y + z * z; } while (l > 1 || l < .06); l = Math.sqrt(l); const m = .016 + Math.random() * .009; return [x / l * m, y / l * m, z / l * m]; };
+      const wlen = d => Math.hypot(d.w[0], d.w[1], d.w[2]);
+      const spin = (d, dt, k) => { const m = wlen(d); if (m < 1e-6) return; d.q = qn(qm(qa(d.w[0] / m, d.w[1] / m, d.w[2] / m, m * dt * (k == null ? 1 : k)), d.q)); };
       /* batas atas/bawah area scene yang benar-benar terlihat di layar (koordinat scene); di-cache supaya tidak memaksa layout tiap frame */
       let vC = { t: 0, b: 0 }, vT = -1e9;
       const vis = force => {
@@ -2953,11 +2970,22 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         d.e.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0)';
         d.lf.style.transform = 'translate3d(0,' + (-d.z).toFixed(1) + 'px,0)';
         d.sd.style.transform = 'scale(' + Math.max(.55, 1 - d.z / (ds * 5)).toFixed(2) + ')'; d.sd.style.opacity = Math.max(.3, .9 - d.z / (ds * 4)).toFixed(2);
-        d.cb.style.transform = 'rotateX(' + d.rx.toFixed(1) + 'deg) rotateY(' + d.ry.toFixed(1) + 'deg) rotateZ(' + d.rz.toFixed(1) + 'deg)';
+        const R = qM(d.q);
+        d.cb.style.transform = 'matrix3d(' + R[0].toFixed(4) + ',' + R[3].toFixed(4) + ',' + R[6].toFixed(4) + ',0,' + R[1].toFixed(4) + ',' + R[4].toFixed(4) + ',' + R[7].toFixed(4) + ',0,' + R[2].toFixed(4) + ',' + R[5].toFixed(4) + ',' + R[8].toFixed(4) + ',0,0,0,0,1)';
+        /* cahaya per sisi ikut berputar -> sisi menghadap cahaya terang, sisi membelakangi lebih gelap */
+        for (let n = 1; n <= 6; n++) {
+          const v = NL[n], wz = R[6] * v[0] + R[7] * v[1] + R[8] * v[2]; if (wz < -.08) continue;
+          const wx = R[0] * v[0] + R[1] * v[1] + R[2] * v[2], wy = R[3] * v[0] + R[4] * v[1] + R[5] * v[2], dp = wx * LT[0] + wy * LT[1] + wz * LT[2];
+          const sh = Math.max(0, Math.min(.42, (.8 - dp) * .4)).toFixed(2), hl = Math.max(0, Math.min(.5, (dp - .5) * 1.2)).toFixed(2), key = sh + '|' + hl;
+          if (d.fs[n] !== key) { d.fs[n] = key; d.fc[n - 1].forEach(el => { el.style.setProperty('--sh', sh); el.style.setProperty('--hl', hl); }); }
+        }
+        /* blur gerak saat berputar cepat (dimatikan di mode grafis rendah) */
+        const b = sc.classList.contains('q-low') ? 0 : d.bl, bs = b > .35 ? (Math.min(2.2, Math.round(b * 2) / 2)) + 'px' : '';
+        if (d.bs !== bs) { d.bs = bs; d.e.style.filter = bs ? 'blur(' + bs + ')' : ''; }
       };
       const dims = () => {
         W = sc.clientWidth; H = sc.clientHeight; if (!W || !H) return false;
-        ds = Math.max(38, Math.round(Math.min(W, H) * .125)); sc.style.setProperty('--ds', ds + 'px');
+        ds = Math.max(38, Math.min(92, Math.round(Math.min(W, H) * .14))); sc.style.setProperty('--ds', ds + 'px');
         const S = Math.min(W * .96, H * 1.42); cam3.style.cssText += ';left:50%;top:50%;width:' + S + 'px;height:' + S + 'px;margin:' + (-S / 2) + 'px 0 0 ' + (-S / 2) + 'px';
         sc.style.setProperty('--u', (S / 100) + 'px');
         D.forEach(d => { if (d.st === 'still') { const q = d.at === 'rest' ? rest(d.k) : rdy(d.k); d.x = q[0]; d.y = q[1]; paint(d); } });
@@ -2970,28 +2998,31 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
           const dt = Math.min(40, now - (d.last || now)); d.last = now;
           if (d.st === 'fly') {
             live = true; const t = now - d.t0; if (t < 0) return;
-            /* satu lintasan kontinu: meluncur turun ke bawah sambil memantul 4x (tinggi pantulan mengecil), putaran melambat halus */
+            /* satu lintasan kontinu: loncat tinggi lalu memantul 4x (tinggi pantulan mengecil), putaran melambat halus */
             const p = Math.min(1, t / d.T), e = 1 - Math.pow(1 - p, 2.2);
             d.x = d.x0 + (d.x1 - d.x0) * e; d.y = d.y0 + (d.y1 - d.y0) * e;
             let z = 0, a0 = 0;
             for (let i = 0; i < d.sg.length; i++) { const sgm = d.sg[i]; if (p <= sgm[0]) { const u = (p - a0) / (sgm[0] - a0); z = 4 * sgm[1] * u * (1 - u); if (i === 0) z += d.z0 * (1 - u); break; } a0 = sgm[0]; }
             d.z = z;
             while (d.bi < d.sg.length && p >= d.sg[d.bi][0]) { if (d.bi < 3) X.snd('dice'); d.bi++; }
-            const rk = 1 - .7 * p; d.rx += d.wx * dt * rk; d.ry += d.wy * dt * rk; d.rz += d.wz * dt * rk;
-            if (p >= 1) { d.st = 'tumble'; d.tu = now; d.z = 0; d.x = d.x1; d.y = d.y1; }
+            const rk = 1 - .7 * p; spin(d, dt, rk); d.bl = wlen(d) * rk * ds * 2.4;
+            if (p >= 1) { d.st = 'tumble'; d.tu = now; d.z = 0; d.x = d.x1; d.y = d.y1; d.w = d.w.map(v => v * .3); }
             paint(d);
           } else if (d.st === 'tumble') {
-            live = true; d.rx += d.wx * .3 * dt; d.ry += d.wy * .3 * dt; d.rz += d.wz * .3 * dt; paint(d);
-            if (now - d.tu > 7000) { d.st = 'still'; d.at = 'rest'; }
+            live = true; const m = wlen(d); if (m > .0035) { const f = Math.max(Math.exp(-dt / 650), .0035 / m); d.w = d.w.map(v => v * f); }
+            spin(d, dt); d.bl = wlen(d) * ds * 2.4; paint(d);
+            if (now - d.tu > 7000) { d.st = 'still'; d.at = 'rest'; d.bl = 0; paint(d); }
           } else if (d.st === 'settle') {
-            live = true; const p = Math.min(1, (now - d.t0) / 460), q = 1 - Math.pow(1 - p, 3);
-            d.rx = d.rx0 + (d.rxf - d.rx0) * q; d.ry = d.ry0 + (d.ryf - d.ry0) * q; d.rz = d.rz0 + (d.rzf - d.rz0) * q;
-            d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = 4 * ds * .22 * p * (1 - p); paint(d);
-            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.z = 0; paint(d); }
+            /* berguling pelan lalu berhenti tepat di angka hasil: kecepatan putar menyambung dari tumble, melambat halus (ease-out) */
+            live = true; const p = Math.min(1, (now - d.t0) / d.D), p2 = p * p, p3 = p2 * p, q = (p3 - 2 * p2 + p) * d.m0 + (3 * p2 - 2 * p3); /* Hermite: kecepatan awal = kecepatan tumble, kecepatan akhir 0 */
+            d.q = qs(d.qa, d.qb, q);
+            d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = 4 * ds * .26 * p * (1 - p);
+            d.bl = Math.max(0, d.m0 * (3 * p2 - 4 * p + 1) + 6 * p * (1 - p)) * d.ang / d.D * ds * 2.4; paint(d);
+            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.z = 0; d.bl = 0; d.w = [0, 0, 0]; paint(d); }
           } else if (d.st === 'move') {
-            live = true; const p = Math.min(1, (now - d.t0) / 360), q = 1 - Math.pow(1 - p, 3);
-            d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - q); d.rx = d.rx0 + (-28 - d.rx0) * q; d.ry = d.ry0 + (-32 - d.ry0) * q; d.rz = d.rz0 * (1 - q); paint(d);
-            if (p >= 1) { d.st = 'still'; d.at = 'ready'; }
+            live = true; const p = Math.min(1, (now - d.t0) / 380), q = 1 - Math.pow(1 - p, 3);
+            d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - q); d.q = qs(d.qa, QR, q); d.bl = 0; paint(d);
+            if (p >= 1) { d.st = 'still'; d.at = 'ready'; d.w = [0, 0, 0]; }
           }
         });
         if (!busy() && !drag) { const r = D.every(d => d.st === 'still' && d.at === 'ready'); if (r !== atReady) { atReady = r; } }
@@ -3002,26 +3033,31 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         const now = performance.now(), sp = Math.min(3, Math.hypot(vx, vy)); atReady = false; show(); clearTimeout(hT); thH.classList.remove('on');
         const V = vis(1), vt = V.t, cx = v => Math.max(ds * .9, Math.min(W - ds * .9, v)), cy = v => Math.max(ds * 1.1 + vt, Math.min(V.b - ds * .9, v));
         D.forEach((d, k) => {
-          const q = rest(k), x0 = auto ? W / 2 + (k ? 1 : -1) * ds * .85 : cx(sx + (k ? 1 : -1) * ds * .7), y0 = auto ? vt + ds * 1.3 : cy(sy);
+          const q = rest(k), b = rdy(k), hid = d.st === 'hide';
+          /* lemparan otomatis (lawan/bot): dadu loncat dari tempatnya sekarang, seperti di GIF; lemparan gestur: dari titik lepas jari */
+          const x0 = auto ? (hid ? b[0] : d.x) : cx(sx + (k ? 1 : -1) * ds * .7), y0 = auto ? (hid ? b[1] : d.y) : cy(sy);
           d.st = 'fly'; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : Math.min(d.z || 0, ds * .6); d.x = x0; d.y = y0; d.bi = 0;
           d.x1 = cx(q[0] + (auto ? 0 : Math.max(-ds * .5, Math.min(ds * .5, vx * ds * .25)))); d.y1 = q[1];
-          d.T = auto ? 1150 : 1250; const h0 = ds * (.9 + Math.min(1, sp) * .5);
+          d.T = auto ? 1250 : 1250; const h0 = ds * (auto ? 1.5 : .9 + Math.min(1, sp) * .5);
           d.sg = [[.34, h0], [.62, h0 * .42], [.82, h0 * .16], [1, h0 * .05]];
-          d.wx = rnd2(); d.wy = rnd2(); d.wz = rnd2() * .5; minT = Math.max(minT, d.t0 + d.T + 60);
+          d.w = randW(); d.bl = 0; minT = Math.max(minT, d.t0 + d.T + 60);
         });
         kick();
       }
       function toReady() {
         if (!W && !dims()) return; const now = performance.now(); show();
         D.forEach(d => { const q = rdy(d.k);
-          if (d.st === 'hide') { d.x = q[0]; d.y = q[1]; d.z = 0; d.rx = -28; d.ry = -32; d.rz = 0; d.st = 'still'; d.at = 'ready'; paint(d); }
-          else { d.st = 'move'; d.t0 = now; d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.x1 = q[0]; d.y1 = q[1]; d.rx0 = d.rx; d.ry0 = d.ry; d.rz0 = d.rz; } });
+          if (d.st === 'hide') { d.x = q[0]; d.y = q[1]; d.z = 0; d.q = QR; d.w = [0, 0, 0]; d.st = 'still'; d.at = 'ready'; paint(d); }
+          else { d.st = 'move'; d.t0 = now; d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.x1 = q[0]; d.y1 = q[1]; d.qa = d.q; } });
         kick();
       }
       function beginSettle(d, n) {
         const b = DF[n] || [0, 0], now = performance.now(), q = rest(d.k);
-        d.st = 'settle'; d.t0 = now; d.rx0 = d.rx; d.ry0 = d.ry; d.rz0 = d.rz; d.x0 = d.x; d.y0 = d.y; d.x1 = q[0]; d.y1 = q[1];
-        d.rxf = b[0] + 360 * Math.ceil((d.rx + 200 - b[0]) / 360); d.ryf = b[1] + 360 * Math.ceil((d.ry + 200 - b[1]) / 360); d.rzf = 360 * Math.ceil((d.rz + 200) / 360);
+        /* orientasi akhir: sisi angka menghadap depan + sedikit miring (terlihat 3 sisi) + putaran acak kecil agar tiap lemparan natural */
+        const qb = qm(QR, qm(qm(qx(b[0]), qy(b[1])), qz((Math.random() * 2 - 1) * 9)));
+        const ang = 2 * Math.acos(Math.min(1, Math.abs(qd(d.q, qb))));
+        d.st = 'settle'; d.t0 = now; d.qa = d.q; d.qb = qb; d.ang = ang; d.D = Math.max(420, Math.min(950, 3 * ang / Math.max(.004, wlen(d)))); d.m0 = ang > .05 ? Math.min(3, wlen(d) * d.D / ang) : 0;
+        d.x0 = d.x; d.y0 = d.y; d.x1 = q[0]; d.y1 = q[1];
       }
       const onDown = e => {
         if ((e.button != null && e.button > 0) || !X.can() || busy()) return;
@@ -3034,7 +3070,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       };
       function follow(e) {
         const px = e.clientX - drag.r.left, py = e.clientY - drag.r.top, dx = e.clientX - drag.px; drag.px = e.clientX;
-        D.forEach((d, k) => { d.x = px + (k ? 1 : -1) * ds * .7; d.y = py; d.z = ds * .55; d.ry += dx * .9 * (k ? 1 : -1); d.rx += dx * .4; paint(d); });
+        D.forEach((d, k) => { d.x = px + (k ? 1 : -1) * ds * .7; d.y = py; d.z = ds * .55; d.q = qn(qm(qm(qy(dx * .9 * (k ? 1 : -1)), qx(dx * .4)), d.q)); d.bl = 0; paint(d); });
       }
       const onMove = e => {
         if (!drag || e.pointerId !== drag.id) return; const t = performance.now(); drag.pts.push({ x: e.clientX, y: e.clientY, t }); while (drag.pts.length > 2 && t - drag.pts[0].t > 130) drag.pts.shift(); follow(e);
