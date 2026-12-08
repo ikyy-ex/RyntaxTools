@@ -1,34 +1,30 @@
 /* =====================================================================
-   RxLandscape — mode LANDSCAPE untuk game multiplayer (mabar)
-   - start(root, judul): game dipindah ke lapisan layar penuh, kunci rotasi
-     ke landscape (Android/Chrome lewat Fullscreen API), tombol Keluar + konfirmasi.
-   - lock()/unlock()/watchHint(host): dipakai juga oleh UNO (game-uno.js).
-   Bila rotasi tidak bisa dikunci (mis. iPhone), muncul petunjuk "Putar HP".
-   Semua fitur game tetap jalan: game hanya dipindah posisinya, bukan diubah.
+   RxLandscape — mode LANDSCAPE layar penuh untuk game
+   - start(root, judul): game dipindah ke lapisan layar penuh (tanpa bar atas).
+   - attach(portal, opts): dipakai start() dan UNO (game-uno.js) agar semua game
+     berperilaku sama:
+       * Otomatis landscape: Fullscreen + orientation.lock('landscape'). Bila HP
+         menolak (rotasi otomatis mati / WebView), layar game DIPUTAR 90 derajat
+         lewat CSS, jadi pemain tidak perlu menyalakan rotasi otomatis.
+       * Layar penuh tanpa geser: halaman di belakang dikunci, sentuhan tidak
+         menggulir/menarik-refresh; isi game otomatis diperkecil agar muat.
+         Menu yang terlalu panjang tetap boleh digulir.
    ===================================================================== */
 (function () {
   'use strict';
   if (window.RxLandscape) return;
   const CSS = `
-.rx-land{position:fixed;left:0;top:0;right:0;bottom:0;z-index:99990;display:flex;flex-direction:column;font-family:inherit}
-.rx-land-top{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:4px 12px;padding-top:calc(4px + env(safe-area-inset-top,0px));padding-left:calc(12px + env(safe-area-inset-left,0px));background:rgba(0,0,0,.55);color:#fff;font-weight:700;font-size:.85rem;min-height:36px}
-.rx-land-top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rx-land-top button{border:0;border-radius:10px;padding:6px 12px;font:700 .78rem inherit;font-family:inherit;cursor:pointer;color:#fff;background:rgba(239,68,68,.9)}
-.rx-land-body{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px calc(12px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
+html.rx-land-lock,html.rx-land-lock body{overflow:hidden!important;overscroll-behavior:none!important}
+.rx-fs{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rx-fs input,.rx-fs textarea{-webkit-user-select:text;user-select:text}
+.rx-land{position:fixed;left:0;top:0;right:0;bottom:0;z-index:99990;display:flex;flex-direction:column;font-family:inherit;overflow:hidden}
+.rx-land-body{flex:1;min-height:0;overflow:hidden;padding:calc(6px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
+.rx-land-body.rx-scroll{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
 .rx-land-body>*{max-width:980px;margin-left:auto;margin-right:auto}
-/* Ular Tangga: saat sedang bermain, bar merah luar disembunyikan (tombol Keluar sudah ada di dalam game) */
-.rx-land.rx-land-nobar:has([data-a=exit]) .rx-land-top{display:none}
-.rx-land.rx-land-nobar:has([data-a=exit]) .rx-land-body{padding-top:env(safe-area-inset-top,0px)}
-@media (orientation:landscape){
-  .rx-land-body .ch-board,.rx-land-body .pg-board{width:min(100%,max(200px,calc(100dvh - 120px)));margin-left:auto;margin-right:auto}
-  .rx-land-body .tt-board{max-width:min(340px,max(200px,calc(100dvh - 130px)))}
-}
-.rx-land-hint{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#fff;background:rgba(5,8,20,.92);font-family:inherit}
-.rx-land-hint[hidden]{display:none}
-.rx-land-hint .ph{font-size:3.4rem;animation:rxrot 2.2s ease-in-out infinite}
-@keyframes rxrot{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-.rx-land-hint b{font-size:1.1rem}.rx-land-hint p{margin:0;font-size:.86rem;color:#cbd5e1;max-width:300px;line-height:1.5}
-.rx-land-hint button{border:0;border-radius:12px;padding:10px 18px;font:700 .85rem inherit;font-family:inherit;cursor:pointer;color:#fff;background:rgba(255,255,255,.16)}
+.rx-land.rx-eff-land .rx-land-body .ch-board,.rx-land.rx-eff-land .rx-land-body .pg-board{width:min(100%,max(180px,calc(var(--lh,100dvh) - 84px)));margin-left:auto;margin-right:auto}
+.rx-land.rx-eff-land .rx-land-body .tt-board{max-width:min(340px,max(180px,calc(var(--lh,100dvh) - 110px)))}
+.rx-land-x{position:absolute;z-index:50;right:calc(8px + env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));width:30px;height:30px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;font:700 .85rem/1 inherit;font-family:inherit;color:#fff;background:rgba(0,0,0,.42);cursor:pointer;opacity:.85}
+.rx-land:has([data-a=exit],[data-gf-exit]) .rx-land-x{display:none}
 .rx-land-cf{position:absolute;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,14,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .rx-land-cf .card{width:100%;max-width:340px;border-radius:22px;padding:24px 20px 18px;text-align:center;color:#fff;background:linear-gradient(180deg,rgba(30,38,62,.98),rgba(15,20,36,.98));border:1px solid rgba(148,163,255,.28);box-shadow:0 24px 60px rgba(0,0,0,.55)}
 .rx-land-cf .ico{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;background:rgba(239,68,68,.15);box-shadow:0 0 0 6px rgba(239,68,68,.08)}
@@ -57,27 +53,115 @@
     } catch (e) { return Promise.resolve(); }
   }
   function leaveFs() { try { if (fsEl()) { const f = document.exitFullscreen || document.webkitExitFullscreen; const r = f.call(document); if (r && r.catch) r.catch(() => { /* */ }); } } catch (e) { /* */ } }
-  function fsLock(el) { return requestFs(el).then(() => lock()).catch(() => false); }
+  function fsLock(el) { return requestFs(el).then(() => lock()).catch(() => lock()); }
 
-  /* petunjuk "putar HP" — tampil hanya saat portrait, bisa ditutup */
-  function watchHint(host) {
-    injectCss();
-    const d = document.createElement('div'); d.className = 'rx-land-hint'; d.hidden = true;
-    d.innerHTML = '<div class="ph">\u{1F4F1}</div><b>Putar HP ke mode landscape</b><p>Game mabar lebih lega dimainkan menyamping. Matikan kunci rotasi layar di HP jika layar tidak berputar.</p><button type="button">Tetap portrait</button>';
-    host.appendChild(d);
-    let dismissed = false;
-    const upd = () => { d.hidden = dismissed || !isPortrait(); };
-    d.querySelector('button').onclick = () => { dismissed = true; upd(); };
-    const mq = matchMedia('(orientation: portrait)'), h = () => upd();
-    if (mq.addEventListener) mq.addEventListener('change', h); else if (mq.addListener) mq.addListener(h);
-    window.addEventListener('resize', h);
-    setTimeout(upd, 700); // beri waktu kunci rotasi bekerja dulu
-    return function () { if (mq.removeEventListener) mq.removeEventListener('change', h); else if (mq.removeListener) mq.removeListener(h); window.removeEventListener('resize', h); d.remove(); };
-  }
+  /* Kompatibilitas: petunjuk "putar HP" tidak diperlukan lagi (landscape otomatis) */
+  function watchHint() { return function () { /* */ }; }
 
   function bgOf(el) {
     for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && !/rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)|transparent/.test(c)) return c; }
     return '#ffffff';
+  }
+
+  /* ---------- attach: landscape otomatis + layar penuh tanpa geser ---------- */
+  function attach(portal, opts) {
+    opts = opts || {};
+    injectCss();
+    portal.classList.add('rx-fs');
+    document.documentElement.classList.add('rx-land-lock');
+    let gone = false, rot = false, tries = 0, evalT = 0, fitRaf = 0, lastTry = 0;
+    const body = opts.body || null;
+
+    function apply() {
+      const W = innerWidth, H = innerHeight;
+      portal.style.setProperty('--lh', (rot ? W : H) + 'px');
+      portal.style.setProperty('--lw', (rot ? H : W) + 'px');
+      portal.classList.toggle('rx-eff-land', rot || W >= H);
+      if (rot) {
+        const st = portal.style;
+        st.right = 'auto'; st.bottom = 'auto'; st.left = '0'; st.top = '0';
+        st.width = H + 'px'; st.height = W + 'px';
+        st.transformOrigin = '0 0'; st.transform = 'translateX(' + W + 'px) rotate(90deg)';
+      } else {
+        const st = portal.style;
+        st.right = st.bottom = st.left = st.top = st.width = st.height = st.transformOrigin = st.transform = '';
+      }
+      scheduleFit();
+    }
+    /* Putar lewat CSS hanya bila layar benar-benar masih portrait setelah kunci rotasi dicoba */
+    function evaluate() {
+      if (gone) return;
+      const want = isPortrait();
+      if (want !== rot) { rot = want; apply(); if (rot) adoptModals(); } else apply();
+    }
+    function scheduleEval(ms) { clearTimeout(evalT); evalT = setTimeout(evaluate, ms == null ? 350 : ms); }
+
+    function tryFs() {
+      if (gone || fsEl() || tries >= 4 || Date.now() - lastTry < 1500) return;
+      tries++; lastTry = Date.now();
+      fsLock(portal).then(() => scheduleEval(450));
+    }
+
+    /* Dialog yang ditempel ke <body> (bukan ke elemen layar penuh) ikut dipindah ke lapisan game agar ikut berputar */
+    function adoptModals() {
+      document.querySelectorAll('body > .arc-modal, body > .sp-modal').forEach(m => { if (!portal.contains(m)) portal.appendChild(m); });
+    }
+    const mo = new MutationObserver(muts => {
+      if (!rot) return;
+      for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1 && n.parentNode === document.body && (n.classList.contains('arc-modal') || n.classList.contains('sp-modal'))) portal.appendChild(n);
+    });
+    mo.observe(document.body, { childList: true });
+
+    /* ---- muat tanpa geser: perkecil isi game bila lebih tinggi dari layar ---- */
+    function fit() {
+      fitRaf = 0;
+      if (gone || !body) return;
+      const root = body.firstElementChild; if (!root) return;
+      try {
+        root.style.zoom = ''; body.classList.remove('rx-scroll');
+        if (!('zoom' in document.documentElement.style) || root.querySelector('.g3')) return;
+        const board = !!root.querySelector('.ch-board,.pg-board,.tt-board');
+        const minZ = board ? 0.5 : 0.8;
+        let z = 1;
+        for (let i = 0; i < 4; i++) {
+          const ch = body.clientHeight, sh = body.scrollHeight;
+          if (sh <= ch + 1) break;
+          z = Math.max(minZ, z * (ch / sh) * 0.99);
+          root.style.zoom = z.toFixed(3);
+          if (z <= minZ) break;
+        }
+        if (body.scrollHeight > body.clientHeight + 1) body.classList.add('rx-scroll'); /* menu panjang: boleh digulir */
+      } catch (e) { /* */ }
+    }
+    function scheduleFit() { if (!body || fitRaf || gone) return; fitRaf = requestAnimationFrame(fit); }
+    let mo2 = null;
+    if (body) { mo2 = new MutationObserver(scheduleFit); mo2.observe(body, { childList: true, subtree: true, characterData: true }); }
+
+    const onRs = () => { apply(); scheduleEval(); };
+    window.addEventListener('resize', onRs);
+    window.addEventListener('orientationchange', onRs);
+    document.addEventListener('fullscreenchange', onRs);
+    document.addEventListener('webkitfullscreenchange', onRs);
+    const onDown = () => tryFs();
+    portal.addEventListener('pointerdown', onDown, { passive: true });
+    /* Cegah halaman menggulir / tarik-untuk-muat-ulang di luar area menu yang memang bisa digulir */
+    const onMove = e => { if (!e.target.closest || !e.target.closest('.rx-scroll,.ut-hand,textarea,input,[data-scroll]')) { if (e.cancelable) e.preventDefault(); } };
+    portal.addEventListener('touchmove', onMove, { passive: false });
+
+    apply(); tryFs(); scheduleEval(600);
+
+    return function detach() {
+      if (gone) return; gone = true;
+      clearTimeout(evalT); if (fitRaf) cancelAnimationFrame(fitRaf);
+      mo.disconnect(); if (mo2) mo2.disconnect();
+      window.removeEventListener('resize', onRs); window.removeEventListener('orientationchange', onRs);
+      document.removeEventListener('fullscreenchange', onRs); document.removeEventListener('webkitfullscreenchange', onRs);
+      portal.removeEventListener('pointerdown', onDown); portal.removeEventListener('touchmove', onMove);
+      /* kembalikan dialog yang sempat dipindah */
+      portal.querySelectorAll('.arc-modal,.sp-modal').forEach(m => m.remove());
+      document.documentElement.classList.remove('rx-land-lock');
+      unlock(); leaveFs();
+    };
   }
 
   let cur = null;
@@ -92,22 +176,18 @@
       const portal = document.createElement('div'); portal.className = 'rx-land';
       const cs = getComputedStyle(root);
       portal.style.background = bgOf(ph.parentNode); portal.style.color = cs.color;
-      portal.innerHTML = '<div class="rx-land-top"><b></b><button type="button" data-x>\u2715 Keluar</button></div><div class="rx-land-body"></div>';
-      if (/ular\s*tangga/i.test(title || '')) portal.classList.add('rx-land-nobar');
-      portal.querySelector('b').textContent = title || 'Game';
+      portal.innerHTML = '<button type="button" class="rx-land-x" data-x aria-label="Keluar">✕</button><div class="rx-land-body"></div>';
       const body = portal.querySelector('.rx-land-body');
       document.body.appendChild(portal); body.appendChild(root);
       const prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
-      const offHint = watchHint(portal);
-      let gone = false, tried = false, poll = 0;
+      const detach = attach(portal, { body });
+      let gone = false, poll = 0;
       const t0 = Date.now();
-      const tryFs = () => { if (tried || gone) return; tried = true; fsLock(portal); };
-      portal.addEventListener('pointerdown', tryFs, { passive: true, once: true });
-      tryFs();
       function exit(silent) {
         if (gone) return; gone = true; clearInterval(poll);
-        offHint(); unlock(); leaveFs();
+        detach();
         try { if (ph.parentNode) { ph.parentNode.insertBefore(root, ph); ph.remove(); } else root.remove(); } catch (e) { /* */ }
+        try { root.style.zoom = ''; } catch (e) { /* */ }
         portal.remove(); document.body.style.overflow = prevOv; if (cur && cur.portal === portal) cur = null;
         if (!silent) { const b = document.querySelector('#tool-detail-page .back-btn'); if (b) b.click(); }
       }
@@ -131,5 +211,5 @@
     } catch (e) { console.warn('[RxLandscape]', e); }
   }
 
-  window.RxLandscape = { start, lock, unlock, fsLock, watchHint, isPortrait };
+  window.RxLandscape = { start, attach, lock, unlock, fsLock, watchHint, isPortrait };
 })();

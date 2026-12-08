@@ -401,22 +401,23 @@
 
     /* ---- layar penuh: panggung dipindah ke lapisan di atas seluruh halaman ---- */
     const portal = document.createElement('div'); portal.className = 'uno uno-portal';
-    let fsTried = false, prevOv = '', hintOff = null;
+    let fsTried = false, prevOv = '', hintOff = null, landOff = null;
     const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
     function enterFull() {
       if (portal.isConnected) return;
       document.body.appendChild(portal); portal.appendChild(E.stage);
       prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden'; fsTried = false;
-      if (window.RxLandscape) hintOff = window.RxLandscape.watchHint(portal);
+      if (window.RxLandscape && window.RxLandscape.attach) landOff = window.RxLandscape.attach(portal);
       setTimeout(relayout, 60);
     }
     function exitFull() {
-      if (portal.isConnected && window.RxLandscape) window.RxLandscape.unlock();
+      if (landOff) { landOff(); landOff = null; } else if (portal.isConnected && window.RxLandscape) window.RxLandscape.unlock();
       if (hintOff) { hintOff(); hintOff = null; }
       try { if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } } catch (e) { /* */ }
       if (portal.isConnected) { E.game.appendChild(E.stage); portal.remove(); document.body.style.overflow = prevOv; }
     }
     function tryFs() {
+      if (landOff) return; /* layar penuh & landscape sudah diurus RxLandscape.attach */
       if (fsTried || fsEl()) return; fsTried = true;
       try { const f = portal.requestFullscreen || portal.webkitRequestFullscreen; if (f) { const r = f.call(portal, { navigationUI: 'hide' }); if (r && r.then) r.then(() => { if (window.RxLandscape) window.RxLandscape.lock(); }).catch(() => { /* tetap layar penuh via CSS */ }); } } catch (e) { /* */ }
     }
