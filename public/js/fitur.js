@@ -6233,7 +6233,7 @@ RT.page_community = function (sec) {
     '<button class="rt-btn primary" id="cm-profile-open"><i class="fas fa-user"></i> ' + (me ? esc(me.displayName) : 'Masuk untuk identitas') + '</button></div>' +
     '<div class="rt-card" style="font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid ' + (ENDPOINTS.chat ? '#22c55e' : '#f59e0b') + '">' +
     (ENDPOINTS.chat ? '<i class="fas fa-plug-circle-check" style="color:#4ade80"></i> Channel realtime terdeteksi.' : '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Mode lokal:</b> ENDPOINTS.chat kosong — pesan dan postingan tidak terlihat pengguna lain. Laporkan pelanggaran; pengguna yang diblokir disembunyikan di perangkat ini.') + '</div>' +
-    '<div class="rt-chip-row" style="margin-bottom:14px"><button class="rt-chip active" data-tab="chat">Global Chat</button><button class="rt-chip" data-tab="posts">Postingan</button><button class="rt-chip" data-tab="friends">Teman</button><button class="rt-chip" data-tab="board">Leaderboard</button></div><div id="cm-body"></div>';
+    '<div class="rt-chip-row" style="margin-bottom:14px"><button class="rt-chip active" data-tab="chat">Global Chat</button><button class="rt-chip" data-tab="friends">Teman</button><button class="rt-chip" data-tab="board">Leaderboard</button></div><div id="cm-body"></div>';
   const body = $('#cm-body', sec); let tab = 'chat';
   const blockedSet = new Set(RT.community.blocked);
   function render() {
