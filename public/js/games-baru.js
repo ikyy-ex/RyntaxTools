@@ -595,6 +595,8 @@ registerGame({
 
   const CSS2 = `
 .bl3d{--pan:#1a1233;--pan2:#241848;--ln:rgba(255,255,255,.11);--ac:#f5b301;--ac2:#ffd24a}
+/* Panel bawah (panah, slider Kekuatan/Efek, tombol PUKUL) dihapus: pemain memakai bar kekuatan vertikal (tarik lalu lepas = pukul) dan seret di meja untuk membidik */
+.bl3d .bl3d-ctrl,.bl3d.max .bl3d-ctrl{display:none!important}
 .bl3d-menu{background:radial-gradient(120% 90% at 50% 0%,#3b1f78 0%,#0d0820 72%)}
 .bl3d-btn{color:#1d1300!important;background:linear-gradient(180deg,#ffd24a,#f5a301);box-shadow:0 4px 14px rgba(245,163,1,.3)}
 .bl3d-btn.alt{background:rgba(255,255,255,.08);color:var(--tx)!important;box-shadow:none}

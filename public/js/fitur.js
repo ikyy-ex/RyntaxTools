@@ -2112,6 +2112,38 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     };
   }
 
+  /* ---------- Tampilan landscape Ular Tangga: panel pemain + dadu di empat sudut (hanya tampil di landscape lewat CSS) ---------- */
+  const pipsHtml = n => Array.from({ length: 9 }, (_, i) => '<span' + ((PIPS[n] || []).includes(i) ? ' class="p"' : '') + '></span>').join('');
+  const snakeSkin = {
+    sync(V, S, X) {
+      const stack = V.querySelector('.arc-stack'); if (!stack) return;
+      const n = S.seats.length, SLOT = n === 2 ? ['bl', 'tr'] : n === 3 ? ['bl', 'tl', 'tr'] : ['bl', 'tl', 'tr', 'br'];
+      let ov = stack.querySelector('.sn-corners');
+      const key = n + '|' + S.seats.join() + '|' + X.my + '|' + X.local;
+      if (!ov) { ov = document.createElement('div'); ov.className = 'sn-corners'; stack.appendChild(ov); }
+      ov._S = S; ov._X = X;
+      if (ov.dataset.k !== key) {
+        ov.dataset.k = key;
+        ov.innerHTML = '<div class="sn-stat"></div>' + S.seats.map((ci, j) => {
+          const rel = X.local ? j : (j - X.my + n) % n, slot = SLOT[rel] || 'bl';
+          return '<div class="sn-pn s-' + slot + (X.local && (slot === 'tl' || slot === 'tr') ? ' flip' : '') + '" data-j="' + j + '" style="--c:' + PCOL[ci] + '"><div class="sn-in"><i class="pin"></i><b class="nm"></b></div><div class="sn-dice" data-sd></div></div>';
+        }).join('');
+        ov.querySelectorAll('.sn-pn').forEach(pn => { pn.querySelector('.sn-dice').onclick = () => { const o = ov._S; if (o && o.turn === +pn.dataset.j && o.ph !== 'over') ov._X.roll(); }; });
+      }
+      ov.querySelectorAll('.sn-pn').forEach(pn => {
+        const j = +pn.dataset.j, on = S.turn === j && S.ph !== 'over';
+        pn.classList.toggle('on', on); pn.classList.toggle('gone', !!S.gone[j]); pn.classList.toggle('ready', on && !!X.canRoll());
+        pn.querySelector('.nm').textContent = (S.gone[j] ? '🤖 ' : '') + X.nm(j);
+        const last = !!S.mv && S.rid > 0 && S.mv.pl === j; pn.classList.toggle('last', last);
+        pn.querySelector('.sn-dice').innerHTML = last ? pipsHtml(S.dice) : '';
+      });
+      const st = V.querySelector('[data-st]'), sb = ov.querySelector('.sn-stat');
+      if (st && sb) sb.innerHTML = st.innerHTML;
+    },
+    dice(V, n) { const d = V && V.querySelector('.sn-pn.last .sn-dice'); if (d) d.innerHTML = pipsHtml(n); },
+    roll(V) { const d = V && V.querySelector('.sn-pn.last .sn-dice'); if (d) { d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); } }
+  };
+
   /* ---------- Kerangka bersama (menu, room kode, giliran) ---------- */
   function mountParty(root, E, C) {
     ensurePg();
@@ -2313,17 +2345,19 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       const d = V && V.querySelector('[data-dice]'); if (!d) return;
       const f = k => Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[k].includes(i) ? ' class="p"' : '') + '></span>').join('');
       if (m) { d.classList.add('two'); d.innerHTML = '<i class="dd">' + f(n) + '</i><i class="dd">' + f(m) + '</i><b class="dt">=' + (n + m) + '</b>'; }
-      else { d.classList.remove('two'); d.innerHTML = f(n); }
+      else { d.classList.remove('two'); d.innerHTML = f(n); if (C.skin) C.skin.dice(V, n); }
     }
     function diceAnim(n) {
       const d = V && V.querySelector('[data-dice]'); if (!d) return;
-      d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); snd('dice');
+      d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); snd('dice'); if (C.skin) C.skin.roll(V);
       let k = 0; const iv = setInterval(() => { diceFace(1 + rnd(6), S.d2 ? 1 + rnd(6) : 0); if (++k > 6) { clearInterval(iv); diceFace(n, S.d2); } }, 75);
     }
     const NMS = C.names || PNAME, nm = j => local ? NMS[S.seats[j]] : (j === my ? 'Kamu' : NMS[S.seats[j]]);
+    function skin() { if (C.skin && V && S) { try { C.skin.sync(V, S, { nm, my, local, canRoll, roll: () => { if (canRoll()) doAct({ k: 'roll' }); } }); } catch (e) { } } }
     function chips() {
       const p = V && V.querySelector('[data-pls]'); if (!p) return;
       p.innerHTML = S.seats.map((ci, j) => '<div class="pg-pl' + (S.turn === j && S.ph !== 'over' ? ' on' : '') + (S.gone[j] ? ' gone' : '') + '" style="--c:' + PCOL[ci] + '"><i></i><span>' + (S.gone[j] ? '🤖 ' : '') + esc(nm(j)) + '</span></div>').join('');
+      skin();
     }
     function ctl() {
       if (!V || !V.isConnected || !S) return;
@@ -2336,6 +2370,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         a = who; s = S.ph === 'move' ? (canAct() ? 'Ketuk pion yang berkilau' : 'Memilih pion…') : S.ph === 'pass' ? 'Tidak ada langkah, lanjut…' : (canAct() ? (C.throw ? 'Geser & lepaskan dadu untuk melempar' : 'Ketuk dadu untuk melempar') : 'Menunggu giliran…');
       }
       st.innerHTML = a + '<small>' + esc(S.msg || s) + '</small>';
+      skin();
       api && api.mark && api.mark();
     }
     function update() {
@@ -2370,7 +2405,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
   }
 
   const CLUDO = { name: 'Ludo', names: LNAME, prefix: 'ryntaxtools-ludo-v1-', icon: 'fa-dice', bg: 'linear-gradient(135deg,#ef4444,#f97316)', tag: 'Ludo Ninja! Pion Naruto, Kakashi, Minato & Sasuke 3D. Angka 6 untuk keluar kandang, makan pion lawan dengan jurus anime!', build: buildLudo };
-  const CSNAKE = { name: 'Ular Tangga', prefix: 'ryntaxtools-ulartangga-v1-', icon: 'fa-dragon', bg: 'linear-gradient(135deg,#16a34a,#0d9488)', tag: 'Naik tangga, hindari ular, dan jadilah yang pertama sampai kotak 100.', build: buildSnake };
+  const CSNAKE = { name: 'Ular Tangga', prefix: 'ryntaxtools-ulartangga-v1-', icon: 'fa-dragon', bg: 'linear-gradient(135deg,#16a34a,#0d9488)', tag: 'Naik tangga, hindari ular, dan jadilah yang pertama sampai kotak 100.', build: buildSnake, skin: snakeSkin };
   const mountLudo = r => mountParty(r, LUDO, CLUDO), mountSnake = r => mountParty(r, SNAKE, CSNAKE);
 
 
@@ -2693,6 +2728,44 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
 .arc.pg:has(.g3) .pg-st small{display:block;font-size:.68rem;font-weight:700;opacity:.9}
 html.dark .arc.pg:has(.g3) .pg-st{color:#fff}
 .mg-dec{bottom:44px!important}
+/* ===== Ular Tangga mode landscape (3D): papan di tengah, panel pemain + dadu di empat sudut ===== */
+.sn-corners{display:none}
+.rx-land.rx-eff-land:has(.pg-board.sn){background:radial-gradient(120% 100% at 50% 35%,#21466f 0%,#0e1d33 55%,#060b16 100%)!important;color:#fff}
+.rx-land.rx-eff-land .rx-land-body .arc.pg:has(.pg-board.sn){max-width:none!important;width:100%;margin:0;background:transparent}
+.rx-land.rx-eff-land .arc-stack:has(.sn-corners){position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:1fr 1fr;gap:0 8px;align-items:stretch;height:calc(var(--lh,100dvh) - 14px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.rx-land.rx-eff-land .arc-stack:has(.sn-corners)>*+*{margin-top:0}
+.rx-land.rx-eff-land .arc-stack:has(.sn-corners)>.arc-row{position:absolute;left:0;top:0;z-index:30;width:auto;margin:0;display:block}
+.rx-land.rx-eff-land .arc-stack:has(.sn-corners) .ch-net{display:none}
+.rx-land.rx-eff-land .arc-stack:has(.sn-corners)>.arc-row .arc-btn{width:34px;height:34px;padding:0;font-size:0;gap:0;border-radius:50%;background:#f5c542;color:#222}
+.rx-land.rx-eff-land .arc-stack:has(.sn-corners)>.arc-row .arc-btn i{font-size:.95rem}
+.rx-land.rx-eff-land .arc-stack:has(.sn-corners)>[data-host]{grid-column:2;grid-row:1/3;display:flex;align-items:center;justify-content:center;min-height:0;height:100%;width:calc(var(--lh,100dvh) - 22px)}
+.rx-land.rx-eff-land .arc-stack:has(.sn-corners)>.pg-pls,.rx-land.rx-eff-land .arc-stack:has(.sn-corners)>.pg-ctl{display:none!important}
+.rx-land.rx-eff-land .arc-stack:has(.sn-corners) .d3p{width:100%;padding:0;perspective:1100px;perspective-origin:50% 0}
+.rx-land.rx-eff-land .arc-stack:has(.sn-corners) .d3p>*{rotate:1 0 0 20deg!important;scale:.93!important;transform-origin:50% 58%!important;transform-style:preserve-3d;border:4px solid #f5c542;box-shadow:0 2px 0 #9a6a22,0 4px 0 #8a5a1c,0 6px 0 #7a4c16,0 8px 0 #6a4012,0 10px 0 #5a340e,0 28px 36px rgba(0,0,0,.6)}
+.rx-land.rx-eff-land .rx-land-body .arc-stack .pg-board.sn{width:100%;margin:0}
+.rx-land.rx-eff-land .sn-corners{display:contents}
+.sn-stat{position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:20;max-width:46%;padding:3px 14px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:.74rem;line-height:1.25;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.sn-stat small{display:inline;margin-left:6px;font-weight:600;opacity:.85;font-size:.68rem}
+.sn-pn,.sn-pn *{box-sizing:border-box}
+.sn-pn{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:16px;background:rgba(8,16,34,.74);border:2px solid rgba(255,255,255,.16);color:#fff;transition:border-color .25s,box-shadow .25s,transform .25s;z-index:5}
+.sn-pn.s-tl{grid-column:1;grid-row:1;justify-self:end;align-self:start;margin-left:40px}
+.sn-pn.s-bl{grid-column:1;grid-row:2;justify-self:end;align-self:end}
+.sn-pn.s-tr{grid-column:3;grid-row:1;justify-self:start;align-self:start}
+.sn-pn.s-br{grid-column:3;grid-row:2;justify-self:start;align-self:end}
+.sn-pn.s-tr,.sn-pn.s-br{flex-direction:row-reverse}
+.sn-pn.flip{transform:rotate(180deg)}
+.sn-pn .sn-in{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.sn-pn .pin{flex:none;margin:4px 0 2px;width:20px;height:20px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.sn-pn .nm{font-size:.7rem;font-weight:800;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sn-pn.gone{opacity:.45}
+.sn-pn.on{border-color:#f5c542;box-shadow:0 0 0 2px rgba(245,197,66,.35),0 0 18px rgba(245,197,66,.55)}
+.sn-dice{box-sizing:border-box;width:clamp(40px,calc(var(--lh,100dvh) * .15),60px);height:clamp(40px,calc(var(--lh,100dvh) * .15),60px);flex:none;border-radius:12px;background:#fbeeee;border:2px solid rgba(255,255,255,.7);display:grid;grid:repeat(3,1fr)/repeat(3,1fr);padding:14%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.35);opacity:.55}
+.sn-dice span{margin:auto;width:78%;height:78%;border-radius:50%}
+.sn-dice span.p{background:#1b1b1b}
+.sn-pn.on .sn-dice,.sn-pn.last .sn-dice{opacity:1}
+.sn-pn.ready .sn-dice{cursor:pointer;animation:snReady 1s ease-in-out infinite}
+.sn-dice.roll{animation:pgRoll .5s ease-in-out!important}
+@keyframes snReady{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,.8),0 3px 8px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 9px rgba(245,197,66,0),0 3px 8px rgba(0,0,0,.35)}}
 body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
 .pg-throw [data-roll],.pg-throw .pg-dice{display:none!important}
 .dc{display:none!important}
