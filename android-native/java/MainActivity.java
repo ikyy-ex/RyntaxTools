@@ -1,9 +1,13 @@
 package id.my.ryntaxtools.app;
 
 import android.os.Bundle;
+import android.view.Window;
 import android.webkit.WebView;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -13,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WaStickerPlugin.class);
         registerPlugin(MusicNotifPlugin.class);
         super.onCreate(savedInstanceState);
+        hideStatusBar();
         try { getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false); } catch (Exception e) { /* abaikan */ }
 
         /*
@@ -42,6 +47,32 @@ public class MainActivity extends BridgeActivity {
                         });
             }
         });
+    }
+
+    /*
+     * Sembunyikan bar status (jam, baterai, sinyal) supaya tidak menimpa header aplikasi.
+     * Geser dari tepi atas layar untuk memunculkannya sebentar; otomatis hilang lagi.
+     */
+    private void hideStatusBar() {
+        try {
+            Window w = getWindow();
+            WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
+            if (c == null) return;
+            c.hide(WindowInsetsCompat.Type.statusBars());
+            c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        } catch (Exception e) { /* abaikan */ }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideStatusBar();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        hideStatusBar();
     }
 
     /*
