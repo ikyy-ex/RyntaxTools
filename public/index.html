@@ -676,7 +676,7 @@ function notice(msg) {
   msg = String(msg ?? "");
   const low = msg.toLowerCase();
   const isErr = /gagal|error|denied|tidak (dapat|ditemukan)|ditahan|maksimal/.test(low);
-  const isOk = !isErr && /berhasil|dikirim|diblokir|diterbitkan/.test(low);
+  const isOk = !isErr && /berhasil|dikirim|diblokir|diterbitkan|diterima|dibatalkan|ditolak|dihapus/.test(low);
   let title = isErr ? "Terjadi kendala" : isOk ? "Berhasil" : "Info";
   let text = msg, detail = "";
   if (/permission denied|row-level security|violates row/.test(low)) {
@@ -955,47 +955,149 @@ async function renderPosts(sec) {
 async function renderFriends(sec) {
   const body=sec.querySelector("#sb-community-body");
   if(!currentUser){authUI(sec);return;}
-  body.innerHTML=`<div class="rt-card" style="margin-bottom:12px">
-    <label class="block text-sm mb-1">Username teman</label>
-    <div class="flex gap-2"><input class="rt-input" id="sb-friend-name" placeholder="username" style="flex:1"><button class="rt-btn primary" id="sb-friend-send">Kirim permintaan</button></div></div>
-    <div class="rt-card"><h3>Permintaan masuk</h3><div id="sb-friend-in" class="mt-2"></div></div>
-    <div class="rt-card mt-3"><h3>Teman</h3><div id="sb-friend-list" class="mt-2"></div></div>`;
-  async function refresh(){
-    const {data:incoming,error}=await sb.from("community_friend_requests")
-      .select("id,sender_id,profiles!community_friend_requests_sender_id_fkey(username,display_name)")
-      .eq("receiver_id",currentUser.id).eq("status","pending");
-    body.querySelector("#sb-friend-in").innerHTML=error?esc(error.message):(incoming||[]).map(r=>`<div class="rt-row-line"><span style="flex:1">${esc(r.profiles?.display_name||r.profiles?.username||"Pengguna")} (@${esc(r.profiles?.username||"")})</span><button class="rt-chip" data-accept="${r.id}">Terima</button></div>`).join("")||"Tidak ada permintaan.";
-    body.querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{
-      const {error}=await sb.from("community_friend_requests").update({status:"accepted"}).eq("id",b.dataset.accept);
-      if(error)notice(error.message);else refresh();
+  const T="community_friend_requests";
+  const PROF="username,display_name";
+  body.innerHTML=`<style>
+    .fr-dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex-shrink:0;border:2px solid rgba(255,255,255,.18)}
+    .fr-dot.on{background:#22c55e;border-color:#0b3d1f;box-shadow:0 0 0 3px rgba(34,197,94,.22),0 0 10px #22c55e;animation:frPulse 1.8s ease-in-out infinite}
+    .fr-dot.off{background:#6b7280}
+    @keyframes frPulse{50%{box-shadow:0 0 0 5px rgba(34,197,94,.08),0 0 14px #22c55e}}
+    .fr-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rt-line,rgba(255,255,255,.1))}
+    .fr-row:last-child{border-bottom:0}
+    .fr-av{position:relative;flex-shrink:0}
+    .fr-av .fr-dot{position:absolute;right:-2px;bottom:-2px}
+    .fr-name{font-weight:600;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .fr-sub{font-size:.72rem;display:flex;align-items:center;gap:6px;margin-top:2px}
+    .fr-tag.on{color:#4ade80;font-weight:700}.fr-tag.off{color:var(--rt-muted,#9ca3af)}
+    .fr-btn{border:1px solid var(--rt-line,rgba(255,255,255,.18));background:rgba(255,255,255,.05);color:inherit;border-radius:999px;padding:6px 12px;font-size:.76rem;font-weight:600;cursor:pointer;flex-shrink:0}
+    .fr-btn.ok{background:linear-gradient(135deg,#22c55e,#16a34a);border-color:transparent;color:#fff}
+    .fr-btn.no{color:#f87171;border-color:rgba(248,113,113,.4)}
+    .fr-btn:disabled{opacity:.5}
+    .fr-count{font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:999px;background:rgba(34,197,94,.14);color:#4ade80;margin-left:8px}
+    .fr-badge{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#ef4444;color:#fff;margin-left:8px}
+    .fr-empty{color:var(--rt-muted,#9ca3af);font-size:.86rem}
+  </style>
+  <div class="rt-card" style="margin-bottom:12px">
+    <label class="block text-sm mb-1" for="sb-friend-name">Username teman</label>
+    <div class="flex gap-2"><input class="rt-input" id="sb-friend-name" placeholder="username" autocomplete="off" autocapitalize="off" style="flex:1"><button class="rt-btn primary" id="sb-friend-send" type="button">Kirim permintaan</button></div></div>
+  <div class="rt-card"><h3>Permintaan masuk<span id="sb-fr-badge"></span></h3><div id="sb-friend-in" class="mt-2"></div></div>
+  <div class="rt-card mt-3" id="sb-friend-out-card" style="display:none"><h3>Permintaan terkirim</h3><div id="sb-friend-out" class="mt-2"></div></div>
+  <div class="rt-card mt-3"><h3>Teman<span id="sb-fr-count"></span></h3><div id="sb-friend-list" class="mt-2"></div></div>`;
+  const $in=body.querySelector("#sb-friend-in"), $out=body.querySelector("#sb-friend-out"), $list=body.querySelector("#sb-friend-list");
+  const nameOf=p=>p?.display_name||p?.username||"Pengguna";
+  let friendsCache=[];
+  const missing=m=>/does not exist|relation|schema cache|permission denied|row-level security/i.test(String(m||""))
+    ? String(m)+"\n\nJalankan file SQL-FRIENDS.sql di Supabase > SQL Editor (sekali saja), lalu coba lagi." : String(m||"");
+
+  function drawFriends(){
+    const rows=friendsCache.slice().sort((a,b)=>(onlineIds.has(b.uid)-onlineIds.has(a.uid))||nameOf(a.p).localeCompare(nameOf(b.p)));
+    const n=rows.filter(r=>onlineIds.has(r.uid)).length;
+    body.querySelector("#sb-fr-count").innerHTML=rows.length?`<span class="fr-count">${n} online</span>`:"";
+    $list.innerHTML=rows.map(r=>{
+      const on=onlineIds.has(r.uid);
+      return `<div class="fr-row"><span class="fr-av">${avatarImg(r.uid,nameOf(r.p),38)}<span class="fr-dot ${on?"on":"off"}" title="${on?"Online":"Offline"}"></span></span>
+        <div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.p))} <span style="font-weight:400;opacity:.65">(@${esc(r.p?.username||"")})</span></div>
+        <div class="fr-sub"><span class="fr-tag ${on?"on":"off"}">${on?"● Online":"○ Offline"}</span></div></div>
+        <button class="fr-btn no" type="button" data-unfriend="${r.id}" data-n="${esc(nameOf(r.p))}"><i class="fas fa-user-minus"></i> Hapus</button></div>`;
+    }).join("")||`<span class="fr-empty">Belum ada teman.</span>`;
+    $list.querySelectorAll("[data-unfriend]").forEach(b=>b.onclick=async()=>{
+      if(!confirm("Hapus "+b.dataset.n+" dari daftar teman?"))return;
+      b.disabled=true;
+      const {data,error}=await sb.from(T).delete().eq("id",b.dataset.unfriend).select("id");
+      if(error){b.disabled=false;return notice("Gagal menghapus teman: "+missing(error.message));}
+      if(!data||!data.length){b.disabled=false;return notice("Gagal menghapus teman: izin hapus belum aktif.\n\nJalankan file SQL-FRIENDS.sql di Supabase > SQL Editor.");}
+      notice("Teman berhasil dihapus.");refresh();
     });
-    const {data:friends,ferror}=await sb.from("community_friend_requests")
-      .select("id,sender_id,receiver_id,status,sender:profiles!community_friend_requests_sender_id_fkey(username,display_name),receiver:profiles!community_friend_requests_receiver_id_fkey(username,display_name)")
-      .eq("status","accepted").or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`);
-    body.querySelector("#sb-friend-list").innerHTML=ferror?esc(ferror.message):(friends||[]).map(f=>{
-      const p=f.sender_id===currentUser.id?f.receiver:f.sender;
-      return `<div class="rt-row-line">${esc(p?.display_name||p?.username||"Pengguna")} (@${esc(p?.username||"")})</div>`;
-    }).join("")||"Belum ada teman.";
   }
-  body.querySelector("#sb-friend-send").onclick=async()=>{
-    const username=body.querySelector("#sb-friend-name").value.trim().toLowerCase().replace(/^@/,"");
-    if(!username)return;
-    /* Leaderboard menampilkan nama tampilan, jadi cari lewat username ATAU nama tampilan (tanpa peduli huruf besar/kecil) */
-    const esc_=username.replace(/[%,()\\]/g,"").replace(/_/g,"\\_");
-    let profile=null,error=null;
-    ({data:profile,error}=await sb.from("profiles").select("id,username").ilike("username",esc_).limit(1).maybeSingle());
-    if(!profile&&!error){
-      const r=await sb.from("profiles").select("id,username").ilike("display_name",esc_).limit(2);
-      error=r.error;
-      if(!error&&r.data&&r.data.length>1)return notice("Ada beberapa pengguna dengan nama itu. Gunakan username (@) persisnya.");
-      profile=r.data&&r.data[0]||null;
-    }
-    if(error||!profile)return notice("Username tidak ditemukan.");
-    if(profile.id===currentUser.id)return notice("Tidak dapat menambahkan diri sendiri.");
-    const {error:sendError}=await sb.from("community_friend_requests").insert({sender_id:currentUser.id,receiver_id:profile.id});
-    notice(sendError?sendError.message:"Permintaan teman dikirim.");
-    refresh();
-  };
+
+  async function refresh(){
+    if(!body.isConnected||currentTab!=="friends")return;
+    const {data,error}=await sb.from(T)
+      .select(`id,sender_id,receiver_id,status,sender:profiles!${T}_sender_id_fkey(${PROF}),receiver:profiles!${T}_receiver_id_fkey(${PROF})`)
+      .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`);
+    if(error){const m=missing(error.message);$in.textContent="Gagal memuat: "+m;$list.textContent="";return;}
+    const all=data||[], me=currentUser.id;
+    const incoming=all.filter(r=>r.status==="pending"&&r.receiver_id===me&&!blockedIds.has(r.sender_id));
+    const outgoing=all.filter(r=>r.status==="pending"&&r.sender_id===me);
+    friendsCache=all.filter(r=>r.status==="accepted").map(r=>{const mine=r.sender_id===me;return {id:r.id,uid:mine?r.receiver_id:r.sender_id,p:mine?r.receiver:r.sender};}).filter(r=>!blockedIds.has(r.uid));
+    await loadAvatars(friendsCache.map(r=>r.uid).concat(incoming.map(r=>r.sender_id)));
+    body.querySelector("#sb-fr-badge").innerHTML=incoming.length?`<span class="fr-badge">${incoming.length}</span>`:"";
+    $in.innerHTML=incoming.map(r=>`<div class="fr-row"><span class="fr-av">${avatarImg(r.sender_id,nameOf(r.sender),38)}</span><div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.sender))}</div><div class="fr-sub">@${esc(r.sender?.username||"")} ingin berteman</div></div>
+      <button class="fr-btn ok" type="button" data-accept="${r.id}">Terima</button><button class="fr-btn no" type="button" data-reject="${r.id}">Tolak</button></div>`).join("")||`<span class="fr-empty">Tidak ada permintaan.</span>`;
+    body.querySelector("#sb-friend-out-card").style.display=outgoing.length?"":"none";
+    $out.innerHTML=outgoing.map(r=>`<div class="fr-row"><div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.receiver))} <span style="font-weight:400;opacity:.65">(@${esc(r.receiver?.username||"")})</span></div><div class="fr-sub">Menunggu persetujuan…</div></div>
+      <button class="fr-btn no" type="button" data-cancel="${r.id}">Batalkan</button></div>`).join("");
+    $in.querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{
+      b.disabled=true;
+      const {data:d,error:e}=await sb.from(T).update({status:"accepted"}).eq("id",b.dataset.accept).select("id");
+      if(e||!d||!d.length){b.disabled=false;return notice("Gagal menerima: "+missing(e?e.message:"izin update belum aktif"));}
+      notice("Permintaan diterima, kalian sekarang berteman.");refresh();
+    });
+    const del=(sel,okMsg)=>body.querySelectorAll(sel).forEach(b=>b.onclick=async()=>{
+      b.disabled=true;
+      const id=b.dataset[sel.slice(6,-1)];
+      const {data:d,error:e}=await sb.from(T).delete().eq("id",id).select("id");
+      if(e||!d||!d.length){b.disabled=false;return notice("Gagal memproses: "+missing(e?e.message:"izin hapus belum aktif"));}
+      notice(okMsg);refresh();
+    });
+    del("[data-reject]","Permintaan ditolak.");
+    del("[data-cancel]","Permintaan dibatalkan.");
+    drawFriends();
+  }
+
+  const sendBtn=body.querySelector("#sb-friend-send"), nameIn=body.querySelector("#sb-friend-name");
+  async function sendRequest(){
+    const username=nameIn.value.trim().toLowerCase().replace(/^@/,"");
+    if(!username)return notice("Masukkan username teman dulu.");
+    sendBtn.disabled=true;
+    try{
+      const esc_=username.replace(/[%,()\\]/g,"").replace(/_/g,"\\_");
+      let profile=null,error=null;
+      ({data:profile,error}=await sb.from("profiles").select("id,username").ilike("username",esc_).limit(1).maybeSingle());
+      if(!profile&&!error){
+        const r=await sb.from("profiles").select("id,username").ilike("display_name",esc_).limit(2);
+        error=r.error;
+        if(!error&&r.data&&r.data.length>1)return notice("Ada beberapa pengguna dengan nama itu. Gunakan username (@) persisnya.");
+        profile=r.data&&r.data[0]||null;
+      }
+      if(error)return notice("Gagal mencari pengguna: "+error.message);
+      if(!profile)return notice("Username tidak ditemukan.");
+      if(profile.id===currentUser.id)return notice("Tidak dapat menambahkan diri sendiri.");
+      /* cek hubungan yang sudah ada (dua arah) supaya tidak gagal diam-diam karena duplikat */
+      const ex=await sb.from(T).select("id,sender_id,status")
+        .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${profile.id}),and(sender_id.eq.${profile.id},receiver_id.eq.${currentUser.id})`);
+      if(ex.error)return notice("Gagal memeriksa pertemanan: "+missing(ex.error.message));
+      const old=(ex.data||[])[0];
+      if(old){
+        if(old.status==="accepted")return notice("@"+profile.username+" sudah menjadi temanmu.");
+        if(old.status==="pending"&&old.sender_id===currentUser.id)return notice("Permintaan ke @"+profile.username+" sudah dikirim, tunggu dia menerima.");
+        if(old.status==="pending"){
+          const u=await sb.from(T).update({status:"accepted"}).eq("id",old.id).select("id");
+          if(u.error||!u.data||!u.data.length)return notice("Gagal menerima: "+missing(u.error?u.error.message:"izin update belum aktif"));
+          nameIn.value="";notice("@"+profile.username+" sudah mengirim permintaan ke kamu, jadi langsung diterima. Kalian sekarang berteman.");return refresh();
+        }
+        await sb.from(T).delete().eq("id",old.id); /* sisa permintaan lama (ditolak dsb) dibersihkan */
+      }
+      const ins=await sb.from(T).insert({sender_id:currentUser.id,receiver_id:profile.id,status:"pending"}).select("id");
+      if(ins.error)return notice("Gagal mengirim permintaan: "+missing(ins.error.message));
+      nameIn.value="";
+      notice("Permintaan teman berhasil dikirim ke @"+profile.username+".");
+      refresh();
+    }catch(e){notice("Gagal mengirim permintaan: "+(e.message||e));}
+    finally{sendBtn.disabled=false;}
+  }
+  sendBtn.onclick=sendRequest;
+  nameIn.addEventListener("keydown",e=>{if(e.key==="Enter")sendRequest();});
+
+  /* status online/offline ikut berubah langsung (presence) */
+  if(presenceHandler)window.removeEventListener("rt:presence",presenceHandler);
+  presenceHandler=()=>{if(currentTab==="friends"&&body.isConnected)drawFriends();};
+  window.addEventListener("rt:presence",presenceHandler);
+  /* permintaan baru / diterima / teman dihapus muncul tanpa perlu buka ulang tab */
+  if(activeChannel)await sb.removeChannel(activeChannel);
+  activeChannel=sb.channel("ryntax-friends-"+currentUser.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:T},refresh)
+    .subscribe();
   await refresh();
 }
 async function renderBoard(sec) {
