@@ -2263,7 +2263,8 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     const AVOK = v => typeof v === 'string' && v.length < 30000 && /^data:image\/(jpeg|png|webp);base64,/.test(v);
     const avm = () => { const o = { 0: PAV }; net.conns.forEach(r => { if (r.av) o[r.seat] = r.av; }); return o; };
     refreshPav();
-    let S = null, my = 0, local = true, localN = 2, api = null, destroyed = false, timer = null, renderT = null, lastRid = 0, busyUntil = 0, over = false, wait = false, V = null;
+    let S = null, my = 0, local = true, localN = 2, api = null, destroyed = false, timer = null, renderT = null, lastRid = 0, busyUntil = 0, over = false, wait = false, V = null, ownPrev = 0;
+    const gameCoins = (a, pts, label, c) => { try { window.RT && RT.xp && RT.xp.award(a, pts, label, 20, c); } catch (e) { } };
     const life = setInterval(() => { if (!root.isConnected) { clearInterval(life); destroy(); } }, 700);
     function destroy() { destroyed = true; resetNet(); clearTimeout(timer); clearTimeout(renderT); closeModals(); }
     const sendAll = o => net.conns.forEach(r => { try { r.conn.open && r.conn.send(o); } catch (e) { } });
@@ -2426,7 +2427,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     /* ---------- Permainan ---------- */
     function begin() {
       const n = local ? localN : net.conns.length + 1;
-      S = E.init(n); over = false; lastRid = 0; my = 0; wait = false;
+      S = E.init(n); over = false; lastRid = 0; my = 0; wait = false; ownPrev = 0;
       if (!local) { sendAll({ t: 'avs', av: avm() }); net.conns.forEach(r => { try { r.conn.send({ t: 'state', s: S, you: r.seat }); } catch (e) { } }); }
       game(); update();
     }
@@ -2491,13 +2492,15 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       const rolled = S.rid > lastRid; lastRid = S.rid;
       const RD = (C.skin && C.skin.rd) || 560; busyUntil = Date.now() + (rolled ? RD : 0) + 450;
       chips(); ctl();
+      /* Monopoli: tiap berhasil punya properti baru = +1 koin (pemain perangkat ini) */
+      if (S.own) { const oc = Object.keys(S.own).filter(k => S.own[k] === my).length; if (oc > ownPrev) gameCoins('mono-buy', 3, 'Membeli properti Monopoli', 1); ownPrev = oc; }
       if (rolled) diceAnim(S.dice); else diceFace(S.dice, S.d2);
       clearTimeout(renderT);
       renderT = setTimeout(() => {
         if (destroyed || !api) return;
         const ms = api.render(S) || 0; busyUntil = Date.now() + ms + 80;
         ctl(); setTimeout(ctl, ms + 100);
-        if (S.ph === 'over' && !over) { over = true; setTimeout(() => { if (!destroyed && S && S.ph === 'over') winModal(); }, ms + 500); }
+        if (S.ph === 'over' && !over) { over = true; gameCoins('party-done', 10, 'Menyelesaikan ' + C.name, (local || S.win === my) ? 5 : 2); setTimeout(() => { if (!destroyed && S && S.ph === 'over') winModal(); }, ms + 500); }
         if (local || net.host) { const p = E.post(S); clearTimeout(timer); if (p) timer = setTimeout(() => { if (!destroyed) doAct(p.a); }, ms + p.ms); }
       }, rolled ? RD : 0);
     }
@@ -2527,13 +2530,17 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     ['Parkir','f'],['Mal','p',220,'#ef4444'],['Kejutan','c'],['Stadion','p',220,'#ef4444'],['Arena','p',240,'#ef4444'],['Stasiun C','s',200],['Hotel','p',260,'#eab308'],['Resort','p',260,'#eab308'],['Air','u',150],['Villa','p',280,'#eab308'],
     ['Ke Penjara','gj'],['Pelabuhan','p',300,'#22c55e'],['Bandara','p',300,'#22c55e'],['Kejutan','c'],['Menara','p',320,'#22c55e'],['Stasiun D','s',200],['Kejutan','c'],['Istana','p',350,'#3b82f6'],['Pajak Mewah','t',150],['Kerajaan','p',400,'#3b82f6']];
   MT.forEach(t => { if (t[2]) t[2] = Math.round(t[2] / 10) * 5; });
+  MT.forEach(t => { if (t[1] === 't') t[2] = Math.round(t[2] / 2); }); // pajak ikut diperkecil
   [2, 17, 33].forEach(i => { MT[i][0] = 'Dana Umum'; MT[i][4] = 'cc'; }); [7, 22, 36].forEach(i => { MT[i][0] = 'Kesempatan'; MT[i][4] = 'ch'; });
-  const MICON = { go: '🏁', c: '🎲', t: '💸', j: '🔒', gj: '👮', f: '🚗', s: '🚂', u: '💡' }, MTI = { 4: '🧾', 38: '💍', 28: '🚰', 7: '<b class="qm">?</b>', 22: '<b class="qm">?</b>', 36: '<b class="qm">?</b>', 2: '🧰', 17: '🧰', 33: '🧰' }, MAVA = ['🎩', '🚗', '🐕', '👑'], MRENT = [1, 3, 6, 10], MAXR = 20;
+  const MICON = { go: '🏁', c: '🎲', t: '💸', j: '🔒', gj: '👮', f: '🚗', s: '🚂', u: '💡' }, MTI = { 4: '🧾', 38: '💍', 28: '🚰', 7: '<b class="qm">?</b>', 22: '<b class="qm">?</b>', 36: '<b class="qm">?</b>', 2: '🧰', 17: '🧰', 33: '🧰' }, MAVA = ['🎩', '🚗', '🐕', '👑'], MRENT = [1, 2, 4, 7], MAXR = 20;
   const CHN = [['Hadiah kejutan 🎁', 100], ['Bonus event 🎉', 150], ['Biaya servis 🔧', -60], ['Menang kuis 🧠', 80], ['Denda parkir 🅿️', -40], ['Jackpot sticker ⭐', 250]];
   const mm = (S, t) => { S.msg = (S.msg ? S.msg + ' · ' : '') + t; };
   const MSTART = 100; // uang awal tiap pemain
   const lapOk = (S, j) => ((S.lap || [])[j] | 0) >= 1; // harus keliling papan 1 kali (lewat START) sebelum boleh membeli
   const JF = 20; // denda keluar penjara
+  const GOB = 20; // bonus dasar lewat START (kecil)
+  /* Gaji properti: tiap lewat START, tiap properti milikmu (tidak digadai) memberi sedikit uang, naik sesuai level rumah */
+  const houseIncome = (S, j) => { let g = 0; Object.keys(S.own).forEach(i => { if (S.own[i] === j && !S.mort[i] && MT[i][1] === 'p') g += Math.max(1, Math.round(MT[i][2] * .04 * (1 + (S.lvl[i] || 0)))); }); return g; };
   const MONO = {
     init(n) { const seats = seatsFor(n); return { seats, turn: 0, pos: seats.map(() => 0), lap: seats.map(() => 0), cash: seats.map(() => MSTART), pot: 0, jail: seats.map(() => 0), jt: seats.map(() => 0), fj: seats.map(() => 0), out: seats.map(() => false), own: {}, lvl: {}, mort: {}, dice: 1, d2: 1, isd: false, ph: 'roll', rid: 0, win: -1, gone: {}, msg: '', mv: null, round: 1, dbl: 0, opt: null, optk: null, auc: null, mp: ['beach', 'temple', 'city'][Math.floor(Math.random() * 3)] }; },
     actor(S) { return S.ph === 'move' && S.auc ? S.auc.cur : S.turn; },
@@ -2546,10 +2553,10 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     },
     rent(S, i, sum) {
       const t = MT[i], o = S.own[i], c = MT.filter((x, k) => x[1] === t[1] && S.own[k] === o).length;
-      if (t[1] === 's') return 25 * Math.pow(2, c - 1);
-      if (t[1] === 'u') return sum * (c > 1 ? 20 : 8);
+      if (t[1] === 's') return 10 * Math.pow(2, c - 1);
+      if (t[1] === 'u') return sum * (c > 1 ? 4 : 2);
       const l = S.lvl[i] || 0, full = MT.every((x, k) => x[3] !== t[3] || S.own[k] === o);
-      return Math.round(t[2] * .16 * MRENT[l]) * (l === 0 && full ? 2 : 1);
+      return Math.max(1, Math.round(t[2] * .1 * MRENT[l])) * (l === 0 && full ? 2 : 1);
     },
     grp(i) { const r = []; MT.forEach((x, k) => { if (x[1] === 'p' && x[3] === MT[i][3]) r.push(k); }); return r; },
     canBuild(S, j, i) {
@@ -2587,7 +2594,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       if (ty === 'gj') { MONO.toJail(S, j); S.mv.jump = 10; mm(S, 'Masuk penjara! 🚔'); return MONO.end(S); }
       if (ty === 'c') { const ids = MCARDS.map((x, k) => k).sort(() => Math.random() - .5).slice(0, 3); S.cards = ids; S.ph = 'move'; mm(S, 'Pilih satu kartu! 🃏'); return; }
       if (ty === 't') { MONO.pay(S, j, t[2]); mm(S, 'Bayar pajak $' + t[2]); return MONO.end(S); }
-      if (ty === 'f') { const g = Math.max(30, S.pot); S.cash[j] += g; S.pot = 0; mm(S, '🎰 JACKPOT Parkir +$' + g + '!'); return MONO.end(S); }
+      if (ty === 'f') { const g = Math.max(10, S.pot); S.cash[j] += g; S.pot = 0; mm(S, '🎰 JACKPOT Parkir +$' + g + '!'); return MONO.end(S); }
       if (ty === 'p' || ty === 's' || ty === 'u') {
         const o = S.own[i];
         if (o == null) {
@@ -2659,14 +2666,14 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         }
         S.isd = dbl;
         const from = S.pos[j], to = (from + sum) % 40;
-        if (to < from) { S.cash[j] += 150; S.lap = S.lap || S.seats.map(() => 0); S.lap[j] = (S.lap[j] | 0) + 1; mm(S, 'Lewat START +$150 💰'); }
+        if (to < from) { const hi = houseIncome(S, j), gb = GOB + hi; S.cash[j] += gb; S.lap = S.lap || S.seats.map(() => 0); S.lap[j] = (S.lap[j] | 0) + 1; mm(S, 'Lewat START +$' + gb + (hi ? ' (gaji rumah $' + hi + ')' : '') + ' 💰'); }
         S.pos[j] = to; S.mv = { pl: j, from, to, rid: S.rid }; MONO.resolve(S);
       } else if (S.ph === 'move' && a.k === 'mv' && S.cards) {
         const sel = Math.max(0, Math.min(2, a.i | 0)), c = MCARDS[S.cards[sel]]; S.msg = ''; S.crn = (S.crn || 0) + 1; S.cr = { n: S.crn, all: S.cards.slice(), sel, pl: j };
         if (c.t === '$') { if (c.v > 0) S.cash[j] += c.v; else MONO.pay(S, j, -c.v); mm(S, c.n + ' ' + MCV(c)); }
         else if (c.t === 'jail') { MONO.toJail(S, j); S.cr.jail = 1; mm(S, 'Razia polisi! Masuk penjara 🚔'); }
         else if (c.t === 'fj') { S.fj[j]++; mm(S, 'Dapat kartu Bebas Penjara 🔓'); }
-        else if (c.t === 'steal') { S.seats.forEach((x, k) => { if (k !== j && !S.out[k]) MONO.pay(S, k, 30, j); }); mm(S, 'Pesta ulang tahun! Tiap lawan memberi $30 🎂'); }
+        else if (c.t === 'steal') { S.seats.forEach((x, k) => { if (k !== j && !S.out[k]) MONO.pay(S, k, 8, j); }); mm(S, 'Pesta ulang tahun! Tiap lawan memberi $8 🎂'); }
         else { const o = Object.keys(S.own).filter(i => S.own[i] === j && MT[i][1] === 'p' && !S.mort[i] && (S.lvl[i] || 0) < 3); if (o.length) { const i = o[rnd(o.length)]; S.lvl[i] = (S.lvl[i] || 0) + 1; mm(S, MT[i][0] + ' direnovasi gratis ke Lv' + S.lvl[i] + ' 🏗️'); } else mm(S, 'Renovasi gratis (belum ada properti yang bisa dibangun)'); }
         S.cards = null; S.mv = null; MONO.end(S);
       } else if (S.ph === 'move' && a.k === 'mv' && S.opt) {
@@ -2691,10 +2698,10 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     }
   };
   const MCARDS = [
-    { i: '🎁', n: 'Hadiah Kejutan', t: '$', v: 60 }, { i: '🎉', n: 'Bonus Event', t: '$', v: 80 }, { i: '⭐', n: 'Jackpot Sticker', t: '$', v: 150 }, { i: '🧠', n: 'Menang Kuis', t: '$', v: 50 },
-    { i: '🔧', n: 'Biaya Servis', t: '$', v: -40 }, { i: '🅿️', n: 'Denda Parkir', t: '$', v: -30 }, { i: '🚔', n: 'Razia Polisi', t: 'jail' },
+    { i: '🎁', n: 'Hadiah Kejutan', t: '$', v: 15 }, { i: '🎉', n: 'Bonus Event', t: '$', v: 20 }, { i: '⭐', n: 'Jackpot Sticker', t: '$', v: 35 }, { i: '🧠', n: 'Menang Kuis', t: '$', v: 12 },
+    { i: '🔧', n: 'Biaya Servis', t: '$', v: -15 }, { i: '🅿️', n: 'Denda Parkir', t: '$', v: -10 }, { i: '🚔', n: 'Razia Polisi', t: 'jail' },
     { i: '🎂', n: 'Pesta Ulang Tahun', t: 'steal' }, { i: '🏗️', n: 'Renovasi Gratis', t: 'up' }, { i: '🔓', n: 'Bebas Penjara', t: 'fj' }];
-  const MCV = c => c.t === '$' ? (c.v > 0 ? '+$' + c.v : '−$' + -c.v) : c.t === 'steal' ? '+$30 / lawan' : c.t === 'up' ? 'Upgrade gratis' : c.t === 'fj' ? 'Simpan kartu' : 'Masuk penjara';
+  const MCV = c => c.t === '$' ? (c.v > 0 ? '+$' + c.v : '−$' + -c.v) : c.t === 'steal' ? '+$8 / lawan' : c.t === 'up' ? 'Upgrade gratis' : c.t === 'fj' ? 'Simpan kartu' : 'Masuk penjara';
   const MG_CSS = `
 @property --rx{syntax:'<angle>';inherits:true;initial-value:54deg}
 @property --rz{syntax:'<angle>';inherits:true;initial-value:0deg}
@@ -3502,21 +3509,38 @@ RT.coins = {
         const { data, error } = await sb.from('coin_wallets').select('coins').eq('user_id', uid).maybeSingle();
         if (error) return RT.xp.data.coins;
         this._t = Date.now();
-        return this.set(data ? data.coins : 0);
+        const pend = this._pend(uid);
+        if (pend > 0) this._flush(uid);
+        return this.set((data ? data.coins : 0) + pend);
       } catch (e) { return RT.xp.data.coins; } finally { this._busy = null; }
     })();
     return this._busy;
   },
+  /* Koin yang belum terkirim ke server disimpan per akun, dikirim ulang otomatis */
+  _pk(uid) { return 'rtyn-coin-pending-v1:' + uid; },
+  _pend(uid) { try { return Math.max(0, parseInt(localStorage.getItem(this._pk(uid)) || '0', 10) || 0); } catch (e) { return 0; } },
+  _setPend(uid, v) { try { v > 0 ? localStorage.setItem(this._pk(uid), String(v)) : localStorage.removeItem(this._pk(uid)); } catch (e) { } },
+  async _flush(uid) {
+    const sb = this._sb(); if (!sb || !uid || this._fl) return; this._fl = true;
+    try {
+      let left;
+      while ((left = this._pend(uid)) > 0) {
+        const step = Math.min(5, left); /* SQL membatasi 1-5 koin per panggilan */
+        const { data, error } = await sb.rpc('coin_game_reward', { p_amount: step });
+        if (error) { console.warn('[Koin] Gagal menambah koin online. Jalankan SQL-KOIN-GAME.sql di Supabase.', error.message); break; }
+        left -= step; this._setPend(uid, left); this._t = Date.now();
+        if (left <= 0) this.set(data);
+      }
+    } catch (e) { } finally { this._fl = false; }
+  },
   async gain(n) {
     n = Math.floor(Number(n) || 0); if (n <= 0) return;
-    const uid = await this._uid(), sb = this._sb();
-    if (!uid) { RT.xp.data.coins += n; RT.xp.save(); return; }
-    try {
-      const { data, error } = await sb.rpc('coin_game_reward', { p_amount: n });
-      if (error) throw error;
-      this._t = Date.now();
-      this.set(data);
-    } catch (e) { console.warn('[Koin] Gagal menambah koin online. Jalankan SQL-KOIN-GAME.sql di Supabase.', e && e.message); }
+    /* Tampil langsung di layar, tanpa menunggu server */
+    RT.xp.data.coins = (RT.xp.data.coins || 0) + n; RT.xp.save();
+    const uid = await this._uid();
+    if (!uid) return;
+    this._setPend(uid, this._pend(uid) + n);
+    await this._flush(uid);
   }
 };
 window.addEventListener('rt:supabase-auth', () => { try { RT.coins.refresh(true); } catch (e) { } });
@@ -3672,7 +3696,8 @@ RT.hook = function () {
       }
     };
   }
-  if (window.Arcade && Arcade.open) {
+  /* Arcade dideklarasikan dengan `const` (bukan properti window), jadi cek lewat typeof, bukan window.Arcade */
+  if (typeof Arcade !== 'undefined' && Arcade && Arcade.open && !Arcade.open._rtHook) {
     const orig = Arcade.open;
     Arcade.open = function (key) {
       orig.apply(this, arguments);
@@ -3680,6 +3705,7 @@ RT.hook = function () {
       RT.history.push(RT.history.games, { id: key, title: 'Game ' + key, at: Date.now() });
       RT.xp.award('game-open', 5, 'Memainkan game: ' + key, 25, 1);
     };
+    Arcade.open._rtHook = true;
   }
 };
 
