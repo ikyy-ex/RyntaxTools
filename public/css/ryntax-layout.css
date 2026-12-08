@@ -382,3 +382,37 @@ html.rx-shell:not(.dark) .rt-side-item.active,html.rx-shell:not(.dark) .rt-drawe
 .rx-f{min-width:0}
 .rx-f>span{min-width:0;overflow-wrap:anywhere}
 .rx-f b,.rx-f small{overflow-wrap:anywhere}
+
+/* ===== Halaman tidak bergeser/ter-zoom; layout HP landscape dipadatkan agar tidak perlu geser-geser ===== */
+html,body{overscroll-behavior:none;max-width:100%}
+@media (min-width:1024px) and (max-height:560px){
+  html.rx-shell{--rx-top:52px}
+  .rx-top{height:52px!important}
+  .rx-brand svg,.rx-brand img.rx-logo{width:36px!important;height:36px!important}
+  .rx-nav-d button{height:36px!important;padding:0 14px!important;font-size:.9rem!important}
+  .rx-search-d{height:38px!important}
+  .rx-avatar{width:38px!important;height:38px!important}
+  html.rx-shell #rt-sidebar{bottom:10px!important;padding:10px!important;overscroll-behavior:contain;overflow:hidden!important}
+  html.rx-shell #rt-sidebar .rx-sb-brand,html.rx-shell #rt-sidebar .rx-sb-prem{display:none!important}
+  html.rx-shell #rt-sidebar .rx-side{padding:7px 12px!important;font-size:.9rem!important}
+  html.rx-shell .rx-foot{display:none!important}
+  html.rx-shell main.container{padding-bottom:20px!important}
+}
+
+/* ===== Perbaikan header desktop/landscape: nama RYNTAX Tools tidak menimpa tombol Beranda ===== */
+@media (min-width:1024px){
+  .rx-brand{flex:none}
+  .rx-brand b{white-space:nowrap}
+  .rx-sep{flex:none}
+  .rx-nav-d{flex:0 0 auto}
+  .rx-nav-d button{flex:none;white-space:nowrap}
+  .rx-search-d{flex:0 1 330px;width:auto;min-width:120px}
+  .rx-ibtn,.rx-avatar{flex:none}
+}
+@media (min-width:1024px) and (max-width:1280px){
+  .rx-top{gap:8px;padding-left:14px;padding-right:14px}
+  .rx-nav-d{gap:2px;margin-left:2px}
+  .rx-nav-d button{padding:0 11px!important;gap:5px!important;font-size:.9rem!important}
+  .rx-nav-d button>i:not(.fa-chevron-down){display:none}
+  .rx-search-d{flex-basis:190px}
+}
