@@ -1588,6 +1588,11 @@ html.nr-ready .pg-board.lu .tk.nr.lau{transition:left .5s cubic-bezier(.3,.7,.3,
 .sn-pn.lu-pn.ready .sn-dice:active{transform:scale(.9)}
 @keyframes luDiceRot{from{rotate:0deg}to{rotate:720deg}}
 @keyframes luDiceHop{0%{translate:0 0;scale:1}38%{translate:0 -16px;scale:1.28}72%{translate:0 -4px;scale:1.12}100%{translate:0 0;scale:1}}
+/* ===== Ular Tangga: pion plastik berbentuk kerucut (merah, biru, hijau, kuning) ===== */
+.pg-board.sn .pw{width:5.2%;aspect-ratio:1/1.62;height:auto;border:0;border-radius:0;background:none!important;background-image:none!important;box-shadow:none;transform:translate(-50%,-80%);transition:left .17s linear,top .17s linear,opacity .25s;filter:drop-shadow(0 1.5px 1.2px rgba(0,0,0,.5))}
+.pg-board.sn .pw::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 26% 14% at 40% 16%,rgba(255,255,255,.8),rgba(255,255,255,0)),linear-gradient(to top,rgba(0,0,0,.32) 0 8%,rgba(0,0,0,0) 8%),linear-gradient(90deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 30%,rgba(255,255,255,.28) 44%,rgba(0,0,0,0) 62%,rgba(0,0,0,.42) 100%),var(--c,#999);clip-path:polygon(38% 5%,50% 0,62% 5%,67% 15%,68% 30%,71% 48%,78% 66%,90% 82%,98% 92%,100% 100%,0 100%,2% 92%,10% 82%,22% 66%,29% 48%,32% 30%,33% 15%)}
+.pg-board.sn .pw.slide{transition:left .7s ease-in-out,top .7s ease-in-out}
+.pg-board.sn .pw.wait{opacity:.62}
 @keyframes snReady{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,.8),0 3px 8px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 9px rgba(245,197,66,0),0 3px 8px rgba(0,0,0,.35)}}
 /* ===== Ludo mode landscape: papan pas satu layar, panel pemain + dadu di sudut ===== */
 .rx-land.rx-eff-land:has(.pg-board.lu){background:radial-gradient(120% 100% at 50% 35%,#24408f 0%,#13224f 55%,#080e24 100%)!important;color:#fff}
@@ -1600,6 +1605,7 @@ html.nr-ready .pg-board.lu .tk.nr.lau{transition:left .5s cubic-bezier(.3,.7,.3,
 `;
   const ensurePg = () => { ensureCss(); if (document.getElementById('pg-css')) return; const s = document.createElement('style'); s.id = 'pg-css'; s.textContent = PG_CSS; document.head.appendChild(s); };
 
+  const PAWN = ['#dc2626', '#16a34a', '#facc15', '#2563eb']; // warna pion plastik Ular Tangga: merah, hijau, kuning, biru
   const PCOL = ['#ef4444', '#22c55e', '#eab308', '#3b82f6'], PNAME = ['Merah', 'Hijau', 'Kuning', 'Biru'], LNAME = ['Naruto', 'Kakashi', 'Minato', 'Sasuke'], LSKILL = ['Rasengan', 'Raikiri', 'Hiraishin', 'Amaterasu'];
   /* Foto profil (thumbnail 96px) dipakai sebagai pion 3D di Monopoli GO */
   let PAV = '';
@@ -1669,7 +1675,8 @@ html.nr-ready .pg-board.lu .tk.nr.lau{transition:left .5s cubic-bezier(.3,.7,.3,
       if (S.ph !== 'roll' || a.k !== 'roll') return;
       S.rid++; S.dice = 1 + rnd(6);
       const from = S.pos[S.turn]; let to = from + S.dice; S.msg = '';
-      if (to > 100) { to = from; S.msg = 'Butuh angka pas untuk sampai 100'; }
+      if (from === 0) { to = S.dice === 1 ? 1 : 0; }
+      else if (to > 100) { to = from; S.msg = 'Butuh angka pas untuk sampai 100'; }
       const jump = (S.map || SL)[to] || 0; if (jump) S.msg = jump > to ? 'Naik tangga! 🪜' : 'Digigit ular! 🐍';
       S.mv = { pl: S.turn, from, to, jump, rid: S.rid }; S.pos[S.turn] = jump || to;
       if (S.pos[S.turn] === 100) { S.win = S.turn; S.ph = 'over'; return; }
@@ -2147,10 +2154,10 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     };
     let pw = null, shown = null, anim = 0, tm = [], drawn = '';
     const ensureMap = S => { const mp = S.map || SL, k = JSON.stringify(mp); if (k !== drawn) { drawn = k; drawMap(mp); pw = null; } };
-    const place = (j, n) => { const q = P(n), s = X.S().seats.length; pw[j].style.left = q[0] + ((j % 2) - .5) * 3.2 + '%'; pw[j].style.top = q[1] + ((j >> 1) - .5) * 3.2 + '%'; shown[j] = n; };
+    const place = (j, n) => { const q = P(n), s = X.S().seats.length; pw[j].style.left = q[0] + ((j % 2) - .5) * 3.2 + '%'; pw[j].style.top = q[1] + ((j >> 1) - .5) * 3.2 + '%'; pw[j].style.zIndex = 3 + Math.round(q[1] / 10) + (j >> 1); pw[j].classList.toggle('wait', n === 0); shown[j] = n; };
     function build(S) {
       bd.querySelectorAll('.pw').forEach(e => e.remove());
-      pw = S.seats.map(ci => { const e = document.createElement('b'); e.className = 'pw'; e.style.background = PCOL[ci]; bd.appendChild(e); return e; });
+      pw = S.seats.map(ci => { const e = document.createElement('b'); e.className = 'pw'; e.style.setProperty('--c', PAWN[ci]); bd.appendChild(e); return e; });
       shown = S.pos.map(() => 0); S.pos.forEach((n, j) => place(j, n)); anim = S.rid;
     }
     return {
@@ -2506,7 +2513,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
   }
 
   const CLUDO = { name: 'Ludo', names: LNAME, prefix: 'ryntaxtools-ludo-v1-', icon: 'fa-dice', bg: 'linear-gradient(135deg,#ef4444,#f97316)', tag: 'Ludo Ninja! Pion Naruto, Kakashi, Minato & Sasuke 3D. Angka 6 untuk keluar kandang, makan pion lawan dengan jurus anime!', build: buildLudo, skin: ludoSkin };
-  const CSNAKE = { name: 'Ular Tangga', prefix: 'ryntaxtools-ulartangga-v1-', icon: 'fa-dragon', bg: 'linear-gradient(135deg,#16a34a,#0d9488)', tag: 'Naik tangga, hindari ular, dan jadilah yang pertama sampai kotak 100.', build: buildSnake, skin: snakeSkin };
+  const CSNAKE = { name: 'Ular Tangga', prefix: 'ryntaxtools-ulartangga-v1-', icon: 'fa-dragon', bg: 'linear-gradient(135deg,#16a34a,#0d9488)', tag: 'Naik tangga, hindari ular, dan jadilah yang pertama sampai kotak 100', build: buildSnake, skin: snakeSkin };
   const mountLudo = r => mountParty(r, LUDO, CLUDO), mountSnake = r => mountParty(r, SNAKE, CSNAKE);
 
 
@@ -2521,9 +2528,10 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
   const CHN = [['Hadiah kejutan 🎁', 100], ['Bonus event 🎉', 150], ['Biaya servis 🔧', -60], ['Menang kuis 🧠', 80], ['Denda parkir 🅿️', -40], ['Jackpot sticker ⭐', 250]];
   const mm = (S, t) => { S.msg = (S.msg ? S.msg + ' · ' : '') + t; };
   const MSTART = 100; // uang awal tiap pemain
+  const lapOk = (S, j) => ((S.lap || [])[j] | 0) >= 1; // harus keliling papan 1 kali (lewat START) sebelum boleh membeli
   const JF = 20; // denda keluar penjara
   const MONO = {
-    init(n) { const seats = seatsFor(n); return { seats, turn: 0, pos: seats.map(() => 0), cash: seats.map(() => MSTART), pot: 0, jail: seats.map(() => 0), jt: seats.map(() => 0), fj: seats.map(() => 0), out: seats.map(() => false), own: {}, lvl: {}, mort: {}, dice: 1, d2: 1, isd: false, ph: 'roll', rid: 0, win: -1, gone: {}, msg: '', mv: null, round: 1, dbl: 0, opt: null, optk: null, auc: null, mp: ['beach', 'temple', 'city'][Math.floor(Math.random() * 3)] }; },
+    init(n) { const seats = seatsFor(n); return { seats, turn: 0, pos: seats.map(() => 0), lap: seats.map(() => 0), cash: seats.map(() => MSTART), pot: 0, jail: seats.map(() => 0), jt: seats.map(() => 0), fj: seats.map(() => 0), out: seats.map(() => false), own: {}, lvl: {}, mort: {}, dice: 1, d2: 1, isd: false, ph: 'roll', rid: 0, win: -1, gone: {}, msg: '', mv: null, round: 1, dbl: 0, opt: null, optk: null, auc: null, mp: ['beach', 'temple', 'city'][Math.floor(Math.random() * 3)] }; },
     actor(S) { return S.ph === 'move' && S.auc ? S.auc.cur : S.turn; },
     worth(S, j) { let w = S.cash[j]; Object.keys(S.own).forEach(i => { if (S.own[i] === j) w += S.mort[i] ? MT[i][2] / 2 : MT[i][2] * (1 + .5 * (S.lvl[i] || 0)); }); return w; },
     pay(S, j, amt, to) {
@@ -2541,7 +2549,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     },
     grp(i) { const r = []; MT.forEach((x, k) => { if (x[1] === 'p' && x[3] === MT[i][3]) r.push(k); }); return r; },
     canBuild(S, j, i) {
-      const t = MT[i]; if (t[1] !== 'p' || S.own[i] !== j || S.mort[i] || (S.lvl[i] || 0) >= 3 || S.cash[j] < Math.round(t[2] / 2)) return false;
+      const t = MT[i]; if (t[1] !== 'p' || S.own[i] !== j || !lapOk(S, j) || S.mort[i] || (S.lvl[i] || 0) >= 3 || S.cash[j] < Math.round(t[2] / 2)) return false;
       const g = MONO.grp(i); if (!g.every(k => S.own[k] === j && !S.mort[k])) return false;
       return (S.lvl[i] || 0) <= Math.min.apply(null, g.map(k => S.lvl[k] || 0));
     },
@@ -2579,15 +2587,18 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       if (ty === 'p' || ty === 's' || ty === 'u') {
         const o = S.own[i];
         if (o == null) {
-          if (S.cash[j] >= t[2]) { S.ph = 'move'; S.opt = ['🏠 Beli $' + t[2], '🔨 Lelang']; S.optk = ['buy', 'auc']; mm(S, t[0] + ' dijual $' + t[2]); return; }
-          mm(S, 'Uang kurang, ' + t[0] + ' dilelang 🔨'); return MONO.startAuc(S, i);
+          const lp = lapOk(S, j);
+          if (lp && S.cash[j] >= t[2]) { S.ph = 'move'; S.opt = ['🏠 Beli $' + t[2], '🔨 Lelang', '⏭️ Lewati']; S.optk = ['buy', 'auc', 'skip']; mm(S, t[0] + ' dijual $' + t[2]); return; }
+          if (S.seats.some((x, k) => !S.out[k] && lapOk(S, k))) { S.ph = 'move'; S.opt = ['🔨 Lelang', '⏭️ Lewati']; S.optk = ['auc', 'skip']; return; }
+          return MONO.end(S);
         }
         if (o !== j && !S.mort[i]) { const r = MONO.rent(S, i, S.dice + S.d2); MONO.pay(S, j, r, o); mm(S, 'Sewa $' + r + ' ke ' + PNAME[S.seats[o]]); }
       }
       MONO.end(S);
     },
     startAuc(S, i) {
-      const n = S.seats.length, order = []; for (let k = 1; k <= n; k++) { const p = (S.turn + k) % n; if (!S.out[p]) order.push(p); }
+      const n = S.seats.length, order = []; for (let k = 1; k <= n; k++) { const p = (S.turn + k) % n; if (!S.out[p] && lapOk(S, p)) order.push(p); }
+      if (!order.length) { S.opt = null; S.mv = null; return MONO.end(S); }
       S.auc = { i, bid: 0, top: -1, order, passed: {}, cur: order[0] }; S.ph = 'move'; MONO.aucOpts(S);
     },
     aucOpts(S) {
@@ -2614,6 +2625,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       S.msg = '';
       if (key === 'buy') { S.cash[j] -= t[2]; S.own[i] = j; mm(S, 'Membeli ' + t[0] + ' 🏠'); S.opt = null; S.mv = null; return MONO.end(S); }
       if (key === 'auc') { S.opt = null; return MONO.startAuc(S, i); }
+      if (key === 'skip') { S.opt = null; S.mv = null; return MONO.end(S); }
       if (key === 'pay') { MONO.pay(S, j, JF); S.jail[j] = 0; S.jt[j] = 0; mm(S, 'Bayar denda $' + JF + ' 🔓'); S.ph = 'roll'; S.opt = null; return; }
       if (key === 'card') { S.fj[j]--; S.jail[j] = 0; S.jt[j] = 0; mm(S, 'Pakai kartu Bebas Penjara 🔓'); S.ph = 'roll'; S.opt = null; return; }
       if (key === 'try') { S.ph = 'roll'; S.opt = null; mm(S, 'Lempar dadu — butuh angka kembar 🎲'); }
@@ -2643,7 +2655,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         }
         S.isd = dbl;
         const from = S.pos[j], to = (from + sum) % 40;
-        if (to < from) { S.cash[j] += 150; mm(S, 'Lewat START +$150 💰'); }
+        if (to < from) { S.cash[j] += 150; S.lap = S.lap || S.seats.map(() => 0); S.lap[j] = (S.lap[j] | 0) + 1; mm(S, 'Lewat START +$150 💰'); }
         S.pos[j] = to; S.mv = { pl: j, from, to, rid: S.rid }; MONO.resolve(S);
       } else if (S.ph === 'move' && a.k === 'mv' && S.cards) {
         const sel = Math.max(0, Math.min(2, a.i | 0)), c = MCARDS[S.cards[sel]]; S.msg = ''; S.crn = (S.crn || 0) + 1; S.cr = { n: S.crn, all: S.cards.slice(), sel, pl: j };
@@ -2669,7 +2681,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         const K = S.optk, ix = k => Math.max(0, K.indexOf(k)), j = S.turn;
         if (S.auc) { const a = S.auc; return { ms: 700, a: { k: 'mv', i: K.indexOf('bid') >= 0 && a.bid + 5 <= Math.round(MT[a.i][2] * .85) && S.cash[w] - (a.bid + 5) >= 10 ? ix('bid') : ix('pass') } }; }
         if (S.jail[j]) return { ms: 800, a: { k: 'mv', i: K.indexOf('pay') >= 0 && S.cash[j] >= JF + 40 ? ix('pay') : K.indexOf('card') >= 0 ? ix('card') : ix('try') } };
-        return { ms: 800, a: { k: 'mv', i: S.cash[j] - MT[S.pos[j]][2] >= 15 ? ix('buy') : ix('auc') } };
+        return { ms: 800, a: { k: 'mv', i: K.indexOf('buy') >= 0 && S.cash[j] - MT[S.pos[j]][2] >= 15 ? ix('buy') : K.indexOf('auc') >= 0 ? ix('auc') : ix('skip') } };
       }
       return null;
     }
