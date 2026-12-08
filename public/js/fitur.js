@@ -1589,10 +1589,11 @@ html.nr-ready .pg-board.lu .tk.nr.lau{transition:left .5s cubic-bezier(.3,.7,.3,
 @keyframes luDiceRot{from{rotate:0deg}to{rotate:720deg}}
 @keyframes luDiceHop{0%{translate:0 0;scale:1}38%{translate:0 -16px;scale:1.28}72%{translate:0 -4px;scale:1.12}100%{translate:0 0;scale:1}}
 /* ===== Ular Tangga: pion plastik berbentuk kerucut (merah, biru, hijau, kuning) ===== */
-.pg-board.sn .pw{width:5.2%;aspect-ratio:1/1.62;height:auto;border:0;border-radius:0;background:none!important;background-image:none!important;box-shadow:none;transform:translate(-50%,-80%);transition:left .17s linear,top .17s linear,opacity .25s;filter:drop-shadow(0 1.5px 1.2px rgba(0,0,0,.5))}
+.pg-board.sn .pw{width:5.9%;aspect-ratio:1/1.62;height:auto;border:0;border-radius:0;background:none!important;background-image:none!important;box-shadow:none;transform:translate(-50%,-80%);transition:left .23s linear,top .23s linear,width .35s ease,filter .35s ease;filter:saturate(1.25) brightness(1.05) drop-shadow(0 1.5px 1.2px rgba(0,0,0,.5))}
 .pg-board.sn .pw::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 26% 14% at 40% 16%,rgba(255,255,255,.8),rgba(255,255,255,0)),linear-gradient(to top,rgba(0,0,0,.32) 0 8%,rgba(0,0,0,0) 8%),linear-gradient(90deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 30%,rgba(255,255,255,.28) 44%,rgba(0,0,0,0) 62%,rgba(0,0,0,.42) 100%),var(--c,#999);clip-path:polygon(38% 5%,50% 0,62% 5%,67% 15%,68% 30%,71% 48%,78% 66%,90% 82%,98% 92%,100% 100%,0 100%,2% 92%,10% 82%,22% 66%,29% 48%,32% 30%,33% 15%)}
 .pg-board.sn .pw.slide{transition:left .7s ease-in-out,top .7s ease-in-out}
-.pg-board.sn .pw.wait{opacity:.62}
+.pg-board.sn .pw.wait{width:4.2%;filter:saturate(.45) brightness(.5) drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.pg-board.sn .pw.stp{animation:luStep .23s ease-in-out}
 @keyframes snReady{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,.8),0 3px 8px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 9px rgba(245,197,66,0),0 3px 8px rgba(0,0,0,.35)}}
 /* ===== Ludo mode landscape: papan pas satu layar, panel pemain + dadu di sudut ===== */
 .rx-land.rx-eff-land:has(.pg-board.lu){background:radial-gradient(120% 100% at 50% 35%,#24408f 0%,#13224f 55%,#080e24 100%)!important;color:#fff}
@@ -2153,6 +2154,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     bd.innerHTML = h + svg + '</svg>';
     };
     let pw = null, shown = null, anim = 0, tm = [], drawn = '';
+    const hopPw = j => { const e = pw && pw[j]; if (!e) return; e.classList.remove('stp'); void e.offsetWidth; e.classList.add('stp'); clearTimeout(e._hp); e._hp = setTimeout(() => e.classList.remove('stp'), 240); };
     const ensureMap = S => { const mp = S.map || SL, k = JSON.stringify(mp); if (k !== drawn) { drawn = k; drawMap(mp); pw = null; } };
     const place = (j, n) => { const q = P(n), s = X.S().seats.length; pw[j].style.left = q[0] + ((j % 2) - .5) * 3.2 + '%'; pw[j].style.top = q[1] + ((j >> 1) - .5) * 3.2 + '%'; pw[j].style.zIndex = 3 + Math.round(q[1] / 10) + (j >> 1); pw[j].classList.toggle('wait', n === 0); shown[j] = n; };
     function build(S) {
@@ -2169,7 +2171,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         S.pos.forEach((n, j) => { if (!m || m.pl !== j) { if (shown[j] !== n) place(j, n); } });
         if (m && S.rid !== anim) {
           anim = S.rid; const j = m.pl; let t = 0;
-          for (let n = m.from + 1; n <= m.to; n++, t += 170) tm.push(setTimeout(() => { place(j, n); X.snd('move'); }, t));
+          for (let n = m.from + 1; n <= m.to; n++, t += 230) tm.push(setTimeout(() => { place(j, n); hopPw(j); X.snd('move'); }, t));
           ms = t + 100;
           if (m.jump) { tm.push(setTimeout(() => { pw[j].classList.add('slide'); place(j, m.jump); X.snd(m.jump > m.to ? 'ladder' : 'snake'); setTimeout(() => pw[j].classList.remove('slide'), 750); }, ms)); ms += 900; }
           ms = Math.max(ms, 300);
@@ -2986,6 +2988,12 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
           d.x1 = q[0] + Math.max(-ds, Math.min(ds, vx * ds * .45)); d.y1 = q[1] + Math.max(-ds * .6, Math.min(ds * .6, vy * ds * .35));
           d.h = ds * (1.5 + Math.min(1.5, sp)); d.D1 = auto ? 520 : 560 + Math.random() * 80; d.D2 = 240; d.h2 = ds * .45; d.dx2 = (Math.random() - .5) * ds * .5; d.dy2 = (Math.random() - .5) * ds * .3;
           d.wx = rnd2(); d.wy = rnd2(); d.wz = rnd2() * .5; minT = Math.max(minT, d.t0 + d.D1 + 120);
+          /* jaga dadu tetap terlihat: titik awal/akhir di dalam layar & tinggi lompatan dibatasi agar tidak keluar dari tepi atas */
+          { const cx = v => Math.max(ds * .9, Math.min(W - ds * .9, v)), cy = v => Math.max(ds * 1.1, Math.min(H - ds * .9, v));
+            d.x0 = cx(d.x0); d.y0 = cy(d.y0); d.x1 = cx(d.x1); d.y1 = cy(d.y1); d.x = d.x0; d.y = d.y0;
+            d.dx2 = cx(d.x1 + d.dx2) - d.x1; d.dy2 = cy(d.y1 + d.dy2) - d.y1;
+            let h = d.h; for (let it = 0; it < 14; it++) { let ok = true; for (let p = .05; p < 1; p += .05) { const q = 1 - Math.pow(1 - p, 3), y = d.y0 + (d.y1 - d.y0) * q, z = d.z0 * (1 - p) + 4 * h * p * (1 - p); if (y - z < ds * 1.15) { ok = false; break; } } if (ok) break; h *= .82; }
+            d.h = Math.max(h, ds * .3); d.h2 = Math.min(d.h2, d.h * .6 + ds * .1); }
         });
         kick();
       }
