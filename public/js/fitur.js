@@ -3238,7 +3238,10 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     if (!GAMES[g.id]) GAMES[g.id] = { id: g.id + '-baru', name: g.name, desc: g.desc || '', badges: [], _tool: { mount: g.mount } };
   });
   /* Game mabar dimainkan dalam mode LANDSCAPE layar penuh (js/landscape.js). UNO & Biliar punya layar penuh sendiri. */
-  ['chess', 'ttt', 'ludo', 'mono', 'snake'].forEach(function (k) {
+  /* Semua game kecuali solo (single player) & Biliar/UNO yang mengurus layar penuhnya sendiri */
+  const SOLO_KEYS = ['solitaire', 'merge', 'sudoku'];
+  Object.keys(GAMES).forEach(function (k) {
+    if (SOLO_KEYS.indexOf(k) >= 0 || /biliar/.test(GAMES[k].id) || /uno/.test(GAMES[k].id)) return;
     const g = GAMES[k]; if (!g || !g._tool || g._tool._land) return;
     const m0 = g._tool.mount; g._tool._land = true;
     g._tool.mount = function (root) {

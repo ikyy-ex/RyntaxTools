@@ -47,27 +47,14 @@
     '.gi-card p{margin:0 0 8px}.gi-card .r{display:flex;gap:8px;justify-content:flex-end}';
   document.head.appendChild(css);
 
-  /* Game online dipindah ke lapisan sendiri (.rx-land / .uno-portal) dan lapisan itu yang dibuat layar penuh.
-     Elemen yang tetap di <body> tidak akan tampak, jadi UI undangan harus ikut dipindah ke sana. */
-  function gameRoot() { return document.querySelector('.rx-land,.uno-portal') || document.getElementById('tool-dynamic-content') || document.body; }
-  function place() {
-    if (!ui.btn) return;
-    var fs = document.fullscreenElement || document.webkitFullscreenElement;
-    var host = (fs && fs !== document.documentElement && fs !== document.body) ? fs : (document.querySelector('.rx-land,.uno-portal') || document.body);
-    [ui.btn, ui.panel, ui.toast, ui.modal].forEach(function (el) { if (el.parentNode !== host) host.appendChild(el); });
-  }
-  document.addEventListener('fullscreenchange', place);
-  document.addEventListener('webkitfullscreenchange', place);
-
   function mk() {
-    if (ui.btn) { place(); return; }
+    if (ui.btn) return;
     ui.btn = document.createElement('button'); ui.btn.id = 'gi-btn'; ui.btn.type = 'button'; ui.btn.innerHTML = '<i class="fas fa-user-plus"></i> Undang Teman';
     ui.panel = document.createElement('div'); ui.panel.id = 'gi-panel';
     ui.toast = document.createElement('div'); ui.toast.id = 'gi-toast';
     ui.modal = document.createElement('div'); ui.modal.id = 'gi-m';
     ui.modal.onclick = function (e) { if (e.target === ui.modal) closeModal(); };
-    [ui.panel, ui.toast, ui.modal].forEach(function (el) { el.setAttribute('data-scroll', ''); }); /* daftar teman tetap bisa digulir di dalam lapisan game */
-    place();
+    document.body.appendChild(ui.btn); document.body.appendChild(ui.panel); document.body.appendChild(ui.toast); document.body.appendChild(ui.modal);
     ui.btn.onclick = function () { ui.panel.classList.toggle('open'); if (ui.panel.classList.contains('open')) { cache = null; renderPanel(); } };
   }
 
@@ -220,7 +207,7 @@
     var t0 = Date.now(), step = 0;
     var tm = setInterval(function () {
       if (Date.now() - t0 > 8000) { clearInterval(tm); return; }
-      var root = gameRoot();
+      var root = document.getElementById('tool-dynamic-content') || document;
       var ci = root.querySelector('[data-r="code"]'), cj = root.querySelector('[data-r="join"]');
       if (ci && cj) { clearInterval(tm); ci.value = code; ci.dispatchEvent(new Event('input', { bubbles: true })); cj.click(); return; }
       var inp = root.querySelector('[data-in]'), go = root.querySelector('[data-a="go"]');
@@ -229,12 +216,22 @@
     }, 350);
   }
 
+  /* Tombol "Undang Teman" hanya boleh ada di lobi. Saat game sedang dimainkan (lobi tertutup) tombol & panelnya disembunyikan. */
+  function lobbyOpen(root) {
+    var els = (root.querySelectorAll ? root.querySelectorAll('[data-r="lcode"],[data-code]') : []);
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i], hid = false;
+      for (var n = e; n && n !== document.body; n = n.parentElement) { if (n.hidden || getComputedStyle(n).display === 'none' || getComputedStyle(n).visibility === 'hidden') { hid = true; break; } }
+      if (!hid && /[A-Z0-9]{4,}/i.test(e.textContent || '')) return true;
+    }
+    return false;
+  }
   function inGame() { return !!document.querySelector(SEL); }
   function sync() {
-    mk(); var root = gameRoot();
+    mk(); var root = document.getElementById('tool-dynamic-content') || document.body;
     var shown = !!(room && room.code && root.textContent.replace(/\s+/g, '').indexOf(room.code) >= 0); /* tombol hanya ada selama kode room masih tampil di lobi */
     var inline = !!(root.querySelector && root.querySelector('[data-a="invite"]'));
-    var on = !!(room && room.code && inGame() && shown && !inline);       /* tidak lagi butuh login: tab "Pakai Kode" selalu bisa dipakai */
+    var on = !!(room && room.code && inGame() && shown && !inline && lobbyOpen(root));       /* tidak lagi butuh login: tab "Pakai Kode" selalu bisa dipakai */
     ui.btn.classList.toggle('on', on);
     if (mroom && (!room || !shown) && ui.modal) closeModal();   /* lobi sudah ditutup / game dimulai */
     if (!on) { ui.panel.classList.remove('open'); if (room && (!inGame() || !shown)) { room = null; query = ''; } }
