@@ -1,7 +1,8 @@
 /* RYNTAX - Ajak teman ke room game dengan 2 sistem:
    1) UNDANG TEMAN  : pilih dari daftar teman (yang sudah berteman) -> teman menerima kartu undangan, tekan "Gabung" langsung masuk.
    2) PAKAI KODE    : salin / bagikan kode room, teman memasukkannya lewat menu "Gabung dengan Kode".
-   Tombol "Undang" muncul di layar room selama kode room tampil. Penerima: kartu undangan muncul di atas layar.
+   Di lobi room (Catur/Ludo/Ular Tangga/Monopoli) ada tombol "Undang Teman" bawaan yang memanggil window.RYNTAX_INVITE.open({code,game});
+   untuk game lain (UNO/Biliar) tombol melayang "Undang" muncul selama kode room tampil. Penerima: kartu undangan muncul di atas layar.
    Jalur 1 butuh tabel game_invites (lihat SQL-GAME-INVITE.sql); jalur 2 tidak butuh akun sama sekali. */
 (function () {
   'use strict';
@@ -29,6 +30,19 @@
     '.gi-code{font:900 2rem ui-monospace,Menlo,monospace;letter-spacing:.3em;text-align:center;padding:12px 0 12px .3em;margin:2px 0 10px;border-radius:12px;background:rgba(0,0,0,.35);user-select:all}' +
     '.gi-acts{display:flex;gap:8px}.gi-acts .gi-b{flex:1;padding:9px 12px}' +
     '#gi-toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483600;width:min(360px,calc(100vw - 20px));display:flex;flex-direction:column;gap:8px}' +
+    '#gi-m{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,10,20,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}#gi-m.open{display:flex}' +
+    '#gi-m .gm{width:100%;max-width:380px;max-height:82vh;display:flex;flex-direction:column;background:#fff;color:#111;border:3px solid #111;border-radius:22px;box-shadow:5px 5px 0 #111;padding:16px;font:700 .9rem system-ui,sans-serif;animation:giIn .25s ease-out}' +
+    '#gi-m .gh{display:flex;align-items:center;gap:8px;margin-bottom:10px}#gi-m .gh h3{flex:1;margin:0;font-size:1.05rem;font-weight:900}' +
+    '#gi-m .gx{width:34px;height:34px;border-radius:50%;border:2px solid #111;background:#fde047;color:#111;cursor:pointer;font-size:.9rem;box-shadow:2px 2px 0 #111}' +
+    '#gi-m .gc{display:inline-block;margin:0 0 10px;padding:4px 10px;border:2px solid #111;border-radius:10px;background:#fef08a;font:900 .85rem ui-monospace,Menlo,monospace;letter-spacing:.2em}' +
+    '#gi-m .gq{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 12px;border:2px solid #111;border-radius:12px;background:#fff;color:#111;font:700 .85rem system-ui,sans-serif;outline:0}' +
+    '#gi-m .gl{overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px 4px 6px 2px}' +
+    '#gi-m .gr{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid #111;border-radius:14px;background:#fff}' +
+    '#gi-m .ga{position:relative;width:36px;height:36px;flex:none;border-radius:50%;border:2px solid #111;background:#a5f3fc;display:grid;place-items:center;font-weight:900}' +
+    '#gi-m .ga i{position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;border:2px solid #fff;background:#94a3b8}#gi-m .ga i.on{background:#22c55e}' +
+    '#gi-m .gn{flex:1;min-width:0}#gi-m .gn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gi-m .gn small{margin:0;opacity:.6;font-weight:700;font-size:.72rem}' +
+    '#gi-m .gb{border:2px solid #111;border-radius:999px;padding:7px 14px;background:#f9a8d4;color:#111;font:900 .78rem system-ui,sans-serif;cursor:pointer;box-shadow:2px 2px 0 #111}#gi-m .gb:disabled{opacity:.6;box-shadow:none;background:#bbf7d0}' +
+    '#gi-m .gs{margin:8px 2px 0;font-size:.76rem;font-weight:700;opacity:.65;text-align:center}#gi-m .ge{padding:18px 6px;text-align:center;font-weight:700;opacity:.75}' +
     '.gi-card{background:rgba(15,15,35,.98);color:#fff;border:1px solid rgba(124,58,237,.8);border-radius:16px;padding:12px;font:600 .85rem system-ui,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.6);animation:giIn .3s ease-out}@keyframes giIn{from{opacity:0;transform:translateY(-14px)}}' +
     '.gi-card p{margin:0 0 8px}.gi-card .r{display:flex;gap:8px;justify-content:flex-end}';
   document.head.appendChild(css);
@@ -38,7 +52,9 @@
     ui.btn = document.createElement('button'); ui.btn.id = 'gi-btn'; ui.btn.type = 'button'; ui.btn.innerHTML = '<i class="fas fa-user-plus"></i> Undang Teman';
     ui.panel = document.createElement('div'); ui.panel.id = 'gi-panel';
     ui.toast = document.createElement('div'); ui.toast.id = 'gi-toast';
-    document.body.appendChild(ui.btn); document.body.appendChild(ui.panel); document.body.appendChild(ui.toast);
+    ui.modal = document.createElement('div'); ui.modal.id = 'gi-m';
+    ui.modal.onclick = function (e) { if (e.target === ui.modal) closeModal(); };
+    document.body.appendChild(ui.btn); document.body.appendChild(ui.panel); document.body.appendChild(ui.toast); document.body.appendChild(ui.modal);
     ui.btn.onclick = function () { ui.panel.classList.toggle('open'); if (ui.panel.classList.contains('open')) { cache = null; renderPanel(); } };
   }
 
@@ -49,7 +65,7 @@
       try { var pr = await sb.from('profiles').select('username,display_name').eq('id', me).maybeSingle(); myName = (pr.data && (pr.data.display_name || pr.data.username)) || 'Temanmu'; } catch (e) { myName = 'Temanmu'; }
       /* presence: tampilkan teman yang sedang online */
       onCh = sb.channel('ryntax-game-online', { config: { presence: { key: me } } });
-      onCh.on('presence', { event: 'sync' }, function () { online = {}; Object.keys(onCh.presenceState()).forEach(function (k) { online[k] = 1; }); if (ui.panel && ui.panel.classList.contains('open') && tab === 'friends') renderPanel(true); })
+      onCh.on('presence', { event: 'sync' }, function () { online = {}; Object.keys(onCh.presenceState()).forEach(function (k) { online[k] = 1; }); if (ui.panel && ui.panel.classList.contains('open') && tab === 'friends') renderPanel(true); if (ui.modal && ui.modal.classList.contains('open')) renderModal(true); })
         .subscribe(function (st) { if (st === 'SUBSCRIBED') { try { onCh.track({ at: Date.now() }); } catch (e) { } } });
       /* undangan masuk (realtime) + cadangan polling bila Realtime belum diaktifkan di Supabase */
       rcvCh = sb.channel('ryntax-game-invites-' + me).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_invites', filter: 'receiver_id=eq.' + me }, function (p) { showInvite(p.new); }).subscribe();
@@ -123,13 +139,48 @@
     if (qi) { qi.oninput = function () { query = qi.value; renderPanel(true); }; if (hadFocus) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (e) { } } }
     ui.panel.querySelectorAll('.gi-b[data-id]').forEach(function (b) { b.onclick = function () { send(b); }; });
   }
-  async function send(b) {
-    if (!room) return; var id = b.dataset.id; b.disabled = true; b.textContent = 'Mengirim…';
-    var r = await sb.from('game_invites').insert({ sender_id: me, receiver_id: id, game: room.game, game_name: GAMES[room.game] || '', code: room.code, sender_name: myName });
+  async function send(b, r0) {
+    var rm = r0 || room; if (!rm) return; var id = b.dataset.id; b.disabled = true; b.textContent = 'Mengirim…';
+    var r = await sb.from('game_invites').insert({ sender_id: me, receiver_id: id, game: rm.game, game_name: GAMES[rm.game] || '', code: rm.code, sender_name: myName });
     if (r.error) { b.disabled = false; b.textContent = 'Undang'; var m = String(r.error.message || ''); alert(/game_invites|relation|does not exist/i.test(m) ? 'Fitur undangan teman belum aktif. Jalankan SQL-GAME-INVITE.sql di Supabase. (Sementara, pakai tab Pakai Kode.)' : /row-level|policy/i.test(m) ? 'Hanya bisa mengundang teman yang sudah berteman.' : 'Gagal mengirim undangan: ' + m); return; }
     sent[id] = Date.now(); b.textContent = 'Terkirim ✓'; b.classList.add('x');
-    setTimeout(function () { if (ui.panel.classList.contains('open') && tab === 'friends') renderPanel(true); }, COOLDOWN + 100);
+    setTimeout(function () { if (ui.panel.classList.contains('open') && tab === 'friends') renderPanel(true); if (ui.modal.classList.contains('open')) renderModal(true); }, COOLDOWN + 100);
   }
+
+  /* ---------- popup "Undang Teman" (dipanggil dari tombol di lobi room) ---------- */
+  var mroom = null;
+  function closeModal() { ui.modal.classList.remove('open'); mroom = null; }
+  async function renderModal(keep) {
+    if (!mroom) return;
+    var g = GAMES[mroom.game] || 'game ini';
+    var top = '<div class="gh"><h3>Undang Teman</h3><button class="gx" type="button" data-x aria-label="Tutup"><i class="fas fa-xmark"></i></button></div>' +
+      '<div>Main <b>' + esc(g) + '</b> &middot; kode <span class="gc">' + esc(mroom.code) + '</span></div>';
+    var draw = function (inner) { ui.modal.innerHTML = '<div class="gm">' + top + inner + '</div>'; ui.modal.querySelector('[data-x]').onclick = closeModal; };
+    if (!sb || !me) { draw('<div class="ge">Masuk ke akun komunitas dulu untuk mengundang teman langsung.<br>Sementara itu, bagikan <b>kode room</b> ke temanmu.</div>'); return; }
+    if (!cache) draw('<div class="ge">Memuat teman…</div>');
+    var list;
+    try { list = await friends(); } catch (e) { if (!mroom) return; draw('<div class="ge">Gagal memuat daftar teman: ' + esc(e.message || e) + '.<br>Kamu masih bisa memakai kode room.</div>'); return; }
+    if (!mroom) return;
+    var q = (query || '').toLowerCase();
+    var shown = list.filter(function (f) { return !q || f.name.toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return (online[b.id] ? 1 : 0) - (online[a.id] ? 1 : 0) || a.name.localeCompare(b.name); });
+    var prev = ui.modal.querySelector('.gq'), hadFocus = keep && prev && document.activeElement === prev;
+    draw((list.length > 6 ? '<input class="gq" type="search" placeholder="Cari teman…" value="' + esc(query) + '">' : '') +
+      '<div class="gl">' + (shown.length ? shown.map(function (f) {
+        var cool = sent[f.id] && Date.now() - sent[f.id] < COOLDOWN, on = !!online[f.id];
+        return '<div class="gr"><div class="ga">' + esc((f.name || '?').charAt(0).toUpperCase()) + '<i class="' + (on ? 'on' : '') + '"></i></div><div class="gn"><b>' + esc(f.name) + '</b><small>' + (on ? 'Online' : 'Offline') + '</small></div><button class="gb" type="button" data-id="' + esc(f.id) + '"' + (cool ? ' disabled' : '') + '>' + (cool ? 'Terkirim ✓' : 'Undang') + '</button></div>';
+      }).join('') : '<div class="ge">' + (list.length ? 'Tidak ada teman yang cocok.' : 'Belum ada teman. Tambah teman di menu Komunitas &gt; Teman, atau bagikan kode room.') + '</div>') + '</div>' +
+      '<div class="gs">Hanya teman yang sudah berteman bisa diundang.</div>');
+    var qi = ui.modal.querySelector('.gq');
+    if (qi) { qi.oninput = function () { query = qi.value; renderModal(true); }; if (hadFocus) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (e) { } } }
+    ui.modal.querySelectorAll('.gb[data-id]').forEach(function (b) { b.onclick = function () { send(b, mroom); }; });
+  }
+  function openModal(r) {
+    if (!r || !r.code || !GAMES[r.game]) return;
+    mk(); mroom = { code: String(r.code).toUpperCase(), game: r.game }; query = ''; cache = null;
+    ui.modal.classList.add('open'); ui.panel.classList.remove('open');
+    init().then(function () { renderModal(); }); renderModal();
+  }
+  window.RYNTAX_INVITE = { open: openModal, close: closeModal };
 
   /* ---------- undangan masuk ---------- */
   function showInvite(inv) {
@@ -169,8 +220,10 @@
   function sync() {
     mk(); var root = document.getElementById('tool-dynamic-content') || document.body;
     var shown = !!(room && room.code && root.textContent.replace(/\s+/g, '').indexOf(room.code) >= 0); /* tombol hanya ada selama kode room masih tampil di lobi */
-    var on = !!(room && room.code && inGame() && shown);       /* tidak lagi butuh login: tab "Pakai Kode" selalu bisa dipakai */
+    var inline = !!(root.querySelector && root.querySelector('[data-a="invite"]'));
+    var on = !!(room && room.code && inGame() && shown && !inline);       /* tidak lagi butuh login: tab "Pakai Kode" selalu bisa dipakai */
     ui.btn.classList.toggle('on', on);
+    if (mroom && (!room || !shown) && ui.modal) closeModal();   /* lobi sudah ditutup / game dimulai */
     if (!on) { ui.panel.classList.remove('open'); if (room && (!inGame() || !shown)) { room = null; query = ''; } }
   }
   function onRoom(e) { var d = e && e.detail; if (!d || !d.code || !GAMES[d.game]) return; var code = String(d.code).toUpperCase(); if (!room || room.code !== code) { tab = 'friends'; query = ''; } room = { code: code, game: d.game }; init().then(sync); }

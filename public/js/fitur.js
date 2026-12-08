@@ -785,6 +785,7 @@ html.dark .arc{color:#f1f5f9}
               <button class="arc-btn" data-a="copy" type="button" disabled><i class="fas fa-copy"></i> Salin</button>
               <button class="arc-btn cyan" data-a="share" type="button" disabled><i class="fas fa-share-nodes"></i> Bagikan</button>
             </div>
+            <button class="arc-btn pink" data-a="invite" type="button" disabled style="width:100%;margin:-2px 0 12px"><i class="fas fa-user-plus"></i> Undang Teman</button>
             <div style="font-weight:800"><span class="arc-spin"></span> <span data-st>Menyiapkan room…</span></div>
             <div class="arc-note" style="margin-top:10px">Kirim kode ini ke temanmu. Dia pilih <b>Gabung dengan Kode</b>, dan game langsung mulai saat dia masuk.</div>
             <div class="arc-err" data-err style="margin-top:8px"></div>
@@ -814,7 +815,8 @@ html.dark .arc{color:#f1f5f9}
           box.innerHTML = code.split('').map((ch, i) => '<span style="animation-delay:' + (i * 0.06) + 's">' + ch + '</span>').join('');
           box.classList.add('ready');
           $('[data-st]').textContent = 'Menunggu lawan bergabung…';
-          $('[data-a=copy]').disabled = false; $('[data-a=share]').disabled = false;
+          $('[data-a=copy]').disabled = false; $('[data-a=share]').disabled = false; $('[data-a=invite]').disabled = false;
+          $('[data-a=invite]').onclick = () => { if (window.RYNTAX_INVITE) window.RYNTAX_INVITE.open({ code: code, game: 'chess' }); else toast('Fitur undang teman belum siap, pakai kode room dulu.'); };
           try { window.dispatchEvent(new CustomEvent('ryntax:invite-room', { detail: { code: code, game: 'chess', host: true } })); } catch (e) { }
           snd('tap');
         });
@@ -2316,6 +2318,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
             <div class="arc-lbl" style="margin-top:0">Kode Room</div>
             <div class="arc-code" data-code>${'<span>·</span>'.repeat(6)}</div>
             <div class="arc-row" style="margin:14px 0 4px"><button class="arc-btn" data-a="copy" type="button" disabled><i class="fas fa-copy"></i> Salin</button><button class="arc-btn cyan" data-a="share" type="button" disabled><i class="fas fa-share-nodes"></i> Bagikan</button></div>
+            <button class="arc-btn pink" data-a="invite" type="button" disabled style="width:100%;margin:2px 0 4px"><i class="fas fa-user-plus"></i> Undang Teman</button>
             <div class="pg-wl" data-wl></div>
             <div style="font-weight:800"><span class="arc-spin"></span> <span data-st>Menyiapkan room…</span></div>
             <button class="arc-btn lime" data-a="start" type="button" disabled style="width:100%;margin-top:12px"><i class="fas fa-play"></i> Mulai Game</button>
@@ -2341,8 +2344,10 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         peer.on('open', () => {
           if (gen !== net.gen) return;
           const box = $('[data-code]'); box.innerHTML = code.split('').map((c, i) => '<span style="animation-delay:' + i * .06 + 's">' + c + '</span>').join(''); box.classList.add('ready');
-          $('[data-st]').textContent = 'Menunggu teman bergabung…'; $('[data-a=copy]').disabled = false; $('[data-a=share]').disabled = false; snd('tap');
-          try { window.dispatchEvent(new CustomEvent('ryntax:invite-room', { detail: { code: code, game: /ludo/.test(C.prefix) ? 'ludo' : /ulartangga/.test(C.prefix) ? 'snake' : /monopoli/.test(C.prefix) ? 'mono' : C.prefix, host: true } })); } catch (e) { }
+          $('[data-st]').textContent = 'Menunggu teman bergabung…'; $('[data-a=copy]').disabled = false; $('[data-a=share]').disabled = false; $('[data-a=invite]').disabled = false; snd('tap');
+          const gk = /ludo/.test(C.prefix) ? 'ludo' : /ulartangga/.test(C.prefix) ? 'snake' : /monopoli/.test(C.prefix) ? 'mono' : C.prefix;
+          $('[data-a=invite]').onclick = () => { if (window.RYNTAX_INVITE) window.RYNTAX_INVITE.open({ code: code, game: gk }); else toast('Fitur undang teman belum siap, pakai kode room dulu.'); };
+          try { window.dispatchEvent(new CustomEvent('ryntax:invite-room', { detail: { code: code, game: gk, host: true } })); } catch (e) { }
         });
         peer.on('connection', conn => {
           if (gen !== net.gen) return;
