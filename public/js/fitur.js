@@ -1576,6 +1576,18 @@ html.dark .pg-st{color:#f1f5f9}
 .sn-pn.on .sn-dice,.sn-pn.last .sn-dice{opacity:1}
 .sn-pn.ready .sn-dice{cursor:pointer;animation:snReady 1s ease-in-out infinite}
 .sn-dice.roll{animation:pgRoll .5s ease-in-out!important}
+/* ===== Ludo: langkah pion halus (geser + lompat kecil) & kocok dadu ===== */
+html.nr-ready .pg-board.lu .tk.nr{transition:left .23s linear,top .23s linear}
+html.nr-ready .pg-board.lu .tk.nr.stp{animation:luStep .23s ease-in-out!important}
+html.nr-ready .pg-board.lu .tk.nr.lau{transition:left .5s cubic-bezier(.3,.7,.3,1),top .5s cubic-bezier(.3,.7,.3,1);animation:luLaunch .5s ease-out!important}
+.pg-board.lu .tk:not(.nr).stp{animation:luStep .23s ease-in-out}
+@keyframes luStep{0%,100%{translate:0 0;scale:1 1}18%{scale:1.05 .93}50%{translate:0 -24%;scale:.97 1.06}82%{scale:1.05 .93}}
+@keyframes luLaunch{0%{translate:0 0;scale:1 1}20%{scale:1.08 .9}55%{translate:0 -70%;scale:.95 1.1}100%{translate:0 0;scale:1 1}}
+.sn-pn.lu-pn .sn-dice{position:relative;transition:opacity .25s}
+.sn-pn.lu-pn .sn-dice.roll{z-index:9;will-change:translate,rotate,scale;animation:luDiceRot .95s cubic-bezier(.22,.7,.28,1),luDiceHop .95s ease-in-out!important}
+.sn-pn.lu-pn.ready .sn-dice:active{transform:scale(.9)}
+@keyframes luDiceRot{from{rotate:0deg}to{rotate:720deg}}
+@keyframes luDiceHop{0%{translate:0 0;scale:1}38%{translate:0 -16px;scale:1.28}72%{translate:0 -4px;scale:1.12}100%{translate:0 0;scale:1}}
 @keyframes snReady{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,.8),0 3px 8px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 9px rgba(245,197,66,0),0 3px 8px rgba(0,0,0,.35)}}
 /* ===== Ludo mode landscape: papan pas satu layar, panel pemain + dadu di sudut ===== */
 .rx-land.rx-eff-land:has(.pg-board.lu){background:radial-gradient(120% 100% at 50% 35%,#24408f 0%,#13224f 55%,#080e24 100%)!important;color:#fff}
@@ -2042,6 +2054,8 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     h += '<i class="lm" style="background:conic-gradient(from -45deg,' + PCOL[1] + ' 0 25%,' + PCOL[2] + ' 25% 50%,' + PCOL[3] + ' 50% 75%,' + PCOL[0] + ' 75% 100%)"></i>';
     bd.innerHTML = h;
     let tk = null, shown = null, tm = {}, capUntil = 0;
+    const STEP = 230; /* durasi satu langkah (ms): geser mulus + lompat kecil seperti berjalan */
+    const hop = (j, i, cls, ms) => { const e = tk && tk[j] && tk[j][i]; if (!e) return; cls = cls || 'stp'; e.classList.remove('stp', 'lau'); void e.offsetWidth; e.classList.add(cls); clearTimeout(e._hp); e._hp = setTimeout(() => e.classList.remove(cls), ms || STEP); };
     const xy = (ci, p, i) => {
       if (p === 0) return [LQ[ci][1] + 2 + (i % 2) * 2, LQ[ci][0] + 2 + (i >> 1) * 2];
       if (p <= 51) { const q = LPATH[(LSTART[ci] + p - 1) % 52]; return [q[1] + .5, q[0] + .5]; }
@@ -2065,7 +2079,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       shown = S.pos.map(a => a.slice()); place();
     }
     function walk(j, i, t) {
-      const stp = () => { shown[j][i]++; place(); X.snd('move'); if (shown[j][i] < t) tm[j + '-' + i] = setTimeout(stp, 170); else mark(); };
+      const stp = () => { shown[j][i]++; place(); hop(j, i); X.snd('move'); if (shown[j][i] < t) tm[j + '-' + i] = setTimeout(stp, STEP); else mark(); };
       stp();
     }
     // Pion makan lawan: penyerang memakai jurusnya dari petak asal, korban terkena lalu terlempar ke kandang, baru penyerang melangkah
@@ -2086,7 +2100,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         vic.forEach(([j, i]) => { shown[j][i] = 0; }); place();
         walk(aj, ai, t);
       }, hit + 380);
-      return hit + 380 + (t - f) * 170 + 140;
+      return hit + 380 + (t - f) * STEP + 140;
     }
     return {
       render(S) {
@@ -2100,10 +2114,10 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
           const f = shown[j][i]; if (f === t) return;
           clearTimeout(tm[j + '-' + i]);
           if (t > f && f > 0 && t - f <= 6) {
-            ms = Math.max(ms, (t - f) * 170);
-            const stp = () => { shown[j][i]++; place(); X.snd('move'); if (shown[j][i] < t) tm[j + '-' + i] = setTimeout(stp, 170); else mark(); };
+            ms = Math.max(ms, (t - f) * STEP);
+            const stp = () => { shown[j][i]++; place(); hop(j, i); X.snd('move'); if (shown[j][i] < t) tm[j + '-' + i] = setTimeout(stp, STEP); else mark(); };
             stp();
-          } else { shown[j][i] = t; place(); ms = Math.max(ms, 300); X.snd(t === 0 ? 'cap' : t === 57 ? 'home' : 'tap'); }
+          } else { shown[j][i] = t; place(); if (f === 0 && t === 1) { hop(j, i, 'lau', 520); ms = Math.max(ms, 540); } else ms = Math.max(ms, 300); X.snd(t === 0 ? 'cap' : t === 57 ? 'home' : 'tap'); }
         }));
         mark(); setTimeout(mark, ms + 40); return ms;
       },
@@ -2194,6 +2208,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
   /* ---------- Tampilan landscape Ludo: panel pemain (avatar + nama) di empat sudut sesuai warna kandang, dadu di samping avatar pemain yang sedang giliran ---------- */
   const LSLOT = ['tl', 'tr', 'br', 'bl'];
   const ludoSkin = {
+    slow: true, rd: 1000,
     sync(V, S, X) {
       const stack = V.querySelector('.arc-stack'); if (!stack) return;
       V._ls = S;
@@ -2220,12 +2235,12 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
           if (src) { av.style.backgroundImage = 'url("' + String(src).replace(/["\\\n\r]/g, '') + '")'; av.textContent = ''; }
           else { av.style.backgroundImage = ''; av.textContent = (String(name).trim().charAt(0) || '?').toUpperCase(); }
         }
-        pn.querySelector('.sn-dice').innerHTML = on && S.ph !== 'roll' && S.rid > 0 ? pipsHtml(S.dice) : '';
+        { const d = pn.querySelector('.sn-dice'), h = on && S.ph !== 'roll' && S.rid > 0 ? pipsHtml(S.dice) : ''; if (d._h !== h) { d.innerHTML = h; d._h = h; } }
       });
       const st = V.querySelector('[data-st]'), sb = ov.querySelector('.sn-stat');
       if (st && sb) sb.innerHTML = st.innerHTML;
     },
-    dice(V, n) { const o = V && V._ls; if (o && o.ph === 'roll') return; const d = V && V.querySelector('.sn-pn.on .sn-dice'); if (d) d.innerHTML = pipsHtml(n); },
+    dice(V, n) { const o = V && V._ls; if (o && o.ph === 'roll') return; const d = V && V.querySelector('.sn-pn.on .sn-dice'); if (d) { const h = pipsHtml(n); if (d._h !== h) { d.innerHTML = h; d._h = h; } } },
     roll(V) { const d = V && V.querySelector('.sn-pn.on .sn-dice'); if (d) { d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); } }
   };
 
@@ -2435,6 +2450,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     function diceAnim(n) {
       const d = V && V.querySelector('[data-dice]'); if (!d) return;
       d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); snd('dice'); if (C.skin) C.skin.roll(V);
+      if (C.skin && C.skin.slow) { let k = 0, last = 0; const tick = () => { if (destroyed) return; if (k++ >= 9) { diceFace(n, S.d2); return; } let f = 1 + rnd(6); if (f === last) f = f % 6 + 1; last = f; diceFace(f, S.d2 ? 1 + rnd(6) : 0); setTimeout(tick, 55 + k * 11); }; tick(); return; }
       let k = 0; const iv = setInterval(() => { diceFace(1 + rnd(6), S.d2 ? 1 + rnd(6) : 0); if (++k > 6) { clearInterval(iv); diceFace(n, S.d2); } }, 75);
     }
     const NMS = C.names || PNAME, nm = j => local ? NMS[S.seats[j]] : (j === my ? 'Kamu' : NMS[S.seats[j]]);
@@ -2462,7 +2478,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       if (!S || !api) return;
       if (S.rid < lastRid) { over = false; closeModals(); }
       const rolled = S.rid > lastRid; lastRid = S.rid;
-      busyUntil = Date.now() + (rolled ? 560 : 0) + 450;
+      const RD = (C.skin && C.skin.rd) || 560; busyUntil = Date.now() + (rolled ? RD : 0) + 450;
       chips(); ctl();
       if (rolled) diceAnim(S.dice); else diceFace(S.dice, S.d2);
       clearTimeout(renderT);
@@ -2472,7 +2488,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         ctl(); setTimeout(ctl, ms + 100);
         if (S.ph === 'over' && !over) { over = true; setTimeout(() => { if (!destroyed && S && S.ph === 'over') winModal(); }, ms + 500); }
         if (local || net.host) { const p = E.post(S); clearTimeout(timer); if (p) timer = setTimeout(() => { if (!destroyed) doAct(p.a); }, ms + p.ms); }
-      }, rolled ? 560 : 0);
+      }, rolled ? RD : 0);
     }
     function doAct(a) {
       if (destroyed || !S) return;
