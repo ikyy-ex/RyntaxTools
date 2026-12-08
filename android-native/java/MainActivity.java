@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(WaStickerPlugin.class);
         registerPlugin(MusicNotifPlugin.class);
+        registerPlugin(RxDevicePlugin.class);
         super.onCreate(savedInstanceState);
         hideStatusBar();
         try { getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false); } catch (Exception e) { /* abaikan */ }
