@@ -16,6 +16,9 @@
 .rx-land-top button{border:0;border-radius:10px;padding:6px 12px;font:700 .78rem inherit;font-family:inherit;cursor:pointer;color:#fff;background:rgba(239,68,68,.9)}
 .rx-land-body{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px calc(12px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
 .rx-land-body>*{max-width:980px;margin-left:auto;margin-right:auto}
+/* Ular Tangga: saat sedang bermain, bar merah luar disembunyikan (tombol Keluar sudah ada di dalam game) */
+.rx-land.rx-land-nobar:has([data-a=exit]) .rx-land-top{display:none}
+.rx-land.rx-land-nobar:has([data-a=exit]) .rx-land-body{padding-top:env(safe-area-inset-top,0px)}
 @media (orientation:landscape){
   .rx-land-body .ch-board,.rx-land-body .pg-board{width:min(100%,max(200px,calc(100dvh - 120px)));margin-left:auto;margin-right:auto}
   .rx-land-body .tt-board{max-width:min(340px,max(200px,calc(100dvh - 130px)))}
@@ -90,6 +93,7 @@
       const cs = getComputedStyle(root);
       portal.style.background = bgOf(ph.parentNode); portal.style.color = cs.color;
       portal.innerHTML = '<div class="rx-land-top"><b></b><button type="button" data-x>\u2715 Keluar</button></div><div class="rx-land-body"></div>';
+      if (/ular\s*tangga/i.test(title || '')) portal.classList.add('rx-land-nobar');
       portal.querySelector('b').textContent = title || 'Game';
       const body = portal.querySelector('.rx-land-body');
       document.body.appendChild(portal); body.appendChild(root);

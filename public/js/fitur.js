@@ -3178,24 +3178,33 @@ const XP_KEY = 'rtyn-xp-v1';
 RT.xp = {
   /* XP/level/koin disimpan PER AKUN (kunci: rtyn-xp-v1:<uid>, tamu: rtyn-xp-v1:guest) */
   _blank() { return { xp: 0, coins: 0, streak: 0, lastDay: '', missions: {}, badges: [], history: [], played: [], usedTools: [] }; },
-  _key() { let s = null; try { s = store.get('rtyn-session-v1', null); } catch (e) { } return XP_KEY + ':' + ((s && s.uid) || 'guest'); },
+  _key() {
+    /* uid akun aktif: dari sesi Supabase (memori) dulu, baru sesi lokal lama. Tanpa akun -> tamu */
+    let uid = null;
+    try { const a = window.RT && RT.auth; uid = (a && a.session && a.session.uid) || (a && a.me && a.me() && a.me().id) || null; } catch (e) { }
+    if (!uid) { try { const s = store.get('rtyn-session-v1', null); uid = s && s.uid; } catch (e) { } }
+    return XP_KEY + ':' + (uid || 'guest');
+  },
   _load() {
-    const k = this._key(), legacy = store.get(XP_KEY, null);
-    let d = null;
-    if (k === XP_KEY + ':guest') {
-      /* Tamu mulai dari nol. Bersihkan data lama yang sempat salah masuk ke tamu. */
-      d = store.get(k, null);
-      if (d && legacy && JSON.stringify(d) === JSON.stringify(legacy)) { d = null; store.set(k, null); store.set('rtyn-xp-migrated', false); }
-      if (!d) d = this._blank();
-    } else {
-      d = store.get(k, null);
-      /* Migrasi sekali: data lama (global) hanya diberikan ke akun login pertama */
-      if (!d) {
-        if (legacy && !store.get('rtyn-xp-migrated', false)) { d = legacy; store.set('rtyn-xp-migrated', true); store.set(k, d); }
-        else d = this._blank();
-      }
-    }
-    this._k = k; this.data = d;
+    /* Setiap akun mulai dari nol. Data lama (global) TIDAK lagi diwariskan ke akun baru. */
+    const k = this._key();
+    let d = store.get(k, null);
+    if (!d) d = this._blank();
+    this._k = k; this.data = d; this._pushed = undefined;
+    this._pull();
+  },
+  /* Pulihkan XP akun dari server (bila lebih besar) supaya level akun lama tetap benar di perangkat baru */
+  async _pull() {
+    try {
+      const k = this._k; if (!k || k.endsWith(':guest')) return;
+      const sb = window.RYNTAX_SUPABASE; if (!sb) return;
+      const { data: s } = await sb.auth.getSession(); const uid = s && s.session && s.session.user && s.session.user.id;
+      if (!uid || k !== XP_KEY + ':' + uid) return;
+      const { data, error } = await sb.from('profiles').select('xp').eq('id', uid).maybeSingle();
+      if (error || !data) return;
+      const sx = Number(data.xp) || 0;
+      if (this._k === k && sx > (this.data.xp || 0)) { this.data.xp = sx; store.set(k, this.data); this.syncUI(); try { RT.profile && RT.profile.render && RT.profile.render(); } catch (e) { } }
+    } catch (e) { }
   },
   /* Samakan angka koin di Beranda (kartu statistik) dengan data akun yang sedang aktif */
   syncUI() { try { if (!this.data) return; document.querySelectorAll('#st-coins,[data-rt-coins]').forEach(e => { e.textContent = this.data.coins; }); } catch (x) { } },
