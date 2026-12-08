@@ -1015,9 +1015,10 @@ registerGame({
     function turnStart() {
       S.callPocket = null; clock = CLOCK_MAX; lastClockInt = CLOCK_MAX;
       if (S.winner == null && isLocalTurn() && targetFor(S, S.turn) === 'eight') S.callPocket = autoCall();
-      updateHUD();
-      if (S.winner != null) { phase = 'over'; showOver(); return; }
+      /* phase harus 'aim' SEBELUM updateHUD(): kalau tidak, bar kekuatan & panel efek tetap terkunci (class .off) di giliran berikutnya */
+      if (S.winner != null) { updateHUD(); phase = 'over'; showOver(); return; }
       phase = 'aim';
+      updateHUD();
       if (isLocalTurn()) {
         if (!S.isBreak) aimNearest();
         aimVis = S.aimAngle;
@@ -1634,8 +1635,9 @@ registerGame({
       let px, py, pz, tx = 0, ty = 0, tz = 0, k;
       const overview = phase === 'roll' || phase === 'wait' || phase === 'over' || !S.balls[0].on;
       if (camMode === 'top') {
-        const d = topDist(aspect, portrait);
-        if (portrait) { px = -d * 0.02; py = d; pz = 0; } else { px = 0; py = d; pz = d * 0.02; }
+        /* Tampilan atas selalu tegak: sisi pemukul di bawah, tembakan mengarah dari bawah ke atas layar */
+        const d = topDist(aspect, true);
+        px = -d * 0.02; py = d; pz = 0;
         k = 1 - Math.exp(-dt * 5);
       } else if (overview) {
         const back = portrait ? 2.2 : 1.6, h = portrait ? 2.0 : 1.35;
