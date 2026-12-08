@@ -718,7 +718,6 @@ function shell(sec) {
     </div>
     <div class="rt-chip-row" style="margin-bottom:14px">
       <button class="rt-chip active" data-sb-tab="chat">Global Chat</button>
-      <button class="rt-chip" data-sb-tab="posts">Postingan</button>
       <button class="rt-chip" data-sb-tab="friends">Teman</button>
       <button class="rt-chip" data-sb-tab="board">Leaderboard</button>
       <button class="rt-chip" data-sb-tab="shop">Toko Koin</button>
@@ -824,15 +823,25 @@ async function renderChat(sec) {
   body.innerHTML = `
     <div class="rt-card" style="padding:0;overflow:hidden">
       <div id="sb-messages" style="height:340px;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px"></div>
-      <div style="display:flex;gap:8px;padding:12px;border-top:1px solid var(--rt-line)">
-        <input class="rt-input" id="sb-chat-input" maxlength="500" placeholder="Tulis pesan…" style="flex:1">
-        <button class="rt-btn primary" id="sb-chat-send">Kirim</button>
+      <div style="padding:10px 12px;border-top:1px solid var(--rt-line)">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+          <label class="rt-chip" for="sb-chat-media" style="cursor:pointer"><i class="fas fa-paperclip"></i> Foto / Video</label>
+          <span id="sb-media-name" style="font-size:.72rem;color:var(--rt-muted);overflow:hidden;text-overflow:ellipsis"></span>
+          <input id="sb-chat-media" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden>
+        </div>
+        <div style="display:flex;gap:8px">
+          <input class="rt-input" id="sb-chat-input" maxlength="500" placeholder="Tulis pesan atau bagikan foto/video…" style="flex:1;min-width:0">
+          <button class="rt-btn primary" id="sb-chat-send" type="button">Kirim</button>
+        </div>
+        <small style="display:block;color:var(--rt-muted);margin-top:6px">Foto maks. 8 MB · Video maks. 30 MB</small>
       </div>
     </div>`;
   const list = body.querySelector("#sb-messages");
+  const mediaInput = body.querySelector("#sb-chat-media");
+  mediaInput.addEventListener("change",()=>{body.querySelector("#sb-media-name").textContent=mediaInput.files[0]?.name||"";});
   async function refresh() {
     const { data, error } = await sb.from("community_messages")
-      .select("id,content,created_at,user_id,profiles(username,display_name)")
+      .select("id,content,created_at,user_id,media_url,media_type,profiles(username,display_name)")
       .order("created_at",{ascending:true}).limit(60);
     if (error) { list.textContent = "Gagal memuat pesan: " + error.message; return; }
     const rows = (data||[]).filter(m => !blockedIds.has(m.user_id) && (m.user_id === currentUser.id || onlineIds.has(m.user_id)));
@@ -840,21 +849,37 @@ async function renderChat(sec) {
     const nameOf = m => (m.user_id===currentUser.id && (localMe()?.displayName || localMe()?.username)) || m.profiles?.display_name || m.profiles?.username || "Pengguna";
     list.innerHTML = rows.map((m, i) => {
       const mine = m.user_id === currentUser.id;
+      const media = m.media_url ? (m.media_type === "video"
+        ? `<video src="${esc(m.media_url)}" controls preload="metadata" playsinline style="display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:8px"></video>`
+        : `<img src="${esc(m.media_url)}" loading="lazy" alt="Foto dari ${esc(nameOf(m))}" style="display:block;max-width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin-top:8px">`) : "";
       return `<div style="display:flex;gap:8px;align-items:flex-end;flex-shrink:0;${mine ? "flex-direction:row-reverse" : ""}">
         <button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}" style="border:0;background:none;padding:0;cursor:pointer;flex-shrink:0">${avatarImg(m.user_id, nameOf(m), 34)}</button>
-        <div class="rt-msg" style="white-space:normal;max-width:78%;${mine ? "background:linear-gradient(135deg,#0ea5e9,#6366f1);color:white" : "background:var(--rt-surface2,rgba(255,255,255,.06))"};padding:8px 12px;border-radius:14px"><small style="display:block;opacity:.8;font-size:.68rem">${styledName(m.user_id, nameOf(m))} · ${dateText(m.created_at)}</small><span style="font-size:.86rem;white-space:pre-wrap">${esc(m.content)}</span></div></div>`;
+        <div class="rt-msg" style="white-space:normal;max-width:82%;min-width:90px;${mine ? "background:linear-gradient(135deg,#0ea5e9,#6366f1);color:white" : "background:var(--rt-surface2,rgba(255,255,255,.06))"};padding:8px 12px;border-radius:14px"><small style="display:block;opacity:.8;font-size:.68rem">${styledName(m.user_id, nameOf(m))} · ${dateText(m.created_at)}</small>${m.content ? `<span style="font-size:.86rem;white-space:pre-wrap">${esc(m.content)}</span>` : ""}${media}</div></div>`;
     }).join("") || `<p style="color:var(--rt-muted);text-align:center">Belum ada pesan. Mulai percakapan!</p>`;
     list.querySelectorAll("[data-profile]").forEach(b => b.onclick = () => { const m = rows[+b.dataset.profile]; showProfile(m.user_id, nameOf(m), m.profiles?.username); });
     list.scrollTop = list.scrollHeight;
   }
   async function send() {
-    const input = body.querySelector("#sb-chat-input"), content = input.value.trim();
-    if (!content) return;
+    const input = body.querySelector("#sb-chat-input"), content = input.value.trim(), file = mediaInput.files[0];
+    if (!content && !file) return;
     if (content.length > 500) return notice("Pesan maksimal 500 karakter.");
     if (BAD_WORDS.some(w => content.toLowerCase().includes(w))) return notice("Pesan ditahan oleh filter kata.");
-    const { error } = await sb.from("community_messages").insert({user_id:currentUser.id,content});
-    if (error) return notice("Pesan gagal dikirim: " + error.message);
-    input.value = "";
+    let media_url = null, media_type = null;
+    if (file) {
+      const isImage=file.type.startsWith("image/"), isVideo=file.type.startsWith("video/");
+      if (!isImage && !isVideo) return notice("Pilih file foto atau video.");
+      if (file.size > (isImage ? 8 : 30)*1024*1024) return notice(isImage?"Foto maksimal 8 MB.":"Video maksimal 30 MB.");
+      const ext=(file.name.split(".").pop()|| (isImage?"jpg":"mp4")).replace(/[^a-z0-9]/gi,"").toLowerCase();
+      const path=`${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+      const {error:upErr}=await sb.storage.from("community-media").upload(path,file,{contentType:file.type,upsert:false});
+      if(upErr)return notice("Upload media gagal: "+upErr.message);
+      const {data:urlData}=sb.storage.from("community-media").getPublicUrl(path);
+      media_url=urlData.publicUrl; media_type=isImage?"image":"video";
+    }
+    const payload={user_id:currentUser.id,content,media_url,media_type};
+    const { error } = await sb.from("community_messages").insert(payload);
+    if (error) return notice("Pesan gagal dikirim: " + error.message + "\nPastikan SQL tambahan Global Chat Media sudah dijalankan.");
+    input.value = ""; mediaInput.value=""; body.querySelector("#sb-media-name").textContent="";
     await refresh();
   }
   if (presenceHandler) window.removeEventListener("rt:presence", presenceHandler);
@@ -864,93 +889,7 @@ async function renderChat(sec) {
   body.querySelector("#sb-chat-input").addEventListener("keydown",e=>{if(e.key==="Enter")send();});
   if (activeChannel) await sb.removeChannel(activeChannel);
   activeChannel = sb.channel("ryntax-community-messages")
-    .on("postgres_changes",{event:"*",schema:"public",table:"community_messages"},refresh)
-    .subscribe();
-  await refresh();
-}
-async function renderPosts(sec) {
-  const body = sec.querySelector("#sb-community-body");
-  if (!currentUser) { authUI(sec); return; }
-  body.innerHTML = `<div class="rt-card" style="margin-bottom:14px">
-    <textarea id="sb-post-input" class="rt-input" rows="3" maxlength="800" placeholder="Bagikan sesuatu ke komunitas…"></textarea>
-    <button class="rt-btn primary mt-2" id="sb-post-send">Publikasikan</button></div><div id="sb-post-list"></div>`;
-  const host = body.querySelector("#sb-post-list");
-  async function refresh() {
-    const {data,error}=await sb.from("community_posts")
-      .select("id,content,created_at,user_id,profiles(username,display_name)")
-      .order("created_at",{ascending:false}).limit(50);
-    if(error){host.textContent="Gagal memuat postingan: "+error.message;return;}
-    const posts=(data||[]).filter(p=>!blockedIds.has(p.user_id));
-    const ids=posts.map(p=>p.id);
-    let likes=[], comments=[];
-    if(ids.length){
-      const [lr,cr]=await Promise.all([
-        sb.from("community_post_likes").select("post_id,user_id").in("post_id",ids),
-        sb.from("community_comments").select("id,post_id,user_id,content,created_at,profiles(username,display_name)").in("post_id",ids).order("created_at",{ascending:true})
-      ]);
-      if(lr.error||cr.error){host.textContent="Tabel interaksi belum siap. Jalankan SQL setup terbaru di Supabase SQL Editor.";return;}
-      likes=lr.data||[]; comments=cr.data||[];
-    }
-    host.innerHTML=posts.map(p=>{
-      const postLikes=likes.filter(x=>x.post_id===p.id), liked=postLikes.some(x=>x.user_id===currentUser.id);
-      const postComments=comments.filter(x=>x.post_id===p.id);
-      return `<article class="rt-card" style="margin-bottom:12px">
-      <b>${esc(p.profiles?.display_name||p.profiles?.username||"Pengguna")}</b>
-      <small style="color:var(--rt-muted);margin-left:8px">${dateText(p.created_at)}</small>
-      <p style="white-space:pre-wrap;margin:10px 0">${esc(p.content)}</p>
-      <div class="flex flex-wrap gap-2">
-        <button class="rt-chip" data-like="${p.id}">${liked?"♥ Disukai":"♡ Suka"} (${postLikes.length})</button>
-        <button class="rt-chip" data-comment="${p.id}">Komentar (${postComments.length})</button>
-        <button class="rt-chip" data-report="${p.id}" data-user="${p.user_id}">Laporkan</button>
-        ${p.user_id!==currentUser.id?`<button class="rt-chip" data-block="${p.user_id}">Blokir pengguna</button>`:""}
-        ${p.user_id===currentUser.id?`<button class="rt-chip" data-delete="${p.id}">Hapus postingan</button>`:""}
-      </div>
-      ${postComments.map(c=>`<div style="font-size:.8rem;margin-top:8px;padding:8px 10px;background:var(--rt-surface2,rgba(255,255,255,.05));border-radius:10px"><b>${esc(c.profiles?.display_name||c.profiles?.username||"Pengguna")}</b> · ${esc(c.content)}</div>`).join("")}
-      </article>`;
-    }).join("") || `<div class="rt-card" style="text-align:center;color:var(--rt-muted)">Belum ada postingan.</div>`;
-    host.querySelectorAll("[data-like]").forEach(b=>b.onclick=async()=>{
-      const post_id=b.dataset.like;
-      const existing=likes.find(x=>x.post_id===post_id&&x.user_id===currentUser.id);
-      const result=existing
-        ? await sb.from("community_post_likes").delete().eq("post_id",post_id).eq("user_id",currentUser.id)
-        : await sb.from("community_post_likes").insert({post_id,user_id:currentUser.id});
-      if(result.error)notice(result.error.message);else refresh();
-    });
-    host.querySelectorAll("[data-comment]").forEach(b=>b.onclick=async()=>{
-      const content=prompt("Tulis komentar (maksimal 300 karakter):");
-      if(!content?.trim())return;
-      const {error}=await sb.from("community_comments").insert({post_id:b.dataset.comment,user_id:currentUser.id,content:content.trim().slice(0,300)});
-      if(error)notice(error.message);else refresh();
-    });
-    host.querySelectorAll("[data-report]").forEach(b=>b.onclick=async()=>{
-      const reason=prompt("Alasan laporan:");
-      if(!reason?.trim())return;
-      const {error}=await sb.from("community_reports").insert({reporter_id:currentUser.id,target_user_id:b.dataset.user,post_id:b.dataset.report,reason:reason.trim().slice(0,300)});
-      notice(error?"Laporan gagal dikirim: "+error.message:"Laporan berhasil dikirim.");
-    });
-    host.querySelectorAll("[data-block]").forEach(b=>b.onclick=async()=>{
-      const {error}=await sb.from("community_blocks").upsert({blocker_id:currentUser.id,blocked_id:b.dataset.block});
-      if(error)return notice(error.message);
-      await loadBlocked(); refresh(); notice("Pengguna diblokir.");
-    });
-    host.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{
-      if(!confirm("Hapus postingan ini?"))return;
-      const {error}=await sb.from("community_posts").delete().eq("id",b.dataset.delete);
-      if(error)notice(error.message); else refresh();
-    });
-  }
-  body.querySelector("#sb-post-send").onclick=async()=>{
-    const content=body.querySelector("#sb-post-input").value.trim();
-    if(!content)return;
-    if(content.length>800)return notice("Postingan maksimal 800 karakter.");
-    if(BAD_WORDS.some(w=>content.toLowerCase().includes(w)))return notice("Postingan ditahan oleh filter kata.");
-    const {error}=await sb.from("community_posts").insert({user_id:currentUser.id,content});
-    if(error)return notice("Gagal menerbitkan: "+error.message);
-    body.querySelector("#sb-post-input").value=""; refresh();
-  };
-  if(activeChannel) await sb.removeChannel(activeChannel);
-  activeChannel=sb.channel("ryntax-community-posts")
-    .on("postgres_changes",{event:"*",schema:"public",table:"community_posts"},refresh).subscribe();
+    .on("postgres_changes",{event:"*",schema:"public",table:"community_messages"},refresh).subscribe();
   await refresh();
 }
 async function renderFriends(sec) {
@@ -1324,7 +1263,6 @@ async function renderTab(sec) {
       : `<i class="fas fa-info-circle" style="color:#fbbf24"></i> Masuk lewat Profil untuk menggunakan komunitas.`;
   if(activeChannel){await sb.removeChannel(activeChannel);activeChannel=null;}
   if(currentTab==="chat")return renderChat(sec);
-  if(currentTab==="posts")return renderPosts(sec);
   if(currentTab==="friends")return renderFriends(sec);
   if(currentTab==="board")return renderBoard(sec);
   if(currentTab==="shop")return renderShop(sec);
