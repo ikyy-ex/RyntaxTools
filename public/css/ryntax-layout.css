@@ -375,3 +375,10 @@ html.rx-shell:not(.dark) .rt-side-item.active,html.rx-shell:not(.dark) .rt-drawe
   html.rx-shell:not(.dark) .rx-foot .soc a{color:#000}
   html.rx-shell:not(.dark) .rx-foot .cp{color:#52525b}
 }
+
+
+/* ===== Perbaikan: kartu "Fitur Unggulan" tidak bertumpuk saat lebar konten sempit (mis. HP landscape) ===== */
+.rx-fgrid{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+.rx-f{min-width:0}
+.rx-f>span{min-width:0;overflow-wrap:anywhere}
+.rx-f b,.rx-f small{overflow-wrap:anywhere}
