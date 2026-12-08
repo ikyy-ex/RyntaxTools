@@ -140,6 +140,7 @@ registerGame({
       const a = B[i]; if (!a.on) continue;
       for (let j = i + 1; j < 16; j++) {
         const c = B[j]; if (!c.on) continue;
+        if (i === 0 && S.ban && S.ban.indexOf(j) >= 0) continue; /* bola lawan / bola terlarang: tidak bisa dipukul (ditembus) */
         const dx = c.x - a.x, dy = c.y - a.y, d2 = dx * dx + dy * dy;
         if (d2 >= D2) continue;
         let d = Math.sqrt(d2), nx, ny;
@@ -228,9 +229,36 @@ registerGame({
     c.on = true; c.vx = shot.vx; c.vy = shot.vy;
     const sp = Math.sqrt(shot.vx * shot.vx + shot.vy * shot.vy) || 1;
     S.spin = shot.sp || 0; S.spinDx = shot.vx / sp; S.spinDy = shot.vy / sp; S.spinUsed = false;
+    S.ban = banFor(S);
+  }
+  /* Bola yang tidak boleh dipukul pemain yang sedang giliran (kelompok lawan; bola 8 sebelum kelompoknya habis) */
+  function banFor(S) {
+    const g = S.groups && S.groups[S.turn];
+    if (!g) return [];
+    const target = remaining(S, g) > 0 ? g : 'eight';
+    const out = [];
+    for (let n = 1; n < 16; n++) { if (S.balls[n].on && groupOf(n) !== target) out.push(n); }
+    return out;
+  }
+  /* Bola putih berhenti menumpuk bola yang tadi ditembus: geser keluar */
+  function fixCueOverlap(S) {
+    const c = S.balls[0]; if (!c.on) return;
+    for (let k = 0; k < 6; k++) {
+      let moved = false;
+      for (let j = 1; j < 16; j++) {
+        const b = S.balls[j]; if (!b.on) continue;
+        const dx = c.x - b.x, dy = c.y - b.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 2 * R - 1e-6) {
+          const nx = d > 1e-9 ? dx / d : 1, ny = d > 1e-9 ? dy / d : 0, push = 2 * R - d + 0.01;
+          c.x += nx * push; c.y += ny * push; moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    c.x = Math.max(-HX + R, Math.min(HX - R, c.x)); c.y = Math.max(-HY + R, Math.min(HY - R, c.y));
   }
   function cloneState(S) {
-    return { balls: S.balls.map(o => ({ n: o.n, x: o.x, y: o.y, vx: 0, vy: 0, on: o.on })), spin: 0, spinUsed: true, groups: S.groups.slice() };
+    return { balls: S.balls.map(o => ({ n: o.n, x: o.x, y: o.y, vx: 0, vy: 0, on: o.on })), spin: 0, spinUsed: true, groups: S.groups.slice(), turn: S.turn };
   }
   function runSim(S, shot) {
     const ev = newEv(); applyShot(S, shot);
@@ -275,6 +303,7 @@ registerGame({
   }
   function resolveShot(S, ev) {
     const p = S.turn, o = 1 - p, wasBreak = S.isBreak, target = S.shotTarget;
+    S.ban = null; fixCueOverlap(S);
     const potted = ev.potted, scratch = potted.includes(0), eightIn = potted.includes(8);
     let foul = false, reason = '';
     if (scratch) { foul = true; reason = 'scratch'; }
@@ -1164,9 +1193,9 @@ registerGame({
     /* ---------- Bidikan & prediksi ---------- */
     function castAim(a) {
       const c = S.balls[0], dx = Math.cos(a), dy = Math.sin(a);
-      let best = 1e9, hit = null;
+      let best = 1e9, hit = null; const ban = banFor(S);
       for (let i = 1; i < 16; i++) {
-        const b = S.balls[i]; if (!b.on) continue;
+        const b = S.balls[i]; if (!b.on || ban.indexOf(i) >= 0) continue;
         const fx = c.x - b.x, fy = c.y - b.y, B = fx * dx + fy * dy, C = fx * fx + fy * fy - 4 * R * R, disc = B * B - C;
         if (disc < 0) continue;
         const t = -B - Math.sqrt(disc);

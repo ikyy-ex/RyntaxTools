@@ -316,7 +316,7 @@
     const quick = [['home', 'fas fa-house', 'Beranda'], ['ai', 'fas fa-screwdriver-wrench', 'Tools AI'], ['games', 'fas fa-gamepad', 'Games'], ['tools', 'fas fa-toolbox', 'Tools'],
       ['profile', 'fas fa-user', 'Profil'], ['koin', 'fas fa-coins', 'Koin'], ['settings', 'fas fa-gear', 'Pengaturan']];
     const feats = [['ai', 'fas fa-robot', 'Tools AI', 'Asisten cerdas untuk produktivitas'], ['games', 'fas fa-gamepad', 'Games Seru', 'Main game online kapan saja'],
-      ['tools', 'fas fa-cube', '3D Learning', 'Belajar dengan visual 3D'], ['tools', 'fas fa-circle-play', 'Multimedia', 'Edit, konversi & nikmati media'], ['tools', 'fas fa-table-cells-large', 'Dan Banyak Lagi!', 'Temukan fitur menarik lainnya']];
+      ['tools', 'fas fa-cube', '3D Learning', 'Belajar dengan visual 3D'], ['tools', 'fas fa-table-cells-large', 'Dan Banyak Lagi!', 'Temukan fitur menarik lainnya']];
     return '<div class="rx-hero" id="rx-hero">' + SLIDES.map((s, i) =>
         '<div class="rx-slide' + (i ? '' : ' on') + '"><span class="rx-mark">' + LOGO + '</span><div><h2>' + esc(s.h) + '</h2><h3>' + esc(s.s) + '</h3><p>' + esc(s.p) + '</p>' +
         '<button type="button" class="rx-cta" data-rx="' + s.k + '">Mulai Sekarang <i class="fas fa-play"></i></button></div></div>').join('') +

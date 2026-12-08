@@ -2848,7 +2848,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
 .dc{display:none!important}
 .thr{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}
 .td{position:absolute;left:0;top:0;width:var(--ds,44px);height:var(--ds,44px);margin:calc(var(--ds,44px)/-2) 0 0 calc(var(--ds,44px)/-2);opacity:0;perspective:520px;will-change:transform}
-.td.on{opacity:1}
+.td.on{opacity:1;backface-visibility:hidden;contain:layout style}
 .td .sd{position:absolute;left:8%;top:62%;width:84%;height:44%;border-radius:50%;background:radial-gradient(#000a,#0000 70%)}
 .td .lf{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
 .td .tcb{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
@@ -2937,9 +2937,18 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       const rdy = k => [W / 2 + (k ? 1 : -1) * ds * .85, H - ds * 1.95];
       const busy = () => D.some(d => d.st !== 'still' && d.st !== 'hide');
       const rnd2 = () => (Math.random() < .5 ? -1 : 1) * (.45 + Math.random() * .6);
+      /* batas atas area yang benar-benar terlihat di layar (dalam koordinat scene) agar dadu tidak pernah keluar layar */
+      let vtC = 0, vtT = 0;
+      const visTop = () => {
+        const now = performance.now(); if (now - vtT < 120) return vtC; vtT = now; vtC = 0;
+        try { const r = sc.getBoundingClientRect(), cw = sc.clientWidth || 1, ch = sc.clientHeight || 1, kx = r.width / cw, ky = r.height / ch;
+          if (ky > 0 && Math.abs(kx - ky) < .06 && r.top < 0) vtC = Math.min(ch * .4, -r.top / ky); } catch (e) { }
+        return vtC;
+      };
       const paint = d => {
-        d.e.style.transform = 'translate(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px)';
-        d.lf.style.transform = 'translateY(' + (-d.z).toFixed(1) + 'px)';
+        if (d.z > 0 && (d.st === 'fly' || d.st === 'settle' || d.st === 'move' || d.st === 'drag')) { const lim = visTop() + ds * .85; if (d.y - d.z < lim) d.z = Math.max(0, d.y - lim); }
+        d.e.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0)';
+        d.lf.style.transform = 'translate3d(0,' + (-d.z).toFixed(1) + 'px,0)';
         d.sd.style.transform = 'scale(' + Math.max(.55, 1 - d.z / (ds * 5)).toFixed(2) + ')'; d.sd.style.opacity = Math.max(.3, .9 - d.z / (ds * 4)).toFixed(2);
         d.cb.style.transform = 'rotateX(' + d.rx.toFixed(1) + 'deg) rotateY(' + d.ry.toFixed(1) + 'deg) rotateZ(' + d.rz.toFixed(1) + 'deg)';
       };
@@ -2989,10 +2998,10 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
           d.h = ds * (1.5 + Math.min(1.5, sp)); d.D1 = auto ? 520 : 560 + Math.random() * 80; d.D2 = 240; d.h2 = ds * .45; d.dx2 = (Math.random() - .5) * ds * .5; d.dy2 = (Math.random() - .5) * ds * .3;
           d.wx = rnd2(); d.wy = rnd2(); d.wz = rnd2() * .5; minT = Math.max(minT, d.t0 + d.D1 + 120);
           /* jaga dadu tetap terlihat: titik awal/akhir di dalam layar & tinggi lompatan dibatasi agar tidak keluar dari tepi atas */
-          { const cx = v => Math.max(ds * .9, Math.min(W - ds * .9, v)), cy = v => Math.max(ds * 1.1, Math.min(H - ds * .9, v));
+          { const vt = visTop(), cx = v => Math.max(ds * .9, Math.min(W - ds * .9, v)), cy = v => Math.max(ds * 1.1 + vt, Math.min(H - ds * .9, v));
             d.x0 = cx(d.x0); d.y0 = cy(d.y0); d.x1 = cx(d.x1); d.y1 = cy(d.y1); d.x = d.x0; d.y = d.y0;
             d.dx2 = cx(d.x1 + d.dx2) - d.x1; d.dy2 = cy(d.y1 + d.dy2) - d.y1;
-            let h = d.h; for (let it = 0; it < 14; it++) { let ok = true; for (let p = .05; p < 1; p += .05) { const q = 1 - Math.pow(1 - p, 3), y = d.y0 + (d.y1 - d.y0) * q, z = d.z0 * (1 - p) + 4 * h * p * (1 - p); if (y - z < ds * 1.15) { ok = false; break; } } if (ok) break; h *= .82; }
+            let h = d.h; for (let it = 0; it < 14; it++) { let ok = true; for (let p = .05; p < 1; p += .05) { const q = 1 - Math.pow(1 - p, 3), y = d.y0 + (d.y1 - d.y0) * q, z = d.z0 * (1 - p) + 4 * h * p * (1 - p); if (y - z < ds * 1.15 + vt) { ok = false; break; } } if (ok) break; h *= .82; }
             d.h = Math.max(h, ds * .3); d.h2 = Math.min(d.h2, d.h * .6 + ds * .1); }
         });
         kick();

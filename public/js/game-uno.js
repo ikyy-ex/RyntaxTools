@@ -328,8 +328,6 @@
     <p class="u-mu">Habiskan kartumu duluan! Main lawan bot atau mabar online dengan kode room (2-6 pemain).</p>
     <div class="u-row"><input class="u-in" data-r="name" maxlength="14" placeholder="Namamu"></div>
     <p class="u-mu" data-r="nhint" style="margin-top:4px"></p>
-    <div class="u-sec">Map / Arena</div>
-    <div class="u-row"><select class="u-in" data-r="map">${MAPS.map(m => `<option value="${m[0]}">${m[1]}</option>`).join('')}<option value="rand">Acak tiap ronde</option></select></div>
     <div class="u-sec">Lawan Bot</div>
     <div class="u-row"><select class="u-in" data-r="nbots"><option value="1">1 bot</option><option value="2">2 bot</option><option value="3" selected>3 bot</option><option value="4">4 bot</option><option value="5">5 bot</option></select><button type="button" class="u-btn" data-r="solo">Mulai</button></div>
     <div class="u-sec">Mabar Online (kode room)</div>
@@ -443,8 +441,8 @@
     function startRound() {
       clearTimeout(botTimer); clearTimeout(unoTimer);
       const deck = shuffle(buildDeck());
-      const mp0 = (E.map && E.map.value) || mapSel; mapSel = mp0;
-      const mapId = mp0 === 'rand' ? MAPS[Math.floor(Math.random() * MAPS.length)][0] : mp0;
+      /* Map selalu diacak otomatis tiap ronde (tanpa pilihan manual), tidak mengulang map sebelumnya */
+      const pool = MAPS.filter(m => m[0] !== mapSel), mapId = (pool[Math.floor(Math.random() * pool.length)] || MAPS[0])[0]; mapSel = mapId;
       G = { map: mapId, deck, discard: [], hands: P.map(() => []), color: 'R', dir: 1, turn: Math.floor(Math.random() * nPl()), pending: null, uno: null, winner: null, log: 'Game dimulai!', events: [{ k: 'deal' }], t0: Date.now() };
       for (let r = 0; r < 7; r++) for (let i = 0; i < nPl(); i++) G.hands[i].push(G.deck.pop());
       let first = G.deck.pop();
