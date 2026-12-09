@@ -2950,6 +2950,30 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     applyMap();
     const cam3 = $q('.g3-cam'), thr = $q('[data-thr]'), thH = $q('[data-th]'), TD = Array.from(thr.querySelectorAll('.td'));
     /* Dadu 3D yang dilempar dengan gestur: tahan, geser, lepas. Dadu terbang, memantul, berguling lalu berhenti sesuai hasil. */
+    /* Kamera ala "lihat seluruh papan": papan diproyeksikan (sama seperti CSS: translate > rotateX > rotateZ > scale + perspective) lalu skala & geser
+       dicari agar SELURUH papan (termasuk petak Start di bawah) muat di antara bar atas (saldo) dan banner giliran di bawah. */
+    let fitC = null;
+    function fitCam() {
+      const Wc = sc.clientWidth, Hc = sc.clientHeight; if (!Wc || !Hc) return;
+      const cs0 = getComputedStyle(sc), S = Math.min(Wc * .96, Hc * 1.42), RX = (parseFloat(cs0.getPropertyValue('--rx')) || 54) * Math.PI / 180, RZ = Math.PI / 4;
+      const pp = parseFloat(cs0.perspective) || 1100, po = (cs0.perspectiveOrigin || '').split(' ').map(parseFloat), ox = isNaN(po[0]) ? Wc / 2 : po[0], oy = isNaN(po[1]) ? Hc * .42 : po[1];
+      const r = sc.getBoundingClientRect(), ky = r.height / Hc || 1; let top = Hc * .08, lo = Hc * .93;
+      try { const b1 = cs.getBoundingClientRect(); if (b1.height) top = Math.max(top, (b1.bottom - r.top) / ky + 6); } catch (e) { }
+      try { const ar = sc.closest('.arc'), ct = ar && ar.querySelector('.pg-ctl'); if (ct) { const b2 = ct.getBoundingClientRect(); if (b2.height) lo = Math.min(lo, (b2.top - r.top) / ky - 8); } } catch (e) { }
+      if (lo - top < Hc * .4) { top = Hc * .08; lo = Hc * .93; }
+      const proj = (u, v, scl, ty) => { const a = u * scl, b = v * scl, x1 = a * Math.cos(RZ) - b * Math.sin(RZ), y1 = a * Math.sin(RZ) + b * Math.cos(RZ), y2 = y1 * Math.cos(RX), z2 = y1 * Math.sin(RX), X = Wc / 2 + x1, Y = Hc / 2 + y2 + ty * S, k = pp / Math.max(60, pp - z2); return [ox + (X - ox) * k, oy + (Y - oy) * k]; };
+      const h = S * .49, cor = [[-h, -h], [h, -h], [h, h], [-h, h]];
+      let best = null;
+      for (let scl = .95; scl >= .3; scl -= .01) {
+        let ty = 0, bb;
+        for (let it = 0; it < 4; it++) { const pts = cor.map(c => proj(c[0], c[1], scl, ty)), ys = pts.map(q => q[1]), xs = pts.map(q => q[0]); bb = { t: Math.min.apply(0, ys), b: Math.max.apply(0, ys), l: Math.min.apply(0, xs), r: Math.max.apply(0, xs) }; ty += ((top + lo) / 2 - (bb.t + bb.b) / 2) / S; }
+        if (bb.b - bb.t <= lo - top + 1 && bb.r - bb.l <= Wc - 10) { best = { scl, ty }; break; }
+      }
+      if (!best) best = { scl: .5, ty: 0 };
+      const c = proj(0, 0, best.scl, best.ty);
+      fitC = { sc: +best.scl.toFixed(3), ty: +(best.ty * 100).toFixed(2), cx: c[0], cy: c[1] };
+      sc.style.setProperty('--tx', '0%'); sc.style.setProperty('--ty', fitC.ty + '%'); sc.style.setProperty('--sc', fitC.sc); sc.style.setProperty('--rz', '45deg');
+    }
     const DICE = (() => {
       let W = 0, H = 0, ds = 44, raf = 0, drag = null, atReady = false, sT = 0, minT = 0, hT = 0;
       /* ---- Rotasi benda tegar (quaternion [x,y,z,w]): putaran halus tanpa gimbal/patah, lalu mendarat tepat di angka hasil ---- */
@@ -2964,9 +2988,11 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       const QR = qm(qx(-28), qy(-32));
       const QT = qm(qx(-64), qy(-26));            /* pose dadu diam di papan: dilihat dari atas, sisi ATAS dominan -> hanya angka di atas yang dihitung */
       const clrFin = d => { d.e.classList.remove('fin'); d.fc.forEach(a => a.forEach(el => el.classList.remove('rtop'))); };            /* pose siap lempar / pose lihat: sisi depan, atas & samping terlihat (seperti di GIF) */
-      const D = TD.map((e, k) => ({ e, k, lf: e.querySelector('.lf'), cb: e.querySelector('.tcb'), sd: e.querySelector('.sd'), fc: [1, 2, 3, 4, 5, 6].map(n => e.querySelectorAll('.a' + n)), fs: [], x: 0, y: 0, z: 0, q: QR, w: [0, 0, 0], bl: 0, bs: '', st: 'hide', last: 0 }));
-      const rest = k => [W / 2 + (k ? 1 : -1) * ds * .85, Math.min(H - ds * 1.6, vis(1).b - ds * 1.1) + (k ? .12 : -.12) * ds];
-      const rdy = k => [W / 2 + (k ? 1 : -1) * ds * .85, H - ds * 1.95];
+      const D = TD.map((e, k) => ({ e, k, lf: e.querySelector('.lf'), cb: e.querySelector('.tcb'), sd: e.querySelector('.sd'), fc: [1, 2, 3, 4, 5, 6].map(n => e.querySelectorAll('.a' + n)), fs: [], x: 0, y: 0, z: 0, q: QR, w: [0, 0, 0], bl: 0, bs: '', st: 'hide', last: 0, s: 1 }));
+      const RS = .52;                                  /* ukuran dadu setelah mendarat di tengah (kecil) */
+      const ctr = () => { const c = fitC ? [fitC.cx, fitC.cy] : [W / 2, H / 2], V = vis(); return [Math.max(ds, Math.min(W - ds, c[0])), Math.max(V.t + ds, Math.min(V.b - ds, c[1]))]; };
+      const rest = k => { const c = ctr(); return [c[0] + (k ? 1 : -1) * ds * .36, c[1] + (k ? .1 : -.1) * ds]; };
+      const rdy = k => { const c = ctr(); return [c[0] + (k ? 1 : -1) * ds * .85, c[1]]; };
       const busy = () => D.some(d => d.st !== 'still' && d.st !== 'hide');
       const randW = () => { let x, y, z, l; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; l = x * x + y * y + z * z; } while (l > 1 || l < .06); l = Math.sqrt(l); const m = .016 + Math.random() * .009; return [x / l * m, y / l * m, z / l * m]; };
       const wlen = d => Math.hypot(d.w[0], d.w[1], d.w[2]);
@@ -2982,7 +3008,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       const visTop = () => vis().t;
       const paint = d => {
         if (d.z > 0 && (d.st === 'fly' || d.st === 'settle' || d.st === 'move' || d.st === 'drag')) { const lim = visTop() + ds * .85; if (d.y - d.z < lim) d.z = Math.max(0, d.y - lim); }
-        d.e.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0)';
+        d.e.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0) scale(' + (d.s == null ? 1 : d.s).toFixed(3) + ')';
         d.lf.style.transform = 'translate3d(0,' + (-d.z).toFixed(1) + 'px,0)';
         { const sk = Math.round(d.z / ds * 8); if (d.sk !== sk) { d.sk = sk; d.sd.style.transform = 'scale(' + Math.max(.55, 1 - d.z / (ds * 5)).toFixed(2) + ')'; d.sd.style.opacity = Math.max(.3, .9 - d.z / (ds * 4)).toFixed(2); } }
         const R = qM(d.q);
@@ -3014,28 +3040,28 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
             live = true; const t = now - d.t0; if (t < 0) return;
             /* satu lintasan kontinu: loncat tinggi lalu memantul 4x (tinggi pantulan mengecil), putaran melambat halus */
             const p = Math.min(1, t / d.T), e = 1 - Math.pow(1 - p, 2.2);
-            d.x = d.x0 + (d.x1 - d.x0) * e; d.y = d.y0 + (d.y1 - d.y0) * e;
+            d.x = d.x0 + (d.x1 - d.x0) * e; d.y = d.y0 + (d.y1 - d.y0) * e; d.s = d.s0 + (.62 - d.s0) * e;
             let z = 0, a0 = 0;
             for (let i = 0; i < d.sg.length; i++) { const sgm = d.sg[i]; if (p <= sgm[0]) { const u = (p - a0) / (sgm[0] - a0); z = 4 * sgm[1] * u * (1 - u); if (i === 0) z += d.z0 * (1 - u); break; } a0 = sgm[0]; }
             d.z = z;
             while (d.bi < d.sg.length && p >= d.sg[d.bi][0]) { if (d.bi < 3) X.snd('dice'); d.bi++; }
             const rk = 1 - .7 * p; spin(d, dt, rk); d.bl = wlen(d) * rk * ds * 2.4;
-            if (p >= 1) { d.st = 'tumble'; d.tu = now; d.z = 0; d.x = d.x1; d.y = d.y1; d.w = d.w.map(v => v * .3); }
+            if (p >= 1) { d.st = 'tumble'; d.s = .62; d.tu = now; d.z = 0; d.x = d.x1; d.y = d.y1; d.w = d.w.map(v => v * .3); }
             paint(d);
           } else if (d.st === 'tumble') {
             live = true; const m = wlen(d); if (m > .0035) { const f = Math.max(Math.exp(-dt / 650), .0035 / m); d.w = d.w.map(v => v * f); }
             spin(d, dt); d.bl = wlen(d) * ds * 2.4; paint(d);
-            if (now - d.tu > 7000) { d.st = 'still'; d.at = 'rest'; d.bl = 0; paint(d); }
+            if (now - d.tu > 7000) { d.st = 'still'; d.at = 'rest'; d.s = RS; d.bl = 0; paint(d); }
           } else if (d.st === 'settle') {
             /* berguling pelan lalu berhenti tepat di angka hasil: kecepatan putar menyambung dari tumble, melambat halus (ease-out) */
             live = true; const p = Math.min(1, (now - d.t0) / d.D), p2 = p * p, p3 = p2 * p, q = (p3 - 2 * p2 + p) * d.m0 + (3 * p2 - 2 * p3); /* Hermite: kecepatan awal = kecepatan tumble, kecepatan akhir 0 */
-            d.q = qs(d.qa, d.qb, q);
+            d.q = qs(d.qa, d.qb, q); d.s = .62 + (RS - .62) * q;
             d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = 4 * ds * .26 * p * (1 - p);
             d.bl = Math.max(0, d.m0 * (3 * p2 - 4 * p + 1) + 6 * p * (1 - p)) * d.ang / d.D * ds * 2.4; paint(d);
-            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.z = 0; d.bl = 0; d.w = [0, 0, 0]; paint(d); d.e.classList.add('fin'); if (d.rn) d.fc[d.rn - 1].forEach(el => el.classList.add('rtop')); }
+            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.s = RS; d.z = 0; d.bl = 0; d.w = [0, 0, 0]; paint(d); d.e.classList.add('fin'); if (d.rn) d.fc[d.rn - 1].forEach(el => el.classList.add('rtop')); }
           } else if (d.st === 'move') {
             live = true; const p = Math.min(1, (now - d.t0) / 380), q = 1 - Math.pow(1 - p, 3);
-            d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - q); d.q = qs(d.qa, QR, q); d.bl = 0; paint(d);
+            d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - q); d.q = qs(d.qa, QR, q); d.s = d.s0 + (1 - d.s0) * q; d.bl = 0; paint(d);
             if (p >= 1) { d.st = 'still'; d.at = 'ready'; d.w = [0, 0, 0]; }
           }
         });
@@ -3050,8 +3076,8 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
           const q = rest(k), b = rdy(k), hid = d.st === 'hide';
           /* lemparan otomatis (lawan/bot): dadu loncat dari tempatnya sekarang, seperti di GIF; lemparan gestur: dari titik lepas jari */
           const x0 = auto ? (hid ? b[0] : d.x) : cx(sx + (k ? 1 : -1) * ds * .7), y0 = auto ? (hid ? b[1] : d.y) : cy(sy);
-          clrFin(d); d.st = 'fly'; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : Math.min(d.z || 0, ds * .6); d.x = x0; d.y = y0; d.bi = 0;
-          d.x1 = cx(q[0] + (auto ? 0 : Math.max(-ds * .5, Math.min(ds * .5, vx * ds * .25)))); d.y1 = q[1];
+          clrFin(d); d.s0 = d.s == null ? 1 : d.s; d.st = 'fly'; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : Math.min(d.z || 0, ds * .6); d.x = x0; d.y = y0; d.bi = 0;
+          d.x1 = q[0]; d.y1 = q[1];
           d.T = auto ? 1250 : 1250; const h0 = ds * (auto ? 1.5 : .9 + Math.min(1, sp) * .5);
           d.sg = [[.34, h0], [.62, h0 * .42], [.82, h0 * .16], [1, h0 * .05]];
           d.w = randW(); d.bl = 0; minT = Math.max(minT, d.t0 + d.T + 60);
@@ -3061,8 +3087,8 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       function toReady() {
         if (!W && !dims()) return; const now = performance.now(); show();
         D.forEach(d => { const q = rdy(d.k);
-          if (d.st === 'hide') { d.x = q[0]; d.y = q[1]; d.z = 0; d.q = QR; d.w = [0, 0, 0]; d.st = 'still'; d.at = 'ready'; paint(d); }
-          else { clrFin(d); d.st = 'move'; d.t0 = now; d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.x1 = q[0]; d.y1 = q[1]; d.qa = d.q; } });
+          if (d.st === 'hide') { d.x = q[0]; d.y = q[1]; d.z = 0; d.s = 1; d.q = QR; d.w = [0, 0, 0]; d.st = 'still'; d.at = 'ready'; paint(d); }
+          else { clrFin(d); d.s0 = d.s == null ? 1 : d.s; d.st = 'move'; d.t0 = now; d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.x1 = q[0]; d.y1 = q[1]; d.qa = d.q; } });
         kick();
       }
       function beginSettle(d, n) {
@@ -3080,7 +3106,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         e.preventDefault(); try { sc.setPointerCapture(e.pointerId); } catch (x) { }
         drag = { id: e.pointerId, r: sc.getBoundingClientRect(), pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], x0: e.clientX, y0: e.clientY, px: e.clientX };
         show(); atReady = false; thH.classList.remove('on');
-        D.forEach(d => { clrFin(d); d.st = 'drag'; d.at = ''; }); follow(e);
+        D.forEach(d => { clrFin(d); d.s = 1; d.st = 'drag'; d.at = ''; }); follow(e);
       };
       function follow(e) {
         const px = e.clientX - drag.r.left, py = e.clientY - drag.r.top, dx = e.clientX - drag.px; drag.px = e.clientX;
@@ -3107,11 +3133,11 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         }
       };
     })();
-    const setU = () => DICE.dims(); setU();
+    const setU = () => { fitCam(); DICE.dims(); }; setU(); setTimeout(setU, 350); setTimeout(setU, 1400);
     if (window.ResizeObserver) new ResizeObserver(setU).observe(sc); else addEventListener('resize', setU);
     let follow = false, last = 0, tk = null, shown = null, anim = 0, dRid = 0, dk = 1, lastCr = 0, kcUntil = 0, tm = [], kT = [], cv = [], pO = {}, pL = {}, pM = {};
     const camXY = (px, py) => { const x = px - 50, y = py - 50, c = Math.SQRT1_2, rx = (x - y) * c, ry = (x + y) * c; sc.style.setProperty('--tx', (-rx * 1).toFixed(2) + '%'); sc.style.setProperty('--ty', (-ry * .55).toFixed(2) + '%'); sc.style.setProperty('--sc', 1.2); sc.style.setProperty('--rz', '45deg'); };
-    const cam = i => { if (!follow) { sc.style.cssText += ';--tx:0%;--ty:0%;--sc:.74;--rz:45deg'; return; } const p = P(i); camXY(p[0], p[1]); last = i; };
+    const cam = i => { if (!follow) { if (!fitC) fitCam(); if (fitC) { sc.style.setProperty('--tx', '0%'); sc.style.setProperty('--ty', fitC.ty + '%'); sc.style.setProperty('--sc', fitC.sc); sc.style.setProperty('--rz', '45deg'); } else sc.style.cssText += ';--tx:0%;--ty:0%;--sc:.74;--rz:45deg'; return; } const p = P(i); camXY(p[0], p[1]); last = i; };
     const GQ = ['high', 'mid', 'low'], GN = { high: 'Tinggi', mid: 'Sedang', low: 'Rendah' };
     let gq = 'high'; try { gq = localStorage.getItem('rtyn-mono-gfx'); } catch (e) { }
     if (GQ.indexOf(gq) < 0) gq = document.documentElement.classList.contains('rt-lite') ? 'mid' : 'high';
