@@ -2103,13 +2103,13 @@ registerTool({
     root.innerHTML = '<style>@keyframes lf-sh{0%{background-position:-300px 0}100%{background-position:300px 0}}.lf-sk{aspect-ratio:9/16;border-radius:10px;background:linear-gradient(90deg,rgba(128,128,128,.14) 25%,rgba(128,128,128,.28) 50%,rgba(128,128,128,.14) 75%);background-size:600px 100%;animation:lf-sh 1.2s linear infinite}@keyframes lf-sp{to{transform:rotate(360deg)}}.lf-spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:lf-sp .7s linear infinite;vertical-align:-2px;margin-right:6px}</style>' +
       '<label for="lf-n" class="block text-sm font-semibold mb-2">Username</label>' +
       '<input id="lf-n" class="field" type="text" maxlength="20" placeholder="Masukkan username" autocomplete="off" autocapitalize="off" spellcheck="false">' +
-      '<label for="lf-g" class="block text-sm font-semibold mb-2 mt-3">Karakter</label>' +
-      '<select id="lf-g" class="field"><option value="">Otomatis (deteksi dari nama)</option><option value="m">Laki-laki</option><option value="f">Perempuan</option></select>' +
+      '<div class="block text-sm font-semibold mb-2 mt-3">Karakter</div>' +
+      '<div id="lf-g" class="flex flex-wrap gap-2" role="group" aria-label="Karakter"><button type="button" class="chip active" data-g="">Otomatis</button><button type="button" class="chip" data-g="m">Laki-laki</button><button type="button" class="chip" data-g="f">Perempuan</button></div>' +
       '<button id="lf-go" class="btn btn-primary w-full mt-3" type="button" style="width:100%">\u25B6 Proses</button>' +
-      '<div id="lf-out" class="mt-4"></div>' +
-      '<p class="muted text-xs mt-3 text-center">Hanya untuk hiburan dan konten kreatif. Jangan dipakai untuk menipu atau meniru akun orang lain.</p>';
+      '<div id="lf-out" class="mt-4"></div>';
     const $ = s => Util.$(s, root), go = $('#lf-go'), out = $('#lf-out'), inp = $('#lf-n');
-    let busy = false, last = -1, timer = 0;
+    let busy = false, last = -1, timer = 0, gsel = '';
+    Util.$$('#lf-g .chip', root).forEach(b => b.addEventListener('click', () => { gsel = b.dataset.g; Util.$$('#lf-g .chip', root).forEach(x => x.classList.toggle('active', x === b)); }));
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const getMan = () => window.__lfMan || (window.__lfMan = fetch('img/lobi/m.json?v=2').then(r => { if (!r.ok) throw 0; return r.json(); }));
     const getImg = n => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'img/lobi/' + n; });
@@ -2138,14 +2138,13 @@ registerTool({
       timer = setInterval(() => { sec++; go.innerHTML = '<span class="lf-spin"></span>Memproses... ' + sec + 's'; }, 1000);
       out.innerHTML = '<div class="lf-sk"></div>';
       try {
-        const man = await getMan(), pick = $('#lf-g').value || lfGender(name) || '';
+        const man = await getMan(), pick = gsel || lfGender(name) || '';
         let pool = man.map((e, k) => k).filter(k => !pick || man[k][5] === pick); if (!pool.length) pool = man.map((e, k) => k);
         let i; do { i = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && i === last); last = i;
         const fontP = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('600 40px Rajdhani'), wait(1200)]).catch(() => 0) : 0;
         const [im] = await Promise.all([getImg(man[i][0]), fontP, wait(1500)]);
         out.innerHTML = '<canvas id="lf-c" style="width:100%;height:auto;display:block;border-radius:10px"></canvas><div class="flex gap-2 mt-3"><button id="lf-dl" class="btn btn-primary" type="button" style="flex:1">Unduh</button><button id="lf-sh" class="btn" type="button" aria-label="Bagikan" title="Bagikan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button></div>';
         const cv = $('#lf-c'); draw(cv, im, man[i], name);
-        out.insertAdjacentHTML('beforeend', '<p class="muted text-xs mt-2 text-center">Karakter: ' + (man[i][5] === 'm' ? 'laki-laki' : 'perempuan') + ($('#lf-g').value ? ' (dipilih manual)' : lfGender(name) ? ' (terdeteksi dari nama)' : ' (nama tidak dikenali, dipilih acak)') + '</p>');
         const file = 'fake-lobby-ff-' + (name.replace(/[^\w-]+/g, '_') || 'lobi') + '.jpg';
         $('#lf-dl').addEventListener('click', () => cv.toBlob(b => { if (!b) return; const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1500); }, 'image/jpeg', 0.92));
         $('#lf-sh').addEventListener('click', () => cv.toBlob(async b => {
