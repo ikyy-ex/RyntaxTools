@@ -2095,7 +2095,8 @@ function lfGender(raw) {
 }
 /* Fake Lobby FF: foto lobi disimpan lokal (webp kecil, dimuat satu per satu), username otomatis ditulis di plat nama.
    Posisi plat tiap foto ada di img/lobi/m.json: [berkas, tengahX, tengahY, lebarArea, tinggi, gender] (relatif terhadap foto;
-   tengahX/Y = titik tengah nama di plat, lebarArea = lebar ruang nama antara bendera dan lencana rank, gender = 'm' | 'f' karakter di foto). */
+   tengahX/Y = titik tengah nama di plat, lebarArea = lebar ruang nama antara bendera dan lencana rank, gender = 'm' | 'f' karakter di foto,
+   emas = 1 bila plat bergradasi emas (nama emas), 0 bila plat gelap (nama putih)). */
 registerTool({
   id: 'fake-lobby-ff', name: 'Fake Lobby FF', category: 'Creative', description: 'Ketik username, jadi foto lobi Free Fire dengan nama di plat pemain. Karakter menyesuaikan nama (laki-laki / perempuan).', keywords: 'fake lobby ff free fire lobi foto username nickname plat nama generator solo',
   icon: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>',
@@ -2111,7 +2112,7 @@ registerTool({
     let busy = false, last = -1, timer = 0, gsel = '';
     Util.$$('#lf-g .chip', root).forEach(b => b.addEventListener('click', () => { gsel = b.dataset.g; Util.$$('#lf-g .chip', root).forEach(x => x.classList.toggle('active', x === b)); }));
     const wait = ms => new Promise(r => setTimeout(r, ms));
-    const getMan = () => window.__lfMan || (window.__lfMan = fetch('img/lobi/m.json?v=2').then(r => { if (!r.ok) throw 0; return r.json(); }));
+    const getMan = () => window.__lfMan || (window.__lfMan = fetch('img/lobi/m.json?v=3').then(r => { if (!r.ok) throw 0; return r.json(); }));
     const getImg = n => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'img/lobi/' + n; });
     /* Tulisan nama meniru tampilan di game: huruf sesuai ketikan, tebal sedang, emas tanpa outline, di tengah ruang antara bendera dan lencana. */
     function draw(cv, im, m, name) {
@@ -2124,7 +2125,7 @@ registerTool({
       const setF = () => { x.font = '600 ' + fs + 'px ' + fam; if ('letterSpacing' in x) x.letterSpacing = (fs * 0.02) + 'px'; };
       setF(); while (fs > 10 && x.measureText(name).width > maxW) { fs -= 0.5; setF(); }
       const cap = x.measureText('H').actualBoundingBoxAscent || fs * 0.7, px = m[1] * W, py = m[2] * H + cap / 2;
-      const g = x.createLinearGradient(0, py - cap, 0, py); g.addColorStop(0, '#f3d054'); g.addColorStop(1, '#d99f20');
+      const g = x.createLinearGradient(0, py - cap, 0, py); if (m[6]) { g.addColorStop(0, '#f3d054'); g.addColorStop(1, '#d99f20'); } else { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e9edf2'); } /* plat emas -> nama emas; plat gelap tanpa emas -> nama putih */
       x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.08; x.shadowOffsetY = fs * 0.03;
       x.fillStyle = g; x.fillText(name, px, py);
       x.shadowColor = 'transparent'; if ('letterSpacing' in x) x.letterSpacing = '0px';
