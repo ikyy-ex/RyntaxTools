@@ -3140,6 +3140,8 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         });
         kick();
       }
+      const SETTLE_MS = 900; /* lama dadu berguling pelan sampai berhenti (tetap, agar waktu berhenti bisa diketahui sebelumnya) */
+      let restAt = 0;
       const markFin = d => { d.e.classList.add('fin'); if (d.rn) d.fc[d.rn - 1].forEach(el => el.classList.add('rtop')); };
       /* orientasi akhir untuk angka n: sisi angka menghadap atas/depan + sedikit miring (terlihat 3 sisi); jit = putaran acak kecil agar tiap lemparan natural */
       const poseFor = (n, jit) => { const b = DF[n] || [0, 0]; return qm(QT, qm(qy(jit ? (Math.random() * 2 - 1) * 14 : 0), qm(qx(90), qm(qx(b[0]), qy(b[1]))))); };
@@ -3158,7 +3160,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         /* orientasi akhir: sisi angka menghadap depan + sedikit miring (terlihat 3 sisi) + putaran acak kecil agar tiap lemparan natural */
         const qb = poseFor(n, true); d.rn = n;
         const ang = 2 * Math.acos(Math.min(1, Math.abs(qd(d.q, qb))));
-        d.st = 'settle'; d.t0 = now; d.qa = d.q; d.qb = qb; d.ang = ang; d.D = Math.max(560, Math.min(1150, 360 + 270 * ang)); d.m0 = ang > .05 ? Math.min(3, wlen(d) * d.D / ang) : 0;
+        d.st = 'settle'; d.t0 = now; d.qa = d.q; d.qb = qb; d.ang = ang; d.D = SETTLE_MS; d.m0 = ang > .05 ? Math.min(3, wlen(d) * d.D / ang) : 0;
         d.x0 = d.x; d.y0 = d.y; d.x1 = q[0]; d.y1 = q[1];
       }
       const onDown = e => {
@@ -3190,8 +3192,10 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         track() { },
         settle(a, b) {
           if (!D.some(d => d.st === 'fly' || d.st === 'tumble')) fly(0, 0, 0, -1.2, true);
-          clearTimeout(sT); sT = setTimeout(() => { D.forEach((d, k) => beginSettle(d, k ? b : a)); kick(); }, Math.max(0, minT - performance.now()));
+          const w0 = Math.max(0, minT - performance.now()); restAt = performance.now() + w0 + SETTLE_MS + 40;
+          clearTimeout(sT); sT = setTimeout(() => { D.forEach((d, k) => beginSettle(d, k ? b : a)); kick(); }, w0);
         },
+        eta() { return Math.max(0, restAt - performance.now()); }, /* ms sampai kedua dadu berhenti total */
         sync() {
           initRest(); const idle = !busy() && !drag, can = X.can() && idle;
           D.forEach(d => d.e.classList.toggle('rdy', can));
@@ -3232,6 +3236,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       if (w.cn) { const c = w.cn; c.style.transition = 'opacity .35s'; c.style.opacity = 0; setTimeout(() => c.remove(), 400); }
       if (w.cf) cam();
     }
+    const CAM_BEAT = 140, CAM_LEAD = 700; /* jeda setelah dadu berhenti, lalu lama kamera zoom ke pion sebelum pion mulai maju */
     function walk(j, from, steps, delay, stepMs) {
       endWalk(true);
       const el = tk[j], bi = el.querySelector('.bi'), to = (from + steps) % 40, t0 = performance.now() + delay;
@@ -3244,7 +3249,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
          halus di tikungan petak, tanpa keterlambatan seperti pegas yang mengejar target bergerak. */
       const KW = [.05, .15, .3, .5, .7, .85, 1, .85, .7, .5, .3, .15, .05], KS = KW.map((x, i) => (i - 6) / 6), WIN = .34, KSUM = KW.reduce((x, y) => x + y, 0);
       const smooth = tm => { let x = 0, y = 0; for (let i = 0; i < KW.length; i++) { const q = at(tm + KS[i] * WIN * 1000); x += q[0] * KW[i]; y += q[1] * KW[i]; } return [x / KSUM, y / KSUM]; };
-      const LEAD = 700; let from0 = null; /* durasi zoom-in menuju pion sebelum mulai jalan (ms) */
+      const LEAD = Math.min(CAM_LEAD, delay); let from0 = null; /* durasi zoom-in menuju pion sebelum mulai jalan (ms) */
       const fr = now => {
         if (cw !== w) return;
         if (cf && fitC) {
@@ -3269,6 +3274,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     function roll(a, b) {
       DICE.settle(a, b || a);
       X.snd('dice');
+      return DICE.eta();
     }
     function build(S) {
       bd.querySelectorAll('.mtk').forEach(e => e.remove());
@@ -3315,9 +3321,9 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         endWalk(true); tm.forEach(clearTimeout); tm = [];
         const m = S.mv, newCr = S.cr && S.cr.n !== lastCr; let ms = 0, d0 = 0;
         S.pos.forEach((n, j) => { if ((!m || m.pl !== j) && !(newCr && S.cr.jail && S.cr.pl === j) && shown[j] !== n) place(j, n); });
-        if (S.rid !== dRid) { dRid = S.rid; roll(S.dice, S.d2); d0 = 1050; ms = 1100; }
+        if (S.rid !== dRid) { dRid = S.rid; const E = roll(S.dice, S.d2); d0 = E + CAM_BEAT + CAM_LEAD; ms = E + 160; } /* urutan: dadu berhenti -> jeda singkat -> kamera zoom ke pion -> pion jalan */
         if (m && S.rid !== anim) {
-          anim = S.rid; const j = m.pl, n = (m.to - m.from + 40) % 40, sm = 320, t = d0 + n * sm; if (n > 0) walk(j, m.from, n, d0, sm);
+          anim = S.rid; const j = m.pl, n = (m.to - m.from + 40) % 40, sm = 320; if (d0 < 450) d0 = 450; const t = d0 + n * sm; if (n > 0) walk(j, m.from, n, d0, sm);
           ms = t + 180; const tl = bd.querySelector('.tl[data-i="' + m.to + '"]');
           tm.push(setTimeout(() => { tl.classList.remove('land'); void tl.offsetWidth; tl.classList.add('land'); }, t));
           if (m.jump != null) { tm.push(setTimeout(() => { tk[j].classList.add('slide'); place(j, m.jump); cam(m.jump); X.snd('whoosh'); setTimeout(() => tk[j].classList.remove('slide'), 900); }, ms)); ms += 1000; }
