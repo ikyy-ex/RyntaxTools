@@ -42,6 +42,7 @@ self.addEventListener('fetch', e => {
   if (!/^https?:$/.test(url.protocol)) return;
   const same = url.origin === location.origin;
   if (same && (url.pathname.startsWith('/api/') || url.pathname === '/sw.js')) return;
+  if (same && url.pathname.indexOf('/img/lobi/') >= 0) return; /* foto Fake Lobby tidak ikut disimpan di cache aplikasi (hemat penyimpanan) */
   if (req.mode === 'navigate') { if (same) e.respondWith(netFirst(req, true)); return; }
   if (same || ['script', 'style', 'font'].includes(req.destination)) e.respondWith(netFirst(req, false));
 });
