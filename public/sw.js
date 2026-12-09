@@ -1,7 +1,7 @@
 /* Ryntax Service Worker: menyimpan cadangan halaman & skrip aplikasi supaya Ryntax Music
    (dan lagu offline di penyimpanan aplikasi) tetap bisa dibuka walau tanpa internet.
    Strategi: jaringan dulu (selalu versi terbaru), cadangan dipakai saat offline / koneksi lambat. */
-const CACHE = 'ryntax-shell-v61';
+const CACHE = 'ryntax-shell-v62';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
