@@ -1,0 +1,228 @@
+/* RYNTAX Toko - efek visual item (nama, bingkai, gelar, efek chat). Dibuat dari katalog Toko; kunci item = nama kelas. */
+@keyframes rxn-flow{to{background-position:100% 0}}
+@keyframes rxn-hue{from{filter:hue-rotate(0) drop-shadow(0 0 3px rgba(255,255,255,.5))}to{filter:hue-rotate(360deg) drop-shadow(0 0 3px rgba(255,255,255,.5))}}
+@keyframes rxn-pulse{0%,100%{filter:drop-shadow(0 0 1px rgba(0,0,0,.45)) drop-shadow(0 0 2px var(--g))}50%{filter:drop-shadow(0 0 1px rgba(0,0,0,.45)) drop-shadow(0 0 8px var(--g))}}
+@keyframes rxn-glitch{0%,84%,100%{text-shadow:2px 0 #ff2bd6,-2px 0 #00f0ff;transform:none}86%{text-shadow:-3px 0 #ff2bd6,3px 0 #00f0ff;transform:translate(1px,-1px) skewX(-8deg)}90%{text-shadow:3px 0 #ff2bd6,-3px 0 #00f0ff;transform:translate(-1px,1px)}94%{text-shadow:-2px 0 #ff2bd6,2px 0 #00f0ff;transform:skewX(6deg)}}
+@keyframes rxn-flicker{0%,100%{filter:drop-shadow(0 0 3px #ff6a00)}50%{filter:drop-shadow(0 -2px 7px #ff3d00)}}
+@keyframes rxf-spin{to{transform:rotate(360deg)}}
+@keyframes rxf-pulse{0%,100%{box-shadow:0 0 calc(var(--t)*3) var(--rxg)}50%{box-shadow:0 0 calc(var(--t)*7) calc(var(--t)*.8) var(--rxg)}}
+@keyframes rxf-flick{0%,100%{opacity:1}42%{opacity:.85}47%{opacity:.45}52%{opacity:1}60%{opacity:.7}}
+@keyframes rxf-hue{to{filter:hue-rotate(360deg)}}
+@keyframes rxf-tw{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes rxt-shine{0%,55%{left:-60%}100%{left:140%}}
+@keyframes rxb-flow{to{background-position:0 0,100% 0}}
+@keyframes rxb-flowx{to{background-position:100% 0}}
+@keyframes rxb-aura{0%,100%{box-shadow:0 0 10px #ff2bd6,0 0 22px rgba(255,43,214,.45);border-color:#ff2bd6}33%{box-shadow:0 0 10px #00e5ff,0 0 22px rgba(0,229,255,.45);border-color:#00e5ff}66%{box-shadow:0 0 10px #ffd34d,0 0 22px rgba(255,211,77,.45);border-color:#ffd34d}}
+@keyframes rxb-glow{0%,100%{box-shadow:0 0 10px rgba(255,224,138,.8),0 0 22px rgba(255,255,255,.35)}50%{box-shadow:0 0 18px rgba(255,224,138,1),0 0 36px rgba(255,255,255,.6)}}
+@keyframes rxb-flame{0%,100%{opacity:.5;background-size:14px 9px}50%{opacity:.85;background-size:14px 13px}}
+@keyframes rxb-sweep{0%,50%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(320%) skewX(-20deg)}}
+@keyframes rxb-twk{0%,100%{opacity:.45}50%{opacity:1}}
+
+/* ============ 1. WARNA NAMA ============ */
+.rxn{font-weight:800}
+.rxn-ocean-blue{color:#4aa8ff;}
+.rxn-rose-pink{color:#ff6eb4;}
+.rxn-emerald{color:#14d98a;}
+.rxn-royal-purple{color:#a672ff;}
+.rxn-blood-red{color:#ff3b3b;}
+.rxn-sunset-orange{color:#ff8c42;}
+.rxn-ice-white{color:#eefaff;text-shadow:0 0 5px rgba(160,225,255,.9),0 0 12px rgba(160,225,255,.9);filter:drop-shadow(0 0 1px rgba(0,0,0,.55));}
+.rxn-neon-cyan{color:#19f7ff;text-shadow:0 0 5px #19f7ff,0 0 12px #19f7ff;}
+.rxn-neon-green{color:#3dff5a;text-shadow:0 0 5px #3dff5a,0 0 12px #3dff5a;}
+.rxn-deep-violet{color:#8a3ffc;text-shadow:0 0 5px rgba(138,63,252,.7),0 0 12px rgba(138,63,252,.7);}
+.rxn-electric-blue{color:#3b82ff;text-shadow:0 0 5px #3b82ff,0 0 12px #3b82ff;}
+.rxn-golden-name,.rxn-rainbow,.rxn-galaxy,.rxn-flame-name,.rxn-holographic,.rxn-diamond,.rxn-aurora,.rxn-liquid-gold,.rxn-cosmic-flow,.rxn-plasma,.rxn-infinity,.rxn-celestial,.rxn-divine-spectrum{display:inline-block;background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:rxn-flow 4s linear infinite}
+.rxn-golden-name{background-image:linear-gradient(90deg,#fff2b0,#ffc83d,#d99a1e,#ffe08a,#fff2b0,#ffc83d,#d99a1e,#ffe08a,#fff2b0);filter:drop-shadow(0 0 3px rgba(245,180,40,.55));animation:none;}
+.rxn-rainbow{background-image:linear-gradient(90deg,#ff4d4d,#ffb84d,#fff04d,#4dff88,#4dc3ff,#9b6bff,#ff4dd2,#ff4d4d,#ffb84d,#fff04d,#4dff88,#4dc3ff,#9b6bff,#ff4dd2,#ff4d4d);animation-duration:4s;}
+.rxn-galaxy{background-image:linear-gradient(90deg,#6d5dfc,#c05cff,#ff6ad5,#5cc8ff,#6d5dfc,#c05cff,#ff6ad5,#5cc8ff,#6d5dfc);animation-duration:6s;filter:drop-shadow(0 0 4px rgba(168,85,247,.6));}
+.rxn-flame-name{background-image:linear-gradient(90deg,#ff2d00,#ff8a00,#ffd000,#ff2d00,#ff8a00,#ffd000,#ff2d00);animation:rxn-flow 2.2s linear infinite,rxn-flicker 1.4s ease-in-out infinite;}
+.rxn-holographic{background-image:linear-gradient(90deg,#7df9ff,#ff9bf2,#c6ff9b,#ffe38a,#7df9ff,#ff9bf2,#c6ff9b,#ffe38a,#7df9ff);animation-duration:3s;filter:drop-shadow(0 0 1px rgba(0,0,0,.5)) drop-shadow(0 0 4px rgba(125,249,255,.6));}
+.rxn-diamond{background-image:linear-gradient(90deg,#ffffff,#9be7ff,#e3f7ff,#7fd4ff,#ffffff,#9be7ff,#e3f7ff,#7fd4ff,#ffffff);animation-duration:3s;filter:drop-shadow(0 0 1px rgba(0,60,100,.6)) drop-shadow(0 0 5px rgba(155,231,255,.9));}
+.rxn-aurora{background-image:linear-gradient(90deg,#34f5a5,#2ec5ff,#a35cff,#34f5a5,#2ec5ff,#a35cff,#34f5a5);animation-duration:5s;filter:drop-shadow(0 0 4px rgba(52,245,165,.45));}
+.rxn-liquid-gold{background-image:linear-gradient(90deg,#ffe27a,#d99a1e,#fff0b8,#c88a14,#ffe27a,#d99a1e,#fff0b8,#c88a14,#ffe27a);animation-duration:3.2s;filter:drop-shadow(0 0 4px rgba(255,200,60,.65));}
+.rxn-cosmic-flow{background-image:linear-gradient(90deg,#4f46e5,#a855f7,#ec4899,#22d3ee,#4f46e5,#a855f7,#ec4899,#22d3ee,#4f46e5);animation-duration:4s;filter:drop-shadow(0 0 5px rgba(168,85,247,.6));}
+.rxn-plasma{background-image:linear-gradient(90deg,#ff2bd6,#7a3cff,#2bd4ff,#ff2bd6,#7a3cff,#2bd4ff,#ff2bd6);--g:#ff2bd6;animation:rxn-flow 2.4s linear infinite,rxn-pulse 1.8s ease-in-out infinite;}
+.rxn-infinity{background-image:linear-gradient(90deg,#ff5f6d,#ffc371,#7bffb2,#5fd0ff,#b57bff,#ff5f6d,#ffc371,#7bffb2,#5fd0ff,#b57bff,#ff5f6d);animation:rxn-flow 5s linear infinite,rxn-hue 10s linear infinite;}
+.rxn-celestial{background-image:linear-gradient(90deg,#fff7d6,#ffe9a8,#cfe8ff,#fff7d6,#ffe9a8,#cfe8ff,#fff7d6);--g:rgba(255,226,140,.95);animation:rxn-flow 6s linear infinite,rxn-pulse 3s ease-in-out infinite;}
+.rxn-divine-spectrum{background-image:linear-gradient(90deg,#ff4d4d,#ffd34d,#4dff88,#4dd2ff,#b04dff,#ff4dd2,#ff4d4d,#ffd34d,#4dff88,#4dd2ff,#b04dff,#ff4dd2,#ff4d4d);animation:rxn-flow 2.4s linear infinite,rxn-hue 8s linear infinite;}
+.rxn-celestial::after{content:" \2727";-webkit-text-fill-color:#ffe9a8}
+.rxn-divine-spectrum::after{content:" \2726";-webkit-text-fill-color:#fff3b0}
+.rxn-cyber-glitch{display:inline-block;color:#e6feff;text-shadow:2px 0 #ff2bd6,-2px 0 #00f0ff;animation:rxn-glitch 2.6s steps(1,end) infinite}
+
+/* ============ 2. BINGKAI PROFIL ============ */
+.rxf{position:relative;display:inline-block;border-radius:50%;line-height:0;vertical-align:middle;flex-shrink:0;box-shadow:0 0 calc(var(--t,3px)*3) var(--rxg,transparent)}
+.rxf>*:first-child{position:relative;z-index:1;display:block}
+.rxf::before,.rxf-star::after,.rxf-portal::after{content:"";position:absolute;border-radius:50%;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.rxf::before{inset:calc(var(--t,3px)*-1 - 1px);padding:var(--t,3px);background:var(--rxf,#fff);z-index:2}
+.rxf-star::after{inset:calc(var(--t,3px)*-2 - 3px);padding:var(--t,3px);background:repeating-conic-gradient(#fff 0 3deg,transparent 3deg 24deg);z-index:2;animation:rxf-spin 14s linear infinite reverse,rxf-tw 2s ease-in-out infinite}
+.rxf-portal::after{inset:calc(var(--t,3px)*-2 - 3px);padding:calc(var(--t,3px)*.6);background:conic-gradient(#ff2bd6,#00e5ff,#7a3cff,#ff2bd6);z-index:2;animation:rxf-spin 3.2s linear infinite reverse}
+.rxf-glint::after{content:"\2726";position:absolute;top:calc(var(--t,3px)*-2);right:calc(var(--t,3px)*-2);font-size:calc(var(--s,40px)*.3);line-height:1;color:#fff;text-shadow:0 0 6px #9be7ff,0 0 12px #fff;z-index:3;animation:rxf-tw 1.6s ease-in-out infinite}
+.rxf-crown::after{content:"\265B";position:absolute;left:50%;top:calc(var(--s,40px)*-.36 - var(--t,3px));transform:translateX(-50%);font-size:calc(var(--s,40px)*.4);line-height:1;color:#ffd75e;text-shadow:0 0 5px #fff3b0,0 0 12px #f5a623;z-index:3;animation:rxf-tw 2.2s ease-in-out infinite}
+.rxf-blue-circle{--rxf:#3b9eff;--rxg:rgba(59,158,255,.55);}
+.rxf-pink-circle{--rxf:#ff6eb4;--rxg:rgba(255,110,180,.55);}
+.rxf-green-light{--rxf:#2bf08a;--rxg:rgba(43,240,138,.7);animation:rxf-pulse 2.4s ease-in-out infinite;}
+.rxf-purple-light{--rxf:#a06bff;--rxg:rgba(160,107,255,.7);animation:rxf-pulse 2.4s ease-in-out infinite;}
+.rxf-red-neon{--rxf:#ff2b4a;--rxg:rgba(255,43,74,.85);}
+.rxf-red-neon::before{animation:rxf-flick 3s linear infinite}
+.rxf-gold-ring{--rxf:conic-gradient(#ffe08a,#d99a1e,#fff2b0,#c88a14,#ffe08a);--rxg:rgba(245,180,40,.5);}
+.rxf-ice-frame{--rxf:conic-gradient(#e6faff,#7fd4ff,#fff,#a5e8ff,#e6faff);--rxg:rgba(150,225,255,.65);}
+.rxf-ice-frame::before{animation:rxf-spin 9s linear infinite}
+.rxf-fire-frame{--rxf:conic-gradient(#ff3d00,#ffb300,#ff6d00,#ffd000,#ff3d00);--rxg:rgba(255,110,0,.75);}
+.rxf-fire-frame::before{animation:rxf-spin 3s linear infinite,rxf-flick 1.2s linear infinite}
+.rxf-electric-frame{--rxf:repeating-conic-gradient(#38bdf8 0 12deg,#fff 12deg 17deg,#1d4ed8 17deg 34deg);--rxg:rgba(56,189,248,.8);}
+.rxf-electric-frame::before{animation:rxf-spin 2s linear infinite,rxf-flick 1.1s linear infinite}
+.rxf-cyber-frame{--rxf:repeating-conic-gradient(#00f0ff 0 20deg,transparent 20deg 32deg);--rxg:rgba(0,240,255,.6);}
+.rxf-cyber-frame::before{animation:rxf-spin 6s linear infinite}
+.rxf-plasma-ring{--rxf:conic-gradient(#ff2bd6,#7a3cff,#2bd4ff,#ff2bd6);--rxg:rgba(255,43,214,.7);animation:rxf-pulse 1.8s ease-in-out infinite;}
+.rxf-plasma-ring::before{animation:rxf-spin 2.6s linear infinite}
+.rxf-galaxy-frame{--rxf:conic-gradient(#6d5dfc,#c05cff,#ff6ad5,#5cc8ff,#6d5dfc);--rxg:rgba(150,100,255,.65);}
+.rxf-galaxy-frame::before{animation:rxf-spin 6s linear infinite}
+.rxf-aurora-ring{--rxf:conic-gradient(#34f5a5,#2ec5ff,#a35cff,#34f5a5);--rxg:rgba(52,245,165,.6);}
+.rxf-aurora-ring::before{animation:rxf-spin 5s linear infinite}
+.rxf-diamond-frame{--rxf:conic-gradient(#fff,#9be7ff,#e3f7ff,#7fd4ff,#fff);--rxg:rgba(155,231,255,.8);}
+.rxf-diamond-frame::before{animation:rxf-spin 4s linear infinite}
+.rxf-royal-frame{--rxf:conic-gradient(#ffe08a,#8b5cf6,#d99a1e,#6d28d9,#ffe08a);--rxg:rgba(245,180,40,.55);}
+.rxf-royal-frame::before{animation:rxf-spin 8s linear infinite}
+.rxf-hologram-frame{--rxf:conic-gradient(#7df9ff,#ff9bf2,#c6ff9b,#ffe38a,#7df9ff);--rxg:rgba(125,249,255,.6);}
+.rxf-hologram-frame::before{animation:rxf-spin 4s linear infinite,rxf-hue 5s linear infinite}
+.rxf-dragon-frame{--rxf:repeating-conic-gradient(#c1121f 0 11deg,#ffb703 11deg 16deg,#7f0d14 16deg 30deg);--rxg:rgba(220,40,30,.75);animation:rxf-pulse 2.6s ease-in-out infinite;}
+.rxf-dragon-frame::before{animation:rxf-spin 9s linear infinite}
+.rxf-phoenix-frame{--rxf:conic-gradient(#ff3d00,#ffd000,#ff7a00,#ff2b2b,#ffd000,#ff3d00);--rxg:rgba(255,100,0,.8);animation:rxf-pulse 1.4s ease-in-out infinite;}
+.rxf-phoenix-frame::before{animation:rxf-spin 2s linear infinite,rxf-flick 1s linear infinite}
+.rxf-dark-matter{--rxf:conic-gradient(#07070f,#6d28d9,#07070f,#3b0f8c,#07070f);--rxg:rgba(109,40,217,.85);animation:rxf-pulse 2.4s ease-in-out infinite;}
+.rxf-dark-matter::before{animation:rxf-spin 5s linear infinite}
+.rxf-cosmic-portal{--rxf:conic-gradient(#00e5ff,#7a3cff,#ff2bd6,#00e5ff);--rxg:rgba(122,60,255,.75);}
+.rxf-cosmic-portal::before{animation:rxf-spin 1.8s linear infinite}
+.rxf-thunder-god{--rxf:repeating-conic-gradient(#fff 0 6deg,#facc15 6deg 14deg,#3b82f6 14deg 40deg);--rxg:rgba(250,204,21,.8);}
+.rxf-thunder-god::before{animation:rxf-spin 1.2s linear infinite,rxf-flick .9s linear infinite}
+.rxf-infinity-ring{--rxf:conic-gradient(#ff5f6d,#ffc371,#7bffb2,#5fd0ff,#b57bff,#ff5f6d);--rxg:rgba(255,255,255,.55);animation:rxf-pulse 2.4s ease-in-out infinite;}
+.rxf-infinity-ring::before{animation:rxf-spin 3s linear infinite,rxf-hue 6s linear infinite}
+.rxf-celestial-frame{--rxf:conic-gradient(#fff7d6,#cfe8ff,#ffe9a8,#fff7d6);--rxg:rgba(255,230,160,.8);animation:rxf-pulse 3s ease-in-out infinite;}
+.rxf-celestial-frame::before{animation:rxf-spin 7s linear infinite}
+.rxf-mythic-aura{--rxf:conic-gradient(#ff4d4d,#ffb84d,#4dff88,#4dc3ff,#9b6bff,#ff4dd2,#ff4d4d);--rxg:rgba(155,107,255,.8);animation:rxf-pulse 2s ease-in-out infinite;}
+.rxf-mythic-aura::before{animation:rxf-spin 3s linear infinite,rxf-hue 6s linear infinite}
+.rxf-divine-crown{--rxf:conic-gradient(#fff7d6,#ffd75e,#fff,#f5a623,#fff7d6);--rxg:rgba(255,224,138,.95);animation:rxf-pulse 2.2s ease-in-out infinite;}
+.rxf-divine-crown::before{animation:rxf-spin 5s linear infinite}
+
+/* ============ 3. GELAR ============ */
+.rxt{display:inline-block;position:relative;overflow:hidden;margin-left:5px;padding:1px 7px;border-radius:999px;font-size:.66em;font-weight:800;line-height:1.55;letter-spacing:.03em;white-space:nowrap;vertical-align:middle;-webkit-text-fill-color:currentColor;text-shadow:none}
+.rxt-g1{color:var(--c1);border:1px solid var(--c1);background:rgba(127,127,127,.12)}
+.rxt-g2,.rxt-g3,.rxt-g4,.rxt-g5{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);background:linear-gradient(135deg,var(--c1),var(--c2))}
+.rxt-g3{box-shadow:0 0 8px var(--c1)}
+.rxt-g4,.rxt-g5{background:linear-gradient(110deg,var(--c1),var(--c2),var(--c1),var(--c2),var(--c1));background-size:300% 100%;animation:rxn-flow 3s linear infinite;box-shadow:0 0 10px var(--c1)}
+.rxt-g4::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:rxt-shine 2.8s ease-in-out infinite}
+.rxt-g5{text-transform:uppercase;letter-spacing:.08em;background-image:linear-gradient(110deg,#ffe08a,#ff6ad5,#6ad5ff,#9bff8a,#ffe08a,#ff6ad5,#6ad5ff,#9bff8a,#ffe08a);animation-duration:2s;box-shadow:0 0 12px rgba(255,224,138,.9),0 0 22px rgba(255,106,213,.5);border:1px solid rgba(255,255,255,.7)}
+.rxt-g5::before{content:"\2726 "}.rxt-g5::after{content:" \2726"}
+.rxt-plain{color:#fbbf24;border:1px solid rgba(251,191,36,.5);background:rgba(251,191,36,.12)}
+
+/* ============ 4. EFEK GLOBAL CHAT ============ */
+.rxb{isolation:isolate;overflow:hidden}
+.rxbp{position:relative;display:inline-block;max-width:92%;padding:7px 12px;border-radius:14px 14px 14px 4px;font-size:.8rem;font-weight:600;line-height:1.35;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.08);word-break:break-word}
+.gc-row .gc-bub.rxb.rxb-blue-bubble,.rxbp.rxb.rxb-blue-bubble{background:#2563eb;color:#fff;border-color:#60a5fa;box-shadow:0 2px 8px rgba(37,99,235,.35)}
+.gc-row .gc-bub.rxb.rxb-pink-bubble,.rxbp.rxb.rxb-pink-bubble{background:#ec4899;color:#fff;border-color:#f9a8d4;box-shadow:0 2px 8px rgba(236,72,153,.35)}
+.gc-row .gc-bub.rxb.rxb-dark-bubble,.rxbp.rxb.rxb-dark-bubble{background:#0b0f1a;color:#e5e7eb;border-color:#2a3446;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.gc-row .gc-bub.rxb.rxb-neon-bubble,.rxbp.rxb.rxb-neon-bubble{background:rgba(6,10,22,.92);color:#eaffff;border:1.5px solid #19f7ff;box-shadow:0 0 8px #19f7ff,inset 0 0 8px rgba(25,247,255,.25)}
+.gc-row .gc-bub.rxb.rxb-gold-bubble,.rxbp.rxb.rxb-gold-bubble{background:linear-gradient(135deg,#ffe08a,#f5b324 55%,#d99a1e);color:#3b2a05;border-color:#ffe9a8;box-shadow:0 2px 10px rgba(245,180,40,.45)}
+.gc-row .gc-bub.rxb.rxb-glass-chat,.rxbp.rxb.rxb-glass-chat{background:rgba(255,255,255,.14);color:inherit;-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 14px rgba(0,0,0,.18)}
+.gc-row .gc-bub.rxb.rxb-gradient-chat,.rxbp.rxb.rxb-gradient-chat{background:linear-gradient(135deg,#8b5cf6,#ec4899 55%,#f59e0b);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);border-color:transparent}
+.gc-row .gc-bub.rxb.rxb-rainbow-chat,.rxbp.rxb.rxb-rainbow-chat{border:2px solid transparent;color:#fff;background:linear-gradient(#10131f,#10131f) padding-box,linear-gradient(90deg,#ff4d4d,#ffd34d,#4dff88,#4dd2ff,#b04dff,#ff4dd2,#ff4d4d,#ffd34d,#4dff88,#4dd2ff,#b04dff,#ff4dd2,#ff4d4d) border-box;background-size:100% 100%,200% 100%;animation:rxb-flow 3.5s linear infinite}
+.gc-row .gc-bub.rxb.rxb-cyber-chat,.rxbp.rxb.rxb-cyber-chat{background-color:#050a14;background-image:linear-gradient(rgba(0,240,255,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.13) 1px,transparent 1px);background-size:12px 12px;color:#d9fbff;border:1px solid #00f0ff;border-radius:3px;box-shadow:0 0 8px rgba(0,240,255,.45)}
+.gc-row .gc-bub.rxb.rxb-cyber-chat::before,.rxbp.rxb.rxb-cyber-chat::before{content:"";position:absolute;pointer-events:none;top:0;left:0;width:9px;height:9px;border-top:2px solid #ff2bd6;border-left:2px solid #ff2bd6;z-index:1}
+.gc-row .gc-bub.rxb.rxb-cyber-chat::after,.rxbp.rxb.rxb-cyber-chat::after{content:"";position:absolute;pointer-events:none;bottom:0;right:0;width:9px;height:9px;border-bottom:2px solid #ff2bd6;border-right:2px solid #ff2bd6;z-index:1}
+.gc-row .gc-bub.rxb.rxb-fire-chat,.rxbp.rxb.rxb-fire-chat{background:linear-gradient(180deg,#3a0a02,#7a1d05 60%,#c2410c);color:#fff2e0;border-color:#ff8a00;box-shadow:0 0 10px rgba(255,100,0,.55)}
+.gc-row .gc-bub.rxb.rxb-fire-chat::after,.rxbp.rxb.rxb-fire-chat::after{content:"";position:absolute;pointer-events:none;left:0;right:0;bottom:0;height:12px;background:radial-gradient(ellipse 7px 12px at 50% 100%,#ffb300,transparent 70%) 0 100%/14px 10px repeat-x;z-index:1;animation:rxb-flame 1.1s ease-in-out infinite}
+.gc-row .gc-bub.rxb.rxb-galaxy-chat,.rxbp.rxb.rxb-galaxy-chat{background:radial-gradient(circle at 18% 28%,rgba(168,85,247,.6),transparent 55%),radial-gradient(circle at 85% 75%,rgba(59,130,246,.55),transparent 55%),#0a0720;color:#f1eaff;border-color:#4c3a9a;box-shadow:0 0 10px rgba(124,58,237,.4)}
+.gc-row .gc-bub.rxb.rxb-galaxy-chat::before,.rxbp.rxb.rxb-galaxy-chat::before{content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;background:radial-gradient(circle,#fff 0 .8px,transparent 1.4px) 0 0/19px 17px,radial-gradient(circle,rgba(255,255,255,.8) 0 .6px,transparent 1.2px) 8px 9px/23px 21px;animation:rxb-twk 2.4s ease-in-out infinite}
+.gc-row .gc-bub.rxb.rxb-hologram-chat,.rxbp.rxb.rxb-hologram-chat{background:linear-gradient(120deg,rgba(125,249,255,.55),rgba(255,155,242,.55),rgba(198,255,155,.5),rgba(255,227,138,.55),rgba(125,249,255,.55)),#1b2236;background-size:300% 100%;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.55);animation:rxb-flowx 5s linear infinite}
+.gc-row .gc-bub.rxb.rxb-hologram-chat::after,.rxbp.rxb.rxb-hologram-chat::after{content:"";position:absolute;pointer-events:none;top:0;bottom:0;left:0;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);z-index:1;animation:rxb-sweep 3.4s ease-in-out infinite}
+.gc-row .gc-bub.rxb.rxb-royal-chat,.rxbp.rxb.rxb-royal-chat{background:linear-gradient(135deg,#2e1065,#4c1d95 60%,#3b0764);color:#fdf2c8;border:1.5px solid #f5c542;box-shadow:0 0 10px rgba(245,197,66,.35),inset 0 0 0 1px rgba(245,197,66,.25)}
+.gc-row .gc-bub.rxb.rxb-royal-chat::before,.rxbp.rxb.rxb-royal-chat::before{content:"";position:absolute;pointer-events:none;content:"\2756";top:1px;right:5px;font-size:9px;line-height:1;color:#f5c542;z-index:1}
+.gc-row .gc-bub.rxb.rxb-royal-chat::after,.rxbp.rxb.rxb-royal-chat::after{content:"";position:absolute;pointer-events:none;content:"\2756";bottom:1px;left:5px;font-size:9px;line-height:1;color:#f5c542;z-index:1}
+.gc-row .gc-bub.rxb.rxb-mythic-chat,.rxbp.rxb.rxb-mythic-chat{background:linear-gradient(135deg,#150b2e,#0d1b3a);color:#fff;border:1.5px solid #ff2bd6;animation:rxb-aura 4.5s linear infinite}
+.gc-row .gc-bub.rxb.rxb-divine-chat,.rxbp.rxb.rxb-divine-chat{background:linear-gradient(135deg,#fffbe6,#fff0b8 50%,#ffe08a);color:#4a3300;border:1.5px solid #fff7d0;animation:rxb-glow 2.6s ease-in-out infinite}
+.gc-row .gc-bub.rxb.rxb-divine-chat::before,.rxbp.rxb.rxb-divine-chat::before{content:"";position:absolute;pointer-events:none;inset:-70%;z-index:-1;background:repeating-conic-gradient(rgba(255,255,255,.55) 0 8deg,transparent 8deg 22deg);animation:rxf-spin 9s linear infinite}
+
+@media (prefers-reduced-motion:reduce){.rxn,.rxf,.rxf::before,.rxf::after,.rxt,.rxt::after,.rxb,.rxb::before,.rxb::after{animation:none!important}}
+/* pratinjau di Toko */
+.shp-prev .rxt{margin:0}
+.shp-prev .shp-pn.rxn{overflow:visible}
+.shp-desc{font-size:.72rem;color:var(--rt-muted);margin-top:-6px}
+
+/* ============ 5. EFEK PROFIL (Toko) - murni CSS, hanya transform/opacity/background-position, ringan di Android ============ */
+@keyframes rxfx-fall{to{background-position:0 var(--p,70px)}}
+@keyframes rxfx-rise{to{background-position:0 calc(var(--p,80px)*-1)}}
+@keyframes rxfx-tw{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes rxfx-pulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes rxfx-spin{to{transform:rotate(360deg)}}
+@keyframes rxfx-spinc{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes rxfx-drift{0%{transform:translate3d(-8%,0,0)}50%{transform:translate3d(8%,-4%,0)}100%{transform:translate3d(-8%,0,0)}}
+@keyframes rxfx-scan{0%{transform:translateY(-120%)}100%{transform:translateY(520%)}}
+@keyframes rxfx-flash{0%,86%,100%{opacity:0}88%{opacity:.9}90%{opacity:.1}92%{opacity:.75}96%{opacity:0}}
+.rxfx-host{position:relative;overflow:hidden;isolation:isolate}
+.rxfx-host>*:not(.rxfx){position:relative;z-index:1}
+.rxfx-host.shp-prev>.shp-badge{position:absolute;z-index:3}
+.rxfx{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit;contain:strict}
+.rxfx i,.rxfx b{position:absolute;inset:0;display:block;will-change:transform,opacity}
+/* 1 Profile Glow */
+.rxfx-profile-glow i{background:radial-gradient(circle at 50% 28%,rgba(56,189,248,.5),rgba(99,102,241,.25) 45%,transparent 70%);animation:rxfx-pulse 3.2s ease-in-out infinite}
+.rxfx-profile-glow b{box-shadow:inset 0 0 28px rgba(56,189,248,.35)}
+/* 2 Star Particles */
+.rxfx-star-particles i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='%23fff'%3E%3Cpath d='M12 10l1.6 3.8 3.9.3-3 2.6 1 3.9L12 18.3 8.5 20.6l1-3.9-3-2.6 3.9-.3z' opacity='.9'/%3E%3Ccircle cx='56' cy='22' r='1.3'/%3E%3Ccircle cx='34' cy='58' r='1.1' opacity='.7'/%3E%3Cpath d='M62 54l1.2 2.8 2.9.2-2.2 1.9.7 2.9-2.6-1.6-2.6 1.6.7-2.9-2.2-1.9 2.9-.2z' fill='%23ffe08a'/%3E%3Ccircle cx='8' cy='66' r='1' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/80px 80px;animation:rxfx-tw 2.6s ease-in-out infinite}
+.rxfx-star-particles b{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='%23fff'%3E%3Cpath d='M12 10l1.6 3.8 3.9.3-3 2.6 1 3.9L12 18.3 8.5 20.6l1-3.9-3-2.6 3.9-.3z' opacity='.9'/%3E%3Ccircle cx='56' cy='22' r='1.3'/%3E%3Ccircle cx='34' cy='58' r='1.1' opacity='.7'/%3E%3Cpath d='M62 54l1.2 2.8 2.9.2-2.2 1.9.7 2.9-2.6-1.6-2.6 1.6.7-2.9-2.2-1.9 2.9-.2z' fill='%23ffe08a'/%3E%3Ccircle cx='8' cy='66' r='1' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") 40px 40px/80px 80px;animation:rxfx-tw 3.4s ease-in-out -1.2s infinite}
+/* 3 Snowfall */
+.rxfx-snowfall i{--p:70px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='10' cy='12' r='2.2' opacity='.95'/%3E%3Ccircle cx='42' cy='28' r='1.6' opacity='.8'/%3E%3Ccircle cx='24' cy='52' r='2.6' opacity='.9'/%3E%3Ccircle cx='58' cy='60' r='1.4' opacity='.7'/%3E%3Ccircle cx='62' cy='8' r='1.8' opacity='.85'/%3E%3C/g%3E%3C/svg%3E") 0 0/70px 70px;animation:rxfx-fall 6s linear infinite}
+.rxfx-snowfall b{--p:110px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110'%3E%3Cg fill='%23dff4ff'%3E%3Ccircle cx='20' cy='20' r='3' opacity='.7'/%3E%3Ccircle cx='80' cy='44' r='2.4' opacity='.6'/%3E%3Ccircle cx='46' cy='86' r='3.4' opacity='.75'/%3E%3Ccircle cx='96' cy='96' r='2' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/110px 110px;animation:rxfx-fall 10s linear infinite}
+/* 4 Fire Particles */
+.rxfx-fire-particles i{--p:80px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg%3E%3Ccircle cx='12' cy='14' r='2' fill='%23ffd000'/%3E%3Ccircle cx='40' cy='40' r='2.6' fill='%23ff7a00'/%3E%3Ccircle cx='64' cy='20' r='1.6' fill='%23ff3d00'/%3E%3Ccircle cx='22' cy='64' r='1.8' fill='%23ffb300'/%3E%3Ccircle cx='68' cy='68' r='2.2' fill='%23ff5a00'/%3E%3C/g%3E%3C/svg%3E") 0 0/80px 80px;animation:rxfx-rise 3.4s linear infinite}
+.rxfx-fire-particles b{background:linear-gradient(0deg,rgba(255,90,0,.5),rgba(255,160,0,.15) 35%,transparent 60%);animation:rxfx-pulse 1.6s ease-in-out infinite;transform-origin:50% 100%}
+/* 5 Floating Hearts */
+.rxfx-floating-hearts i{--p:90px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%23ff5c9d'%3E%3Cpath d='M18 20c-3-5-10-2-8 3 1 3 8 8 8 8s7-5 8-8c2-5-5-8-8-3z' opacity='.85'/%3E%3Cpath d='M66 64c-2-4-8-1-6 3 1 2 6 6 6 6s5-4 6-6c2-4-4-7-6-3z' opacity='.6'/%3E%3Cpath d='M60 14c-1.5-2.5-5-1-4 1.5.6 1.5 4 4 4 4s3.5-2.5 4-4c1-2.5-2.5-4-4-1.5z' opacity='.5'/%3E%3C/g%3E%3C/svg%3E") 0 0/90px 90px;animation:rxfx-rise 7s linear infinite}
+.rxfx-floating-hearts b{background:radial-gradient(circle at 50% 100%,rgba(255,92,157,.28),transparent 65%)}
+/* 6 Galaxy Background */
+.rxfx-galaxy-background i{inset:-15%;background:radial-gradient(circle at 20% 25%,rgba(168,85,247,.55),transparent 50%),radial-gradient(circle at 80% 75%,rgba(59,130,246,.5),transparent 50%),radial-gradient(circle at 60% 20%,rgba(236,72,153,.3),transparent 45%),#0a0720;animation:rxfx-drift 14s ease-in-out infinite}
+.rxfx-galaxy-background b{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='%23fff'%3E%3Cpath d='M12 10l1.6 3.8 3.9.3-3 2.6 1 3.9L12 18.3 8.5 20.6l1-3.9-3-2.6 3.9-.3z' opacity='.9'/%3E%3Ccircle cx='56' cy='22' r='1.3'/%3E%3Ccircle cx='34' cy='58' r='1.1' opacity='.7'/%3E%3Cpath d='M62 54l1.2 2.8 2.9.2-2.2 1.9.7 2.9-2.6-1.6-2.6 1.6.7-2.9-2.2-1.9 2.9-.2z' fill='%23ffe08a'/%3E%3Ccircle cx='8' cy='66' r='1' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/80px 80px;animation:rxfx-tw 3s ease-in-out infinite}
+/* 7 Neon Background */
+.rxfx-neon-background i{background:linear-gradient(135deg,rgba(5,8,22,.92),rgba(30,8,50,.9));}
+.rxfx-neon-background b{box-shadow:inset 0 0 0 1.5px #19f7ff,inset 0 0 22px rgba(25,247,255,.55),inset 0 0 46px rgba(255,43,214,.3);animation:rxfx-tw 2.4s ease-in-out infinite}
+/* 8 Matrix Background */
+.rxfx-matrix-background i{background:rgba(0,12,4,.9)}
+.rxfx-matrix-background b{--p:140px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='140'%3E%3Cg font-family='monospace' font-size='13' fill='%232dff6a'%3E%3Cg opacity='.95'%3E%3Ctext x='6' y='16'%3E1%3C/text%3E%3Ctext x='6' y='32' opacity='.7'%3E0%3C/text%3E%3Ctext x='6' y='48' opacity='.5'%3E1%3C/text%3E%3Ctext x='6' y='64' opacity='.3'%3E0%3C/text%3E%3C/g%3E%3Cg opacity='.9'%3E%3Ctext x='44' y='70'%3E0%3C/text%3E%3Ctext x='44' y='86' opacity='.7'%3E1%3C/text%3E%3Ctext x='44' y='102' opacity='.5'%3E0%3C/text%3E%3Ctext x='44' y='118' opacity='.3'%3E1%3C/text%3E%3C/g%3E%3Cg opacity='.9'%3E%3Ctext x='84' y='30'%3E1%3C/text%3E%3Ctext x='84' y='46' opacity='.7'%3E1%3C/text%3E%3Ctext x='84' y='62' opacity='.5'%3E0%3C/text%3E%3Ctext x='84' y='78' opacity='.3'%3E1%3C/text%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 0 0/120px 140px;opacity:.75;animation:rxfx-fall 5s linear infinite}
+/* 9 Aurora Background */
+.rxfx-aurora-background i{inset:-25%;background:linear-gradient(115deg,transparent 15%,rgba(52,245,165,.6) 32%,rgba(46,197,255,.55) 50%,rgba(163,92,255,.55) 68%,transparent 85%);filter:blur(22px);animation:rxfx-drift 9s ease-in-out infinite}
+.rxfx-aurora-background b{inset:-25%;background:linear-gradient(80deg,transparent 25%,rgba(163,92,255,.4) 45%,rgba(52,245,165,.4) 62%,transparent 80%);filter:blur(26px);animation:rxfx-drift 13s ease-in-out -4s infinite reverse}
+/* 10 Cyber Background */
+.rxfx-cyber-background i{background:linear-gradient(rgba(0,240,255,.16) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(0,240,255,.16) 1px,transparent 1px) 0 0/22px 22px,rgba(4,10,22,.92)}
+.rxfx-cyber-background b{height:22%;bottom:auto;background:linear-gradient(180deg,transparent,rgba(255,43,214,.35),transparent);animation:rxfx-scan 4s linear infinite}
+/* 11 Royal Background */
+.rxfx-royal-background i{background:linear-gradient(135deg,rgba(46,16,101,.95),rgba(76,29,149,.9) 55%,rgba(59,7,100,.95));box-shadow:inset 0 0 0 1.5px #f5c542,inset 0 0 24px rgba(245,197,66,.3)}
+.rxfx-royal-background b{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%23f5c542'%3E%3Cpath d='M20 14l1.4 3.4 3.4 1.4-3.4 1.4L20 23.6l-1.4-3.4-3.4-1.4 3.4-1.4z'/%3E%3Cpath d='M68 56l1.1 2.7 2.7 1.1-2.7 1.1L68 63.6l-1.1-2.7-2.7-1.1 2.7-1.1z' opacity='.8'/%3E%3Ccircle cx='50' cy='30' r='1.2'/%3E%3Ccircle cx='14' cy='70' r='1.1' opacity='.7'/%3E%3C/g%3E%3C/svg%3E") 0 0/90px 90px;animation:rxfx-tw 2.8s ease-in-out infinite}
+/* 12 Space Portal */
+.rxfx-space-portal i{inset:auto;left:50%;top:50%;width:170%;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 0deg,#00e5ff,#7a3cff,#ff2bd6,#7a3cff,#00e5ff);-webkit-mask:radial-gradient(circle closest-side,transparent 14%,#000 16%,rgba(0,0,0,.6) 38%,transparent 50%);mask:radial-gradient(circle closest-side,transparent 14%,#000 16%,rgba(0,0,0,.6) 38%,transparent 50%);animation:rxfx-spinc 6s linear infinite;opacity:.85}
+.rxfx-space-portal b{background:radial-gradient(circle,rgba(3,4,16,.9) 0,rgba(3,4,16,.7) 14%,transparent 40%);animation:rxfx-pulse 3s ease-in-out infinite}
+/* 13 Cosmic Storm */
+.rxfx-cosmic-storm i{inset:-40%;background:conic-gradient(from 0deg at 50% 50%,rgba(15,8,40,.95),rgba(109,40,217,.7),rgba(6,182,212,.6),rgba(15,8,40,.95),rgba(236,72,153,.55),rgba(15,8,40,.95));animation:rxfx-spin 16s linear infinite}
+.rxfx-cosmic-storm b{background:radial-gradient(ellipse at 70% 20%,rgba(255,255,255,.85),rgba(125,211,252,.35) 25%,transparent 55%);animation:rxfx-flash 5s linear infinite}
+/* 14 Mythic Universe */
+.rxfx-mythic-universe i{inset:-40%;background:conic-gradient(from 0deg,rgba(255,77,77,.5),rgba(255,184,77,.45),rgba(77,255,136,.4),rgba(77,195,255,.5),rgba(155,107,255,.55),rgba(255,77,210,.5),rgba(255,77,77,.5)),#0a0618;animation:rxfx-spin 20s linear infinite}
+.rxfx-mythic-universe b{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='%23fff'%3E%3Cpath d='M12 10l1.6 3.8 3.9.3-3 2.6 1 3.9L12 18.3 8.5 20.6l1-3.9-3-2.6 3.9-.3z' opacity='.9'/%3E%3Ccircle cx='56' cy='22' r='1.3'/%3E%3Ccircle cx='34' cy='58' r='1.1' opacity='.7'/%3E%3Cpath d='M62 54l1.2 2.8 2.9.2-2.2 1.9.7 2.9-2.6-1.6-2.6 1.6.7-2.9-2.2-1.9 2.9-.2z' fill='%23ffe08a'/%3E%3Ccircle cx='8' cy='66' r='1' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/80px 80px,radial-gradient(circle at 50% 50%,transparent 40%,rgba(5,3,16,.7) 100%);animation:rxfx-tw 2.8s ease-in-out infinite}
+/* 15 Divine Universe */
+.rxfx-divine-universe i{inset:-60%;background:repeating-conic-gradient(rgba(255,244,190,.5) 0 7deg,transparent 7deg 24deg);animation:rxfx-spin 24s linear infinite}
+.rxfx-divine-universe b{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%23f5c542'%3E%3Cpath d='M20 14l1.4 3.4 3.4 1.4-3.4 1.4L20 23.6l-1.4-3.4-3.4-1.4 3.4-1.4z'/%3E%3Cpath d='M68 56l1.1 2.7 2.7 1.1-2.7 1.1L68 63.6l-1.1-2.7-2.7-1.1 2.7-1.1z' opacity='.8'/%3E%3Ccircle cx='50' cy='30' r='1.2'/%3E%3Ccircle cx='14' cy='70' r='1.1' opacity='.7'/%3E%3C/g%3E%3C/svg%3E") 0 0/90px 90px,radial-gradient(circle at 50% 35%,rgba(255,247,214,.55),rgba(255,224,138,.22) 45%,transparent 75%);animation:rxfx-tw 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.rxfx i,.rxfx b{animation:none!important}}
+
+/* ============ 6. BADGE IDENTITAS (kosmetik, bukan verifikasi/admin) ============ */
+@keyframes rxg-glow{0%,100%{box-shadow:0 0 5px var(--c1)}50%{box-shadow:0 0 12px var(--c1),0 0 18px var(--c2)}}
+@keyframes rxg-bg{to{background-position:100% 0}}
+.rxg{display:inline-flex;align-items:center;justify-content:center;min-width:1.55em;height:1.55em;margin-left:5px;padding:0 .4em;border-radius:999px;font-size:.72em;font-weight:900;line-height:1;letter-spacing:.04em;vertical-align:middle;white-space:nowrap;color:#fff;-webkit-text-fill-color:currentColor;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.rxg-t1{color:var(--c1);border:1px solid var(--c1);background:rgba(127,127,127,.14);text-shadow:none}
+.rxg-t2{background:linear-gradient(135deg,var(--c1),var(--c2))}
+.rxg-t3{background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 8px var(--c1)}
+.rxg-t4{background:linear-gradient(110deg,var(--c1),var(--c2),var(--c1));background-size:250% 100%;box-shadow:0 0 9px var(--c1);animation:rxg-bg 3s linear infinite alternate}
+.rxg-t5{color:#3b2a05;text-shadow:none;background:linear-gradient(110deg,#fff7d6,var(--c1),var(--c2),#fff7d6);background-size:250% 100%;border:1px solid rgba(255,255,255,.8);box-shadow:0 0 10px var(--c1),0 0 18px var(--c2);animation:rxg-bg 2.4s linear infinite alternate,rxg-glow 2.6s ease-in-out infinite}
+.rxg-infinity{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.rxg-divine{color:#5a3d00}
+.rxg-vip{font-size:.62em;letter-spacing:.08em}
+@media (prefers-reduced-motion:reduce){.rxg{animation:none!important}}
+/* preview badge di Toko */
+.shp-prev .rxg{margin:0;font-size:1.35rem}
+.shp-prev .rxg-vip{font-size:1rem}
