@@ -17,11 +17,11 @@
     html.rt-hidden *,html.rt-hidden *::before,html.rt-hidden *::after{animation-play-state:paused!important}
     /* ===== Mode ringan ===== */
     html.rt-lite .arc-btn.pulse,html.rt-lite .arc-modal .big,html.rt-lite .ch-net .dot,html.rt-lite .kt,
-    html.rt-lite .g3-sky .sun,html.rt-lite .g3-sky .cl,html.rt-lite .tk.on .rg{animation:none!important}
+    html.rt-lite .g3-sky .sun,html.rt-lite .g3-sky .cl,html.rt-lite .mtk.on .rg{animation:none!important}
     html.rt-lite .g3-cards.can .kd:not(.flip){animation-name:kDeal!important;animation-delay:var(--d)!important}
     html.rt-lite .arc-view{animation-duration:.01ms!important}
-    html.rt-lite .ch-pc,html.rt-lite .tk .bi{will-change:auto!important}
-    html.rt-lite .tk .sh{display:none}
+    html.rt-lite .ch-pc,html.rt-lite .mtk .bi{will-change:auto!important}
+    html.rt-lite .mtk .sh{display:none}
     html.rt-lite header{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
     html.rt-lite:not(.dark) header{background:rgba(255,255,255,.97)!important}
     html.rt-lite body.game-full *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -33,10 +33,10 @@
     .g3-gx{top:40px!important}
     .g3.q-mid .dec3,.g3.q-low .dec3{display:none}
     .g3.q-mid .g3-sky .sun,.g3.q-mid .g3-sky .cl,.g3.q-low .g3-sky{display:none}
-    .g3.q-mid .tk .sh,.g3.q-low .tk .sh{display:none}
+    .g3.q-mid .mtk .sh,.g3.q-low .mtk .sh{display:none}
     .g3.q-low .bx>i:not(.tp)::after{display:none}
     .g3.q-low .bx.win>i:not(.tp){background:var(--c)!important}
-    .g3.q-low .bl,.g3.q-low .tk .rg,.g3.q-low .tl.land>.tp{animation:none!important}
+    .g3.q-low .bl,.g3.q-low .mtk .rg,.g3.q-low .tl.land>.tp{animation:none!important}
     .g3.q-low .fx{display:none}
     /* ===== MODE 3D: papan miring, bidak berdiri ===== */
     html.rt-3d .d3p{perspective:900px;perspective-origin:50% 10%;padding:0 0 4%}
@@ -1574,7 +1574,7 @@ html.dark #tool-dynamic-content .muted{color:#A1A1AA}
 .g3.rt-mono-2d .g3-bd{transform:none!important}
 .g3.rt-mono-2d .dec3{display:none!important}
 .g3.rt-mono-2d .bx{filter:drop-shadow(0 2px 1px #0003)}
-.g3.rt-mono-2d .tk .bi{filter:drop-shadow(0 2px 1px #0008)}
+.g3.rt-mono-2d .mtk .bi{filter:drop-shadow(0 2px 1px #0008)}
 .g3.rt-mono-2d .g3-cam{transition:none!important}
 .rt-mono-view-btn{position:absolute;left:8px;top:8px;z-index:12;padding:7px 10px;border-radius:999px;background:#101827eF;color:#fff;border:1px solid #ffffff55;font-size:12px;font-weight:800}
 .g3{position:relative}
