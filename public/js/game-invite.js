@@ -221,20 +221,39 @@
   }
   function drop(id) { try { sb.from('game_invites').delete().eq('id', id).then(function () { }, function () { }); } catch (e) { } }
 
-  /* buka game lalu isi kode room otomatis */
+  /* buka game lalu isi kode room otomatis.
+     Catatan: game mabar kini berjalan di lapisan layar penuh (.rx-land / .uno-portal / .bl3d) di luar #tool-dynamic-content,
+     jadi form "Gabung" harus dicari di lapisan itu, bukan hanya di #tool-dynamic-content. */
+  var ROOTS = ['.rx-land', '.uno-portal', '.bl3d', '#tool-dynamic-content'];
+  function findIn(sel) {
+    for (var i = 0; i < ROOTS.length; i++) {
+      var r = document.querySelector(ROOTS[i]); if (!r) continue;
+      var q = r.querySelector(sel); if (q && !q.closest('#gi-m,#gi-panel,#gi-toast')) return q;
+    }
+    return null;
+  }
+  function fill(inp, code) {
+    try { var set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(inp, code); } catch (e) { inp.value = code; }
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
   function join(game, code) {
     var key = OPEN[game] || game;
-    try { if (typeof window.RTX_openGame === 'function') window.RTX_openGame(key); else return; } catch (e) { return; }
-    var t0 = Date.now(), step = 0;
+    code = String(code || '').toUpperCase();
+    try { if (typeof window.RTX_openGame === 'function') window.RTX_openGame(key); else { say('Game belum siap. Buka menu Game lalu Gabung dengan Kode, masukkan kode: ' + code); return; } } catch (e) { say('Gagal membuka game. Masukkan kode ' + code + ' lewat menu Gabung dengan Kode.'); return; }
+    var t0 = Date.now(), clicked = 0, done = false;
     var tm = setInterval(function () {
-      if (Date.now() - t0 > 8000) { clearInterval(tm); return; }
-      var root = document.getElementById('tool-dynamic-content') || document;
-      var ci = root.querySelector('[data-r="code"]'), cj = root.querySelector('[data-r="join"]');
-      if (ci && cj) { clearInterval(tm); ci.value = code; ci.dispatchEvent(new Event('input', { bubbles: true })); cj.click(); return; }
-      var inp = root.querySelector('[data-in]'), go = root.querySelector('[data-a="go"]');
-      if (inp && go) { clearInterval(tm); inp.value = code; inp.dispatchEvent(new Event('input', { bubbles: true })); go.click(); return; }
-      var jb = root.querySelector('[data-a="join"]'); if (jb && step++ < 1) jb.click();
-    }, 350);
+      if (done) return;
+      if (Date.now() - t0 > 15000) { clearInterval(tm); say('Belum bisa masuk otomatis. Buka Gabung dengan Kode lalu masukkan kode: ' + code); return; }
+      /* UNO & Biliar: input kode + tombol Gabung ada di menu awal */
+      var ci = findIn('[data-r="code"]'), cj = findIn('[data-r="join"]');
+      if (ci && cj) { done = true; clearInterval(tm); fill(ci, code); setTimeout(function () { cj.click(); }, 120); return; }
+      /* Catur / Ludo / Ular Tangga / Monopoli: layar "Gabung dengan Kode" */
+      var inp = findIn('[data-in]'), go = findIn('[data-a="go"]');
+      if (inp && go) { done = true; clearInterval(tm); fill(inp, code); setTimeout(function () { go.click(); }, 120); return; }
+      /* menu awal game: tekan "Gabung dengan Kode" (diulang pelan bila layarnya belum berganti) */
+      var jb = findIn('[data-a="join"]');
+      if (jb && Date.now() - clicked > 1800) { clicked = Date.now(); jb.click(); }
+    }, 300);
   }
 
   /* Tombol "Undang Teman" hanya boleh ada di lobi. Saat game sedang dimainkan (lobi tertutup) tombol & panelnya disembunyikan. */
