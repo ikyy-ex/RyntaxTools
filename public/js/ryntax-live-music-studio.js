@@ -54,7 +54,7 @@
   });
 
   function newCard(n, slot, i) {
-    return Object.assign({ uid: 'c' + Date.now().toString(36) + n + Math.random().toString(36).slice(2, 5), track: null, title: 'Judul Lagu ' + n, artist: 'Nama Penyanyi', coverData: '', progress: [38, 62, 55, 44, 50, 33][i % 6], liked: false }, slot);
+    return Object.assign({ uid: 'c' + Date.now().toString(36) + n + Math.random().toString(36).slice(2, 5), track: null, title: 'Judul Lagu ' + n, artist: 'Nama Penyanyi', coverData: '', art: i, behind: true, progress: [38, 62, 55, 44, 50, 33][i % 6], liked: false }, slot);
   }
 
   /* ===================== penyimpanan (IndexedDB) ===================== */
@@ -153,6 +153,13 @@
     coverCache.set(key, c); return c;
   }
 
+  /* letak foto di kanvas (dipakai latar, masker karakter, dan kuas) */
+  function placement(W, H, p, photo) {
+    const iw = photo.naturalWidth || photo.width, ih = photo.naturalHeight || photo.height;
+    const sc = Math.max(W / iw, H / ih) * p.zoom, w = iw * sc, h = ih * sc;
+    return { x: (W - w) / 2 + p.px * (w - W) / 2, y: (H - h) / 2 + p.py * (h - H) / 2, w, h };
+  }
+
   /* ===================== mesin render ===================== */
   function createRenderer() {
     const glc = mk(2, 2);
@@ -208,9 +215,8 @@
       if (key === bgKey) return;
       bgKey = key; bg = mk(W, H);
       const x = bg.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
-      const iw = photo.naturalWidth || photo.width, ih = photo.naturalHeight || photo.height;
-      const sc = Math.max(W / iw, H / ih) * p.zoom, dw = iw * sc, dh = ih * sc;
-      x.drawImage(photo, (W - dw) / 2 + p.px * (dw - W) / 2, (H - dh) / 2 + p.py * (dh - H) / 2, dw, dh);
+      const at = placement(W, H, p, photo);
+      x.drawImage(photo, at.x, at.y, at.w, at.h);
       if (p.blur > 0) { const b = blurredCopy(bg, 4, p.blur * W / 1080); x.drawImage(b, 0, 0, W, H); }
       grade(x, W, H, p);
       if (p.vig) {
@@ -224,6 +230,19 @@
       glassBg = blurredCopy(bg, 8, 5 * W / 1080);
       const one = mk(1, 1).getContext('2d'); one.drawImage(glassBg, 0, 0, 1, 1);
       tint = Array.from(one.getImageData(0, 0, 1, 1).data).slice(0, 3);
+    }
+
+    /* ---- lapisan karakter: foto yang sama, dipotong mengikuti masker ---- */
+    let fg = null, fgKey = '';
+    function foreground(W, H, S, photo, mask, maskVer) {
+      const key = bgKey + '#' + maskVer;
+      if (key === fgKey && fg) return fg;
+      fgKey = key; fg = mk(W, H);
+      const x = fg.getContext('2d'), r = placement(W, H, S.photo, photo);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(mask, r.x, r.y, r.w, r.h);
+      x.globalCompositeOperation = 'source-in'; x.drawImage(bg, 0, 0);
+      return fg;
     }
 
     /* ---- muka kartu (datar), lalu dimiringkan ---- */
@@ -359,7 +378,16 @@
       background(W, H, S, opts.photo, opts.photoId);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(bg, 0, 0);
-      const geos = S.cards.map((card, i) => {
+      /* mode tandai karakter: hanya foto + sorotan merah */
+      if (opts.editing) {
+        const tmp = mk(W, H), x = tmp.getContext('2d'), r = placement(W, H, S.photo, opts.photo);
+        if (opts.mask) { x.drawImage(opts.mask, r.x, r.y, r.w, r.h); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ff3d6e'; x.fillRect(0, 0, W, H); ctx.globalAlpha = .55; ctx.drawImage(tmp, 0, 0); ctx.globalAlpha = 1; }
+        const l = opts.lasso;
+        if (l && l.length > 1) { ctx.save(); ctx.lineWidth = Math.max(2, W / 220); ctx.setLineDash([W / 60, W / 90]); ctx.strokeStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; path(ctx, l); ctx.stroke(); ctx.restore(); }
+        return { polys: [], capBox: null };
+      }
+      const geos = new Array(S.cards.length);
+      const paintCard = (card, i) => {
         const g = geometry(card, i, W, H, S, t), { unit } = g;
         const thick = outlineThick(g);
         /* bayangan jatuh */
@@ -389,8 +417,15 @@
           gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.13)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.save(); path(ctx, g.front); ctx.clip(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.restore();
         }
-        return g;
-      });
+        geos[i] = g;
+      };
+      /* urutan lapisan: kartu belakang -> karakter -> kartu depan */
+      const hasMask = !!opts.mask;
+      S.cards.forEach((c, i) => { if (!hasMask || c.behind !== false) paintCard(c, i); });
+      if (hasMask) {
+        ctx.drawImage(foreground(W, H, S, opts.photo, opts.mask, opts.maskVer), 0, 0);
+        S.cards.forEach((c, i) => { if (c.behind === false) paintCard(c, i); });
+      }
 
       /* kilau bintang */
       if (S.spark.on) {
@@ -441,7 +476,7 @@
     }
 
     function destroy() {
-      textures.clear(); faces.clear(); bg = glassBg = null; bgKey = '';
+      textures.clear(); faces.clear(); bg = glassBg = fg = null; bgKey = fgKey = '';
       if (gl) { const l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); }
     }
     return { render, destroy, forget: () => faces.clear() };
@@ -469,57 +504,58 @@
 
   /* ===================== antarmuka ===================== */
   const CSS = `
-.rxf{--bg:#101012;--panel:#17171a;--raise:#212126;--line:#2e2e35;--txt:#f4f2ef;--mut:#9c99a3;--ac:#ffb45e;color:var(--txt);background:var(--bg);border-radius:20px;border:1px solid var(--line);text-align:left;font-family:${FONT};line-height:1.45}
-.rxf *{box-sizing:border-box}
-.rxf button,.rxf input,.rxf select{font-family:inherit;margin:0;letter-spacing:normal;text-transform:none}
-.rxf button{cursor:pointer;color:var(--txt);background:var(--raise);border:1px solid var(--line);border-radius:11px;padding:9px 13px;font-size:13px;font-weight:700;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;transition:background .15s,border-color .15s,transform .1s}
-.rxf button:active{transform:scale(.97)}
-.rxf button:focus-visible,.rxf input:focus-visible,.rxf select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.rxf button:disabled{opacity:.45;cursor:default}
-.rxf button.pri{background:var(--ac);border-color:var(--ac);color:#1d1208}
-.rxf button.on{border-color:var(--ac);color:var(--ac);background:#2b2219}
-.rxf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
-.rxf-head b{font-size:15px;font-weight:800;display:block}.rxf-head small{font-size:11.5px;color:var(--mut);display:block}
-.rxf-main{display:flex;flex-direction:column}
-@media(min-width:900px){.rxf-main{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:start}}
-.rxf-view{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:radial-gradient(circle at 50% 30%,#232329,#101012 70%)}
-@media(min-width:900px){.rxf-view{position:sticky;top:8px}}
-.rxf-view canvas{display:block;max-width:100%;max-height:54vh;width:auto;height:auto;border-radius:14px;touch-action:none;cursor:grab;box-shadow:0 18px 44px rgba(0,0,0,.55)}
-@media(min-width:900px){.rxf-view canvas{max-height:76vh}}
-@media(max-width:899px){.rxf-view canvas{max-height:46vh}.rxf-pane{max-height:34vh;min-height:190px;overflow-y:auto;overscroll-behavior:contain}.rxf-res{max-height:none}.rxf-head small{display:none}}
-.rxf-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
-.rxf-side{min-width:0;background:var(--panel)}
-@media(min-width:900px){.rxf-side{border-left:1px solid var(--line);align-self:stretch}}
-.rxf-tabs{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-@media(min-width:900px){.rxf-tabs{border-top:0}}
-.rxf .rxf-tabs button{flex-direction:column;gap:3px;border:0;border-radius:0;background:transparent;color:var(--mut);padding:9px 0 8px;font-size:11px;min-width:0;border-bottom:2px solid transparent}
-.rxf .rxf-tabs button.on{color:var(--ac);border-bottom-color:var(--ac);background:transparent}
-.rxf-pane{display:none;padding:14px}.rxf-pane.on{display:block}
-.rxf h4{margin:18px 0 9px;font-size:11.5px;font-weight:800;color:var(--mut);letter-spacing:.07em;text-transform:uppercase}
-.rxf h4:first-child{margin-top:0}
-.rxf-row{display:flex;gap:8px;flex-wrap:wrap}.rxf-row>.grow{flex:1;min-width:0}
-.rxf-chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}.rxf-chips button{flex:none}
-.rxf-sl{display:grid;grid-template-columns:104px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:12.5px;min-height:34px;margin:0;font-weight:600}
-.rxf-sl output{font-size:11.5px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
-.rxf .rxf-sl input[type=range]{width:100%;accent-color:var(--ac);background:transparent;border:0;padding:0;height:26px;box-shadow:none}
-.rxf .rxf-in{width:100%;min-width:0;background:var(--raise);border:1px solid var(--line);border-radius:11px;color:var(--txt);padding:10px 12px;font-size:14px;min-height:40px;box-shadow:none;outline-offset:0}
-.rxf-sw{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;min-height:38px;margin:0}
-.rxf .rxf-sw input{width:20px;height:20px;accent-color:var(--ac)}
-.rxf-tpl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.rxf .rxf-tpl button{flex-direction:column;padding:8px 4px;font-size:11.5px}
-.rxf-tpl i{display:block;position:relative;width:42px;height:72px;border-radius:7px;background:linear-gradient(#59687c,#c88c52 55%,#1a120e)}
-.rxf-tpl s{position:absolute;aspect-ratio:1/1.69;background:rgba(255,255,255,.55);border:1px solid #fff;border-radius:2px;translate:-50% -50%}
-.rxf-res{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:10px;max-height:330px;overflow:auto}
-.rxf-tr{display:flex;gap:9px;align-items:center;padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
-.rxf-tr img,.rxf-tr .ph{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:#33333b;display:grid;place-items:center}
-.rxf-tr div{flex:1;min-width:0}.rxf-tr b,.rxf-tr small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rxf-tr b{font-size:12.5px}.rxf-tr small{font-size:11px;color:var(--mut)}
-.rxf .rxf-tr button{padding:7px 9px;min-height:34px;flex:none}
-.rxf-note{font-size:11.5px;color:var(--mut);margin:9px 0 0}
-.rxf-status{padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);min-height:38px}
-.rxf-status.warn{color:var(--ac)}
-.rxf-bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:12px}.rxf-bar i{display:block;height:100%;width:0;background:var(--ac)}
-.rxf-exp{display:grid;gap:8px;margin-top:14px}.rxf .rxf-exp button{min-height:46px}
+.rxlv{--bg:#101012;--panel:#17171a;--raise:#212126;--line:#2e2e35;--txt:#f4f2ef;--mut:#9c99a3;--ac:#ffb45e;color:var(--txt);background:var(--bg);border-radius:20px;border:1px solid var(--line);text-align:left;font-family:${FONT};line-height:1.45}
+.rxlv *{box-sizing:border-box}
+.rxlv button,.rxlv input,.rxlv select{font-family:inherit;margin:0;letter-spacing:normal;text-transform:none}
+.rxlv button{cursor:pointer;color:var(--txt);background:var(--raise);border:1px solid var(--line);border-radius:11px;padding:9px 13px;font-size:13px;font-weight:700;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;transition:background .15s,border-color .15s,transform .1s}
+.rxlv button:active{transform:scale(.97)}
+.rxlv button:focus-visible,.rxlv input:focus-visible,.rxlv select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.rxlv button:disabled{opacity:.45;cursor:default}
+.rxlv button.pri{background:var(--ac);border-color:var(--ac);color:#1d1208}
+.rxlv button.on{border-color:var(--ac);color:var(--ac);background:#2b2219}
+.rxlv-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.rxlv-head b{font-size:15px;font-weight:800;display:block}.rxlv-head small{font-size:11.5px;color:var(--mut);display:block}
+.rxlv-main{display:flex;flex-direction:column}
+@media(min-width:900px){.rxlv-main{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:start}}
+.rxlv-view{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:radial-gradient(circle at 50% 30%,#232329,#101012 70%)}
+@media(min-width:900px){.rxlv-view{position:sticky;top:8px}}
+.rxlv-view canvas{display:block;max-width:100%;max-height:54vh;width:auto;height:auto;border-radius:14px;touch-action:none;cursor:grab;box-shadow:0 18px 44px rgba(0,0,0,.55)}
+@media(min-width:900px){.rxlv-view canvas{max-height:76vh}}
+@media(max-width:899px){.rxlv-view canvas{max-height:46vh}.rxlv-pane{max-height:34vh;min-height:190px;overflow-y:auto;overscroll-behavior:contain}.rxlv-res{max-height:none}.rxlv-head small{display:none}}
+.rxlv-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.rxlv-side{min-width:0;background:var(--panel)}
+@media(min-width:900px){.rxlv-side{border-left:1px solid var(--line);align-self:stretch}}
+.rxlv-tabs{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+@media(min-width:900px){.rxlv-tabs{border-top:0}}
+.rxlv .rxlv-tabs button{flex-direction:column;gap:3px;border:0;border-radius:0;background:transparent;color:var(--mut);padding:9px 0 8px;font-size:11px;min-width:0;border-bottom:2px solid transparent}
+.rxlv .rxlv-tabs button.on{color:var(--ac);border-bottom-color:var(--ac);background:transparent}
+.rxlv-pane{display:none;padding:14px}.rxlv-pane.on{display:block}
+.rxlv h4{margin:18px 0 9px;font-size:11.5px;font-weight:800;color:var(--mut);letter-spacing:.07em;text-transform:uppercase}
+.rxlv h4:first-child{margin-top:0}
+.rxlv-row{display:flex;gap:8px;flex-wrap:wrap}.rxlv-row>.grow{flex:1;min-width:0}
+.rxlv-chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}.rxlv-chips button{flex:none}
+.rxlv-sl{display:grid;grid-template-columns:104px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:12.5px;min-height:34px;margin:0;font-weight:600}
+.rxlv-sl output{font-size:11.5px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.rxlv .rxlv-sl input[type=range]{width:100%;accent-color:var(--ac);background:transparent;border:0;padding:0;height:26px;box-shadow:none}
+.rxlv .rxlv-in{width:100%;min-width:0;background:var(--raise);border:1px solid var(--line);border-radius:11px;color:var(--txt);padding:10px 12px;font-size:14px;min-height:40px;box-shadow:none;outline-offset:0}
+.rxlv-sw{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;min-height:38px;margin:0}
+.rxlv .rxlv-sw input{width:20px;height:20px;accent-color:var(--ac)}
+.rxlv-tpl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rxlv .rxlv-tpl button{flex-direction:column;padding:8px 4px;font-size:11.5px}
+.rxlv-tpl i{display:block;position:relative;width:42px;height:72px;border-radius:7px;background:linear-gradient(#59687c,#c88c52 55%,#1a120e)}
+.rxlv-tpl s{position:absolute;aspect-ratio:1/1.69;background:rgba(255,255,255,.55);border:1px solid #fff;border-radius:2px;translate:-50% -50%}
+.rxlv-res{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:10px;max-height:330px;overflow:auto}
+.rxlv-tr{display:flex;gap:9px;align-items:center;padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
+.rxlv-tr img,.rxlv-tr .ph{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:#33333b;display:grid;place-items:center}
+.rxlv-tr div{flex:1;min-width:0}.rxlv-tr b,.rxlv-tr small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rxlv-tr b{font-size:12.5px}.rxlv-tr small{font-size:11px;color:var(--mut)}
+.rxlv .rxlv-tr button{padding:7px 9px;min-height:34px;flex:none}
+.rxlv-note{font-size:11.5px;color:var(--mut);margin:9px 0 0}
+.rxlv-status{padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);min-height:38px}
+.rxlv-status.warn{color:var(--ac)}
+.rxlv [hidden]{display:none!important}
+.rxlv-bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:12px}.rxlv-bar i{display:block;height:100%;width:0;background:var(--ac)}
+.rxlv-exp{display:grid;gap:8px;margin-top:14px}.rxlv .rxlv-exp button{min-height:46px}
 `;
 
   const ICON = {
@@ -537,37 +573,45 @@
 
   function mount(root) {
     if (active) active.destroy();
-    let st = document.getElementById('rxf-css');
-    if (!st) { st = document.createElement('style'); st.id = 'rxf-css'; document.head.appendChild(st); }
+    let st = document.getElementById('rxlv-css');
+    if (!st) { st = document.createElement('style'); st.id = 'rxlv-css'; document.head.appendChild(st); }
     st.textContent = CSS;
 
-    const slider = (path, label, min, max, step) => `<label class="rxf-sl"><span>${label}</span><input type="range" data-k="${path}" min="${min}" max="${max}" step="${step || 1}"><output></output></label>`;
-    const toggle = (path, label) => `<label class="rxf-sw">${label}<input type="checkbox" data-k="${path}"></label>`;
+    const slider = (path, label, min, max, step) => `<label class="rxlv-sl"><span>${label}</span><input type="range" data-k="${path}" min="${min}" max="${max}" step="${step || 1}"><output></output></label>`;
+    const toggle = (path, label) => `<label class="rxlv-sw">${label}<input type="checkbox" data-k="${path}"></label>`;
 
-    root.innerHTML = `<div class="rxf">
-      <div class="rxf-head"><div><b>Foto Live Music</b><small>Geser kartu di pratinjau, cubit untuk memperbesar</small></div><button class="pri" data-a="goexport">${svg('out', 16)}Ekspor</button></div>
-      <div class="rxf-main">
-        <div class="rxf-view">
-          <canvas id="rxf-cv" aria-label="Pratinjau foto live"></canvas>
-          <div class="rxf-tools"><button data-a="pickphoto">${svg('photo', 16)}Ganti foto</button><button data-a="anim">Jeda gerak</button><button data-a="listen">▶ Dengarkan</button></div>
-          <input type="file" id="rxf-photo" accept="image/*" hidden><input type="file" id="rxf-cover" accept="image/*" hidden>
+    root.innerHTML = `<div class="rxlv">
+      <div class="rxlv-head"><div><b>Foto Live Music</b><small>Geser kartu di pratinjau, cubit untuk memperbesar</small></div><button class="pri" data-a="goexport">${svg('out', 16)}Ekspor</button></div>
+      <div class="rxlv-main">
+        <div class="rxlv-view">
+          <canvas id="rxlv-cv" aria-label="Pratinjau foto live"></canvas>
+          <div class="rxlv-tools"><button data-a="pickphoto">${svg('photo', 16)}Ganti foto</button><button data-a="anim">Jeda gerak</button><button data-a="listen">▶ Dengarkan</button><button data-a="subject">Karakter di depan kartu</button></div>
+          <input type="file" id="rxlv-photo" accept="image/*" hidden><input type="file" id="rxlv-cover" accept="image/*" hidden>
         </div>
-        <div class="rxf-side">
-          <div class="rxf-tabs" role="tablist">
+        <div class="rxlv-side">
+          <div class="rxlv-tabs" role="tablist">
             ${[['tpl', 'Templat'], ['photo', 'Foto'], ['music', 'Lagu'], ['card', 'Kartu'], ['fx', 'Efek'], ['out', 'Ekspor']].map((t, i) => `<button role="tab" data-tab="${t[0]}" class="${i ? '' : 'on'}">${svg(t[0])}${t[1]}</button>`).join('')}
           </div>
 
-          <div class="rxf-pane on" data-pane="tpl">
+          <div class="rxlv-pane on" data-pane="tpl">
             <h4>Susunan kartu</h4>
-            <div class="rxf-tpl">${Object.keys(TEMPLATES).map(k => `<button data-tpl="${k}"><i>${TEMPLATES[k].slots.map(s => `<s style="left:${s.x * 100}%;top:${s.y * 100}%;width:${s.w * 100}%;rotate:${s.rz}deg"></s>`).join('')}</i>${TEMPLATES[k].name}</button>`).join('')}</div>
+            <div class="rxlv-tpl">${Object.keys(TEMPLATES).map(k => `<button data-tpl="${k}"><i>${TEMPLATES[k].slots.map(s => `<s style="left:${s.x * 100}%;top:${s.y * 100}%;width:${s.w * 100}%;rotate:${s.rz}deg"></s>`).join('')}</i>${TEMPLATES[k].name}</button>`).join('')}</div>
             <h4>Gaya kaca</h4>
-            <div class="rxf-row">${[['auto', 'Ikut warna foto'], ['light', 'Bening'], ['dark', 'Gelap']].map(t => `<button class="grow" data-tone="${t[0]}">${t[1]}</button>`).join('')}</div>
+            <div class="rxlv-row">${[['auto', 'Ikut warna foto'], ['light', 'Bening'], ['dark', 'Gelap']].map(t => `<button class="grow" data-tone="${t[0]}">${t[1]}</button>`).join('')}</div>
             ${slider('style.glass', 'Kilau kaca', 0, 100)}${slider('style.corner', 'Sudut kartu', 4, 16)}
           </div>
 
-          <div class="rxf-pane" data-pane="photo">
+          <div class="rxlv-pane" data-pane="photo">
+            <h4>Karakter di depan kartu</h4>
+            <div class="rxlv-row"><button class="grow pri" data-a="auto">Deteksi otomatis</button><button class="grow" data-tool="lasso">Lingkari</button></div>
+            <div class="rxlv-row" style="margin-top:8px"><button class="grow" data-tool="brush">Kuas tambah</button><button class="grow" data-tool="erase">Penghapus</button></div>
+            <div id="rxlv-edit" hidden>
+              <label class="rxlv-sl"><span>Ukuran kuas</span><input type="range" id="rxlv-brush" min="10" max="120" value="40"><output></output></label>
+              <div class="rxlv-row"><button class="grow" data-a="undo">Urungkan</button><button class="grow" data-a="clearmask">Bersihkan</button><button class="grow pri" data-a="done">Selesai</button></div>
+            </div>
+            <p class="rxlv-note">Tandai orang atau karakternya, lalu ketuk Selesai. Kartu akan berada di belakangnya. Deteksi otomatis mengirim foto ke layanan remove.bg.</p>
             <h4>Filter</h4>
-            <div class="rxf-chips">${Object.keys(FILTERS).map(k => `<button data-filter="${k}">${FILTERS[k].name}</button>`).join('')}</div>
+            <div class="rxlv-chips">${Object.keys(FILTERS).map(k => `<button data-filter="${k}">${FILTERS[k].name}</button>`).join('')}</div>
             <h4>Posisi</h4>
             ${slider('photo.zoom', 'Zoom', 1, 3, .01)}${slider('photo.px', 'Geser X', -1, 1, .01)}${slider('photo.py', 'Geser Y', -1, 1, .01)}
             <h4>Warna & cahaya</h4>
@@ -575,87 +619,90 @@
             ${slider('photo.blur', 'Buram', 0, 12)}${slider('photo.vig', 'Vinyet', 0, 90)}${slider('photo.fade', 'Gelap bawah', 0, 90)}
           </div>
 
-          <div class="rxf-pane" data-pane="music">
-            <h4 id="rxf-target">Lagu untuk kartu</h4>
-            <form id="rxf-form" class="rxf-row"><input class="rxf-in grow" id="rxf-q" placeholder="Judul lagu atau penyanyi" autocomplete="off" aria-label="Cari lagu"><button class="pri" type="submit">Cari</button></form>
-            <div class="rxf-row" style="margin-top:8px"><button data-a="trend">Trending</button><button data-a="typeown">Tulis judul sendiri</button></div>
-            <div class="rxf-res" id="rxf-res"></div>
-            <p class="rxf-note">Ketuk <b>Pakai</b> untuk mengisi kartu terpilih. Kartu berikutnya otomatis terpilih.</p>
+          <div class="rxlv-pane" data-pane="music">
+            <h4 id="rxlv-target">Lagu untuk kartu</h4>
+            <form id="rxlv-form" class="rxlv-row"><input class="rxlv-in grow" id="rxlv-q" placeholder="Judul lagu atau penyanyi" autocomplete="off" aria-label="Cari lagu"><button class="pri" type="submit">Cari</button></form>
+            <div class="rxlv-row" style="margin-top:8px"><button data-a="trend">Trending</button><button data-a="typeown">Tulis judul sendiri</button></div>
+            <div class="rxlv-res" id="rxlv-res"></div>
+            <p class="rxlv-note">Ketuk <b>Pakai</b> untuk mengisi kartu terpilih. Kartu berikutnya otomatis terpilih.</p>
           </div>
 
-          <div class="rxf-pane" data-pane="card">
-            <div class="rxf-chips" id="rxf-cards"></div>
-            <div id="rxf-cardform">
+          <div class="rxlv-pane" data-pane="card">
+            <div class="rxlv-chips" id="rxlv-cards"></div>
+            <div id="rxlv-cardform">
               <h4>Isi kartu</h4>
-              <input class="rxf-in" data-c="title" maxlength="60" placeholder="Judul lagu" aria-label="Judul lagu">
-              <input class="rxf-in" data-c="artist" maxlength="50" placeholder="Penyanyi" aria-label="Penyanyi" style="margin-top:8px">
-              <div class="rxf-row" style="margin-top:8px"><button class="grow" data-a="pickcover">Ganti sampul</button><button class="grow" data-c="liked">♡ Suka</button></div>
+              <input class="rxlv-in" data-c="title" maxlength="60" placeholder="Judul lagu" aria-label="Judul lagu">
+              <input class="rxlv-in" data-c="artist" maxlength="50" placeholder="Penyanyi" aria-label="Penyanyi" style="margin-top:8px">
+              <div class="rxlv-row" style="margin-top:8px"><button class="grow" data-a="pickcover">Ganti sampul</button><button class="grow" data-c="liked">♡ Suka</button></div>
               <h4>Posisi 3D</h4>
               ${slider('card.w', 'Ukuran', .18, .8, .01)}${slider('card.rz', 'Putar', -45, 45)}${slider('card.ry', 'Miring samping', -45, 45)}${slider('card.rx', 'Miring depan', -30, 30)}${slider('card.progress', 'Bar lagu', 0, 100)}
-              <div class="rxf-row" style="margin-top:12px"><button data-a="dup">Duplikat</button><button data-a="front">Ke depan</button><button data-a="back">Ke belakang</button><button data-a="del">Hapus</button></div>
+              <div class="rxlv-row" style="margin-top:12px"><button data-a="dup">Duplikat</button><button data-a="front">Ke depan</button><button data-a="back">Ke belakang</button><button data-a="del">Hapus</button></div>
             </div>
           </div>
 
-          <div class="rxf-pane" data-pane="fx">
+          <div class="rxlv-pane" data-pane="fx">
             <h4>Gerak melayang</h4>
             ${slider('motion.float', 'Jarak gerak', 0, 100)}${slider('motion.speed', 'Kecepatan', 1, 5)}${toggle('motion.sheen', 'Kilap menyapu kaca')}
             <h4>Kilau bintang</h4>
             ${toggle('spark.on', 'Tampilkan kilau')}${slider('spark.count', 'Jumlah', 1, 20)}${slider('spark.size', 'Ukuran', 40, 220)}
-            <div class="rxf-row">${[['#ffffff', 'Putih'], ['#ffd98a', 'Emas'], ['#9fdcff', 'Biru'], ['#ffb3d4', 'Merah muda']].map(c => `<button class="grow" data-color="${c[0]}">${c[1]}</button>`).join('')}</div>
+            <div class="rxlv-row">${[['#ffffff', 'Putih'], ['#ffd98a', 'Emas'], ['#9fdcff', 'Biru'], ['#ffb3d4', 'Merah muda']].map(c => `<button class="grow" data-color="${c[0]}">${c[1]}</button>`).join('')}</div>
             <h4>Nama merek</h4>
-            <input class="rxf-in" data-k="brand.text" maxlength="18" aria-label="Nama merek">${toggle('brand.show', 'Tanda merek di bawah foto')}
+            <input class="rxlv-in" data-k="brand.text" maxlength="18" aria-label="Nama merek">${toggle('brand.show', 'Tanda merek di bawah foto')}
             <h4>Teks pada foto</h4>
-            <input class="rxf-in" data-k="caption.text" maxlength="40" placeholder="mis. poster foto live" aria-label="Teks pada foto">
+            <input class="rxlv-in" data-k="caption.text" maxlength="40" placeholder="mis. poster foto live" aria-label="Teks pada foto">
             ${slider('caption.size', 'Ukuran teks', 28, 110)}${slider('caption.angle', 'Kemiringan', -30, 30)}
-            <p class="rxf-note">Teks bisa digeser langsung di pratinjau.</p>
+            <p class="rxlv-note">Teks bisa digeser langsung di pratinjau.</p>
           </div>
 
-          <div class="rxf-pane" data-pane="out">
+          <div class="rxlv-pane" data-pane="out">
             <h4>Rasio</h4>
-            <div class="rxf-row">${Object.keys(RATIOS).map(r => `<button class="grow" data-ratio="${r}">${r}</button>`).join('')}</div>
+            <div class="rxlv-row">${Object.keys(RATIOS).map(r => `<button class="grow" data-ratio="${r}">${r}</button>`).join('')}</div>
             <h4>Durasi (loop mulus)</h4>
-            <div class="rxf-row">${[3, 6, 10, 15].map(d => `<button class="grow" data-dur="${d}">${d} dtk</button>`).join('')}</div>
+            <div class="rxlv-row">${[3, 6, 10, 15].map(d => `<button class="grow" data-dur="${d}">${d} dtk</button>`).join('')}</div>
             <h4>Kualitas</h4>
-            <div class="rxf-row"><button class="grow" data-res="720">HD 720p</button><button class="grow" data-res="1080">Full HD 1080p</button></div>
+            <div class="rxlv-row"><button class="grow" data-res="720">HD 720p</button><button class="grow" data-res="1080">Full HD 1080p</button></div>
             <h4>Suara video</h4>
-            <select class="rxf-in" data-k="out.audio" aria-label="Sumber suara"><option value="none">Tanpa suara</option><option value="song">Lagu kartu terpilih (bila boleh diunduh)</option><option value="file">File audio dari perangkat</option></select>
-            <input class="rxf-in" type="file" id="rxf-audio" accept="audio/*" style="margin-top:8px" hidden aria-label="File audio">
-            <div id="rxf-at">${slider('out.audioAt', 'Mulai dari (dtk)', 0, 180)}</div>
-            <div class="rxf-bar" hidden id="rxf-bar"><i></i></div>
-            <div class="rxf-exp">
+            <select class="rxlv-in" data-k="out.audio" aria-label="Sumber suara"><option value="none">Tanpa suara</option><option value="song">Lagu kartu terpilih (bila boleh diunduh)</option><option value="file">File audio dari perangkat</option></select>
+            <input class="rxlv-in" type="file" id="rxlv-audio" accept="audio/*" style="margin-top:8px" hidden aria-label="File audio">
+            <div id="rxlv-at">${slider('out.audioAt', 'Mulai dari (dtk)', 0, 180)}</div>
+            <div class="rxlv-bar" hidden id="rxlv-bar"><i></i></div>
+            <div class="rxlv-exp">
               <button class="pri" data-a="video">Simpan Video Live</button>
               <button data-a="motion">Simpan Motion Photo (Android)</button>
               <button data-a="png">Simpan Foto PNG</button>
               <button data-a="reset">Mulai dari awal</button>
             </div>
-            <p class="rxf-note">Biarkan layar tetap terbuka selama merekam. Motion Photo bergerak di Google Foto dan Galeri yang mendukung. Di iPhone, pakai Video Live.</p>
+            <p class="rxlv-note">Biarkan layar tetap terbuka selama merekam. Motion Photo bergerak di Google Foto dan Galeri yang mendukung. Di iPhone, pakai Video Live.</p>
           </div>
         </div>
       </div>
-      <div class="rxf-status" id="rxf-status" aria-live="polite"></div>
+      <div class="rxlv-status" id="rxlv-status" aria-live="polite"></div>
     </div>`;
 
     const $ = s => root.querySelector(s), $$ = s => Array.from(root.querySelectorAll(s));
-    const cv = $('#rxf-cv'), renderer = createRenderer(), audio = new Audio();
+    const cv = $('#rxlv-cv'), renderer = createRenderer(), audio = new Audio();
     let S = defaults(), selected = S.cards[0].uid, photo = demoPhoto(), photoId = 'demo', photoSeq = 0;
     let results = [], hit = { polys: [], capBox: null }, running = true, visible = true, alive = true, busy = false;
     let clock = 0, last = 0, dirty = true, audioFile = null, saveTimer = 0, ready = false;
     const covers = new Map(); /* kunci -> {img, id} */
+    let mask = null, maskVer = 0, tool = '', lasso = null, brush = 40;
+    const history = [];
 
-    const say = (m, warn) => { const el = $('#rxf-status'); el.textContent = m; el.classList.toggle('warn', !!warn); };
+    const say = (m, warn) => { const el = $('#rxlv-status'); el.textContent = m; el.classList.toggle('warn', !!warn); };
     const sel = () => S.cards.find(c => c.uid === selected) || null;
     const persist = () => { dirty = true; if (!ready) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => DB.set('state', JSON.parse(JSON.stringify(S))), 400); };
 
     function coverFor(card, i) {
       const src = card.coverData || (card.track && (card.track.coverLg || card.track.cover)) || '';
-      if (!src) return [demoCover(i), 'demo' + i];
+      const art = card.art == null ? i : card.art;
+      if (!src) return [demoCover(art), 'demo' + art];
       let e = covers.get(src);
       if (!e) {
         e = { img: null, p: null }; covers.set(src, e);
         e.p = loadImg(src).then(im => im || (/^https:/.test(src) && !src.startsWith(location.origin) ? loadImg('/api/proxy?url=' + encodeURIComponent(src)) : null))
           .then(im => { e.img = im; renderer.forget(); dirty = true; });
       }
-      return e.img ? [e.img, 'src' + src.length + src.slice(-60)] : [demoCover(i), 'demo' + i];
+      return e.img ? [e.img, 'src' + src.length + src.slice(-60)] : [demoCover(art), 'demo' + art];
     }
 
     function previewSize() {
@@ -664,7 +711,7 @@
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; dirty = true; }
     }
     function draw(canvas, t, guides) {
-      return renderer.render(canvas, { S, photo, photoId, cover: coverFor, t, selected, guides });
+      return renderer.render(canvas, { S, photo, photoId, cover: coverFor, t, selected, guides, mask, maskVer, editing: guides && !!tool, lasso });
     }
     function loop(now) {
       if (!alive) return;
@@ -692,11 +739,12 @@
       const mark = (attr, val) => $$(`[data-${attr}]`).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(val)));
       mark('tpl', S.template); mark('tone', S.style.tone); mark('filter', S.photo.filter); mark('color', S.spark.color);
       mark('ratio', S.out.ratio); mark('dur', S.out.dur); mark('res', S.out.res);
-      $('#rxf-audio').hidden = S.out.audio !== 'file'; $('#rxf-at').hidden = S.out.audio === 'none';
+      $('#rxlv-audio').hidden = S.out.audio !== 'file'; $('#rxlv-at').hidden = S.out.audio === 'none';
       const c = sel(), i = S.cards.indexOf(c);
-      $('#rxf-cards').innerHTML = S.cards.map((x, n) => `<button data-sel="${x.uid}" class="${x.uid === selected ? 'on' : ''}">Kartu ${n + 1}</button>`).join('') + (S.cards.length < MAX_CARDS ? '<button data-a="add">+ Tambah</button>' : '');
-      $('#rxf-cardform').hidden = !c;
-      $('#rxf-target').textContent = c ? `Lagu untuk Kartu ${i + 1}` : 'Cari lagu';
+      mark('tool', tool); $('#rxlv-edit').hidden = !tool;
+      $('#rxlv-cards').innerHTML = S.cards.map((x, n) => `<button data-sel="${x.uid}" class="${x.uid === selected ? 'on' : ''}">Kartu ${n + 1}</button>`).join('') + (S.cards.length < MAX_CARDS ? '<button data-a="add">+ Tambah</button>' : '');
+      $('#rxlv-cardform').hidden = !c;
+      $('#rxlv-target').textContent = c ? `Lagu untuk Kartu ${i + 1}` : 'Cari lagu';
       if (c) {
         $$('input[data-c]').forEach(el => { if (document.activeElement !== el) el.value = c[el.dataset.c]; });
         const like = $('button[data-c=liked]'); like.classList.toggle('on', c.liked); like.textContent = c.liked ? '♥ Disukai' : '♡ Suka';
@@ -729,11 +777,11 @@
 
     /* ---------- musik ---------- */
     async function search(url, label) {
-      say(label); $('#rxf-res').innerHTML = '';
+      say(label); $('#rxlv-res').innerHTML = '';
       try {
         const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
         results = (await r.json()).results || [];
-        $('#rxf-res').innerHTML = results.map((t, i) => `<div class="rxf-tr">${t.cover ? `<img src="${esc(t.cover)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : '<span class="ph">♫</span>'}<div><b>${esc(t.title || '-')}</b><small>${esc(t.artist || 'Tanpa artis')} · ${esc(t.src || '')}</small></div>
+        $('#rxlv-res').innerHTML = results.map((t, i) => `<div class="rxlv-tr">${t.cover ? `<img src="${esc(t.cover)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : '<span class="ph">♫</span>'}<div><b>${esc(t.title || '-')}</b><small>${esc(t.artist || 'Tanpa artis')} · ${esc(t.src || '')}</small></div>
           <button data-hear="${i}" aria-label="Dengarkan">▶</button>${t.dl === false ? '' : `<button data-get="${i}" aria-label="Unduh lagu">${svg('out', 14)}</button>`}<button class="pri" data-use="${i}">Pakai</button></div>`).join('');
         say(results.length ? results.length + ' lagu ditemukan.' : 'Tidak ada hasil. Coba kata kunci lain.', !results.length);
       } catch (e) { say('Layanan musik belum bisa dihubungi. Anda tetap bisa menulis judul sendiri di tab Kartu.', true); }
@@ -756,19 +804,72 @@
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
       return { canvas: c, url: c.toDataURL('image/jpeg', .92) };
     }
-    $('#rxf-photo').onchange = async e => {
+    /* ---------- masker karakter ---------- */
+    function newMask() {
+      const iw = photo.naturalWidth || photo.width, ih = photo.naturalHeight || photo.height, k = Math.min(1, 1280 / Math.max(iw, ih));
+      return mk(iw * k, ih * k);
+    }
+    const maskChanged = () => { maskVer++; dirty = true; };
+    const saveMask = () => DB.set('mask', mask ? mask.toDataURL('image/png') : '');
+    function snapshot() { history.push(mask ? mask.toDataURL('image/png') : ''); if (history.length > 8) history.shift(); }
+    function dropMask() { mask = null; tool = ''; lasso = null; history.length = 0; maskChanged(); saveMask(); }
+    async function restoreMask(url) {
+      if (!url) { mask = null; return maskChanged(); }
+      const im = await loadImg(url); if (!im) return;
+      mask = mk(im.naturalWidth, im.naturalHeight); mask.getContext('2d').drawImage(im, 0, 0); maskChanged();
+    }
+    /* titik kanvas -> titik masker */
+    function toMask(p) {
+      const r = placement(cv.width, cv.height, S.photo, photo);
+      return { x: (p.x - r.x) / r.w * mask.width, y: (p.y - r.y) / r.h * mask.height, k: mask.width / r.w };
+    }
+    function stroke(a, b) {
+      const x = mask.getContext('2d'), m = toMask(a), n = toMask(b);
+      x.save(); x.globalCompositeOperation = tool === 'erase' ? 'destination-out' : 'source-over';
+      x.strokeStyle = '#000'; x.lineCap = x.lineJoin = 'round'; x.lineWidth = brush * m.k * cv.width / 630;
+      x.beginPath(); x.moveTo(m.x, m.y); x.lineTo(n.x + .01, n.y); x.stroke(); x.restore(); maskChanged();
+    }
+    function fillLasso() {
+      if (!lasso || lasso.length < 3) return;
+      const x = mask.getContext('2d'); x.beginPath();
+      lasso.forEach((p, i) => { const m = toMask(p); if (i) x.lineTo(m.x, m.y); else x.moveTo(m.x, m.y); });
+      x.closePath(); x.fillStyle = '#000'; x.fill(); maskChanged();
+    }
+    async function autoMask() {
+      if (busy) return;
+      busy = true; say('Mendeteksi karakter…');
+      const btn = $('[data-a=auto]'); btn.disabled = true;
+      const forPhoto = photo;
+      try {
+        const iw = photo.naturalWidth || photo.width, ih = photo.naturalHeight || photo.height, k = Math.min(1, 1600 / Math.max(iw, ih)), c = mk(iw * k, ih * k);
+        c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height);
+        const fd = new FormData(); fd.append('image_file', await toBlob(c, 'image/jpeg', .9), 'foto.jpg');
+        const r = await fetch('/api/rembg', { method: 'POST', body: fd });
+        if (!r.ok) { let why = ''; try { const d = await r.json(); why = d.error || d.message || ''; } catch (e) { /* bukan JSON */ } throw new Error(why || 'HTTP ' + r.status); }
+        const url = URL.createObjectURL(await r.blob()), im = await loadImg(url); URL.revokeObjectURL(url);
+        if (!im) throw new Error('hasil tidak terbaca');
+        if (photo !== forPhoto) throw new Error('foto sudah diganti');
+        snapshot(); mask = newMask(); mask.getContext('2d').drawImage(im, 0, 0, mask.width, mask.height);
+        tool = ''; maskChanged(); saveMask(); say('Selesai. Kartu sekarang di belakang karakter. Rapikan dengan Kuas atau Penghapus bila perlu.');
+      } catch (e) { say('Deteksi otomatis gagal (' + e.message + '). Pakai tombol Lingkari, hasilnya sama.', true); }
+      busy = false; btn.disabled = false; sync(); dirty = true;
+    }
+
+    $('#rxlv-brush').oninput = e => { brush = +e.target.value; };
+
+    $('#rxlv-photo').onchange = async e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
       try {
         const r = await fileToJpeg(f, 2400);
         photo = r.canvas; photoId = 'u' + (++photoSeq); Object.assign(S.photo, { zoom: 1, px: 0, py: 0 });
-        DB.set('photo', r.url); sync(); persist(); say('Foto dipasang. Geser area kosong di pratinjau untuk mengatur posisinya.');
+        DB.set('photo', r.url); dropMask(); sync(); persist(); say('Foto dipasang. Geser area kosong di pratinjau untuk mengatur posisinya.');
       } catch (err) { say(err.message, true); }
     };
-    $('#rxf-cover').onchange = async e => {
+    $('#rxlv-cover').onchange = async e => {
       const f = e.target.files[0], c = sel(); e.target.value = ''; if (!f || !c) return;
       try { c.coverData = (await fileToJpeg(f, 800)).url; persist(); } catch (err) { say(err.message, true); }
     };
-    $('#rxf-audio').onchange = e => { audioFile = e.target.files[0] || null; if (audioFile) say('Audio dipilih: ' + audioFile.name); };
+    $('#rxlv-audio').onchange = e => { audioFile = e.target.files[0] || null; if (audioFile) say('Audio dipilih: ' + audioFile.name); };
 
     /* ---------- ekspor ---------- */
     const stamp = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().replace(/\D/g, '').slice(0, 14);
@@ -807,7 +908,7 @@
       if (!rc || !cv.captureStream) throw new Error('Browser ini belum mendukung perekaman video. Coba Chrome atau Safari terbaru.');
       if (forMotion && rc.ext !== 'mp4') throw new Error('Motion Photo butuh perekaman MP4. Perbarui Chrome, atau pakai Simpan Video Live.');
       let ac = null, node = null, stream = null, canvas = null;
-      const bar = $('#rxf-bar');
+      const bar = $('#rxlv-bar');
       try {
         if (withAudio) { const AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); ac.resume(); }
         say('Menyiapkan…');
@@ -859,7 +960,7 @@
     async function doExport(kind) {
       if (busy) return;
       busy = true; audio.pause();
-      const buttons = $$('.rxf-exp button'); buttons.forEach(b => b.disabled = true);
+      const buttons = $$('.rxlv-exp button'); buttons.forEach(b => b.disabled = true);
       try {
         if (kind === 'png') {
           say('Membuat foto…');
@@ -877,30 +978,39 @@
 
     /* ---------- aksi tombol ---------- */
     const actions = {
-      goexport() { openTab('out'); $('.rxf-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
-      pickphoto() { $('#rxf-photo').click(); },
-      pickcover() { $('#rxf-cover').click(); },
+      goexport() { tool = ''; sync(); openTab('out'); $('.rxlv-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+      pickphoto() { $('#rxlv-photo').click(); },
+      pickcover() { $('#rxlv-cover').click(); },
       anim(b) { running = !running; b.textContent = running ? 'Jeda gerak' : 'Gerakkan'; dirty = true; },
       listen() { listen((sel() || {}).track); },
       trend() { search('/api/ryntax-music?trending=1', 'Memuat trending…'); },
       typeown() { openTab('card'); const i = $('input[data-c=title]'); i.focus(); i.select(); },
       add() { if (S.cards.length >= MAX_CARDS) return; const n = S.cards.length, c = newCard(n + 1, { x: .5, y: .5, w: .34, rz: n % 2 ? 7 : -7, ry: n % 2 ? -16 : 16, rx: 4 }, n); S.cards.push(c); selected = c.uid; },
       dup() { const c = sel(); if (!c || S.cards.length >= MAX_CARDS) return say(`Maksimal ${MAX_CARDS} kartu.`, true); const d = Object.assign({}, c, { uid: newCard(0, {}, 0).uid, x: clamp(c.x + .08, 0, 1), y: clamp(c.y + .06, 0, 1) }); S.cards.push(d); selected = d.uid; },
-      front() { const c = sel(); if (c) S.cards.push(S.cards.splice(S.cards.indexOf(c), 1)[0]); },
-      back() { const c = sel(); if (c) S.cards.unshift(S.cards.splice(S.cards.indexOf(c), 1)[0]); },
+      front() { const c = sel(); if (!c) return; c.behind = false; S.cards.push(S.cards.splice(S.cards.indexOf(c), 1)[0]); say(mask ? 'Kartu dipindah ke depan karakter.' : 'Kartu dipindah ke lapisan paling atas.'); },
+      back() {
+        const c = sel(); if (!c) return; c.behind = true; S.cards.unshift(S.cards.splice(S.cards.indexOf(c), 1)[0]);
+        if (mask) return say('Kartu dipindah ke belakang karakter.');
+        actions.subject(); say('Agar kartu ada di belakang karakter, tandai dulu karakternya: ketuk Lingkari lalu gambar mengelilinginya.', true);
+      },
+      subject() { openTab('photo'); $('[data-pane=photo]').scrollTop = 0; say('Pilih Deteksi otomatis, atau Lingkari karakternya sendiri.'); },
+      auto() { autoMask(); },
+      undo() { if (history.length) restoreMask(history.pop()).then(saveMask); },
+      clearmask() { snapshot(); mask = null; maskChanged(); saveMask(); },
+      done() { tool = ''; lasso = null; dirty = true; say(mask ? 'Karakter sekarang di depan kartu.' : 'Belum ada area yang ditandai.', !mask); },
       del() { S.cards = S.cards.filter(c => c.uid !== selected); selected = S.cards.length ? S.cards[S.cards.length - 1].uid : null; audio.pause(); },
       video() { doExport('video'); }, motion() { doExport('motion'); }, png() { doExport('png'); },
       reset() {
         if (!window.confirm('Hapus semua pengaturan dan foto, lalu mulai dari awal?')) return;
-        S = defaults(); selected = S.cards[0].uid; photo = demoPhoto(); photoId = 'demo'; DB.set('photo', ''); audio.pause(); say('Studio dikembalikan ke awal.');
+        S = defaults(); selected = S.cards[0].uid; photo = demoPhoto(); photoId = 'demo'; DB.set('photo', ''); dropMask(); audio.pause(); say('Studio dikembalikan ke awal.');
       }
     };
 
-    root.querySelector('.rxf').addEventListener('click', e => {
+    root.querySelector('.rxlv').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || b.closest('form')) return;
       const d = b.dataset;
       if (busy && !d.tab) return;
-      if (d.tab) return openTab(d.tab);
+      if (d.tab) { if (d.tab !== 'photo' && tool) { tool = ''; lasso = null; dirty = true; sync(); } return openTab(d.tab); }
       if (d.use !== undefined) return useTrack(results[+d.use]);
       if (d.hear !== undefined) return listen(results[+d.hear]);
       if (d.get !== undefined) {
@@ -909,6 +1019,7 @@
         say('Meminta unduhan sesuai izin sumber lagu…'); document.body.appendChild(a); a.click(); a.remove(); return;
       }
       if (d.sel) return select(d.sel);
+      if (d.tool) { tool = tool === d.tool ? '' : d.tool; lasso = null; dirty = true; sync(); if (tool) say(tool === 'lasso' ? 'Gambar garis mengelilingi karakter di pratinjau, lalu angkat jari.' : 'Usap pada pratinjau. Area merah = berada di depan kartu.'); return; }
       if (d.tpl) applyTemplate(d.tpl);
       else if (d.tone) S.style.tone = d.tone;
       else if (d.filter) { const { name, ...f } = FILTERS[d.filter]; Object.assign(S.photo, f, { filter: d.filter }); }
@@ -922,7 +1033,7 @@
       sync(); persist();
     });
 
-    root.querySelector('.rxf').addEventListener('input', e => {
+    root.querySelector('.rxlv').addEventListener('input', e => {
       const el = e.target;
       if (el.dataset.k) {
         const v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
@@ -934,9 +1045,9 @@
       } else if (el.dataset.c) { const c = sel(); if (c) { c[el.dataset.c] = el.value; persist(); } }
     });
 
-    $('#rxf-form').addEventListener('submit', e => {
+    $('#rxlv-form').addEventListener('submit', e => {
       e.preventDefault();
-      const q = $('#rxf-q').value.trim(); if (!q) return say('Ketik judul lagu atau penyanyi dulu.', true);
+      const q = $('#rxlv-q').value.trim(); if (!q) return say('Ketik judul lagu atau penyanyi dulu.', true);
       search('/api/ryntax-music?type=all&q=' + encodeURIComponent(q), 'Mencari musik…');
     });
 
@@ -954,8 +1065,15 @@
     }
     cv.addEventListener('pointerdown', e => {
       if (busy) return;
-      const p = pos(e); pointers.set(e.pointerId, p);
+      const p = pos(e);
+      if (tool && pointers.size) return; /* saat menandai, satu jari saja */
+      pointers.set(e.pointerId, p);
       try { cv.setPointerCapture(e.pointerId); } catch (_) { /* pointer sintetis */ }
+      if (tool) {
+        snapshot(); if (!mask) mask = newMask();
+        if (tool === 'lasso') { lasso = [p]; drag = { kind: 'lasso' }; } else { drag = { kind: 'paint', p }; stroke(p, p); }
+        dirty = true; return;
+      }
       if (pointers.size > 1) return startDrag();
       const cap = S.caption, box = hit.capBox;
       if (box && Math.abs(p.x - cap.x * cv.width) < box.w / 2 + 12 && Math.abs(p.y - cap.y * cv.height) < box.h) { drag = { kind: 'cap', p, x: cap.x, y: cap.y }; return; }
@@ -967,6 +1085,8 @@
     cv.addEventListener('pointermove', e => {
       if (!pointers.has(e.pointerId) || !drag) return;
       const p = pos(e); pointers.set(e.pointerId, p);
+      if (drag.kind === 'lasso') { if (lasso) lasso.push(p); dirty = true; return; }
+      if (drag.kind === 'paint') { stroke(drag.p, p); drag.p = p; return; }
       if (drag.kind === 'pinch') {
         const [a, b] = Array.from(pointers.values()), c = sel(); if (!b || !c) return;
         c.w = +clamp(drag.w * Math.hypot(b.x - a.x, b.y - a.y) / drag.d, .18, .8).toFixed(3);
@@ -984,7 +1104,10 @@
       }
       dirty = true;
     });
-    const end = e => { if (!pointers.delete(e.pointerId)) return; startDrag(); if (!pointers.size) { sync(); persist(); } };
+    const end = e => {
+      if (!pointers.delete(e.pointerId)) return;
+      if (drag && (drag.kind === 'lasso' || drag.kind === 'paint')) { if (drag.kind === 'lasso') fillLasso(); lasso = null; drag = null; dirty = true; saveMask(); return; }
+      startDrag(); if (!pointers.size) { sync(); persist(); } };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
 
     const io = window.IntersectionObserver ? new IntersectionObserver(es => { visible = es[0].isIntersecting; dirty = true; }) : null;
@@ -1002,7 +1125,7 @@
     /* ---------- init ---------- */
     sync(); previewSize(); hit = draw(cv, 0, true);
     (async () => {
-      const [saved, savedPhoto] = await Promise.all([DB.get('state'), DB.get('photo')]);
+      const [saved, savedPhoto, savedMask] = await Promise.all([DB.get('state'), DB.get('photo'), DB.get('mask')]);
       if (!alive) return;
       if (saved && saved.v === 3) {
         const d = defaults();
@@ -1011,6 +1134,7 @@
         S = d; selected = S.cards[0] ? S.cards[0].uid : null;
       }
       if (savedPhoto) { const im = await loadImg(savedPhoto); if (im && alive) { photo = im; photoId = 'saved'; } }
+      if (savedMask) await restoreMask(savedMask);
       ready = true; dirty = true; sync();
       say(savedPhoto ? 'Proyek terakhir dimuat.' : 'Mulai dengan "Ganti foto", lalu isi lagu di tab Lagu.');
     })();
