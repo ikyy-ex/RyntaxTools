@@ -3203,12 +3203,20 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     let shown = null, anim = 0, dRid = 0, dk = 1, lastCr = 0, kcUntil = 0, tm = [], kT = [], cv = [], pO = {}, pL = {}, pM = {};
     const cam = () => { if (!fitC) fitCam(); camGo(home, false, .7, .9); };
     /* Kamera ikut pion: hitung geser (tx,ty dalam % kamera) agar titik papan (px,py dalam %) tampil di titik fokus (agak di atas tengah, supaya dadu di tengah layar tidak menutupi pion) dengan zoom lebih dekat */
-    const camFor = (px, py) => {
-      const g = fitC.g, scl = Math.min(1.1, fitC.sc * 1.42), u = (px - 50) / 100 * g.S * scl, v = (py - 50) / 100 * g.S * scl;
+    const camFor = (px, py, zm) => {
+      const g = fitC.g, scl = zm || Math.min(1.1, fitC.sc * 1.42), u = (px - 50) / 100 * g.S * scl, v = (py - 50) / 100 * g.S * scl;
       const x1 = u * Math.cos(g.RZ) - v * Math.sin(g.RZ), y1 = u * Math.sin(g.RZ) + v * Math.cos(g.RZ), y2 = y1 * Math.cos(g.RX), z2 = y1 * Math.sin(g.RX), k = g.pp / Math.max(60, g.pp - z2);
-      const sx = g.ox + (g.Wc / 2 + x1 - g.ox) * k, sy = g.oy + (g.Hc / 2 + y2 - g.oy) * k, fy = g.top + (g.lo - g.top) * .34;
+      /* titik fokus = TENGAH BADAN pion (setengah tinggi pion di atas tanah), bukan titik tanahnya, supaya pion benar-benar berada di titik fokus layar */
+      const sx = g.ox + (g.Wc / 2 + x1 - g.ox) * k, sy = g.oy + (g.Hc / 2 + y2 - g.oy) * k, fy = g.top + (g.lo - g.top) * .38 + 9.6 * (g.S / 100) * scl * k * .5;
       return { tx: (g.Wc / 2 - sx) / k / g.S * 100, ty: (fy - sy) / k / g.S * 100, s: scl };
     };
+    const FOLLOW_ZOOM = () => Math.min(1.1, fitC.sc * 1.42);
+    /* Set kamera langsung (tanpa pegas) -> dipakai saat mengikuti pion supaya tidak ada keterlambatan (lag) */
+    function camSet(t) {
+      if (CM.raf) { cancelAnimationFrame(CM.raf); CM.raf = 0; }
+      CM.tx = CM.x = t.tx; CM.ty = CM.y = t.ty; CM.ts = CM.s = t.s; CM.vx = CM.vy = CM.vs = 0; CM.on = true; CM.last = 0; camPaint();
+    }
+    const eio = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10); /* smootherstep: kecepatan & percepatan nol di ujung */
     const GQ = ['high', 'mid', 'low'], GN = { high: 'Tinggi', mid: 'Sedang', low: 'Rendah' };
     let gq = 'high'; try { gq = localStorage.getItem('rtyn-mono-gfx'); } catch (e) { }
     if (GQ.indexOf(gq) < 0) gq = document.documentElement.classList.contains('rt-lite') ? 'mid' : 'high';
@@ -3228,19 +3236,30 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       endWalk(true);
       const el = tk[j], bi = el.querySelector('.bi'), to = (from + steps) % 40, t0 = performance.now() + delay;
       const cn = document.createElement('i'); cn.className = 'cn'; cn.style.opacity = 0; bi.appendChild(cn);
-      const cf = !!fitC, w = cw = { j, to, cn, raf: 0, cf }; let sn = 0, started = false;
+      const cf = !!fitC, w = cw = { j, to, cn, raf: 0, cf }; let sn = 0;
       el.classList.add('walk');
-      const p0 = P(from);
+      /* Posisi pion (tanah) pada waktu tm: persis sama dengan yang digambar tiap frame */
+      const at = tm => { const pos = Math.max(0, Math.min(steps, (tm - t0) / stepMs)), s = Math.min(steps - 1, Math.floor(pos)), f = pos - s, a = P((from + s) % 40), b = P((from + s + 1) % 40); return [a[0] + (b[0] - a[0]) * f + OF[j][0], a[1] + (b[1] - a[1]) * f + OF[j][1], pos]; };
+      /* Jalur pion sudah diketahui di muka, jadi kamera memakai rata-rata berbobot (jendela Hann, simetris) jalur itu:
+         halus di tikungan petak, tanpa keterlambatan seperti pegas yang mengejar target bergerak. */
+      const KW = [.05, .15, .3, .5, .7, .85, 1, .85, .7, .5, .3, .15, .05], KS = KW.map((x, i) => (i - 6) / 6), WIN = .34, KSUM = KW.reduce((x, y) => x + y, 0);
+      const smooth = tm => { let x = 0, y = 0; for (let i = 0; i < KW.length; i++) { const q = at(tm + KS[i] * WIN * 1000); x += q[0] * KW[i]; y += q[1] * KW[i]; } return [x / KSUM, y / KSUM]; };
+      const LEAD = 700; let from0 = null; /* durasi zoom-in menuju pion sebelum mulai jalan (ms) */
       const fr = now => {
         if (cw !== w) return;
-        if (now < t0) { if (cf && !started && now > t0 - 450) { started = true; camGo(camFor(p0[0] + OF[j][0], p0[1] + OF[j][1]), false, .5, .7); } w.raf = requestAnimationFrame(fr); return; }
-        const pos = Math.min(steps, (now - t0) / stepMs), s = Math.min(steps - 1, Math.floor(pos)), f = pos - s;
-        const a = P((from + s) % 40), b = P((from + s + 1) % 40), x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, h = Math.sin(Math.PI * f);
-        tkSet(j, x + OF[j][0], y + OF[j][1]);
+        if (cf && fitC) {
+          const z = FOLLOW_ZOOM();
+          if (now < t0) {
+            if (now > t0 - LEAD) { if (!from0) from0 = { tx: CM.x, ty: CM.y, s: CM.s }; const a = eio((now - (t0 - LEAD)) / LEAD), F = camFor(at(t0)[0], at(t0)[1], z); camSet({ tx: from0.tx + (F.tx - from0.tx) * a, ty: from0.ty + (F.ty - from0.ty) * a, s: from0.s + (F.s - from0.s) * a }); }
+            w.raf = requestAnimationFrame(fr); return;
+          }
+          const c = smooth(now); camSet(camFor(c[0], c[1], z));
+        } else if (now < t0) { w.raf = requestAnimationFrame(fr); return; }
+        const q = at(now), pos = q[2], s = Math.min(steps - 1, Math.floor(pos)), f = pos - s, h = Math.sin(Math.PI * f);
+        tkSet(j, q[0], q[1]);
         bi.style.transform = 'translate(-50%,' + (-100 - 62 * h).toFixed(1) + '%) scale(' + (1 + .08 * h).toFixed(3) + ',' + (1 - .07 * h).toFixed(3) + ')';
         const c = Math.floor(pos + 1e-6); if (c > sn) { sn = c; cn.textContent = c; cn.style.opacity = 1; cn.style.animation = 'none'; void cn.offsetWidth; cn.style.animation = ''; X.snd('move'); }
-        if (cf) { started = true; camGo(camFor(x + OF[j][0], y + OF[j][1]), false, .42, .65); }
-        if (pos >= steps) { setTimeout(() => { if (cw === w) endWalk(true); }, 260); return; }
+        if (pos >= steps && !w.fin) { w.fin = 1; setTimeout(() => { if (cw === w) endWalk(true); }, 300); } /* kamera tetap mengendap (kecepatan -> 0) selama jeda ini */
         w.raf = requestAnimationFrame(fr);
       };
       w.raf = requestAnimationFrame(fr);
