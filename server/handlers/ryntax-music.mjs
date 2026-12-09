@@ -202,8 +202,9 @@ async function search(p) {
 }
 
 export default wrap(async req => {
-  const wait = rateLimit(req, 'music', 120); if (wait) return tooMany(wait);
   const stream = param(req, 'stream'), dl = param(req, 'download'), cover = param(req, 'cover');
+  /* permintaan audio (tiap potongan Range dihitung satu kali) punya jatah sendiri yang longgar, supaya lagu tidak tersendat kena batas 429 */
+  const wait = stream ? rateLimit(req, 'music-stream', 1500) : rateLimit(req, 'music', 120); if (wait) return tooMany(wait);
   if (cover) {
     const m = /^dr:([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/.exec(cover); if (!m) return fail('ID sampul tidak valid.', 400);
     try { const c = await driveCover(m[1]); return c || fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Sampul tidak tersedia.', 502); }
