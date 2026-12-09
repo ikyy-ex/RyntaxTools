@@ -1,619 +1,1023 @@
-/* RYNTAX LIVE MUSIC STUDIO — Foto Live Music v2
- * Cari musik (Koleksi Ryntax / Audius / Archive / Jamendo / iTunes), susun beberapa
- * kotak musik kaca (glassmorphism) yang melayang pelan ke atas-bawah dengan efek
- * kilau bintang, edit latar foto, lalu ekspor poster PNG.
+/* RYNTAX LIVE MUSIC STUDIO — Foto Live Music v3
+ * Poster "foto live": foto sendiri + kartu musik kaca miring 3D yang melayang, kilau bintang,
+ * lalu ekspor sebagai Video Live (MP4/WebM), Motion Photo (Android), atau foto PNG.
+ * Pratinjau dan hasil ekspor digambar oleh mesin yang sama (kanvas), jadi hasilnya sama persis.
  * Kontrak global: registerTool({ id, name, category, badge, description, keywords, icon, mount })
  */
 (function () {
   'use strict';
 
-  const CSS = `
-.rxl{--rx-bg:#0b1020;--rx-panel:rgba(17,24,43,.82);--rx-panel2:rgba(255,255,255,.05);--rx-line:rgba(148,163,255,.22);--rx-txt:#e8edff;--rx-mut:#9aa6c8;--rx-ac:#7c9cff;--rx-ac2:#a78bfa;--rx-gold:#fcd34d;color:var(--rx-txt);font-family:inherit;min-height:70vh}
-.rxl *{box-sizing:border-box}
-.rxl-hero{padding:20px 22px;border:1px solid var(--rx-line);border-radius:22px;margin-bottom:16px;background:radial-gradient(circle at 92% 0%,rgba(124,156,255,.28),transparent 46%),radial-gradient(circle at 8% 100%,rgba(167,139,250,.22),transparent 45%),linear-gradient(135deg,#141b36,#0a0d1c)}
-.rxl-kicker{font-size:.7rem;letter-spacing:.22em;color:#b8c6ff;font-weight:900;text-transform:uppercase}
-.rxl-hero h2{font-size:clamp(1.45rem,4.6vw,2.15rem);margin:8px 0 6px;font-weight:900;letter-spacing:.02em}
-.rxl-hero p{color:#c3cbe8;margin:0;line-height:1.55;font-size:.92rem;max-width:60ch}
-.rxl-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-@media(min-width:1080px){.rxl-grid{grid-template-columns:292px minmax(0,1fr) 316px}}
-.rxl-panel{border:1px solid var(--rx-line);border-radius:18px;background:var(--rx-panel);padding:15px;min-width:0;backdrop-filter:blur(14px)}
-.rxl-panel h3{margin:0 0 12px;font-size:.98rem;font-weight:900;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
-.rxl-panel h3 .dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--rx-ac),var(--rx-ac2));box-shadow:0 0 10px var(--rx-ac)}
-.rxl-field{width:100%;min-width:0;padding:11px 13px;border:1px solid var(--rx-line);border-radius:12px;background:#0e1530;color:var(--rx-txt);outline:none;font:inherit}
-.rxl-field:focus{border-color:var(--rx-ac)}
-.rxl-btn{border:0;border-radius:12px;padding:11px 15px;font-weight:800;background:linear-gradient(135deg,var(--rx-ac),var(--rx-ac2));color:#0b1026;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .12s ease,filter .12s ease}
-.rxl-btn:hover{filter:brightness(1.08)}
-.rxl-btn:active{transform:scale(.97)}
-.rxl-btn.alt{background:var(--rx-panel2);color:var(--rx-txt);border:1px solid var(--rx-line)}
-.rxl-btn.sm{padding:7px 10px;font-size:.78rem;border-radius:10px}
-.rxl-btn:disabled{opacity:.45;cursor:not-allowed}
-.rxl-form{display:grid;gap:8px}
-.rxl-row{display:flex;gap:8px}
-.rxl-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.rxl-chip{font-size:.68rem;font-weight:800;padding:4px 9px;border-radius:999px;border:1px solid var(--rx-line);color:var(--rx-mut);background:var(--rx-panel2)}
-.rxl-chip.ok{color:#86efac;border-color:rgba(134,239,172,.35)}
-.rxl-chip.err{color:#fca5a5;border-color:rgba(252,165,165,.35)}
-.rxl-results{display:grid;gap:8px;margin-top:12px;max-height:392px;overflow:auto;padding-right:2px}
-.rxl-results::-webkit-scrollbar{width:8px}.rxl-results::-webkit-scrollbar-thumb{background:rgba(148,163,255,.25);border-radius:8px}
-.rxl-track{display:flex;gap:10px;align-items:center;padding:9px;border:1px solid rgba(148,163,255,.14);border-radius:13px;background:var(--rx-panel2)}
-.rxl-track img{width:46px;height:46px;object-fit:cover;border-radius:10px;background:#1b2444;flex:none}
-.rxl-track .ph{width:46px;height:46px;border-radius:10px;background:#1b2444;display:flex;align-items:center;justify-content:center;color:#8fa3e8;flex:none}
-.rxl-track .meta{min-width:0;flex:1}
-.rxl-track b,.rxl-track small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rxl-track b{font-size:.84rem}
-.rxl-track small{color:var(--rx-mut);font-size:.72rem;margin-top:3px}
-.rxl-track .src{font-size:.6rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#b8c6ff;margin-right:5px}
-.rxl-track .acts{display:flex;gap:5px;flex:none}
-.rxl-status{font-size:.78rem;color:var(--rx-mut);margin-top:10px;line-height:1.5;min-height:1.2em}
-.rxl-status.warn{color:#fcd34d}
-/* ---- Stage ---- */
-.rxl-stage{position:relative;min-height:520px;border-radius:20px;overflow:hidden;border:1px solid var(--rx-line);background:radial-gradient(circle at 50% 0%,rgba(99,102,241,.28),transparent 58%),linear-gradient(150deg,#131a38,#070a16);padding:0}
-@media(max-width:640px){.rxl-stage{min-height:430px}}
-.rxl-bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;transform:scale(1);filter:blur(0) brightness(1);display:none}
-.rxl-tint{position:absolute;inset:0;background:linear-gradient(160deg,rgba(7,10,24,.28),rgba(20,14,48,.55));pointer-events:none}
-.rxl-sparks{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
-.rxl-spark{position:absolute;width:9px;height:9px;color:#7dd3fc;opacity:0;animation:rxlTw var(--sd,2.6s) ease-in-out var(--sdel,0s) infinite}
-.rxl-spark::before,.rxl-spark::after{content:"";position:absolute;inset:0;background:currentColor;clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);filter:drop-shadow(0 0 4px currentColor)}
-.rxl-spark::after{transform:rotate(90deg) scale(.55);opacity:.85}
-@keyframes rxlTw{0%,100%{opacity:0;transform:scale(.35) rotate(0deg)}45%{opacity:.95;transform:scale(1) rotate(45deg)}70%{opacity:.35;transform:scale(.7) rotate(70deg)}}
-.rxl-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#aeb9e6;text-align:center;padding:24px;z-index:1}
-.rxl-empty .big{width:64px;height:64px;border-radius:18px;border:1px dashed var(--rx-line);display:flex;align-items:center;justify-content:center;color:#8fa3e8}
-/* ---- Floating music cards (3D glassmorphism) ---- */
-.rxl-stage{perspective:1150px}
-.rxl-card{position:absolute;cursor:grab;touch-action:none;user-select:none;transform-style:preserve-3d}
-.rxl-card-float{animation:rxlFloat var(--dur,3.6s) ease-in-out var(--del,0s) infinite;transform-style:preserve-3d}
-.rxl-card.no-float .rxl-card-float{animation:none}
-@keyframes rxlFloat{0%,100%{transform:translateY(0) translateZ(0) scale(1)}50%{transform:translateY(calc(var(--amp,12px) * -1)) translateZ(18px) scale(1.015)}}
-.rxl-card-inner{position:relative;border:1px solid rgba(255,255,255,.38);border-radius:20px;background:linear-gradient(155deg,rgba(255,255,255,.26),rgba(160,180,255,.10) 48%,rgba(255,255,255,.08));backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);box-shadow:0 26px 55px rgba(2,6,23,.55),0 8px 22px rgba(2,6,23,.35),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -14px 28px rgba(120,140,255,.10);padding:12px;display:grid;gap:10px;transform:rotateX(var(--rx,8deg)) rotateY(var(--ry,-10deg)) rotateZ(calc(var(--rot,0deg) + var(--rz,0deg)));transform-style:preserve-3d;transition:box-shadow .2s ease,border-color .2s ease}
-.rxl-card-inner::before{content:"";position:absolute;left:10%;right:10%;top:0;height:38%;border-radius:20px 20px 50% 50%;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent);pointer-events:none}
-.rxl-card.selected .rxl-card-inner{border-color:rgba(125,211,252,.9);box-shadow:0 26px 60px rgba(2,6,23,.6),0 0 0 2px rgba(125,211,252,.45),inset 0 1px 0 rgba(255,255,255,.4)}
-.rxl-card.playing .rxl-card-inner{box-shadow:0 26px 60px rgba(76,29,149,.45),0 0 26px rgba(139,92,246,.28),inset 0 1px 0 rgba(255,255,255,.35)}
-.rxl-card-top{display:flex;justify-content:space-between;align-items:center;font-size:.6rem;font-weight:900;letter-spacing:.16em;color:rgba(255,255,255,.72)}
-.rxl-card-close{border:0;background:rgba(0,0,0,.25);color:#fff;width:20px;height:20px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
-.rxl-card-body{display:flex;gap:11px;align-items:center}
-.rxl-card-cover{width:62px;height:62px;border-radius:13px;object-fit:cover;background:#1b2444;flex:none;box-shadow:0 6px 18px rgba(0,0,0,.4)}
-.rxl-card-cover.ph{display:flex;align-items:center;justify-content:center;color:#8fa3e8}
-.rxl-card-meta{min-width:0;flex:1}
-.rxl-card-meta b{display:block;font-size:.84rem;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rxl-card-meta small{display:block;font-size:.68rem;color:rgba(255,255,255,.7);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rxl-eq{height:20px;display:flex;align-items:flex-end;gap:3px}
-.rxl-eq i{width:4px;border-radius:4px;background:linear-gradient(180deg,#c4b5fd,#7dd3fc);height:7px}
-.rxl-card.playing .rxl-eq i{animation:rxleq .72s ease-in-out infinite alternate}
-.rxl-card.playing .rxl-eq i:nth-child(2){animation-delay:.18s}.rxl-card.playing .rxl-eq i:nth-child(3){animation-delay:.36s}.rxl-card.playing .rxl-eq i:nth-child(4){animation-delay:.1s}
-@keyframes rxleq{from{height:5px}to{height:18px}}
-.rxl-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.rxl-card-foot .ctl{display:flex;align-items:center;gap:5px;flex:none}
-.rxl-mini-ctl{border:0;background:rgba(255,255,255,.12);color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.rxl-mini-ctl:hover{background:rgba(255,255,255,.24)}
-.rxl-card-play{border:0;width:34px;height:34px;border-radius:50%;background:#fff;color:#0b1026;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px rgba(0,0,0,.35)}
-.rxl-card-time{font-size:.66rem;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}
-/* ---- Player bar ---- */
-.rxl-pbar{display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px 13px;border:1px solid var(--rx-line);border-radius:15px;background:var(--rx-panel2)}
-.rxl-pbar button{border:0;background:transparent;color:var(--rx-txt);cursor:pointer;padding:6px;display:flex;align-items:center}
-.rxl-pbar .main{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--rx-ac),var(--rx-ac2));color:#0b1026}
-.rxl-pbar input[type=range]{flex:1;min-width:0;accent-color:var(--rx-ac)}
-.rxl-pbar .tm{font-size:.7rem;color:var(--rx-mut);font-variant-numeric:tabular-nums}
-/* ---- Settings tabs ---- */
-.rxl-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.rxl-tab{border:1px solid var(--rx-line);background:var(--rx-panel2);color:var(--rx-mut);border-radius:10px;padding:7px 11px;font-size:.76rem;font-weight:800;cursor:pointer}
-.rxl-tab.on{background:linear-gradient(135deg,var(--rx-ac),var(--rx-ac2));color:#0b1026;border-color:transparent}
-.rxl-set{display:none;gap:12px}
-.rxl-set.on{display:grid}
-.rxl-set label{display:grid;gap:5px;font-size:.76rem;font-weight:700;color:#c7d0ee}
-.rxl-set .lab-row{display:flex;justify-content:space-between;font-size:.72rem;color:var(--rx-mut);font-weight:800}
-.rxl-set input[type=range]{width:100%;accent-color:var(--rx-ac)}
-.rxl-set input[type=text],.rxl-set select{width:100%}
-.rxl-actions{display:flex;flex-wrap:wrap;gap:7px}
-.rxl-hint{font-size:.72rem;color:var(--rx-mut);line-height:1.55;border:1px dashed var(--rx-line);border-radius:12px;padding:9px 11px}
-.rxl-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(max-width:560px){.rxl-grid2{grid-template-columns:1fr}}
-.rxl-swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer}
-.rxl-swatch.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
-.rxl-stagewrap{position:relative}
-@media(prefers-reduced-motion:reduce){.rxl-card-float,.rxl-spark,.rxl-card.playing .rxl-eq i{animation:none !important}}
-`;
+  /* ===================== konstanta ===================== */
+  const FONT = '"Plus Jakarta Sans","Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  const CARD_RATIO = 1.69; /* tinggi / lebar kartu */
+  const TAU = Math.PI * 2;
+  const RATIOS = { '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1] };
+  const MAX_CARDS = 6;
 
-  const SVG = {
-    play: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
-    pause: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>',
-    plus: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-    close: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    note: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
-    prev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.5 10 12l9 6.5zM6 5h2.5v14H6z"/></svg>',
-    next: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.5 14 12l-9 6.5zM15.5 5H18v14h-2.5z"/></svg>',
-    image: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 18 5-5 3 3 3-3 3 3"/></svg>',
-    dl: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
-    spark: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg>',
-    up: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
-    down: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>',
-    dup: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>'
+  /* posisi: x,y = titik tengah (0..1), w = lebar relatif, rz/ry/rx = derajat */
+  const TEMPLATES = {
+    video: { name: 'Melayang', slots: [
+      { x: .83, y: .215, w: .33, rz: -11, ry: -20, rx: 5 },
+      { x: .45, y: .158, w: .31, rz: 11, ry: 16, rx: 7 },
+      { x: .18, y: .41, w: .32, rz: -6, ry: 20, rx: 3 },
+      { x: .17, y: .73, w: .32, rz: -10, ry: 18, rx: -4 }] },
+    trio: { name: 'Trio', slots: [
+      { x: .24, y: .20, w: .38, rz: -9, ry: 18, rx: 6 },
+      { x: .76, y: .31, w: .36, rz: 8, ry: -18, rx: 5 },
+      { x: .27, y: .74, w: .40, rz: 7, ry: 16, rx: -5 }] },
+    duo: { name: 'Duo', slots: [
+      { x: .28, y: .22, w: .44, rz: -8, ry: 16, rx: 6 },
+      { x: .70, y: .76, w: .44, rz: 8, ry: -16, rx: -5 }] },
+    solo: { name: 'Solo', slots: [{ x: .5, y: .66, w: .58, rz: -4, ry: 12, rx: 4 }] }
   };
 
-  const RATIOS = { '9:16': [1080, 1920], '1:1': [1080, 1080], '4:5': [1080, 1350], '16:9': [1920, 1080] };
-  const POS = [[20, 12], [57, 9], [9, 44], [55, 46], [27, 71], [66, 68], [13, 26], [72, 28]];
-  const LS_KEY = 'rxl-studio-v1';
+  const FILTERS = {
+    asli: { name: 'Asli', bright: 0, contrast: 0, sat: 0, warm: 0, vig: 0, fade: 0 },
+    senja: { name: 'Senja', bright: -6, contrast: 10, sat: -8, warm: 38, vig: 45, fade: 40 },
+    sinema: { name: 'Sinema', bright: -10, contrast: 20, sat: -18, warm: 12, vig: 55, fade: 35 },
+    lembut: { name: 'Lembut', bright: 8, contrast: -12, sat: -10, warm: 10, vig: 15, fade: 10 },
+    malam: { name: 'Malam', bright: -18, contrast: 8, sat: -12, warm: -32, vig: 50, fade: 40 },
+    mono: { name: 'Mono', bright: 0, contrast: 14, sat: -100, warm: 0, vig: 40, fade: 25 }
+  };
+
+  const defaults = () => ({
+    v: 3,
+    photo: { zoom: 1, px: 0, py: 0, blur: 0, filter: 'senja', bright: -6, contrast: 10, sat: -8, warm: 38, vig: 45, fade: 40 },
+    style: { glass: 55, tone: 'auto', corner: 9 },
+    motion: { float: 55, speed: 2, sheen: true },
+    spark: { on: true, count: 6, size: 100, color: '#ffffff' },
+    brand: { show: true, text: 'Ryntax' },
+    caption: { text: '', x: .52, y: .62, size: 56, angle: 14 },
+    out: { ratio: '9:16', dur: 6, res: 1080, audio: 'none', audioAt: 0 },
+    template: 'video',
+    cards: TEMPLATES.video.slots.map((s, i) => newCard(i + 1, s, i))
+  });
+
+  function newCard(n, slot, i) {
+    return Object.assign({ uid: 'c' + Date.now().toString(36) + n + Math.random().toString(36).slice(2, 5), track: null, title: 'Judul Lagu ' + n, artist: 'Nama Penyanyi', coverData: '', progress: [38, 62, 55, 44, 50, 33][i % 6], liked: false }, slot);
+  }
+
+  /* ===================== penyimpanan (IndexedDB) ===================== */
+  const DB = {
+    open() {
+      return this._p || (this._p = new Promise((ok, no) => {
+        const r = indexedDB.open('rx-fotolive', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+      }));
+    },
+    async get(k) { try { const db = await this.open(); return await new Promise(ok => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); } catch (e) { return undefined; } },
+    async set(k, v) { try { const db = await this.open(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) { /* mode privat: abaikan */ } }
+  };
+
+  /* ===================== util gambar ===================== */
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const loadImg = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+
+  function rrect(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+
+  /* box blur 3x (mendekati gaussian) — dipakai agar sama di semua browser, termasuk yang tidak punya ctx.filter */
+  function blurData(img, r) {
+    const { data: d, width: w, height: h } = img; if (r < 1) return img;
+    const tmp = new Uint8ClampedArray(d.length);
+    const pass = (src, dst, len, lines, step, lineStep) => {
+      const div = 2 * r + 1;
+      for (let l = 0; l < lines; l++) {
+        const base = l * lineStep;
+        for (let ch = 0; ch < 4; ch++) {
+          let sum = 0;
+          for (let i = -r; i <= r; i++) sum += src[base + clamp(i, 0, len - 1) * step + ch];
+          for (let i = 0; i < len; i++) {
+            dst[base + i * step + ch] = sum / div;
+            sum += src[base + Math.min(len - 1, i + r + 1) * step + ch] - src[base + Math.max(0, i - r) * step + ch];
+          }
+        }
+      }
+    };
+    for (let k = 0; k < 3; k++) { pass(d, tmp, w, h, 4, w * 4); pass(tmp, d, h, w, w * 4, 4); }
+    return img;
+  }
+
+  function blurredCopy(src, divisor, radius) {
+    const c = mk(src.width / divisor, src.height / divisor), x = c.getContext('2d', { willReadFrequently: true });
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(src, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height);
+    x.putImageData(blurData(d, Math.max(1, Math.round(radius))), 0, 0);
+    return c;
+  }
+
+  function grade(ctx, W, H, p) {
+    if (!p.bright && !p.contrast && !p.sat && !p.warm) return;
+    const img = ctx.getImageData(0, 0, W, H), d = img.data;
+    const b = p.bright * 1.1, k = 1 + p.contrast / 130, s = 1 + p.sat / 100, w = p.warm / 100;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i], g = d[i + 1], bl = d[i + 2];
+      const l = .299 * r + .587 * g + .114 * bl;
+      r = l + (r - l) * s; g = l + (g - l) * s; bl = l + (bl - l) * s;
+      r += w * 34; g += w * 9; bl -= w * 34;
+      d[i] = (r - 128) * k + 128 + b; d[i + 1] = (g - 128) * k + 128 + b; d[i + 2] = (bl - 128) * k + 128 + b;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  /* latar bawaan (sebelum pengguna memilih foto): langit senja */
+  function demoPhoto() {
+    const c = mk(900, 1600), x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, 1600);
+    [[0, '#56687f'], [.34, '#b99d86'], [.52, '#e7a45c'], [.62, '#7a4a2c'], [1, '#150f0c']].forEach(s => g.addColorStop(s[0], s[1]));
+    x.fillStyle = g; x.fillRect(0, 0, 900, 1600);
+    const sun = x.createRadialGradient(650, 760, 0, 650, 760, 360);
+    sun.addColorStop(0, 'rgba(255,250,225,1)'); sun.addColorStop(.14, 'rgba(255,214,140,.95)'); sun.addColorStop(1, 'rgba(255,150,60,0)');
+    x.fillStyle = sun; x.fillRect(0, 0, 900, 1600);
+    x.strokeStyle = 'rgba(30,22,20,.55)'; x.lineWidth = 4;
+    for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(-20, 60 + i * 90); x.quadraticCurveTo(450, 300 + i * 80, 920, 360 + i * 100); x.stroke(); }
+    x.fillStyle = '#1a120e'; x.beginPath(); x.moveTo(0, 1060); x.lineTo(900, 930); x.lineTo(900, 1600); x.lineTo(0, 1600); x.fill();
+    return c;
+  }
+
+  const coverCache = new Map();
+  function demoCover(i) {
+    const key = 'demo' + i; if (coverCache.has(key)) return coverCache.get(key);
+    const pal = [['#d9d4cc', '#5d636b'], ['#f0b27a', '#7a3b2e'], ['#8fa6b8', '#1f2a38'], ['#c8423b', '#4d1210'], ['#a8b88a', '#34452f'], ['#b9a2c9', '#3a2a4f']][i % 6];
+    const c = mk(600, 600), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 400, 600);
+    g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]); x.fillStyle = g; x.fillRect(0, 0, 600, 600);
+    x.fillStyle = 'rgba(255,255,255,.22)';
+    for (let r = 220; r > 40; r -= 60) { x.beginPath(); x.arc(420, 190, r, 0, TAU); x.fill(); }
+    x.fillStyle = 'rgba(255,255,255,.9)'; x.font = `800 150px ${FONT}`; x.fillText('♫', 60, 530);
+    coverCache.set(key, c); return c;
+  }
+
+  /* ===================== mesin render ===================== */
+  function createRenderer() {
+    const glc = mk(2, 2);
+    let gl = null, prog, buf, aPos, aUv;
+    const textures = new Map();
+    try {
+      gl = glc.getContext('webgl', { premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true });
+      if (gl) {
+        const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+        prog = gl.createProgram();
+        gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec2 uv;varying vec2 v;void main(){v=uv;gl_Position=vec4(p.xy*p.z,0.,p.z);}'));
+        gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}'));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) gl = null;
+        else { gl.useProgram(prog); buf = gl.createBuffer(); aPos = gl.getAttribLocation(prog, 'p'); aUv = gl.getAttribLocation(prog, 'uv'); }
+      }
+    } catch (e) { gl = null; }
+
+    function drawWarped(ctx, id, tex, ver, quad, W, H) {
+      if (!gl || gl.isContextLost()) { /* cadangan tanpa WebGL: miring afin */
+        const [tl, tr, , bl] = quad;
+        ctx.save(); ctx.transform((tr.x - tl.x) / tex.width, (tr.y - tl.y) / tex.width, (bl.x - tl.x) / tex.height, (bl.y - tl.y) / tex.height, tl.x, tl.y);
+        ctx.drawImage(tex, 0, 0); ctx.restore(); return;
+      }
+      if (glc.width !== W || glc.height !== H) { glc.width = W; glc.height = H; }
+      let t = textures.get(id);
+      if (!t) {
+        t = { tex: gl.createTexture(), ver: '' }; textures.set(id, t);
+        gl.bindTexture(gl.TEXTURE_2D, t.tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, t.tex);
+      if (t.ver !== ver) { gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tex); t.ver = ver; }
+      const uv = [[0, 0], [1, 0], [1, 1], [0, 1]], data = [];
+      [0, 1, 3, 3, 1, 2].forEach(i => data.push(quad[i].x / W * 2 - 1, 1 - quad[i].y / H * 2, quad[i].w, uv[i][0], uv[i][1]));
+      gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STREAM_DRAW);
+      gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 20, 0);
+      gl.enableVertexAttribArray(aUv); gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 20, 12);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      const xs = quad.map(p => p.x), ys = quad.map(p => p.y);
+      const x0 = clamp(Math.floor(Math.min(...xs)), 0, W), y0 = clamp(Math.floor(Math.min(...ys)), 0, H);
+      const x1 = clamp(Math.ceil(Math.max(...xs)), 0, W), y1 = clamp(Math.ceil(Math.max(...ys)), 0, H);
+      if (x1 > x0 && y1 > y0) ctx.drawImage(glc, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    }
+
+    /* ---- latar ---- */
+    let bgKey = '', bg = null, glassBg = null, tint = [150, 130, 115];
+    function background(W, H, S, photo, photoId) {
+      const p = S.photo, key = [W, H, photoId, p.zoom, p.px, p.py, p.blur, p.bright, p.contrast, p.sat, p.warm, p.vig, p.fade].join('|');
+      if (key === bgKey) return;
+      bgKey = key; bg = mk(W, H);
+      const x = bg.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
+      const iw = photo.naturalWidth || photo.width, ih = photo.naturalHeight || photo.height;
+      const sc = Math.max(W / iw, H / ih) * p.zoom, dw = iw * sc, dh = ih * sc;
+      x.drawImage(photo, (W - dw) / 2 + p.px * (dw - W) / 2, (H - dh) / 2 + p.py * (dh - H) / 2, dw, dh);
+      if (p.blur > 0) { const b = blurredCopy(bg, 4, p.blur * W / 1080); x.drawImage(b, 0, 0, W, H); }
+      grade(x, W, H, p);
+      if (p.vig) {
+        const g = x.createRadialGradient(W / 2, H * .46, Math.min(W, H) * .32, W / 2, H * .5, Math.hypot(W, H) * .6);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(8,4,2,${p.vig / 110})`); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      }
+      if (p.fade) {
+        const g = x.createLinearGradient(0, H * .55, 0, H);
+        g.addColorStop(0, 'rgba(10,6,3,0)'); g.addColorStop(1, `rgba(10,6,3,${p.fade / 108})`); x.fillStyle = g; x.fillRect(0, H * .55, W, H * .45);
+      }
+      glassBg = blurredCopy(bg, 8, 5 * W / 1080);
+      const one = mk(1, 1).getContext('2d'); one.drawImage(glassBg, 0, 0, 1, 1);
+      tint = Array.from(one.getImageData(0, 0, 1, 1).data).slice(0, 3);
+    }
+
+    /* ---- muka kartu (datar), lalu dimiringkan ---- */
+    const faces = new Map();
+    function face(card, idx, S, cover, coverId, pw, progress) {
+      const dur = (card.track && card.track.duration) || 215;
+      const ver = [pw, card.title, card.artist, coverId, card.liked, progress.toFixed(3), dur, S.style.glass, S.style.corner, S.brand.text].join('|');
+      const hit = faces.get(card.uid); if (hit && hit.ver === ver) return hit;
+      const PAD = 4, U = pw / 1000, c = mk(pw + PAD * 2, pw * CARD_RATIO + PAD * 2), x = c.getContext('2d');
+      x.translate(PAD, PAD); x.scale(U, U); x.imageSmoothingQuality = 'high';
+      const W = 1000, H = 1000 * CARD_RATIO, R = S.style.corner * 10, a = S.style.glass / 100;
+      x.beginPath(); rrect(x, 0, 0, W, H, R);
+      let g = x.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, `rgba(255,255,255,${.08 + a * .2})`); g.addColorStop(.45, `rgba(255,255,255,${.02 + a * .08})`); g.addColorStop(1, `rgba(255,255,255,${.04 + a * .14})`);
+      x.fillStyle = g; x.fill();
+      /* tepi kaca */
+      g = x.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.35, 'rgba(255,255,255,.28)'); g.addColorStop(.7, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,.75)');
+      x.strokeStyle = g; x.lineWidth = 11; x.beginPath(); rrect(x, 6, 6, W - 12, H - 12, R - 5); x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 22; x.beginPath(); rrect(x, 24, 24, W - 48, H - 48, R - 20); x.stroke();
+
+      const white = al => `rgba(255,255,255,${al})`;
+      x.textBaseline = 'alphabetic';
+      /* merek + menu */
+      headphones(x, 100, 90, 28, white(.92));
+      x.fillStyle = white(.92); x.font = `600 44px ${FONT}`; x.fillText(String(S.brand.text || '').slice(0, 18), 145, 106);
+      [0, 1, 2].forEach(i => { x.beginPath(); x.arc(852 + i * 30, 90, 8, 0, TAU); x.fill(); });
+      /* sampul */
+      const CX = 75, CY = 155, CS = 850;
+      x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 40 * U; x.shadowOffsetY = 18 * U;
+      x.fillStyle = '#222'; x.beginPath(); rrect(x, CX, CY, CS, CS, 46); x.fill(); x.restore();
+      x.save(); x.beginPath(); rrect(x, CX, CY, CS, CS, 46); x.clip();
+      const iw = cover.naturalWidth || cover.width || 1, ih = cover.naturalHeight || cover.height || 1, sc = Math.max(CS / iw, CS / ih);
+      x.drawImage(cover, CX + (CS - iw * sc) / 2, CY + (CS - ih * sc) / 2, iw * sc, ih * sc);
+      x.restore();
+      /* judul */
+      const fit = (t, max) => { t = String(t || ''); if (x.measureText(t).width <= max) return t; while (t && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+      x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 12 * U;
+      x.fillStyle = '#fff'; x.font = `700 72px ${FONT}`; x.fillText(fit(card.title, 740), 78, 1118);
+      x.fillStyle = white(.68); x.font = `500 52px ${FONT}`; x.fillText(fit(card.artist, 740), 78, 1192);
+      heart(x, 890, 1150, 34, card.liked);
+      /* progres */
+      const bar = (y, f, h) => {
+        x.lineCap = 'round'; x.lineWidth = h;
+        x.strokeStyle = white(.32); x.beginPath(); x.moveTo(80, y); x.lineTo(920, y); x.stroke();
+        x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(80, y); x.lineTo(80 + 840 * f, y); x.stroke();
+      };
+      bar(1272, progress, 13);
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(80 + 840 * progress, 1272, 21, 0, TAU); x.fill();
+      const tm = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+      x.fillStyle = white(.62); x.font = `500 36px ${FONT}`;
+      x.fillText(tm(dur * progress), 80, 1337); x.textAlign = 'right'; x.fillText('-' + tm(dur * (1 - progress)), 920, 1337); x.textAlign = 'left';
+      /* kontrol */
+      x.fillStyle = '#fff';
+      const tri = (px, py, w, h, dir) => { x.beginPath(); x.moveTo(px, py - h); x.lineTo(px + w * dir, py); x.lineTo(px, py + h); x.closePath(); x.fill(); };
+      tri(320, 1448, -58, 40, 1); tri(265, 1448, -58, 40, 1);
+      x.beginPath(); rrect(x, 458, 1394, 30, 108, 9); rrect(x, 515, 1394, 30, 108, 9); x.fill();
+      tri(680, 1448, 58, 40, 1); tri(735, 1448, 58, 40, 1);
+      /* volume */
+      x.fillStyle = white(.8);
+      x.beginPath(); x.moveTo(78, 1578); x.lineTo(94, 1578); x.lineTo(114, 1560); x.lineTo(114, 1620); x.lineTo(94, 1602); x.lineTo(78, 1602); x.closePath(); x.fill();
+      x.lineCap = 'round'; x.lineWidth = 10; x.strokeStyle = white(.3); x.beginPath(); x.moveTo(150, 1590); x.lineTo(850, 1590); x.stroke();
+      x.strokeStyle = white(.85); x.beginPath(); x.moveTo(150, 1590); x.lineTo(640, 1590); x.stroke();
+      x.lineWidth = 8; [18, 34].forEach(r => { x.beginPath(); x.arc(884, 1590, r, -.8, .8); x.stroke(); });
+      const out = { canvas: c, ver, pad: PAD, pw };
+      faces.set(card.uid, out); return out;
+    }
+
+    function headphones(x, cx, cy, r, color) {
+      x.save(); x.strokeStyle = color; x.fillStyle = color; x.lineWidth = r * .22; x.lineCap = 'round';
+      x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.stroke();
+      x.beginPath(); x.arc(cx, cy + r * .08, r * .5, Math.PI, 0); x.stroke();
+      x.beginPath(); rrect(x, cx - r * .62, cy, r * .28, r * .48, r * .1); rrect(x, cx + r * .34, cy, r * .28, r * .48, r * .1); x.fill();
+      x.restore();
+    }
+    function heart(x, cx, cy, r, fill) {
+      x.save(); x.beginPath();
+      x.moveTo(cx, cy + r * .85);
+      x.bezierCurveTo(cx - r * 1.5, cy - r * .15, cx - r * .7, cy - r * 1.25, cx, cy - r * .4);
+      x.bezierCurveTo(cx + r * .7, cy - r * 1.25, cx + r * 1.5, cy - r * .15, cx, cy + r * .85);
+      if (fill) { x.fillStyle = '#ff4d67'; x.fill(); } else { x.strokeStyle = '#fff'; x.lineWidth = 7; x.stroke(); }
+      x.restore();
+    }
+
+    function star(ctx, x, y, r, alpha, color, spin) {
+      if (alpha <= .01) return;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(spin); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * .55);
+      g.addColorStop(0, color); g.addColorStop(.25, color + '66'); g.addColorStop(1, color + '00');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * .55, 0, TAU); ctx.fill();
+      ctx.fillStyle = color;
+      for (let i = 0; i < 4; i++) {
+        const len = i % 2 ? r * .8 : r * 1.15;
+        ctx.beginPath(); ctx.moveTo(-r * .06, 0); ctx.lineTo(0, -len); ctx.lineTo(r * .06, 0); ctx.closePath(); ctx.fill();
+        ctx.rotate(Math.PI / 2);
+      }
+      ctx.restore();
+    }
+
+    /* geometri kartu pada detik t. Semua gerak berulang pas dalam durasi klip (loop mulus). */
+    function geometry(card, idx, W, H, S, t) {
+      const unit = Math.min(W, H * .5625), D = S.out.dur;
+      const cycles = Math.max(1, Math.round(S.motion.speed * D / 6));
+      const ph = idx * 1.7, a = TAU * cycles * t / D + ph, m = S.motion.float / 100;
+      const w = card.w * unit, h = w * CARD_RATIO;
+      const cx = card.x * W + Math.cos(a) * m * unit * .006;
+      const cy = card.y * H + Math.sin(a) * m * unit * .028;
+      const rx = (card.rx + Math.cos(a) * m * 4) * Math.PI / 180;
+      const ry = (card.ry + Math.sin(a + .9) * m * 6) * Math.PI / 180;
+      const rz = (card.rz + Math.sin(a + 2) * m * 1.6) * Math.PI / 180;
+      const F = unit * 1.9;
+      const project = (lx, ly, lz) => {
+        let y = ly * Math.cos(rx) - lz * Math.sin(rx), z = ly * Math.sin(rx) + lz * Math.cos(rx);
+        const xx = lx * Math.cos(ry) + z * Math.sin(ry); z = -lx * Math.sin(ry) + z * Math.cos(ry);
+        const X = xx * Math.cos(rz) - y * Math.sin(rz), Y = xx * Math.sin(rz) + y * Math.cos(rz);
+        const wv = (F - z) / F;
+        return { x: cx + X / wv, y: cy + Y / wv, w: wv };
+      };
+      const outline = lz => {
+        const r = w * S.style.corner / 100, pts = [], hw = w / 2, hh = h / 2;
+        [[hw - r, -hh + r, -90], [hw - r, hh - r, 0], [-hw + r, hh - r, 90], [-hw + r, -hh + r, 180]].forEach(([ax, ay, start]) => {
+          for (let i = 0; i <= 8; i++) { const an = (start + i * 11.25) * Math.PI / 180; pts.push(project(ax + Math.cos(an) * r, ay + Math.sin(an) * r, lz)); }
+        });
+        return pts;
+      };
+      return { w, h, cx, cy, unit, project, outline, front: outline(0), a };
+    }
+    const path = (ctx, pts) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); };
+
+    /* opts: { S, photo, photoId, cover(card, i) -> [img, id], t, selected, guides } */
+    function render(canvas, opts) {
+      const { S, t } = opts, W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d'), D = S.out.dur;
+      background(W, H, S, opts.photo, opts.photoId);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(bg, 0, 0);
+      const geos = S.cards.map((card, i) => {
+        const g = geometry(card, i, W, H, S, t), { unit } = g;
+        const thick = outlineThick(g);
+        /* bayangan jatuh */
+        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = unit * .055; ctx.shadowOffsetX = W * 3; ctx.shadowOffsetY = unit * .022;
+        ctx.fillStyle = '#000'; path(ctx, g.front.map(p => ({ x: p.x - W * 3, y: p.y }))); ctx.fill(); ctx.restore();
+        /* ketebalan kaca */
+        ctx.fillStyle = 'rgba(255,255,255,.2)'; path(ctx, thick); ctx.fill();
+        /* kaca buram: potongan latar yang diburamkan */
+        ctx.save(); path(ctx, g.front); ctx.clip();
+        ctx.drawImage(glassBg, 0, 0, W, H);
+        const tone = S.style.tone;
+        ctx.fillStyle = tone === 'dark' ? 'rgba(12,10,12,.5)' : tone === 'light' ? 'rgba(255,255,255,.2)' : `rgba(${tint.map(v => Math.round(v * .62 + 24)).join(',')},.34)`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+        /* isi kartu */
+        const dur = (card.track && card.track.duration) || 215;
+        const prog = clamp(card.progress / 100 + Math.floor(t * 4) / 4 / dur, 0, 1);
+        const [img, imgId] = opts.cover(card, i);
+        const pw = Math.round(Math.min(1100, card.w * unit * 1.2));
+        const f = face(card, i, S, img, imgId, pw, prog);
+        const e = f.pad * g.w / f.pw, hw = g.w / 2 + e, hh = g.h / 2 + e;
+        drawWarped(ctx, card.uid, f.canvas, f.ver, [g.project(-hw, -hh, 0), g.project(hw, -hh, 0), g.project(hw, hh, 0), g.project(-hw, hh, 0)], W, H);
+        /* kilap menyapu */
+        if (S.motion.sheen) {
+          const k = ((t / D + i * .23) % 1) * 3.2 - 1.1;
+          const x0 = g.cx + k * g.w, gr = ctx.createLinearGradient(x0 - g.w * .35, g.cy - g.w * .2, x0 + g.w * .35, g.cy + g.w * .2);
+          gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.13)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.save(); path(ctx, g.front); ctx.clip(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.restore();
+        }
+        return g;
+      });
+
+      /* kilau bintang */
+      if (S.spark.on) {
+        const unit = Math.min(W, H * .5625), cyc = Math.max(1, Math.round(D / 2.2));
+        for (let i = 0; i < S.spark.count; i++) {
+          const wave = Math.sin(TAU * cyc * t / D + i * 2.4);
+          let p, r = unit * (.052 - (i % 3) * .006) * S.spark.size / 100, al = .55 + .45 * wave;
+          if (i < geos.length) { const g = geos[i], side = S.cards[i].x > .62 || i % 2 === 0 ? 1 : -1; p = g.project(side * g.w * .42, -g.h * .46, 0); }
+          else { p = { x: (((i * 0.618034 + .13) % 1) * .9 + .05) * W, y: (((i * 0.754877 + .31) % 1) * .8 + .06) * H }; r *= .6; al = Math.max(0, wave); }
+          star(ctx, p.x, p.y, r * (.8 + .2 * wave), al, S.spark.color, wave * .12);
+        }
+      }
+
+      /* teks bebas */
+      const cap = S.caption; let capBox = null;
+      if (cap.text) {
+        const unit = Math.min(W, H * .5625), fs = cap.size * unit / 1080;
+        ctx.save(); ctx.translate(cap.x * W, cap.y * H); ctx.rotate(cap.angle * Math.PI / 180);
+        ctx.font = `800 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = fs * .28; ctx.shadowOffsetY = fs * .06;
+        ctx.fillStyle = '#fff'; ctx.fillText(cap.text, 0, 0);
+        capBox = { w: ctx.measureText(cap.text).width, h: fs * 1.5 };
+        ctx.restore();
+      }
+
+      /* tanda merek bawah */
+      if (S.brand.show && S.brand.text) {
+        const unit = Math.min(W, H * .5625), fs = unit * .043;
+        ctx.save(); ctx.font = `600 ${fs}px ${FONT}`; ctx.textBaseline = 'middle'; ctx.globalAlpha = .82;
+        const tw = ctx.measureText(S.brand.text).width, total = tw + fs * 1.7, x = (W - total) / 2, y = H - unit * .08;
+        ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = fs * .3;
+        headphones(ctx, x + fs * .6, y, fs * .55, '#fff'); ctx.fillStyle = '#fff'; ctx.fillText(S.brand.text, x + fs * 1.7, y + fs * .04);
+        ctx.restore();
+      }
+
+      /* penanda pilihan (hanya pratinjau) */
+      const si = S.cards.findIndex(c => c.uid === opts.selected);
+      if (opts.guides && si >= 0) {
+        const g = geos[si], lw = Math.max(2, W / 260);
+        ctx.save(); ctx.lineWidth = lw; ctx.setLineDash([lw * 4, lw * 3]); ctx.strokeStyle = '#ffb45e';
+        path(ctx, g.outline(0)); ctx.stroke(); ctx.restore();
+      }
+      return { polys: geos.map(g => g.front), capBox };
+    }
+    function outlineThick(g) {
+      const back = g.outline(-g.w * .045), dx = g.w * .016, dy = g.w * .018;
+      return back.map((p, i) => ({ x: p.x + (g.front[i].x < g.cx ? -dx : dx), y: p.y + (g.front[i].y < g.cy ? -dy : dy) }));
+    }
+
+    function destroy() {
+      textures.clear(); faces.clear(); bg = glassBg = null; bgKey = '';
+      if (gl) { const l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); }
+    }
+    return { render, destroy, forget: () => faces.clear() };
+  }
+
+  /* Motion Photo (format Google): JPEG + metadata XMP + MP4 ditempel di akhir */
+  async function makeMotionPhoto(jpgBlob, mp4Blob) {
+    const jpg = new Uint8Array(await jpgBlob.arrayBuffer()), vlen = mp4Blob.size;
+    if (jpg[0] !== 0xFF || jpg[1] !== 0xD8) throw new Error('bukan JPEG');
+    let off = 2; if (jpg[2] === 0xFF && jpg[3] === 0xE0) off = 4 + ((jpg[4] << 8) | jpg[5]);
+    const xml = '<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:GCamera="http://ns.google.com/photos/1.0/camera/" xmlns:Container="http://ns.google.com/photos/1.0/container/" xmlns:Item="http://ns.google.com/photos/1.0/container/item/" GCamera:MotionPhoto="1" GCamera:MotionPhotoVersion="1" GCamera:MotionPhotoPresentationTimestampUs="0" GCamera:MicroVideo="1" GCamera:MicroVideoVersion="1" GCamera:MicroVideoOffset="' + vlen + '" GCamera:MicroVideoPresentationTimestampUs="0"><Container:Directory><rdf:Seq><rdf:li rdf:parseType="Resource"><Container:Item Item:Mime="image/jpeg" Item:Semantic="Primary" Item:Length="0" Item:Padding="0"/></rdf:li><rdf:li rdf:parseType="Resource"><Container:Item Item:Mime="video/mp4" Item:Semantic="MotionPhoto" Item:Length="' + vlen + '" Item:Padding="0"/></rdf:li></rdf:Seq></Container:Directory></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+    const head = new TextEncoder().encode('http://ns.adobe.com/xap/1.0/\0'), body = new TextEncoder().encode(xml), len = 2 + head.length + body.length;
+    const seg = new Uint8Array(2 + len); seg[0] = 0xFF; seg[1] = 0xE1; seg[2] = len >> 8; seg[3] = len & 255; seg.set(head, 4); seg.set(body, 4 + head.length);
+    return new Blob([jpg.subarray(0, off), seg, jpg.subarray(off), mp4Blob], { type: 'image/jpeg' });
+  }
+
+  const pickRecorder = withAudio => {
+    if (!window.MediaRecorder) return null;
+    const list = withAudio
+      ? ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      : ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const mime = list.find(m => MediaRecorder.isTypeSupported(m));
+    return mime ? { mime, ext: mime.includes('mp4') ? 'mp4' : 'webm', type: mime.split(';')[0] } : null;
+  };
+
+  /* ===================== antarmuka ===================== */
+  const CSS = `
+.rxf{--bg:#101012;--panel:#17171a;--raise:#212126;--line:#2e2e35;--txt:#f4f2ef;--mut:#9c99a3;--ac:#ffb45e;color:var(--txt);background:var(--bg);border-radius:20px;border:1px solid var(--line);text-align:left;font-family:${FONT};line-height:1.45}
+.rxf *{box-sizing:border-box}
+.rxf button,.rxf input,.rxf select{font-family:inherit;margin:0;letter-spacing:normal;text-transform:none}
+.rxf button{cursor:pointer;color:var(--txt);background:var(--raise);border:1px solid var(--line);border-radius:11px;padding:9px 13px;font-size:13px;font-weight:700;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;transition:background .15s,border-color .15s,transform .1s}
+.rxf button:active{transform:scale(.97)}
+.rxf button:focus-visible,.rxf input:focus-visible,.rxf select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.rxf button:disabled{opacity:.45;cursor:default}
+.rxf button.pri{background:var(--ac);border-color:var(--ac);color:#1d1208}
+.rxf button.on{border-color:var(--ac);color:var(--ac);background:#2b2219}
+.rxf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.rxf-head b{font-size:15px;font-weight:800;display:block}.rxf-head small{font-size:11.5px;color:var(--mut);display:block}
+.rxf-main{display:flex;flex-direction:column}
+@media(min-width:900px){.rxf-main{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:start}}
+.rxf-view{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:radial-gradient(circle at 50% 30%,#232329,#101012 70%)}
+@media(min-width:900px){.rxf-view{position:sticky;top:8px}}
+.rxf-view canvas{display:block;max-width:100%;max-height:54vh;width:auto;height:auto;border-radius:14px;touch-action:none;cursor:grab;box-shadow:0 18px 44px rgba(0,0,0,.55)}
+@media(min-width:900px){.rxf-view canvas{max-height:76vh}}
+@media(max-width:899px){.rxf-view canvas{max-height:46vh}.rxf-pane{max-height:34vh;min-height:190px;overflow-y:auto;overscroll-behavior:contain}.rxf-res{max-height:none}.rxf-head small{display:none}}
+.rxf-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.rxf-side{min-width:0;background:var(--panel)}
+@media(min-width:900px){.rxf-side{border-left:1px solid var(--line);align-self:stretch}}
+.rxf-tabs{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+@media(min-width:900px){.rxf-tabs{border-top:0}}
+.rxf .rxf-tabs button{flex-direction:column;gap:3px;border:0;border-radius:0;background:transparent;color:var(--mut);padding:9px 0 8px;font-size:11px;min-width:0;border-bottom:2px solid transparent}
+.rxf .rxf-tabs button.on{color:var(--ac);border-bottom-color:var(--ac);background:transparent}
+.rxf-pane{display:none;padding:14px}.rxf-pane.on{display:block}
+.rxf h4{margin:18px 0 9px;font-size:11.5px;font-weight:800;color:var(--mut);letter-spacing:.07em;text-transform:uppercase}
+.rxf h4:first-child{margin-top:0}
+.rxf-row{display:flex;gap:8px;flex-wrap:wrap}.rxf-row>.grow{flex:1;min-width:0}
+.rxf-chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}.rxf-chips button{flex:none}
+.rxf-sl{display:grid;grid-template-columns:104px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:12.5px;min-height:34px;margin:0;font-weight:600}
+.rxf-sl output{font-size:11.5px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.rxf .rxf-sl input[type=range]{width:100%;accent-color:var(--ac);background:transparent;border:0;padding:0;height:26px;box-shadow:none}
+.rxf .rxf-in{width:100%;min-width:0;background:var(--raise);border:1px solid var(--line);border-radius:11px;color:var(--txt);padding:10px 12px;font-size:14px;min-height:40px;box-shadow:none;outline-offset:0}
+.rxf-sw{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;min-height:38px;margin:0}
+.rxf .rxf-sw input{width:20px;height:20px;accent-color:var(--ac)}
+.rxf-tpl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rxf .rxf-tpl button{flex-direction:column;padding:8px 4px;font-size:11.5px}
+.rxf-tpl i{display:block;position:relative;width:42px;height:72px;border-radius:7px;background:linear-gradient(#59687c,#c88c52 55%,#1a120e)}
+.rxf-tpl s{position:absolute;aspect-ratio:1/1.69;background:rgba(255,255,255,.55);border:1px solid #fff;border-radius:2px;translate:-50% -50%}
+.rxf-res{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:10px;max-height:330px;overflow:auto}
+.rxf-tr{display:flex;gap:9px;align-items:center;padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
+.rxf-tr img,.rxf-tr .ph{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:#33333b;display:grid;place-items:center}
+.rxf-tr div{flex:1;min-width:0}.rxf-tr b,.rxf-tr small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rxf-tr b{font-size:12.5px}.rxf-tr small{font-size:11px;color:var(--mut)}
+.rxf .rxf-tr button{padding:7px 9px;min-height:34px;flex:none}
+.rxf-note{font-size:11.5px;color:var(--mut);margin:9px 0 0}
+.rxf-status{padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);min-height:38px}
+.rxf-status.warn{color:var(--ac)}
+.rxf-bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:12px}.rxf-bar i{display:block;height:100%;width:0;background:var(--ac)}
+.rxf-exp{display:grid;gap:8px;margin-top:14px}.rxf .rxf-exp button{min-height:46px}
+`;
+
+  const ICON = {
+    tpl: '<rect x="3" y="3" width="8" height="12" rx="2"/><rect x="13" y="9" width="8" height="12" rx="2"/>',
+    photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 19 6-6 4 4 3-3 4 4"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    card: '<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M9 15h6M9 18h6"/>',
+    fx: '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>',
+    out: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'
+  };
+  const svg = (k, s) => `<svg width="${s || 18}" height="${s || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let active = null; /* hanya satu studio hidup */
 
   function mount(root) {
-    if (!document.getElementById('rxl-css')) {
-      const st = document.createElement('style'); st.id = 'rxl-css'; st.textContent = CSS; document.head.appendChild(st);
-    }
+    if (active) active.destroy();
+    let st = document.getElementById('rxf-css');
+    if (!st) { st = document.createElement('style'); st.id = 'rxf-css'; document.head.appendChild(st); }
+    st.textContent = CSS;
 
-    root.innerHTML = `<div class="rxl">
-      <section class="rxl-hero">
-        <div class="rxl-kicker">Ryntax • Creative Audio Studio</div>
-        <h2>Foto Live Music Studio</h2>
-        <p>Cari lagu, pasang beberapa kotak musik kaca yang melayang pelan dengan kilau bintang, edit latar foto, lalu ekspor poster gaya foto live seperti wallpaper musik.</p>
-      </section>
-      <div class="rxl-grid">
-        <!-- Panel kiri: cari musik -->
-        <section class="rxl-panel">
-          <h3><span class="dot"></span>Cari Musik</h3>
-          <form class="rxl-form" id="rxl-form">
-            <input class="rxl-field" id="rxl-q" placeholder="Judul lagu, penyanyi, atau band…" autocomplete="off">
-            <div class="rxl-row">
-              <select class="rxl-field" id="rxl-type">
-                <option value="all">Semua sumber</option>
-                <option value="track">Judul lagu</option>
-                <option value="artist">Penyanyi / Band</option>
-                <option value="album">Album</option>
-                <option value="genre">Genre</option>
-              </select>
-              <button class="rxl-btn" type="submit">${SVG.spark} Cari</button>
-            </div>
-            <div class="rxl-row">
-              <button class="rxl-btn alt sm" type="button" id="rxl-trend">Trending</button>
-              <button class="rxl-btn alt sm" type="button" id="rxl-manual">${SVG.plus} Kartu manual</button>
-            </div>
-          </form>
-          <div class="rxl-chips" id="rxl-chips"></div>
-          <div class="rxl-results" id="rxl-results"><div class="rxl-status">Ketik kata kunci lalu cari. Hasil dari Koleksi Ryntax, Audius, Internet Archive, Jamendo, dan pratinjau Apple.</div></div>
-          <div class="rxl-status" id="rxl-status">Menyiapkan studio…</div>
-        </section>
+    const slider = (path, label, min, max, step) => `<label class="rxf-sl"><span>${label}</span><input type="range" data-k="${path}" min="${min}" max="${max}" step="${step || 1}"><output></output></label>`;
+    const toggle = (path, label) => `<label class="rxf-sw">${label}<input type="checkbox" data-k="${path}"></label>`;
 
-        <!-- Panel tengah: panggung -->
-        <section class="rxl-panel">
-          <h3><span class="dot"></span>Panggung Foto Live</h3>
-          <div class="rxl-stagewrap">
-            <div class="rxl-stage" id="rxl-stage">
-              <img class="rxl-bgimg" id="rxl-bgimg" alt="">
-              <div class="rxl-tint" id="rxl-tint"></div>
-              <div class="rxl-sparks" id="rxl-sparks"></div>
-              <div id="rxl-cards"></div>
-              <div class="rxl-empty" id="rxl-empty">${SVG.note}<b>Belum ada kotak lagu</b><span style="font-size:.8rem">Cari lagu lalu tekan tombol + pada hasil, atau geser kotak untuk menata posisinya.</span></div>
-            </div>
-          </div>
-          <div class="rxl-pbar">
-            <button id="rxl-prev" aria-label="Sebelumnya">${SVG.prev}</button>
-            <button class="main" id="rxl-play" aria-label="Putar / jeda">${SVG.play}</button>
-            <button id="rxl-next" aria-label="Berikutnya">${SVG.next}</button>
-            <input type="range" id="rxl-progress" min="0" max="1000" value="0" aria-label="Posisi lagu">
-            <span class="tm" id="rxl-time">0:00</span><span class="tm" id="rxl-dur">0:00</span>
-          </div>
-        </section>
-
-        <!-- Panel kanan: pengaturan -->
-        <section class="rxl-panel">
-          <h3><span class="dot"></span>Pengaturan Studio</h3>
-          <div class="rxl-tabs" id="rxl-tabs">
-            <button class="rxl-tab on" data-tab="card">Kartu</button>
-            <button class="rxl-tab" data-tab="bg">Latar Foto</button>
-            <button class="rxl-tab" data-tab="fx">Efek Kilau</button>
-            <button class="rxl-tab" data-tab="poster">Poster</button>
+    root.innerHTML = `<div class="rxf">
+      <div class="rxf-head"><div><b>Foto Live Music</b><small>Geser kartu di pratinjau, cubit untuk memperbesar</small></div><button class="pri" data-a="goexport">${svg('out', 16)}Ekspor</button></div>
+      <div class="rxf-main">
+        <div class="rxf-view">
+          <canvas id="rxf-cv" aria-label="Pratinjau foto live"></canvas>
+          <div class="rxf-tools"><button data-a="pickphoto">${svg('photo', 16)}Ganti foto</button><button data-a="anim">Jeda gerak</button><button data-a="listen">▶ Dengarkan</button></div>
+          <input type="file" id="rxf-photo" accept="image/*" hidden><input type="file" id="rxf-cover" accept="image/*" hidden>
+        </div>
+        <div class="rxf-side">
+          <div class="rxf-tabs" role="tablist">
+            ${[['tpl', 'Templat'], ['photo', 'Foto'], ['music', 'Lagu'], ['card', 'Kartu'], ['fx', 'Efek'], ['out', 'Ekspor']].map((t, i) => `<button role="tab" data-tab="${t[0]}" class="${i ? '' : 'on'}">${svg(t[0])}${t[1]}</button>`).join('')}
           </div>
 
-          <div class="rxl-set on" id="set-card">
-            <label>Ukuran kotak <span class="lab-row"><span id="rxl-w-v">220 px</span></span><input type="range" id="rxl-w" min="170" max="320" value="220"></label>
-            <label>Transparansi isi <span class="lab-row"><span id="rxl-a-v">92%</span></span><input type="range" id="rxl-a" min="45" max="100" value="92"></label>
-            <label>Miring kotak (rotasi) <span class="lab-row"><span id="rxl-r-v">0°</span></span><input type="range" id="rxl-r" min="-12" max="12" value="0"></label>
-            <label>Jarak gerak naik-turun <span class="lab-row"><span id="rxl-am-v">12 px</span></span><input type="range" id="rxl-am" min="0" max="30" value="12"></label>
-            <label>Kecepatan melayang <span class="lab-row"><span id="rxl-sp-v">3.6 dtk</span></span><input type="range" id="rxl-sp" min="1.6" max="6" step="0.2" value="3.6"></label>
-            <label class="lab-row" style="grid-auto-flow:column;justify-content:space-between;align-items:center">Gerak pelan aktif <input type="checkbox" id="rxl-float" checked style="width:18px;height:18px"></label>
-            <div class="rxl-actions">
-              <button class="rxl-btn alt sm" id="rxl-dup">${SVG.dup} Duplikat</button>
-              <button class="rxl-btn alt sm" id="rxl-up">${SVG.up} Ke depan</button>
-              <button class="rxl-btn alt sm" id="rxl-down">${SVG.down} Ke belakang</button>
-              <button class="rxl-btn alt sm" id="rxl-del">${SVG.close} Hapus</button>
-            </div>
-            <p class="rxl-hint">Pilih satu kotak di panggung dulu (klik kotak), lalu atur dari sini. Geser langsung di panggung untuk memindahkan posisi.</p>
+          <div class="rxf-pane on" data-pane="tpl">
+            <h4>Susunan kartu</h4>
+            <div class="rxf-tpl">${Object.keys(TEMPLATES).map(k => `<button data-tpl="${k}"><i>${TEMPLATES[k].slots.map(s => `<s style="left:${s.x * 100}%;top:${s.y * 100}%;width:${s.w * 100}%;rotate:${s.rz}deg"></s>`).join('')}</i>${TEMPLATES[k].name}</button>`).join('')}</div>
+            <h4>Gaya kaca</h4>
+            <div class="rxf-row">${[['auto', 'Ikut warna foto'], ['light', 'Bening'], ['dark', 'Gelap']].map(t => `<button class="grow" data-tone="${t[0]}">${t[1]}</button>`).join('')}</div>
+            ${slider('style.glass', 'Kilau kaca', 0, 100)}${slider('style.corner', 'Sudut kartu', 4, 16)}
           </div>
 
-          <div class="rxl-set" id="set-bg">
-            <label>Foto latar<input type="file" id="rxl-wall" accept="image/*"></label>
-            <label>Zoom foto <span class="lab-row"><span id="rxl-z-v">1.00×</span></span><input type="range" id="rxl-z" min="1" max="1.8" step="0.02" value="1"></label>
-            <label>Posisi vertikal <span class="lab-row"><span id="rxl-p-v">50%</span></span><input type="range" id="rxl-p" min="0" max="100" value="50"></label>
-            <label>Blur foto <span class="lab-row"><span id="rxl-b-v">0 px</span></span><input type="range" id="rxl-b" min="0" max="14" value="0"></label>
-            <label>Kecerahan <span class="lab-row"><span id="rxl-br-v">100%</span></span><input type="range" id="rxl-br" min="60" max="140" value="100"></label>
-            <label>Gelap overlay <span class="lab-row"><span id="rxl-sh-v">42%</span></span><input type="range" id="rxl-sh" min="0" max="85" value="42"></label>
-            <div class="rxl-actions"><button class="rxl-btn alt sm" id="rxl-bgreset">Reset latar</button></div>
-            <p class="rxl-hint">Foto tersimpan di perangkat ini selama studio dibuka. Poster ekspor mengikuti foto, posisi, dan gelap yang diatur.</p>
+          <div class="rxf-pane" data-pane="photo">
+            <h4>Filter</h4>
+            <div class="rxf-chips">${Object.keys(FILTERS).map(k => `<button data-filter="${k}">${FILTERS[k].name}</button>`).join('')}</div>
+            <h4>Posisi</h4>
+            ${slider('photo.zoom', 'Zoom', 1, 3, .01)}${slider('photo.px', 'Geser X', -1, 1, .01)}${slider('photo.py', 'Geser Y', -1, 1, .01)}
+            <h4>Warna & cahaya</h4>
+            ${slider('photo.bright', 'Kecerahan', -50, 50)}${slider('photo.contrast', 'Kontras', -50, 60)}${slider('photo.sat', 'Saturasi', -100, 80)}${slider('photo.warm', 'Kehangatan', -80, 80)}
+            ${slider('photo.blur', 'Buram', 0, 12)}${slider('photo.vig', 'Vinyet', 0, 90)}${slider('photo.fade', 'Gelap bawah', 0, 90)}
           </div>
 
-          <div class="rxl-set" id="set-fx">
-            <label class="lab-row" style="grid-auto-flow:column;justify-content:space-between;align-items:center">Efek kilau bintang <input type="checkbox" id="rxl-fxon" checked style="width:18px;height:18px"></label>
-            <label>Jumlah bintang <span class="lab-row"><span id="rxl-fn-v">18</span></span><input type="range" id="rxl-fn" min="0" max="28" value="18"></label>
-            <label>Kecepatan kilau <span class="lab-row"><span id="rxl-fs-v">2.6 dtk</span></span><input type="range" id="rxl-fs" min="1.2" max="6" step="0.2" value="2.6"></label>
-            <label>Warna kilau</label>
-            <div class="rxl-grid2" style="grid-template-columns:repeat(4,1fr)">
-              <button class="rxl-swatch on" data-color="#7dd3fc" style="background:#7dd3fc" aria-label="Cyan"></button>
-              <button class="rxl-swatch" data-color="#c4b5fd" style="background:#c4b5fd" aria-label="Violet"></button>
-              <button class="rxl-swatch" data-color="#fcd34d" style="background:#fcd34d" aria-label="Emas"></button>
-              <button class="rxl-swatch" data-color="#f9a8d4" style="background:#f9a8d4" aria-label="Pink"></button>
+          <div class="rxf-pane" data-pane="music">
+            <h4 id="rxf-target">Lagu untuk kartu</h4>
+            <form id="rxf-form" class="rxf-row"><input class="rxf-in grow" id="rxf-q" placeholder="Judul lagu atau penyanyi" autocomplete="off" aria-label="Cari lagu"><button class="pri" type="submit">Cari</button></form>
+            <div class="rxf-row" style="margin-top:8px"><button data-a="trend">Trending</button><button data-a="typeown">Tulis judul sendiri</button></div>
+            <div class="rxf-res" id="rxf-res"></div>
+            <p class="rxf-note">Ketuk <b>Pakai</b> untuk mengisi kartu terpilih. Kartu berikutnya otomatis terpilih.</p>
+          </div>
+
+          <div class="rxf-pane" data-pane="card">
+            <div class="rxf-chips" id="rxf-cards"></div>
+            <div id="rxf-cardform">
+              <h4>Isi kartu</h4>
+              <input class="rxf-in" data-c="title" maxlength="60" placeholder="Judul lagu" aria-label="Judul lagu">
+              <input class="rxf-in" data-c="artist" maxlength="50" placeholder="Penyanyi" aria-label="Penyanyi" style="margin-top:8px">
+              <div class="rxf-row" style="margin-top:8px"><button class="grow" data-a="pickcover">Ganti sampul</button><button class="grow" data-c="liked">♡ Suka</button></div>
+              <h4>Posisi 3D</h4>
+              ${slider('card.w', 'Ukuran', .18, .8, .01)}${slider('card.rz', 'Putar', -45, 45)}${slider('card.ry', 'Miring samping', -45, 45)}${slider('card.rx', 'Miring depan', -30, 30)}${slider('card.progress', 'Bar lagu', 0, 100)}
+              <div class="rxf-row" style="margin-top:12px"><button data-a="dup">Duplikat</button><button data-a="front">Ke depan</button><button data-a="back">Ke belakang</button><button data-a="del">Hapus</button></div>
             </div>
           </div>
 
-          <div class="rxl-set" id="set-poster">
-            <label>Rasio poster
-              <select id="rxl-ratio">
-                <option value="9:16" selected>9:16 Wallpaper HP (1080×1920)</option>
-                <option value="1:1">1:1 Kotak (1080×1080)</option>
-                <option value="4:5">4:5 Feed (1080×1350)</option>
-                <option value="16:9">16:9 Layar (1920×1080)</option>
-              </select>
-            </label>
-            <label>Caption di poster<input type="text" id="rxl-caption" maxlength="60" placeholder="mis. foto live • favs"></label>
-            <button class="rxl-btn" id="rxl-save">${SVG.dl} Simpan Poster PNG</button>
-            <div class="rxl-actions">
-              <button class="rxl-btn alt sm" id="rxl-shuffle">Acak susunan kotak</button>
-              <button class="rxl-btn alt sm" id="rxl-clear">Kosongkan panggung</button>
-            </div>
-            <p class="rxl-hint">Poster menggambar ulang latar + semua kotak lagu sebagai PNG. Audio tidak ikut terekspor; tombol unduh lagu penuh mengikuti izin hak cipta sumber.</p>
+          <div class="rxf-pane" data-pane="fx">
+            <h4>Gerak melayang</h4>
+            ${slider('motion.float', 'Jarak gerak', 0, 100)}${slider('motion.speed', 'Kecepatan', 1, 5)}${toggle('motion.sheen', 'Kilap menyapu kaca')}
+            <h4>Kilau bintang</h4>
+            ${toggle('spark.on', 'Tampilkan kilau')}${slider('spark.count', 'Jumlah', 1, 20)}${slider('spark.size', 'Ukuran', 40, 220)}
+            <div class="rxf-row">${[['#ffffff', 'Putih'], ['#ffd98a', 'Emas'], ['#9fdcff', 'Biru'], ['#ffb3d4', 'Merah muda']].map(c => `<button class="grow" data-color="${c[0]}">${c[1]}</button>`).join('')}</div>
+            <h4>Nama merek</h4>
+            <input class="rxf-in" data-k="brand.text" maxlength="18" aria-label="Nama merek">${toggle('brand.show', 'Tanda merek di bawah foto')}
+            <h4>Teks pada foto</h4>
+            <input class="rxf-in" data-k="caption.text" maxlength="40" placeholder="mis. poster foto live" aria-label="Teks pada foto">
+            ${slider('caption.size', 'Ukuran teks', 28, 110)}${slider('caption.angle', 'Kemiringan', -30, 30)}
+            <p class="rxf-note">Teks bisa digeser langsung di pratinjau.</p>
           </div>
-        </section>
+
+          <div class="rxf-pane" data-pane="out">
+            <h4>Rasio</h4>
+            <div class="rxf-row">${Object.keys(RATIOS).map(r => `<button class="grow" data-ratio="${r}">${r}</button>`).join('')}</div>
+            <h4>Durasi (loop mulus)</h4>
+            <div class="rxf-row">${[3, 6, 10, 15].map(d => `<button class="grow" data-dur="${d}">${d} dtk</button>`).join('')}</div>
+            <h4>Kualitas</h4>
+            <div class="rxf-row"><button class="grow" data-res="720">HD 720p</button><button class="grow" data-res="1080">Full HD 1080p</button></div>
+            <h4>Suara video</h4>
+            <select class="rxf-in" data-k="out.audio" aria-label="Sumber suara"><option value="none">Tanpa suara</option><option value="song">Lagu kartu terpilih (bila boleh diunduh)</option><option value="file">File audio dari perangkat</option></select>
+            <input class="rxf-in" type="file" id="rxf-audio" accept="audio/*" style="margin-top:8px" hidden aria-label="File audio">
+            <div id="rxf-at">${slider('out.audioAt', 'Mulai dari (dtk)', 0, 180)}</div>
+            <div class="rxf-bar" hidden id="rxf-bar"><i></i></div>
+            <div class="rxf-exp">
+              <button class="pri" data-a="video">Simpan Video Live</button>
+              <button data-a="motion">Simpan Motion Photo (Android)</button>
+              <button data-a="png">Simpan Foto PNG</button>
+              <button data-a="reset">Mulai dari awal</button>
+            </div>
+            <p class="rxf-note">Biarkan layar tetap terbuka selama merekam. Motion Photo bergerak di Google Foto dan Galeri yang mendukung. Di iPhone, pakai Video Live.</p>
+          </div>
+        </div>
       </div>
+      <div class="rxf-status" id="rxf-status" aria-live="polite"></div>
     </div>`;
 
-    const $ = s => root.querySelector(s);
-    const audio = new Audio(); audio.preload = 'metadata';
-    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const fmt = n => { n = Math.floor(Number(n) || 0); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
-    const streamUrl = t => '/api/ryntax-music?stream=' + encodeURIComponent(t.id);
-    const say = (t, warn) => { const el = $('#rxl-status'); el.textContent = t; el.classList.toggle('warn', !!warn); };
+    const $ = s => root.querySelector(s), $$ = s => Array.from(root.querySelectorAll(s));
+    const cv = $('#rxf-cv'), renderer = createRenderer(), audio = new Audio();
+    let S = defaults(), selected = S.cards[0].uid, photo = demoPhoto(), photoId = 'demo', photoSeq = 0;
+    let results = [], hit = { polys: [], capBox: null }, running = true, visible = true, alive = true, busy = false;
+    let clock = 0, last = 0, dirty = true, audioFile = null, saveTimer = 0, ready = false;
+    const covers = new Map(); /* kunci -> {img, id} */
 
-    const S = {
-      cards: [], results: [], sources: {}, playingUid: null, selectedUid: null,
-      settings: {
-        card: { w: 220, a: 92, rot: 0, amp: 12, speed: 3.6, float: true },
-        bg: { zoom: 1, pos: 50, blur: 0, bright: 1, shade: .42, dataUrl: '' },
-        fx: { on: true, n: 18, speed: 2.6, color: '#7dd3fc' },
-        ratio: '9:16', caption: ''
-      },
-      uid: 1
-    };
+    const say = (m, warn) => { const el = $('#rxf-status'); el.textContent = m; el.classList.toggle('warn', !!warn); };
+    const sel = () => S.cards.find(c => c.uid === selected) || null;
+    const persist = () => { dirty = true; if (!ready) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => DB.set('state', JSON.parse(JSON.stringify(S))), 400); };
 
-    /* ---------- persistensi ---------- */
-    function persist() {
-      try {
-        const data = { cards: S.cards.map(c => ({ ...c, track: c.track })), settings: S.settings, playingUid: S.playingUid };
-        localStorage.setItem(LS_KEY, JSON.stringify(data));
-      } catch (e) { /* kuota localStorage penuh: abaikan */ }
-    }
-    function restore() {
-      try {
-        const d = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (!d) return;
-        if (Array.isArray(d.cards)) S.cards = d.cards;
-        if (d.settings) S.settings = Object.assign(S.settings, d.settings, { card: Object.assign(S.settings.card, d.settings.card || {}), bg: Object.assign(S.settings.bg, d.settings.bg || {}), fx: Object.assign(S.settings.fx, d.settings.fx || {}) });
-        S.playingUid = d.playingUid || null;
-        S.uid = S.cards.reduce((m, c) => Math.max(m, +String(c.uid).replace('c', '') || 0), 0) + 1;
-      } catch (e) { /* abaikan */ }
-    }
-
-    /* ---------- render: kartu ---------- */
-    const coverHTML = t => t.cover ? `<img class="rxl-card-cover" src="${esc(t.cover)}" alt="" referrerpolicy="no-referrer">` : `<span class="rxl-card-cover ph">${SVG.note}</span>`;
-    function cardHTML(c, idx) {
-      const t = c.track, sel = c.uid === S.selectedUid, act = c.uid === S.playingUid;
-      const bars = '<span class="rxl-eq">' + '<i></i>'.repeat(4) + '</span>';
-      const rxSet = [12, 8, 13, 9, 11, 7, 12, 8], rySet = [-13, 11, -10, 13, -12, 10, -13, 11], rzSet = [-6, 5, -4, 7, -7, 4, -5, 6];
-      const rx = rxSet[idx % rxSet.length], ry = rySet[idx % rySet.length], rz = rzSet[idx % rzSet.length];
-      return `<div class="rxl-card ${sel ? 'selected' : ''} ${act ? 'playing' : ''} ${S.settings.card.float ? '' : 'no-float'}" data-uid="${c.uid}"
-        style="left:${c.x}%;top:${c.y}%;width:${c.w || S.settings.card.w}px;max-width:78%;--rx:${rx}deg;--ry:${ry}deg;--rz:${rz}deg;--rot:${c.rot ?? S.settings.card.rot}deg;--amp:${c.amp ?? S.settings.card.amp}px;--dur:${c.speed ?? S.settings.card.speed}s;--del:${(idx % 5) * .35}s">
-        <div class="rxl-card-float"><div class="rxl-card-inner" style="opacity:${(c.alpha ?? S.settings.card.a) / 100}">
-          <div class="rxl-card-top"><span>RYNTAX LIVE</span><button class="rxl-card-close" data-c="close" aria-label="Hapus kotak">${SVG.close}</button></div>
-          <div class="rxl-card-body">${coverHTML(t)}<div class="rxl-card-meta"><b>${esc(t.title || 'Judul lagu')}</b><small>${esc(t.artist || 'Artis')}${t.src ? ' · ' + esc(String(t.src).toUpperCase()) : ''}</small></div></div>
-          <div class="rxl-card-foot">${bars}<span class="rxl-card-time">${t.duration ? fmt(t.duration) : '—:--'}</span><span class="ctl"><button class="rxl-mini-ctl" data-c="prev" aria-label="Sebelumnya">${SVG.prev}</button><button class="rxl-card-play" data-c="play" aria-label="Putar">${act && !audio.paused ? SVG.pause : SVG.play}</button><button class="rxl-mini-ctl" data-c="next" aria-label="Berikutnya">${SVG.next}</button></span></div>
-        </div></div></div>`;
-    }
-    function renderCards() {
-      $('#rxl-cards').innerHTML = S.cards.map((c, i) => cardHTML(c, i)).join('');
-      $('#rxl-empty').style.display = S.cards.length ? 'none' : 'flex';
-      syncCardPanel();
-    }
-
-    /* ---------- render: hasil pencarian ---------- */
-    function renderChips() {
-      const order = [['drive', 'Drive'], ['audius', 'Audius'], ['archive', 'Archive'], ['jamendo', 'Jamendo'], ['itunes', 'Apple']];
-      $('#rxl-chips').innerHTML = order.map(([k, label]) => {
-        const st = S.sources[k];
-        const cls = st === 'ok' ? 'ok' : st === 'error' ? 'err' : '';
-        return `<span class="rxl-chip ${cls}">${label} · ${st || 'off'}</span>`;
-      }).join('');
-    }
-    function renderResults() {
-      const box = $('#rxl-results');
-      if (!S.results.length) { box.innerHTML = '<div class="rxl-status">Belum ada hasil. Coba kata kunci lain atau tekan Trending.</div>'; return; }
-      box.innerHTML = S.results.map((t, i) => `<div class="rxl-track">${t.cover ? `<img src="${esc(t.cover)}" alt="" referrerpolicy="no-referrer">` : `<span class="ph">${SVG.note}</span>`}
-        <div class="meta"><b><span class="src">${esc(t.src || 'music')}</span>${esc(t.title || '-')}</b><small>${esc(t.artist || 'Tanpa artis')}${t.duration ? ' · ' + fmt(t.duration) : ''}</small></div>
-        <div class="acts">
-          <button class="rxl-btn alt sm" data-play="${i}" title="Putar langsung">${SVG.play}</button>
-          <button class="rxl-btn sm" data-add="${i}" title="Jadikan kotak">${SVG.plus}</button>
-          <button class="rxl-btn alt sm" data-dl="${i}" title="Unduh (mengikuti izin hak cipta sumber)" ${(t.dl === false || t.allowed === false) ? 'disabled' : ''}>${SVG.dl}</button>
-        </div></div>`).join('');
-    }
-
-    /* ---------- render: kilau ---------- */
-    function renderSparks() {
-      const fx = S.settings.fx, n = fx.on ? fx.n : 0;
-      let html = '';
-      for (let i = 0; i < n; i++) {
-        const x = (i * 37 + 13) % 96 + 1.5, y = (i * 53 + 21) % 92 + 2, sd = (fx.speed * (0.7 + (i % 4) * .18)).toFixed(2), sdel = ((i % 7) * .31).toFixed(2);
-        html += `<span class="rxl-spark" style="left:${x}%;top:${y}%;color:${fx.color};--sd:${sd}s;--sdel:${sdel}s;transform:scale(${0.7 + (i % 3) * .22})"></span>`;
+    function coverFor(card, i) {
+      const src = card.coverData || (card.track && (card.track.coverLg || card.track.cover)) || '';
+      if (!src) return [demoCover(i), 'demo' + i];
+      let e = covers.get(src);
+      if (!e) {
+        e = { img: null, p: null }; covers.set(src, e);
+        e.p = loadImg(src).then(im => im || (/^https:/.test(src) && !src.startsWith(location.origin) ? loadImg('/api/proxy?url=' + encodeURIComponent(src)) : null))
+          .then(im => { e.img = im; renderer.forget(); dirty = true; });
       }
-      $('#rxl-sparks').innerHTML = html;
+      return e.img ? [e.img, 'src' + src.length + src.slice(-60)] : [demoCover(i), 'demo' + i];
     }
 
-    /* ---------- kartu CRUD ---------- */
-    function addTrackAsCard(t, autoplay) {
-      if (S.cards.length >= 8) { say('Maksimal 8 kotak di panggung. Hapus salah satu dulu.', true); return; }
-      const slot = POS[S.cards.length % POS.length];
-      const c = { uid: 'c' + (S.uid++), uidNum: S.uid, x: slot[0], y: slot[1], w: S.settings.card.w, alpha: S.settings.card.a, rot: S.settings.card.rot, amp: S.settings.card.amp, speed: S.settings.card.speed, track: Object.assign({}, t) };
-      S.cards.push(c); S.selectedUid = c.uid; renderCards(); persist();
-      if (autoplay) playCard(c);
-      say(`Kotak ditambahkan: ${t.title || 'tanpa judul'}`);
+    function previewSize() {
+      const [a, b] = RATIOS[S.out.ratio], H = S.out.ratio === '9:16' ? 1120 : S.out.ratio === '4:5' ? 900 : 760;
+      const W = Math.round(H * a / b / 2) * 2;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; dirty = true; }
     }
-    const byUid = u => S.cards.find(c => c.uid === u);
-    function selectCard(u) { S.selectedUid = u; renderCards(); }
-    function removeCard(u) { S.cards = S.cards.filter(c => c.uid !== u); if (S.selectedUid === u) S.selectedUid = S.cards[S.cards.length - 1] ? S.cards[S.cards.length - 1].uid : null; if (S.playingUid === u) { audio.pause(); audio.removeAttribute('src'); S.playingUid = null; updatePlayBtn(); } renderCards(); persist(); }
+    function draw(canvas, t, guides) {
+      return renderer.render(canvas, { S, photo, photoId, cover: coverFor, t, selected, guides });
+    }
+    function loop(now) {
+      if (!alive) return;
+      if (!root.isConnected) { destroy(); return; }
+      requestAnimationFrame(loop);
+      if (busy || !visible || document.hidden || !cv.offsetParent) { if (!audio.paused && !cv.offsetParent) audio.pause(); last = now; return; }
+      if (now - last < 32 && !dirty) return;
+      if (running) clock = (clock + Math.min(.1, (now - last) / 1000 || 0)) % S.out.dur;
+      else if (!dirty) { last = now; return; }
+      last = now; dirty = false; previewSize();
+      hit = draw(cv, clock, true);
+    }
 
-    /* ---------- pemutar ---------- */
-    function updatePlayBtn() { $('#rxl-play').innerHTML = (!audio.paused && S.playingUid) ? SVG.pause : SVG.play; }
-    function playCard(c) {
-      if (!c) return;
-      const t = c.track;
-      if (t.manual || !t.id || String(t.id).indexOf('manual:') === 0) { say('Kartu manual: tambahkan lagu dari hasil pencarian untuk diputar.', true); return; }
-      S.playingUid = c.uid; S.selectedUid = c.uid;
-      audio.src = streamUrl(t);
-      audio.play().then(() => { updatePlayBtn(); renderCards(); }).catch(() => say('Audio tidak dapat diputar dari sumber ini. Periksa koneksi / fungsi musik server.', true));
-      renderCards(); persist();
+    /* ---------- sinkron panel ---------- */
+    const getPath = p => { const [a, b] = p.split('.'); return a === 'card' ? (sel() || {})[b] : S[a][b]; };
+    function setPath(p, v) { const [a, b] = p.split('.'); if (a === 'card') { const c = sel(); if (c) c[b] = v; } else S[a][b] = v; }
+    function show(el) {
+      const v = getPath(el.dataset.k);
+      if (el.type === 'checkbox') el.checked = !!v; else if (v !== undefined && document.activeElement !== el) el.value = v;
+      const o = el.nextElementSibling;
+      if (o && o.tagName === 'OUTPUT') o.textContent = el.dataset.k === 'card.w' ? Math.round(v * 100) : (el.step && +el.step < 1 ? Number(v || 0).toFixed(2) : v);
     }
-    function stopActive() { audio.pause(); S.playingUid = null; updatePlayBtn(); renderCards(); }
-    $('#rxl-play').onclick = () => {
-      if (!S.playingUid) { const c = S.cards[0]; if (c) playCard(c); else say('Belum ada lagu di panggung.'); return; }
-      if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+    function sync() {
+      $$('[data-k]').forEach(show);
+      const mark = (attr, val) => $$(`[data-${attr}]`).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(val)));
+      mark('tpl', S.template); mark('tone', S.style.tone); mark('filter', S.photo.filter); mark('color', S.spark.color);
+      mark('ratio', S.out.ratio); mark('dur', S.out.dur); mark('res', S.out.res);
+      $('#rxf-audio').hidden = S.out.audio !== 'file'; $('#rxf-at').hidden = S.out.audio === 'none';
+      const c = sel(), i = S.cards.indexOf(c);
+      $('#rxf-cards').innerHTML = S.cards.map((x, n) => `<button data-sel="${x.uid}" class="${x.uid === selected ? 'on' : ''}">Kartu ${n + 1}</button>`).join('') + (S.cards.length < MAX_CARDS ? '<button data-a="add">+ Tambah</button>' : '');
+      $('#rxf-cardform').hidden = !c;
+      $('#rxf-target').textContent = c ? `Lagu untuk Kartu ${i + 1}` : 'Cari lagu';
+      if (c) {
+        $$('input[data-c]').forEach(el => { if (document.activeElement !== el) el.value = c[el.dataset.c]; });
+        const like = $('button[data-c=liked]'); like.classList.toggle('on', c.liked); like.textContent = c.liked ? '♥ Disukai' : '♡ Suka';
+      }
+    }
+    function select(uid) { if (uid !== selected) { selected = uid; audio.pause(); } sync(); dirty = true; }
+    function openTab(name) {
+      $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+      $$('[data-pane]').forEach(p => p.classList.toggle('on', p.dataset.pane === name));
+    }
+
+    function applyTemplate(key) {
+      const slots = TEMPLATES[key].slots;
+      /* kartu berisi lagu didahulukan agar tidak hilang saat templat diganti */
+      const filled = S.cards.filter(c => c.track || c.coverData), empty = S.cards.filter(c => !filled.includes(c)), pool = filled.concat(empty);
+      S.cards = slots.map((s, i) => pool[i] ? Object.assign(pool[i], s) : newCard(i + 1, s, i));
+      S.template = key; selected = S.cards[0].uid;
+      if (filled.length > slots.length) say(`Templat ini memuat ${slots.length} kartu, jadi ${filled.length - slots.length} lagu dilepas.`, true);
+    }
+
+    function useTrack(t) {
+      const c = sel() || S.cards[0]; if (!c) return say('Tambahkan kartu dulu.', true);
+      c.track = { id: t.id, title: t.title, artist: t.artist, duration: t.duration, cover: t.cover, coverLg: t.coverLg, dl: t.dl, src: t.src };
+      c.title = t.title || 'Tanpa judul'; c.artist = t.artist || 'Tanpa artis'; c.coverData = '';
+      const i = S.cards.indexOf(c), next = S.cards.slice(i + 1).find(x => !x.track);
+      say(`"${c.title}" dipasang di Kartu ${i + 1}.`);
+      if (next) selected = next.uid;
+      sync(); persist();
+    }
+
+    /* ---------- musik ---------- */
+    async function search(url, label) {
+      say(label); $('#rxf-res').innerHTML = '';
+      try {
+        const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+        results = (await r.json()).results || [];
+        $('#rxf-res').innerHTML = results.map((t, i) => `<div class="rxf-tr">${t.cover ? `<img src="${esc(t.cover)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : '<span class="ph">♫</span>'}<div><b>${esc(t.title || '-')}</b><small>${esc(t.artist || 'Tanpa artis')} · ${esc(t.src || '')}</small></div>
+          <button data-hear="${i}" aria-label="Dengarkan">▶</button>${t.dl === false ? '' : `<button data-get="${i}" aria-label="Unduh lagu">${svg('out', 14)}</button>`}<button class="pri" data-use="${i}">Pakai</button></div>`).join('');
+        say(results.length ? results.length + ' lagu ditemukan.' : 'Tidak ada hasil. Coba kata kunci lain.', !results.length);
+      } catch (e) { say('Layanan musik belum bisa dihubungi. Anda tetap bisa menulis judul sendiri di tab Kartu.', true); }
+    }
+    function listen(track) {
+      if (!track || !track.id) return say('Kartu ini belum punya lagu. Pilih lagu di tab Lagu.', true);
+      const url = '/api/ryntax-music?stream=' + encodeURIComponent(track.id);
+      if (audio.dataset.id === track.id && !audio.paused) return audio.pause();
+      if (audio.dataset.id !== track.id) { audio.src = url; audio.dataset.id = track.id; }
+      audio.play().catch(() => say('Audio dari sumber ini tidak bisa diputar.', true));
+    }
+    audio.onplay = () => { $('[data-a=listen]').textContent = '❚❚ Jeda lagu'; };
+    audio.onpause = () => { $('[data-a=listen]').textContent = '▶ Dengarkan'; };
+
+    /* ---------- foto ---------- */
+    async function fileToJpeg(file, max) {
+      const url = URL.createObjectURL(file), im = await loadImg(url); URL.revokeObjectURL(url);
+      if (!im) throw new Error('Gambar tidak bisa dibaca. Coba format JPG atau PNG.');
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = mk(im.naturalWidth * k, im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      return { canvas: c, url: c.toDataURL('image/jpeg', .92) };
+    }
+    $('#rxf-photo').onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try {
+        const r = await fileToJpeg(f, 2400);
+        photo = r.canvas; photoId = 'u' + (++photoSeq); Object.assign(S.photo, { zoom: 1, px: 0, py: 0 });
+        DB.set('photo', r.url); sync(); persist(); say('Foto dipasang. Geser area kosong di pratinjau untuk mengatur posisinya.');
+      } catch (err) { say(err.message, true); }
     };
-    function playPrev() { const i = S.cards.findIndex(c => c.uid === S.playingUid); if (i > 0) playCard(S.cards[i - 1]); else if (S.cards.length) playCard(S.cards[0]); }
-    function playNext() { const i = S.cards.findIndex(c => c.uid === S.playingUid); if (i >= 0 && i < S.cards.length - 1) playCard(S.cards[i + 1]); else if (S.cards.length) playCard(S.cards[S.cards.length - 1]); }
-    $('#rxl-prev').onclick = playPrev;
-    $('#rxl-next').onclick = playNext;
-    audio.addEventListener('play', () => { updatePlayBtn(); renderCards(); });
-    audio.addEventListener('pause', () => { updatePlayBtn(); renderCards(); });
-    audio.addEventListener('timeupdate', () => { if (audio.duration) { $('#rxl-progress').value = Math.round(audio.currentTime / audio.duration * 1000); $('#rxl-time').textContent = fmt(audio.currentTime); $('#rxl-dur').textContent = fmt(audio.duration); } });
-    $('#rxl-progress').addEventListener('input', e => { if (audio.duration) audio.currentTime = audio.duration * (+e.target.value / 1000); });
-    audio.addEventListener('ended', () => { const i = S.cards.findIndex(c => c.uid === S.playingUid); if (i >= 0 && i < S.cards.length - 1) playCard(S.cards[i + 1]); });
+    $('#rxf-cover').onchange = async e => {
+      const f = e.target.files[0], c = sel(); e.target.value = ''; if (!f || !c) return;
+      try { c.coverData = (await fileToJpeg(f, 800)).url; persist(); } catch (err) { say(err.message, true); }
+    };
+    $('#rxf-audio').onchange = e => { audioFile = e.target.files[0] || null; if (audioFile) say('Audio dipilih: ' + audioFile.name); };
 
-    /* ---------- pencarian ---------- */
-    $('#rxl-form').addEventListener('submit', async e => {
+    /* ---------- ekspor ---------- */
+    const stamp = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().replace(/\D/g, '').slice(0, 14);
+    function save(blob, name) {
+      if (window.RxSave) return window.RxSave.save(blob, name);
+      const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 4000);
+    }
+    async function exportCanvas() {
+      const [a, b] = RATIOS[S.out.ratio], W = S.out.res, c = mk(W, Math.round(W * b / a / 2) * 2);
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      S.cards.forEach(coverFor);
+      await Promise.race([Promise.all(Array.from(covers.values()).map(e => e.p)), new Promise(ok => setTimeout(ok, 8000))]);
+      return c;
+    }
+    const toBlob = (c, type, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('Gagal membuat gambar.')), type, q));
+
+    async function loadAudio(ac) {
+      let data;
+      if (S.out.audio === 'file') {
+        if (!audioFile) throw new Error('Pilih file audio dulu.');
+        data = await audioFile.arrayBuffer();
+      } else {
+        const t = (sel() || {}).track;
+        if (!t) throw new Error('Kartu terpilih belum punya lagu.');
+        if (t.dl === false) throw new Error('Pemilik hak lagu ini tidak mengizinkan unduhan. Pilih lagu lain atau file audio sendiri.');
+        const r = await fetch('/api/ryntax-music?proxy=1&download=' + encodeURIComponent(t.id));
+        if (!r.ok || /json/.test(r.headers.get('content-type') || '')) throw new Error('Lagu ini tidak bisa diambil untuk video. Pilih lagu lain atau file audio sendiri.');
+        data = await r.arrayBuffer();
+      }
+      return await new Promise((ok, no) => ac.decodeAudioData(data, ok, () => no(new Error('Format audio tidak didukung.'))));
+    }
+
+    async function record(forMotion) {
+      const withAudio = S.out.audio !== 'none', rc = pickRecorder(withAudio);
+      if (!rc || !cv.captureStream) throw new Error('Browser ini belum mendukung perekaman video. Coba Chrome atau Safari terbaru.');
+      if (forMotion && rc.ext !== 'mp4') throw new Error('Motion Photo butuh perekaman MP4. Perbarui Chrome, atau pakai Simpan Video Live.');
+      let ac = null, node = null, stream = null, canvas = null;
+      const bar = $('#rxf-bar');
+      try {
+        if (withAudio) { const AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); ac.resume(); }
+        say('Menyiapkan…');
+        const buffer = withAudio ? await loadAudio(ac) : null;
+        canvas = await exportCanvas(); const D = S.out.dur;
+        /* kanvas ditempel di luar layar: sebagian browser tidak merekam kanvas yang lepas */
+        canvas.style.cssText = 'position:fixed;left:-99999px;top:0'; document.body.appendChild(canvas);
+        draw(canvas, 0, false);
+        const cover = await toBlob(canvas, 'image/jpeg', .94);
+        stream = canvas.captureStream(30);
+        if (buffer) {
+          const dest = ac.createMediaStreamDestination(), gain = ac.createGain();
+          node = ac.createBufferSource(); node.buffer = buffer; node.loop = true; node.connect(gain); gain.connect(dest);
+          gain.gain.setValueAtTime(1, ac.currentTime + Math.max(0, D - .8)); gain.gain.linearRampToValueAtTime(0, ac.currentTime + D);
+          stream.addTrack(dest.stream.getAudioTracks()[0]);
+        }
+        const rec = new MediaRecorder(stream, { mimeType: rc.mime, videoBitsPerSecond: S.out.res >= 1080 ? 12e6 : 7e6 });
+        const chunks = []; rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        const stopped = new Promise((ok, no) => { rec.onstop = ok; rec.onerror = () => no(new Error('Perekaman gagal. Coba kualitas 720p.')); });
+        bar.hidden = false; rec.start(500); if (node) node.start(0, Math.min(S.out.audioAt, Math.max(0, buffer.duration - 1)));
+        const t0 = performance.now(); let interrupted = false;
+        await new Promise(done => {
+          const frame = () => {
+            const t = (performance.now() - t0) / 1000;
+            if (document.hidden || !root.isConnected) { interrupted = true; return done(); }
+            if (t >= D) return done();
+            draw(canvas, t, false);
+            bar.firstChild.style.width = (t / D * 100) + '%'; say(`Merekam… ${Math.ceil(D - t)} dtk lagi`);
+            requestAnimationFrame(frame);
+          };
+          frame();
+          document.addEventListener('visibilitychange', () => { if (document.hidden) { interrupted = true; done(); } }, { once: true });
+        });
+        rec.stop(); await stopped;
+        if (interrupted) throw new Error('Perekaman terhenti karena layar ditinggalkan. Ulangi dan biarkan tetap terbuka.');
+        const video = new Blob(chunks, { type: rc.type });
+        if (!video.size) throw new Error('Video kosong. Coba lagi.');
+        return { video, cover, ext: rc.ext };
+      } finally {
+        bar.hidden = true; bar.firstChild.style.width = '0';
+        if (node) { try { node.stop(); } catch (e) { /* sudah berhenti */ } }
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        if (ac) ac.close();
+        if (canvas) canvas.remove();
+        renderer.forget(); dirty = true;
+      }
+    }
+
+    async function doExport(kind) {
+      if (busy) return;
+      busy = true; audio.pause();
+      const buttons = $$('.rxf-exp button'); buttons.forEach(b => b.disabled = true);
+      try {
+        if (kind === 'png') {
+          say('Membuat foto…');
+          const c = await exportCanvas(); draw(c, 0, false);
+          const blob = await toBlob(c, 'image/png'); renderer.forget();
+          say('Foto PNG siap.'); await save(blob, 'ryntax-foto-live-' + stamp() + '.png');
+        } else {
+          const r = await record(kind === 'motion');
+          if (kind === 'motion') { const m = await makeMotionPhoto(r.cover, r.video); say('Motion Photo siap.'); await save(m, 'MVIMG_' + stamp() + '.jpg'); }
+          else { say('Video Live siap (' + r.ext.toUpperCase() + ').'); await save(r.video, 'ryntax-foto-live-' + stamp() + '.' + r.ext); }
+        }
+      } catch (e) { say(e.message || 'Ekspor gagal.', true); }
+      busy = false; dirty = true; buttons.forEach(b => b.disabled = false);
+    }
+
+    /* ---------- aksi tombol ---------- */
+    const actions = {
+      goexport() { openTab('out'); $('.rxf-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+      pickphoto() { $('#rxf-photo').click(); },
+      pickcover() { $('#rxf-cover').click(); },
+      anim(b) { running = !running; b.textContent = running ? 'Jeda gerak' : 'Gerakkan'; dirty = true; },
+      listen() { listen((sel() || {}).track); },
+      trend() { search('/api/ryntax-music?trending=1', 'Memuat trending…'); },
+      typeown() { openTab('card'); const i = $('input[data-c=title]'); i.focus(); i.select(); },
+      add() { if (S.cards.length >= MAX_CARDS) return; const n = S.cards.length, c = newCard(n + 1, { x: .5, y: .5, w: .34, rz: n % 2 ? 7 : -7, ry: n % 2 ? -16 : 16, rx: 4 }, n); S.cards.push(c); selected = c.uid; },
+      dup() { const c = sel(); if (!c || S.cards.length >= MAX_CARDS) return say(`Maksimal ${MAX_CARDS} kartu.`, true); const d = Object.assign({}, c, { uid: newCard(0, {}, 0).uid, x: clamp(c.x + .08, 0, 1), y: clamp(c.y + .06, 0, 1) }); S.cards.push(d); selected = d.uid; },
+      front() { const c = sel(); if (c) S.cards.push(S.cards.splice(S.cards.indexOf(c), 1)[0]); },
+      back() { const c = sel(); if (c) S.cards.unshift(S.cards.splice(S.cards.indexOf(c), 1)[0]); },
+      del() { S.cards = S.cards.filter(c => c.uid !== selected); selected = S.cards.length ? S.cards[S.cards.length - 1].uid : null; audio.pause(); },
+      video() { doExport('video'); }, motion() { doExport('motion'); }, png() { doExport('png'); },
+      reset() {
+        if (!window.confirm('Hapus semua pengaturan dan foto, lalu mulai dari awal?')) return;
+        S = defaults(); selected = S.cards[0].uid; photo = demoPhoto(); photoId = 'demo'; DB.set('photo', ''); audio.pause(); say('Studio dikembalikan ke awal.');
+      }
+    };
+
+    root.querySelector('.rxf').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || b.closest('form')) return;
+      const d = b.dataset;
+      if (busy && !d.tab) return;
+      if (d.tab) return openTab(d.tab);
+      if (d.use !== undefined) return useTrack(results[+d.use]);
+      if (d.hear !== undefined) return listen(results[+d.hear]);
+      if (d.get !== undefined) {
+        const t = results[+d.get], a = document.createElement('a');
+        a.href = '/api/ryntax-music?proxy=1&download=' + encodeURIComponent(t.id); a.download = (t.title || 'lagu') + '.mp3';
+        say('Meminta unduhan sesuai izin sumber lagu…'); document.body.appendChild(a); a.click(); a.remove(); return;
+      }
+      if (d.sel) return select(d.sel);
+      if (d.tpl) applyTemplate(d.tpl);
+      else if (d.tone) S.style.tone = d.tone;
+      else if (d.filter) { const { name, ...f } = FILTERS[d.filter]; Object.assign(S.photo, f, { filter: d.filter }); }
+      else if (d.color) S.spark.color = d.color;
+      else if (d.ratio) S.out.ratio = d.ratio;
+      else if (d.dur) { S.out.dur = +d.dur; clock = 0; }
+      else if (d.res) S.out.res = +d.res;
+      else if (d.c === 'liked') { const c = sel(); if (c) c.liked = !c.liked; }
+      else if (d.a && actions[d.a]) actions[d.a](b);
+      else return;
+      sync(); persist();
+    });
+
+    root.querySelector('.rxf').addEventListener('input', e => {
+      const el = e.target;
+      if (el.dataset.k) {
+        const v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+        setPath(el.dataset.k, v);
+        if (/^photo\.(bright|contrast|sat|warm|vig|fade)$/.test(el.dataset.k)) { S.photo.filter = ''; $$('[data-filter]').forEach(b => b.classList.remove('on')); }
+        if (el.type === 'range') show(el);
+        if (el.tagName === 'SELECT') sync();
+        persist();
+      } else if (el.dataset.c) { const c = sel(); if (c) { c[el.dataset.c] = el.value; persist(); } }
+    });
+
+    $('#rxf-form').addEventListener('submit', e => {
       e.preventDefault();
-      const q = $('#rxl-q').value.trim(), type = $('#rxl-type').value;
-      if (!q) { say('Ketik judul lagu atau penyanyi dulu.', true); return; }
-      say('Mencari musik…'); $('#rxl-results').innerHTML = '<div class="rxl-status">Memuat hasil…</div>';
-      try {
-        const r = await fetch('/api/ryntax-music?q=' + encodeURIComponent(q) + '&type=' + encodeURIComponent(type), { cache: 'no-store' });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const d = await r.json();
-        S.results = d.results || []; S.sources = d.sources || {};
-        renderChips(); renderResults();
-        say(S.results.length ? S.results.length + ' lagu ditemukan. Tekan + untuk menjadikannya kotak.' : 'Tidak ada hasil. Coba kata kunci lain.');
-      } catch (err) {
-        S.results = []; renderResults(); renderChips();
-        say('Layanan musik server belum aktif di sini (/api/ryntax-music). Kotak tetap bisa disusun manual; saat situs online hasil koleksi akan muncul otomatis.', true);
+      const q = $('#rxf-q').value.trim(); if (!q) return say('Ketik judul lagu atau penyanyi dulu.', true);
+      search('/api/ryntax-music?type=all&q=' + encodeURIComponent(q), 'Mencari musik…');
+    });
+
+    /* ---------- geser & cubit di pratinjau ---------- */
+    const pointers = new Map(); let drag = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cv.width, y: (e.clientY - r.top) / r.height * cv.height }; };
+    const inside = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+    function startDrag() {
+      const pts = Array.from(pointers.values());
+      if (!pts.length) { drag = null; return; }
+      if (pts.length >= 2 && drag && drag.kind === 'card') {
+        const [a, b] = pts, c = sel();
+        drag = { kind: 'pinch', d: Math.hypot(b.x - a.x, b.y - a.y) || 1, an: Math.atan2(b.y - a.y, b.x - a.x), w: c.w, rz: c.rz };
+      } else if (drag && drag.kind === 'pinch') drag = null;
+    }
+    cv.addEventListener('pointerdown', e => {
+      if (busy) return;
+      const p = pos(e); pointers.set(e.pointerId, p);
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* pointer sintetis */ }
+      if (pointers.size > 1) return startDrag();
+      const cap = S.caption, box = hit.capBox;
+      if (box && Math.abs(p.x - cap.x * cv.width) < box.w / 2 + 12 && Math.abs(p.y - cap.y * cv.height) < box.h) { drag = { kind: 'cap', p, x: cap.x, y: cap.y }; return; }
+      for (let i = hit.polys.length - 1; i >= 0; i--) {
+        if (S.cards[i] && inside(p, hit.polys[i])) { const c = S.cards[i]; select(c.uid); drag = { kind: 'card', p, x: c.x, y: c.y }; return; }
       }
+      drag = { kind: 'photo', p, x: S.photo.px, y: S.photo.py };
     });
-    $('#rxl-trend').onclick = async () => {
-      say('Memuat trending…');
-      try {
-        const r = await fetch('/api/ryntax-music?trending=1', { cache: 'no-store' }); const d = await r.json();
-        S.results = d.results || []; S.sources = d.sources || {}; renderChips(); renderResults();
-        say(S.results.length ? 'Trending dimuat. Tekan + pada lagu favorit.' : 'Trending kosong.');
-      } catch (e) { say('Trending tidak dapat dimuat (fungsi musik belum aktif).', true); }
-    };
-    $('#rxl-manual').onclick = () => {
-      const title = prompt('Judul lagu untuk kartu manual:') || 'Lagu Tanpa Judul';
-      const artist = prompt('Nama penyanyi (boleh kosong):') || 'Artis';
-      addTrackAsCard({ id: 'manual:' + Date.now(), title, artist, manual: true, src: 'manual' });
-    };
-
-    /* ---------- delegasi klik hasil & kartu ---------- */
-    root.addEventListener('click', e => {
-      const dl = e.target.closest('[data-dl]'); if (dl) {
-        const t = S.results[+dl.dataset.dl]; if (!t) return;
-        if (t.dl === false || t.allowed === false) { say('Unduhan penuh tidak diizinkan pemilik hak untuk lagu ini; tombol dinonaktifkan.', true); return; }
-        say('Meminta unduhan melalui server Ryntax…');
-        const a = document.createElement('a');
-        a.href = '/api/ryntax-music?download=' + encodeURIComponent(t.id);
-        a.download = (t.title || 'lagu') + ' - ' + (t.artist || 'ryntax');
-        document.body.appendChild(a); a.click(); a.remove();
-        return;
+    cv.addEventListener('pointermove', e => {
+      if (!pointers.has(e.pointerId) || !drag) return;
+      const p = pos(e); pointers.set(e.pointerId, p);
+      if (drag.kind === 'pinch') {
+        const [a, b] = Array.from(pointers.values()), c = sel(); if (!b || !c) return;
+        c.w = +clamp(drag.w * Math.hypot(b.x - a.x, b.y - a.y) / drag.d, .18, .8).toFixed(3);
+        c.rz = Math.round(clamp(drag.rz + (Math.atan2(b.y - a.y, b.x - a.x) - drag.an) * 180 / Math.PI, -45, 45));
+      } else {
+        const dx = (p.x - drag.p.x) / cv.width, dy = (p.y - drag.p.y) / cv.height;
+        const target = drag.kind === 'card' ? sel() : drag.kind === 'cap' ? S.caption : null;
+        if (target) { target.x = +clamp(drag.x + dx, 0, 1).toFixed(4); target.y = +clamp(drag.y + dy, 0, 1).toFixed(4); }
+        else {
+          const iw = photo.naturalWidth || photo.width, ih = photo.naturalHeight || photo.height;
+          const sc = Math.max(cv.width / iw, cv.height / ih) * S.photo.zoom, ox = (iw * sc - cv.width) / 2, oy = (ih * sc - cv.height) / 2;
+          if (ox > 1) S.photo.px = +clamp(drag.x + (p.x - drag.p.x) / ox, -1, 1).toFixed(3);
+          if (oy > 1) S.photo.py = +clamp(drag.y + (p.y - drag.p.y) / oy, -1, 1).toFixed(3);
+        }
       }
-      const add = e.target.closest('[data-add]'); if (add) { const t = S.results[+add.dataset.add]; if (t) addTrackAsCard(t, false); return; }
-      const play = e.target.closest('[data-play]'); if (play) { const t = S.results[+play.dataset.play]; if (t) addTrackAsCard(t, true); return; }
-
-      const cardEl = e.target.closest('.rxl-card'); if (!cardEl) return;
-      const c = byUid(cardEl.dataset.uid); if (!c) return;
-      const act = e.target.closest('[data-c]');
-      if (act && act.dataset.c === 'close') { removeCard(c.uid); return; }
-      if (act && act.dataset.c === 'play') { playCard(c); return; }
-      if (act && act.dataset.c === 'prev') { playPrev(); return; }
-      if (act && act.dataset.c === 'next') { playNext(); return; }
-      selectCard(c.uid);
+      dirty = true;
     });
+    const end = e => { if (!pointers.delete(e.pointerId)) return; startDrag(); if (!pointers.size) { sync(); persist(); } };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
 
-    /* ---------- drag kartu ---------- */
-    let drag = null;
-    root.addEventListener('pointerdown', e => {
-      const cardEl = e.target.closest('.rxl-card'); if (!cardEl) return;
-      if (e.target.closest('button')) return;
-      const c = byUid(cardEl.dataset.uid); if (!c) return;
-      selectCard(c.uid);
-      const stage = $('#rxl-stage').getBoundingClientRect(), r = cardEl.getBoundingClientRect();
-      drag = { c, dx: e.clientX - r.left, dy: e.clientY - r.top, w: stage.width };
-      cardEl.classList.add('no-float');
-      try { cardEl.setPointerCapture(e.pointerId); } catch (_) { /* pointer tidak aktif pada sintetis event */ }
-      e.preventDefault();
-    });
-    root.addEventListener('pointermove', e => {
-      if (!drag) return; const stage = $('#rxl-stage').getBoundingClientRect(), cardEl = root.querySelector(`.rxl-card[data-uid="${drag.c.uid}"]`); if (!cardEl) return;
-      const w = cardEl.offsetWidth || drag.w;
-      const x = Math.max(0, Math.min(100 - (w / stage.width) * 100, (e.clientX - stage.left - drag.dx) / stage.width * 100));
-      const y = Math.max(0, Math.min(92, (e.clientY - stage.top - drag.dy) / stage.height * 100));
-      drag.c.x = +x.toFixed(2); drag.c.y = +y.toFixed(2);
-      cardEl.style.left = drag.c.x + '%'; cardEl.style.top = drag.c.y + '%';
-    });
-    root.addEventListener('pointerup', () => { if (drag) { if (S.settings.card.float) { const el = root.querySelector(`.rxl-card[data-uid="${drag.c.uid}"]`); if (el) el.classList.remove('no-float'); } persist(); drag = null; } });
-    root.addEventListener('pointercancel', () => { drag = null; });
+    const io = window.IntersectionObserver ? new IntersectionObserver(es => { visible = es[0].isIntersecting; dirty = true; }) : null;
+    if (io) io.observe(cv);
+    const watch = setInterval(() => { if (!root.isConnected) destroy(); else if (!cv.offsetParent) audio.pause(); }, 700);
 
-    /* ---------- panel Kartu ---------- */
-    function syncCardPanel() {
-      const c = byUid(S.selectedUid);
-      $('#rxl-w').value = c ? c.w : S.settings.card.w;
-      $('#rxl-w-v').textContent = (c ? c.w : S.settings.card.w) + ' px';
-      $('#rxl-a').value = c ? c.alpha : S.settings.card.a;
-      $('#rxl-a-v').textContent = (c ? c.alpha : S.settings.card.a) + '%';
-      $('#rxl-r').value = c ? c.rot : S.settings.card.rot;
-      $('#rxl-r-v').textContent = (c ? c.rot : S.settings.card.rot) + '°';
-      $('#rxl-am').value = c ? c.amp : S.settings.card.amp;
-      $('#rxl-am-v').textContent = (c ? c.amp : S.settings.card.amp) + ' px';
-      $('#rxl-sp').value = c ? c.speed : S.settings.card.speed;
-      $('#rxl-sp-v').textContent = (c ? c.speed : S.settings.card.speed) + ' dtk';
-      $('#rxl-float').checked = S.settings.card.float;
+    function destroy() {
+      if (!alive) return;
+      alive = false; clearInterval(watch); if (io) io.disconnect();
+      audio.pause(); audio.removeAttribute('src'); renderer.destroy();
+      if (active && active.destroy === destroy) active = null;
     }
-    const bindCard = (id, key, fmt2, apply) => {
-      $(id).addEventListener('input', e => {
-        const v = +e.target.value; const c = byUid(S.selectedUid);
-        if (c) { c[key] = v; } else { S.settings.card[key] = v; }
-        if (fmt2) $(id + '-v').textContent = fmt2(v);
-        if (apply) apply();
-        renderCards(); persist();
-      });
-    };
-    bindCard('#rxl-w', 'w', v => v + ' px');
-    bindCard('#rxl-a', 'alpha', v => v + '%');
-    bindCard('#rxl-r', 'rot', v => v + '°');
-    bindCard('#rxl-am', 'amp', v => v + ' px');
-    bindCard('#rxl-sp', 'speed', v => v + ' dtk');
-    $('#rxl-float').addEventListener('change', e => { S.settings.card.float = e.target.checked; renderCards(); persist(); });
-    $('#rxl-dup').onclick = () => { const c = byUid(S.selectedUid); if (!c) return say('Pilih kotak dulu.', true); addTrackAsCard(Object.assign({}, c.track)); const n = S.cards[S.cards.length - 1]; Object.assign(n, { x: Math.min(85, c.x + 8), y: Math.min(82, c.y + 8), w: c.w, alpha: c.alpha, rot: c.rot, amp: c.amp, speed: c.speed }); renderCards(); persist(); };
-    $('#rxl-up').onclick = () => { const i = S.cards.findIndex(c => c.uid === S.selectedUid); if (i < 0) return say('Pilih kotak dulu.', true); const [c] = S.cards.splice(i, 1); S.cards.push(c); renderCards(); persist(); say('Kotak dipindah ke depan.'); };
-    $('#rxl-down').onclick = () => { const i = S.cards.findIndex(c => c.uid === S.selectedUid); if (i < 0) return say('Pilih kotak dulu.', true); const [c] = S.cards.splice(i, 1); S.cards.unshift(c); renderCards(); persist(); say('Kotak dipindah ke belakang.'); };
-    $('#rxl-del').onclick = () => { if (S.selectedUid) removeCard(S.selectedUid); };
-
-    /* ---------- panel Latar ---------- */
-    const bgImg = $('#rxl-bgimg');
-    function applyBg() {
-      const b = S.settings.bg;
-      bgImg.style.display = b.dataUrl ? 'block' : 'none';
-      if (b.dataUrl) bgImg.src = b.dataUrl;
-      bgImg.style.transform = `scale(${b.zoom})`;
-      bgImg.style.objectPosition = `50% ${b.pos}%`;
-      bgImg.style.filter = `blur(${b.blur}px) brightness(${b.bright})`;
-      $('#rxl-tint').style.background = `linear-gradient(160deg,rgba(7,10,24,${b.shade * .6}),rgba(20,14,48,${b.shade}))`;
-    }
-    $('#rxl-wall').addEventListener('change', e => {
-      const f = e.target.files[0]; if (!f) return;
-      if (f.size > 1.4 * 1048576) { say('Foto terlalu besar untuk disimpan otomatis (>1,4 MB). Tetap ditampilkan sesi ini.', true); }
-      const rd = new FileReader();
-      rd.onload = () => { S.settings.bg.dataUrl = String(rd.result); applyBg(); persist(); say('Foto latar dipasang. Atur zoom / posisi / blur di panel Latar Foto.'); };
-      rd.readAsDataURL(f);
-    });
-    const bindBg = (id, key, label, fmt2) => $(id).addEventListener('input', e => { S.settings.bg[key] = +e.target.value; $(label).textContent = fmt2(+e.target.value); applyBg(); persist(); });
-    bindBg('#rxl-z', 'zoom', '#rxl-z-v', v => v.toFixed(2) + '×');
-    bindBg('#rxl-p', 'pos', '#rxl-p-v', v => v + '%');
-    bindBg('#rxl-b', 'blur', '#rxl-b-v', v => v + ' px');
-    bindBg('#rxl-br', 'bright', '#rxl-br-v', v => Math.round(v * 100) + '%');
-    bindBg('#rxl-sh', 'shade', '#rxl-sh-v', v => Math.round(v * 100) + '%');
-    $('#rxl-bgreset').onclick = () => { S.settings.bg = { zoom: 1, pos: 50, blur: 0, bright: 1, shade: .42, dataUrl: '' }; bgImg.removeAttribute('src'); applyBg(); persist(); say('Latar dikembalikan ke gradien default.'); };
-
-    /* ---------- panel Efek ---------- */
-    $('#rxl-fxon').addEventListener('change', e => { S.settings.fx.on = e.target.checked; renderSparks(); persist(); });
-    $('#rxl-fn').addEventListener('input', e => { S.settings.fx.n = +e.target.value; $('#rxl-fn-v').textContent = e.target.value; renderSparks(); persist(); });
-    $('#rxl-fs').addEventListener('input', e => { S.settings.fx.speed = +e.target.value; $('#rxl-fs-v').textContent = (+e.target.value).toFixed(1) + ' dtk'; renderSparks(); persist(); });
-    root.querySelectorAll('.rxl-swatch').forEach(b => b.addEventListener('click', () => {
-      root.querySelectorAll('.rxl-swatch').forEach(x => x.classList.remove('on')); b.classList.add('on');
-      S.settings.fx.color = b.dataset.color; renderSparks(); persist();
-    }));
-
-    /* ---------- tabs ---------- */
-    root.querySelectorAll('.rxl-tab').forEach(b => b.addEventListener('click', () => {
-      root.querySelectorAll('.rxl-tab').forEach(x => x.classList.remove('on')); b.classList.add('on');
-      root.querySelectorAll('.rxl-set').forEach(x => x.classList.remove('on'));
-      $('#set-' + b.dataset.tab).classList.add('on');
-    }));
-
-    /* ---------- Poster ---------- */
-    $('#rxl-ratio').addEventListener('change', e => { S.settings.ratio = e.target.value; persist(); });
-    $('#rxl-caption').addEventListener('input', e => { S.settings.caption = e.target.value; persist(); });
-    $('#rxl-shuffle').onclick = () => { S.cards.forEach((c, i) => { c.x = POS[i % POS.length][0]; c.y = POS[i % POS.length][1]; c.rot = (i % 2 ? -1 : 1) * (i % 3); }); renderCards(); persist(); say('Susunan kotak diacak.'); };
-    $('#rxl-clear').onclick = () => { if (!S.cards.length) return; S.cards = []; S.playingUid = null; audio.pause(); updatePlayBtn(); renderCards(); persist(); say('Panggung dikosongkan.'); };
-
-    function coverDraw(ctx, img, cw, ch, pos, zoom) {
-      const ratio = img.width / img.height, target = cw / ch;
-      let dw, dh, dx = 0, dy = 0;
-      if (ratio > target) { dh = ch * zoom; dw = dh * ratio; dx = (cw - dw) / 2; }
-      else { dw = cw * zoom; dh = dw / ratio; dy = (ch - dh) * (pos / 100); }
-      ctx.drawImage(img, dx, dy, dw, dh);
-    }
-    const loadImg = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-    function rr(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-    $('#rxl-save').onclick = async () => {
-      const [cw, chh] = RATIOS[S.settings.ratio] || RATIOS['9:16'];
-      const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = chh;
-      const ctx = canvas.getContext('2d');
-      const g = ctx.createLinearGradient(0, 0, cw, chh); g.addColorStop(0, '#151b3d'); g.addColorStop(1, '#090b18');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, cw, chh);
-      const b = S.settings.bg;
-      const bg = b.dataUrl ? await loadImg(b.dataUrl) : null;
-      if (bg) { try { ctx.filter = `blur(${b.blur}px) brightness(${b.bright})`; coverDraw(ctx, bg, cw, chh, b.pos, b.zoom); ctx.filter = 'none'; } catch (e) { coverDraw(ctx, bg, cw, chh, b.pos, b.zoom); } }
-      ctx.fillStyle = `rgba(9,10,26,${b.shade})`; ctx.fillRect(0, 0, cw, chh);
-      const covers = await Promise.all(S.cards.map(c => loadImg(c.track.cover || '')));
-      const stage = $('#rxl-stage'), sx = cw / (stage.clientWidth || 600), sy = chh / (stage.clientHeight || 420);
-      S.cards.forEach((c, idx) => {
-        const t = c.track;
-        const cw2 = (c.w || S.settings.card.w) * sx;
-        const ch2 = cw2 * 1.02;
-        const cx = c.x / 100 * cw, cy = c.y / 100 * chh;
-        ctx.save();
-        ctx.translate(cx + cw2 / 2, cy + ch2 / 2); ctx.rotate((((c.rot ?? S.settings.card.rot) || 0) + (idx % 2 ? 3.5 : -3.5)) * Math.PI / 180); ctx.transform(1, 0, idx % 2 ? .075 : -.075, .94, 0, 0); ctx.translate(-cw2 / 2, -ch2 / 2);
-        ctx.globalAlpha = (c.alpha ?? S.settings.card.a) / 100;
-        ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = cw2 * .14; ctx.shadowOffsetY = cw2 * .05;
-        ctx.beginPath(); rr(ctx, 0, 0, cw2, ch2, cw2 * .09);
-        ctx.fillStyle = 'rgba(255,255,255,.20)'; ctx.fill();
-        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-        ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = Math.max(2, cw2 * .012); ctx.stroke();
-        const ih = cw2 * .30, ix = cw2 * .1, iy = cw2 * .13;
-        const ci = covers[idx];
-        if (ci) { ctx.save(); ctx.beginPath(); rr(ctx, ix, iy, ih, ih, ih * .18); ctx.clip(); ctx.drawImage(ci, ix, iy, ih, ih); ctx.restore(); }
-        else { ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); rr(ctx, ix, iy, ih, ih, ih * .18); ctx.fill(); }
-        ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
-        ctx.font = `800 ${Math.max(15, cw2 * .075)}px system-ui, sans-serif`; ctx.textAlign = 'left';
-        ctx.fillText(String(t.title || 'Judul lagu').slice(0, 26), cw2 * .1, cw2 * .58);
-        ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.font = `600 ${Math.max(11, cw2 * .052)}px system-ui, sans-serif`;
-        ctx.fillText(String(t.artist || 'Artis').slice(0, 30), cw2 * .1, cw2 * .72);
-        ctx.restore();
-      });
-      ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.font = `700 ${Math.round(cw * .026)}px system-ui, sans-serif`;
-      if (S.settings.caption) ctx.fillText(S.settings.caption, cw / 2, chh - chh * .07);
-      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = `800 ${Math.round(cw * .014)}px system-ui, sans-serif`;
-      ctx.textAlign = 'right'; ctx.fillText('RYNTAX LIVE MUSIC', cw - cw * .045, chh * .045);
-      canvas.toBlob(blob => { if (!blob) { say('Gagal membuat poster.', true); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ryntax-live-music-' + Date.now() + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); say('Poster PNG disimpan.'); }, 'image/png');
-    };
+    active = { destroy };
 
     /* ---------- init ---------- */
-    restore();
-    if (S.settings.bg.dataUrl) { bgImg.src = S.settings.bg.dataUrl; }
-    applyBg(); renderSparks(); renderCards(); renderChips(); syncCardPanel();
-    if (S.playingUid && byUid(S.playingUid)) { /* posisi tersimpan; pengguna menekan putar */ }
-    say(S.cards.length ? `${S.cards.length} kotak lagu dimuat ulang.` : 'Studio siap. Cari musik atau mulai dari Trending.');
+    sync(); previewSize(); hit = draw(cv, 0, true);
+    (async () => {
+      const [saved, savedPhoto] = await Promise.all([DB.get('state'), DB.get('photo')]);
+      if (!alive) return;
+      if (saved && saved.v === 3) {
+        const d = defaults();
+        Object.keys(d).forEach(k => { if (k === 'cards') d.cards = saved.cards || d.cards; else if (d[k] && typeof d[k] === 'object') Object.assign(d[k], saved[k]); else if (saved[k] !== undefined) d[k] = saved[k]; });
+        if (d.out.audio === 'file') d.out.audio = 'none';
+        S = d; selected = S.cards[0] ? S.cards[0].uid : null;
+      }
+      if (savedPhoto) { const im = await loadImg(savedPhoto); if (im && alive) { photo = im; photoId = 'saved'; } }
+      ready = true; dirty = true; sync();
+      say(savedPhoto ? 'Proyek terakhir dimuat.' : 'Mulai dengan "Ganti foto", lalu isi lagu di tab Lagu.');
+    })();
+    requestAnimationFrame(loop);
 
-    /* Handle untuk QA / integrasi lanjutan */
-    window.RXLStudio = { addTrackAsCard, state: S, root };
+    /* Handle untuk QA */
+    window.RXLStudio = { get state() { return S; }, useTrack, root };
   }
 
   registerTool({
@@ -621,9 +1025,9 @@
     name: 'Foto Live Music',
     category: 'Media',
     badge: 'NEW',
-    description: 'Studio foto live: cari musik, kotak musik kaca melayang pelan dengan kilau bintang, edit latar foto, tata letak profesional, dan ekspor poster PNG.',
-    keywords: 'foto live music ryntax floating player kaca glassmorphism cari lagu poster musik wallpaper sparkle kilau drag drop editor foto',
-    icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    description: 'Buat poster foto live: kartu musik kaca 3D melayang dengan kilau bintang di atas foto Anda, lalu simpan sebagai video, Motion Photo, atau PNG.',
+    keywords: 'foto live music ryntax kartu musik kaca glassmorphism cari lagu poster musik video motion photo wallpaper kilau editor foto',
+    icon: ICON.music,
     mount
   });
 })();
