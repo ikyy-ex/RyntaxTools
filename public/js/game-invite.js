@@ -45,8 +45,29 @@
     '#gi-m .gs{margin:8px 2px 0;font-size:.76rem;font-weight:700;opacity:.65;text-align:center}#gi-m .ge{padding:18px 6px;text-align:center;font-weight:700;opacity:.75}' +
     '.gi-card{background:rgba(15,15,35,.98);color:#fff;border:1px solid rgba(124,58,237,.8);border-radius:16px;padding:12px;font:600 .85rem system-ui,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.6);animation:giIn .3s ease-out}@keyframes giIn{from{opacity:0;transform:translateY(-14px)}}' +
     '.gi-card p{margin:0 0 8px}.gi-card .r{display:flex;gap:8px;justify-content:flex-end}';
+  css.textContent += '#gi-m,#gi-panel,#gi-btn,#gi-toast{touch-action:manipulation;-webkit-user-select:none;user-select:none}#gi-m .gl,#gi-panel{touch-action:pan-y;-webkit-overflow-scrolling:touch}#gi-m input,#gi-panel input{-webkit-user-select:text;user-select:text}' +
+    '#gi-toast{pointer-events:none}#gi-toast>*{pointer-events:auto}' +
+    '.gi-inl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;margin:10px 0 4px;padding:12px 14px;border:2px solid #111;border-radius:16px;background:#ff9ac8;color:#111;font:900 .95rem system-ui,sans-serif;box-shadow:0 3px 0 #111;cursor:pointer;transition:transform .12s,box-shadow .12s}.gi-inl:active{transform:translateY(3px);box-shadow:0 0 0 #111}';
   document.head.appendChild(css);
 
+  /* Saat game layar penuh (.rx-land / .uno-portal), HANYA isi elemen layar penuh itu yang terlihat.
+     Karena itu panel/popup/toast undangan dipindah ke dalamnya, dan dikembalikan ke body saat keluar. */
+  function host() {
+    var fs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fs && fs !== document.documentElement && fs !== document.body && !/^(VIDEO|CANVAS|IMG|IFRAME|AUDIO)$/.test(fs.tagName)) return fs;
+    return document.body;
+  }
+  function place() {
+    var h = host();
+    [ui.btn, ui.panel, ui.toast, ui.modal].forEach(function (el) { if (el && el.parentNode !== h) h.appendChild(el); });
+  }
+  function say(text) {
+    mk(); place();
+    var el = document.createElement('div'); el.className = 'gi-card';
+    el.innerHTML = '<p>' + esc(text) + '</p><div class="r"><button class="gi-b x" type="button">Tutup</button></div>';
+    el.querySelector('button').onclick = function () { el.remove(); };
+    ui.toast.appendChild(el); setTimeout(function () { try { el.remove(); } catch (e) { } }, 7000);
+  }
   function mk() {
     if (ui.btn) return;
     ui.btn = document.createElement('button'); ui.btn.id = 'gi-btn'; ui.btn.type = 'button'; ui.btn.innerHTML = '<i class="fas fa-user-plus"></i> Undang Teman';
@@ -54,7 +75,7 @@
     ui.toast = document.createElement('div'); ui.toast.id = 'gi-toast';
     ui.modal = document.createElement('div'); ui.modal.id = 'gi-m';
     ui.modal.onclick = function (e) { if (e.target === ui.modal) closeModal(); };
-    document.body.appendChild(ui.btn); document.body.appendChild(ui.panel); document.body.appendChild(ui.toast); document.body.appendChild(ui.modal);
+    place();
     ui.btn.onclick = function () { ui.panel.classList.toggle('open'); if (ui.panel.classList.contains('open')) { cache = null; renderPanel(); } };
   }
 
@@ -142,7 +163,7 @@
   async function send(b, r0) {
     var rm = r0 || room; if (!rm) return; var id = b.dataset.id; b.disabled = true; b.textContent = 'Mengirim…';
     var r = await sb.from('game_invites').insert({ sender_id: me, receiver_id: id, game: rm.game, game_name: GAMES[rm.game] || '', code: rm.code, sender_name: myName });
-    if (r.error) { b.disabled = false; b.textContent = 'Undang'; var m = String(r.error.message || ''); alert(/game_invites|relation|does not exist/i.test(m) ? 'Fitur undangan teman belum aktif. Jalankan SQL-GAME-INVITE.sql di Supabase. (Sementara, pakai tab Pakai Kode.)' : /row-level|policy/i.test(m) ? 'Hanya bisa mengundang teman yang sudah berteman.' : 'Gagal mengirim undangan: ' + m); return; }
+    if (r.error) { b.disabled = false; b.textContent = 'Undang'; var m = String(r.error.message || ''); say(/game_invites|relation|does not exist/i.test(m) ? 'Fitur undangan teman belum aktif. Jalankan SQL-GAME-INVITE.sql di Supabase. (Sementara, pakai tab Pakai Kode.)' : /row-level|policy/i.test(m) ? 'Hanya bisa mengundang teman yang sudah berteman.' : 'Gagal mengirim undangan: ' + m); return; }
     sent[id] = Date.now(); b.textContent = 'Terkirim ✓'; b.classList.add('x');
     setTimeout(function () { if (ui.panel.classList.contains('open') && tab === 'friends') renderPanel(true); if (ui.modal.classList.contains('open')) renderModal(true); }, COOLDOWN + 100);
   }
@@ -176,7 +197,7 @@
   }
   function openModal(r) {
     if (!r || !r.code || !GAMES[r.game]) return;
-    mk(); mroom = { code: String(r.code).toUpperCase(), game: r.game }; query = ''; cache = null;
+    mk(); place(); mroom = { code: String(r.code).toUpperCase(), game: r.game }; query = ''; cache = null;
     ui.modal.classList.add('open'); ui.panel.classList.remove('open');
     init().then(function () { renderModal(); }); renderModal();
   }
@@ -186,7 +207,7 @@
   function showInvite(inv) {
     if (!inv || seen[inv.id] || !GAMES[inv.game]) return; seen[inv.id] = 1;
     if (Date.now() - new Date(inv.created_at).getTime() > TTL) { drop(inv.id); return; }
-    mk(); var el = document.createElement('div'); el.className = 'gi-card';
+    mk(); place(); var el = document.createElement('div'); el.className = 'gi-card';
     el.innerHTML = '<p><b>' + esc(inv.sender_name || 'Temanmu') + '</b> mengundangmu main <b>' + esc(GAMES[inv.game]) + '</b>.</p><div class="r"><button class="gi-b x" data-a="no">Tolak</button><button class="gi-b" data-a="yes">Gabung</button></div>';
     ui.toast.appendChild(el);
     var done = function () { try { el.remove(); } catch (e) { } drop(inv.id); };
@@ -217,26 +238,43 @@
   }
 
   /* Tombol "Undang Teman" hanya boleh ada di lobi. Saat game sedang dimainkan (lobi tertutup) tombol & panelnya disembunyikan. */
-  function lobbyOpen(root) {
+  function lobbyOpen(root, code) {
     var els = (root.querySelectorAll ? root.querySelectorAll('[data-r="lcode"],[data-code]') : []);
     for (var i = 0; i < els.length; i++) {
-      var e = els[i], hid = false;
-      for (var n = e; n && n !== document.body; n = n.parentElement) { if (n.hidden || getComputedStyle(n).display === 'none' || getComputedStyle(n).visibility === 'hidden') { hid = true; break; } }
-      if (!hid && /[A-Z0-9]{4,}/i.test(e.textContent || '')) return true;
+      var e = els[i], hid = false, txt = (e.textContent || '').replace(/\s+/g, '').toUpperCase();
+      for (var n = e; n && n !== document.body; n = n.parentElement) { var cs = getComputedStyle(n); if (n.hidden || cs.display === 'none' || cs.visibility === 'hidden') { hid = true; break; } }
+      if (!hid && /[A-Z0-9]{4,}/.test(txt) && (!code || txt.indexOf(code) >= 0)) return true;
     }
     return false;
   }
-  function inGame() { return !!document.querySelector(SEL); }
+  function inGame() { return !!document.querySelector(SEL + ',.rx-land'); }
+  function gameRoot() { return document.querySelector('.rx-land') || document.querySelector('.uno-portal') || document.querySelector('.bl3d') || document.getElementById('tool-dynamic-content') || document.body; }
+  /* UNO & Biliar: sisipkan tombol "Undang Teman" langsung di lobi (sama seperti Catur/Ludo/Ular Tangga/Monopoli) */
+  function inlineBtn(root) {
+    if (!room || (room.game !== 'uno' && room.game !== 'billiard')) return;
+    var lc = root.querySelector('[data-r="lcode"]'); if (!lc) return;
+    var lobby = lc.closest('[data-r="lobby"]') || lc.parentElement;
+    if (lobby.querySelector('[data-a="invite"]')) return;
+    if (room.game === 'uno') { var hc = lobby.querySelector('[data-r="hostctl"]'); if (hc && hc.hidden) return; }
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'gi-inl'; b.setAttribute('data-a', 'invite');
+    b.innerHTML = '<i class="fas fa-user-plus"></i> Undang Teman';
+    b.onclick = function () { if (room) openModal(room); };
+    var anchor = (room.game === 'uno' ? lobby.querySelector('[data-r="lcopyrow"]') : lc.nextElementSibling) || lc;
+    anchor.insertAdjacentElement('afterend', b);
+  }
   function sync() {
-    mk(); var root = document.getElementById('tool-dynamic-content') || document.body;
-    var shown = !!(room && room.code && root.textContent.replace(/\s+/g, '').indexOf(room.code) >= 0); /* tombol hanya ada selama kode room masih tampil di lobi */
+    mk(); place();
+    var root = gameRoot();
+    var shown = !!(room && room.code && lobbyOpen(root, room.code)); /* tombol hanya ada selama kode room masih tampil di lobi */
+    if (shown) inlineBtn(root);
     var inline = !!(root.querySelector && root.querySelector('[data-a="invite"]'));
-    var on = !!(room && room.code && inGame() && shown && !inline && lobbyOpen(root));       /* tidak lagi butuh login: tab "Pakai Kode" selalu bisa dipakai */
+    var on = !!(room && room.code && inGame() && shown && !inline);       /* tidak lagi butuh login: tab "Pakai Kode" selalu bisa dipakai */
     ui.btn.classList.toggle('on', on);
     if (mroom && (!room || !shown) && ui.modal) closeModal();   /* lobi sudah ditutup / game dimulai */
     if (!on) { ui.panel.classList.remove('open'); if (room && (!inGame() || !shown)) { room = null; query = ''; } }
   }
   function onRoom(e) { var d = e && e.detail; if (!d || !d.code || !GAMES[d.game]) return; var code = String(d.code).toUpperCase(); if (!room || room.code !== code) { tab = 'friends'; query = ''; } room = { code: code, game: d.game }; init().then(sync); }
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) { document.addEventListener(ev, function () { place(); setTimeout(place, 120); }); });
   window.addEventListener('ryntax:invite-room', onRoom);
   window.addEventListener('ryntax:game-room', onRoom);
   window.addEventListener('rt:supabase-auth', function () { setTimeout(function () { init().then(sync); }, 300); });
