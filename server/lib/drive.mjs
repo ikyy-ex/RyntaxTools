@@ -213,18 +213,42 @@ export async function driveCover(id) {
 }
 
 // Teruskan audio dari Drive. Hanya file yang ada di folder yang boleh diputar.
+/* Lagu dikirim per potongan (±1,5 MB) lewat Range 206, bukan satu aliran panjang.
+   Sebelumnya fungsi serverless menampung SELURUH berkas dulu (batas respons Vercel 4,5 MB + batas waktu 55 detik),
+   sehingga lagu terputus di tengah lalu browser menyambung ulang -> suara hilang sebentar. Potongan kecil selesai cepat & aman. */
+const CHUNK = 1536 * 1024;
 export async function driveStream(id, req) {
   let list = await driveTracks(); if (list === null) throw new Error('Google Drive belum dikonfigurasi');
   let hit = list.find(x => x.id === 'dr:' + id);
   if (!hit) { list = await driveTracks(true); hit = list.find(x => x.id === 'dr:' + id); }
   if (!hit) return null;
   const a = await auth(), h = { ...a.headers };
-  const range = req.headers.get('range'); if (range && /^bytes=\d*-\d*$/.test(range)) h.Range = range;
-  const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true${a.key ? '&key=' + encodeURIComponent(a.key) : ''}`, { headers: h, signal: AbortSignal.timeout(55000) });
-  if (!r.ok && r.status !== 206) throw new Error('Drive menolak (HTTP ' + r.status + ')');
-  const m = meta.get(id) || { mime: 'audio/mpeg' };
-  const out = { 'Content-Type': m.mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600',
-    'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges' };
+  const m = meta.get(id) || { mime: 'audio/mpeg' }, total = +m.size || 0;
+  const range = req.headers.get('range'), rm = range && /^bytes=(\d*)-(\d*)$/.exec(range);
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges' };
+  let chunked = false, s0 = 0, e0 = 0;
+  if (rm) {
+    if (rm[1] !== '' && total > 0) {
+      s0 = +rm[1]; e0 = rm[2] !== '' ? Math.min(+rm[2], total - 1) : total - 1;
+      if (s0 >= total || e0 < s0) return { res: new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + total, ...cors } }), track: hit };
+      e0 = Math.min(e0, s0 + CHUNK - 1); chunked = true; h.Range = `bytes=${s0}-${e0}`;
+    } else h.Range = range;
+  }
+  const url = `${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true${a.key ? '&key=' + encodeURIComponent(a.key) : ''}`;
+  let r = null, lastErr = '';
+  for (let k = 0; k < (chunked ? 2 : 1); k++) {
+    try {
+      r = await fetch(url, { headers: h, signal: AbortSignal.timeout(chunked ? 25000 : 55000) });
+      if (r.ok || r.status === 206) break;
+      lastErr = 'HTTP ' + r.status; if (r.status < 500 && r.status !== 429) break;
+    } catch (e) { lastErr = e.message; r = null; }
+  }
+  if (!r || (!r.ok && r.status !== 206)) throw new Error('Drive menolak (' + (lastErr || 'tanpa respons') + ')');
+  const out = { 'Content-Type': m.mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600', ...cors };
+  if (chunked && r.status === 206) {
+    out['content-range'] = `bytes ${s0}-${e0}/${total}`; out['content-length'] = String(e0 - s0 + 1);
+    return { res: new Response(r.body, { status: 206, headers: out }), track: hit };
+  }
   for (const k of ['content-length', 'content-range']) if (r.headers.get(k)) out[k] = r.headers.get(k);
   return { res: new Response(r.body, { status: r.status, headers: out }), track: hit };
 }
