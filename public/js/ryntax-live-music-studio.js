@@ -58,14 +58,16 @@
 @keyframes rxlTw{0%,100%{opacity:0;transform:scale(.35) rotate(0deg)}45%{opacity:.95;transform:scale(1) rotate(45deg)}70%{opacity:.35;transform:scale(.7) rotate(70deg)}}
 .rxl-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#aeb9e6;text-align:center;padding:24px;z-index:1}
 .rxl-empty .big{width:64px;height:64px;border-radius:18px;border:1px dashed var(--rx-line);display:flex;align-items:center;justify-content:center;color:#8fa3e8}
-/* ---- Floating music cards ---- */
-.rxl-card{position:absolute;z-index:4;cursor:grab;touch-action:none;user-select:none}
-.rxl-card.selected{z-index:9}
-.rxl-card-float{animation:rxlFloat var(--dur,3.6s) ease-in-out var(--del,0s) infinite}
+/* ---- Floating music cards (3D glassmorphism) ---- */
+.rxl-stage{perspective:1150px}
+.rxl-card{position:absolute;cursor:grab;touch-action:none;user-select:none;transform-style:preserve-3d}
+.rxl-card-float{animation:rxlFloat var(--dur,3.6s) ease-in-out var(--del,0s) infinite;transform-style:preserve-3d}
 .rxl-card.no-float .rxl-card-float{animation:none}
-@keyframes rxlFloat{0%,100%{transform:translateY(0) rotate(var(--rot,0deg))}50%{transform:translateY(calc(var(--amp,12px) * -1)) rotate(var(--rot,0deg))}}
-.rxl-card-inner{position:relative;border:1px solid rgba(255,255,255,.34);border-radius:18px;background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.07));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 18px 46px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25);padding:12px;display:grid;gap:10px}
-.rxl-card.selected .rxl-card-inner{border-color:rgba(125,211,252,.85);box-shadow:0 0 0 2px rgba(125,211,252,.35),0 18px 46px rgba(0,0,0,.5)}
+@keyframes rxlFloat{0%,100%{transform:translateY(0) translateZ(0) scale(1)}50%{transform:translateY(calc(var(--amp,12px) * -1)) translateZ(18px) scale(1.015)}}
+.rxl-card-inner{position:relative;border:1px solid rgba(255,255,255,.38);border-radius:20px;background:linear-gradient(155deg,rgba(255,255,255,.26),rgba(160,180,255,.10) 48%,rgba(255,255,255,.08));backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);box-shadow:0 26px 55px rgba(2,6,23,.55),0 8px 22px rgba(2,6,23,.35),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -14px 28px rgba(120,140,255,.10);padding:12px;display:grid;gap:10px;transform:rotateX(var(--rx,8deg)) rotateY(var(--ry,-10deg)) rotateZ(calc(var(--rot,0deg) + var(--rz,0deg)));transform-style:preserve-3d;transition:box-shadow .2s ease,border-color .2s ease}
+.rxl-card-inner::before{content:"";position:absolute;left:10%;right:10%;top:0;height:38%;border-radius:20px 20px 50% 50%;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent);pointer-events:none}
+.rxl-card.selected .rxl-card-inner{border-color:rgba(125,211,252,.9);box-shadow:0 26px 60px rgba(2,6,23,.6),0 0 0 2px rgba(125,211,252,.45),inset 0 1px 0 rgba(255,255,255,.4)}
+.rxl-card.playing .rxl-card-inner{box-shadow:0 26px 60px rgba(76,29,149,.45),0 0 26px rgba(139,92,246,.28),inset 0 1px 0 rgba(255,255,255,.35)}
 .rxl-card-top{display:flex;justify-content:space-between;align-items:center;font-size:.6rem;font-weight:900;letter-spacing:.16em;color:rgba(255,255,255,.72)}
 .rxl-card-close{border:0;background:rgba(0,0,0,.25);color:#fff;width:20px;height:20px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
 .rxl-card-body{display:flex;gap:11px;align-items:center}
@@ -80,7 +82,10 @@
 .rxl-card.playing .rxl-eq i:nth-child(2){animation-delay:.18s}.rxl-card.playing .rxl-eq i:nth-child(3){animation-delay:.36s}.rxl-card.playing .rxl-eq i:nth-child(4){animation-delay:.1s}
 @keyframes rxleq{from{height:5px}to{height:18px}}
 .rxl-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.rxl-card-play{border:0;width:34px;height:34px;border-radius:50%;background:#fff;color:#0b1026;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+.rxl-card-foot .ctl{display:flex;align-items:center;gap:5px;flex:none}
+.rxl-mini-ctl{border:0;background:rgba(255,255,255,.12);color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rxl-mini-ctl:hover{background:rgba(255,255,255,.24)}
+.rxl-card-play{border:0;width:34px;height:34px;border-radius:50%;background:#fff;color:#0b1026;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .rxl-card-time{font-size:.66rem;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}
 /* ---- Player bar ---- */
 .rxl-pbar{display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px 13px;border:1px solid var(--rx-line);border-radius:15px;background:var(--rx-panel2)}
@@ -294,19 +299,21 @@
 
     /* ---------- render: kartu ---------- */
     const coverHTML = t => t.cover ? `<img class="rxl-card-cover" src="${esc(t.cover)}" alt="" referrerpolicy="no-referrer">` : `<span class="rxl-card-cover ph">${SVG.note}</span>`;
-    function cardHTML(c) {
+    function cardHTML(c, idx) {
       const t = c.track, sel = c.uid === S.selectedUid, act = c.uid === S.playingUid;
       const bars = '<span class="rxl-eq">' + '<i></i>'.repeat(4) + '</span>';
+      const rxSet = [12, 8, 13, 9, 11, 7, 12, 8], rySet = [-13, 11, -10, 13, -12, 10, -13, 11], rzSet = [-6, 5, -4, 7, -7, 4, -5, 6];
+      const rx = rxSet[idx % rxSet.length], ry = rySet[idx % rySet.length], rz = rzSet[idx % rzSet.length];
       return `<div class="rxl-card ${sel ? 'selected' : ''} ${act ? 'playing' : ''} ${S.settings.card.float ? '' : 'no-float'}" data-uid="${c.uid}"
-        style="left:${c.x}%;top:${c.y}%;width:${c.w || S.settings.card.w}px;max-width:78%;--rot:${c.rot ?? S.settings.card.rot}deg;--amp:${c.amp ?? S.settings.card.amp}px;--dur:${c.speed ?? S.settings.card.speed}s;--del:${(c.uidNum % 5) * .35}s">
+        style="left:${c.x}%;top:${c.y}%;width:${c.w || S.settings.card.w}px;max-width:78%;--rx:${rx}deg;--ry:${ry}deg;--rz:${rz}deg;--rot:${c.rot ?? S.settings.card.rot}deg;--amp:${c.amp ?? S.settings.card.amp}px;--dur:${c.speed ?? S.settings.card.speed}s;--del:${(idx % 5) * .35}s">
         <div class="rxl-card-float"><div class="rxl-card-inner" style="opacity:${(c.alpha ?? S.settings.card.a) / 100}">
           <div class="rxl-card-top"><span>RYNTAX LIVE</span><button class="rxl-card-close" data-c="close" aria-label="Hapus kotak">${SVG.close}</button></div>
           <div class="rxl-card-body">${coverHTML(t)}<div class="rxl-card-meta"><b>${esc(t.title || 'Judul lagu')}</b><small>${esc(t.artist || 'Artis')}${t.src ? ' · ' + esc(String(t.src).toUpperCase()) : ''}</small></div></div>
-          <div class="rxl-card-foot">${bars}<span class="rxl-card-time">${t.duration ? fmt(t.duration) : '—:--'}</span><button class="rxl-card-play" data-c="play" aria-label="Putar">${act && !audio.paused ? SVG.pause : SVG.play}</button></div>
+          <div class="rxl-card-foot">${bars}<span class="rxl-card-time">${t.duration ? fmt(t.duration) : '—:--'}</span><span class="ctl"><button class="rxl-mini-ctl" data-c="prev" aria-label="Sebelumnya">${SVG.prev}</button><button class="rxl-card-play" data-c="play" aria-label="Putar">${act && !audio.paused ? SVG.pause : SVG.play}</button><button class="rxl-mini-ctl" data-c="next" aria-label="Berikutnya">${SVG.next}</button></span></div>
         </div></div></div>`;
     }
     function renderCards() {
-      $('#rxl-cards').innerHTML = S.cards.map(cardHTML).join('');
+      $('#rxl-cards').innerHTML = S.cards.map((c, i) => cardHTML(c, i)).join('');
       $('#rxl-empty').style.display = S.cards.length ? 'none' : 'flex';
       syncCardPanel();
     }
@@ -372,8 +379,10 @@
       if (!S.playingUid) { const c = S.cards[0]; if (c) playCard(c); else say('Belum ada lagu di panggung.'); return; }
       if (audio.paused) audio.play().catch(() => {}); else audio.pause();
     };
-    $('#rxl-prev').onclick = () => { const i = S.cards.findIndex(c => c.uid === S.playingUid); if (i > 0) playCard(S.cards[i - 1]); else if (S.cards.length) playCard(S.cards[0]); };
-    $('#rxl-next').onclick = () => { const i = S.cards.findIndex(c => c.uid === S.playingUid); if (i >= 0 && i < S.cards.length - 1) playCard(S.cards[i + 1]); else if (S.cards.length) playCard(S.cards[S.cards.length - 1]); };
+    function playPrev() { const i = S.cards.findIndex(c => c.uid === S.playingUid); if (i > 0) playCard(S.cards[i - 1]); else if (S.cards.length) playCard(S.cards[0]); }
+    function playNext() { const i = S.cards.findIndex(c => c.uid === S.playingUid); if (i >= 0 && i < S.cards.length - 1) playCard(S.cards[i + 1]); else if (S.cards.length) playCard(S.cards[S.cards.length - 1]); }
+    $('#rxl-prev').onclick = playPrev;
+    $('#rxl-next').onclick = playNext;
     audio.addEventListener('play', () => { updatePlayBtn(); renderCards(); });
     audio.addEventListener('pause', () => { updatePlayBtn(); renderCards(); });
     audio.addEventListener('timeupdate', () => { if (audio.duration) { $('#rxl-progress').value = Math.round(audio.currentTime / audio.duration * 1000); $('#rxl-time').textContent = fmt(audio.currentTime); $('#rxl-dur').textContent = fmt(audio.duration); } });
@@ -432,6 +441,8 @@
       const act = e.target.closest('[data-c]');
       if (act && act.dataset.c === 'close') { removeCard(c.uid); return; }
       if (act && act.dataset.c === 'play') { playCard(c); return; }
+      if (act && act.dataset.c === 'prev') { playPrev(); return; }
+      if (act && act.dataset.c === 'next') { playNext(); return; }
       selectCard(c.uid);
     });
 
@@ -490,8 +501,8 @@
     bindCard('#rxl-sp', 'speed', v => v + ' dtk');
     $('#rxl-float').addEventListener('change', e => { S.settings.card.float = e.target.checked; renderCards(); persist(); });
     $('#rxl-dup').onclick = () => { const c = byUid(S.selectedUid); if (!c) return say('Pilih kotak dulu.', true); addTrackAsCard(Object.assign({}, c.track)); const n = S.cards[S.cards.length - 1]; Object.assign(n, { x: Math.min(85, c.x + 8), y: Math.min(82, c.y + 8), w: c.w, alpha: c.alpha, rot: c.rot, amp: c.amp, speed: c.speed }); renderCards(); persist(); };
-    $('#rxl-up').onclick = () => { const i = S.cards.findIndex(c => c.uid === S.selectedUid); if (i < 0) return; const [c] = S.cards.splice(i, 1); S.cards.push(c); renderCards(); };
-    $('#rxl-down').onclick = () => { const i = S.cards.findIndex(c => c.uid === S.selectedUid); if (i < 0) return; const [c] = S.cards.splice(i, 1); S.cards.unshift(c); renderCards(); };
+    $('#rxl-up').onclick = () => { const i = S.cards.findIndex(c => c.uid === S.selectedUid); if (i < 0) return say('Pilih kotak dulu.', true); const [c] = S.cards.splice(i, 1); S.cards.push(c); renderCards(); persist(); say('Kotak dipindah ke depan.'); };
+    $('#rxl-down').onclick = () => { const i = S.cards.findIndex(c => c.uid === S.selectedUid); if (i < 0) return say('Pilih kotak dulu.', true); const [c] = S.cards.splice(i, 1); S.cards.unshift(c); renderCards(); persist(); say('Kotak dipindah ke belakang.'); };
     $('#rxl-del').onclick = () => { if (S.selectedUid) removeCard(S.selectedUid); };
 
     /* ---------- panel Latar ---------- */
@@ -569,10 +580,13 @@
         const ch2 = cw2 * 1.02;
         const cx = c.x / 100 * cw, cy = c.y / 100 * chh;
         ctx.save();
-        ctx.translate(cx + cw2 / 2, cy + ch2 / 2); ctx.rotate(((c.rot ?? S.settings.card.rot) || 0) * Math.PI / 180); ctx.translate(-cw2 / 2, -ch2 / 2);
+        ctx.translate(cx + cw2 / 2, cy + ch2 / 2); ctx.rotate((((c.rot ?? S.settings.card.rot) || 0) + (idx % 2 ? 3.5 : -3.5)) * Math.PI / 180); ctx.transform(1, 0, idx % 2 ? .075 : -.075, .94, 0, 0); ctx.translate(-cw2 / 2, -ch2 / 2);
         ctx.globalAlpha = (c.alpha ?? S.settings.card.a) / 100;
+        ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = cw2 * .14; ctx.shadowOffsetY = cw2 * .05;
         ctx.beginPath(); rr(ctx, 0, 0, cw2, ch2, cw2 * .09);
-        ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = Math.max(2, cw2 * .012); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.20)'; ctx.fill();
+        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = Math.max(2, cw2 * .012); ctx.stroke();
         const ih = cw2 * .30, ix = cw2 * .1, iy = cw2 * .13;
         const ci = covers[idx];
         if (ci) { ctx.save(); ctx.beginPath(); rr(ctx, ix, iy, ih, ih, ih * .18); ctx.clip(); ctx.drawImage(ci, ix, iy, ih, ih); ctx.restore(); }
