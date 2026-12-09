@@ -853,9 +853,14 @@ async function renderChat(sec) {
     .gc-attach{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;cursor:pointer;border:1px solid var(--rt-line,rgba(255,255,255,.14));background:rgba(127,127,127,.12)}
     .gc-send{width:42px;height:42px;border-radius:50%;border:0;flex-shrink:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:grid;place-items:center;font-size:1rem}
     .gc-send:disabled{opacity:.55}
-    .gc-lb{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-    .gc-lb img,.gc-lb video{max-width:100%;max-height:100%;object-fit:contain}
-    .gc-lb button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:1.1rem;cursor:pointer}
+    .gc-lb{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);overflow:hidden}
+    .gc-lb img{width:100%;height:100%;object-fit:contain;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .12s ease-out;cursor:zoom-in}
+    .gc-lb video{width:100%;max-height:100%;object-fit:contain}
+    .gc-lb .gc-x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:1.1rem;cursor:pointer;z-index:2}
+    .gc-hint{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:.72rem;color:#fff;background:rgba(0,0,0,.55);padding:5px 12px;border-radius:14px;pointer-events:none;animation:gcHint 4s forwards}
+    @keyframes gcHint{0%,70%{opacity:1}100%{opacity:0}}
+    .gc-del{position:absolute;left:-32px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;border:1px solid var(--rt-line,rgba(255,255,255,.18));background:rgba(127,127,127,.16);color:#f87171;font-size:.72rem;cursor:pointer;display:grid;place-items:center;padding:0}
+    .gc-del:disabled{opacity:.4}
   </style>
   <div class="rt-card gc-wrap">
       <div id="sb-messages" class="gc-list"></div>
@@ -896,12 +901,29 @@ async function renderChat(sec) {
   const openMedia = (type, url) => {
     const lb = document.createElement("div");
     lb.className = "gc-lb";
-    lb.innerHTML = (type === "video" ? `<video src="${esc(url)}" controls autoplay playsinline></video>` : `<img src="${esc(url)}" alt="Foto">`) + `<button type="button" aria-label="Tutup"><i class="fas fa-xmark"></i></button>`;
+    lb.innerHTML = (type === "video" ? `<video src="${esc(url)}" controls autoplay playsinline></video>` : `<img src="${esc(url)}" alt="Foto" draggable="false">`) + `<button type="button" class="gc-x" aria-label="Tutup"><i class="fas fa-xmark"></i></button>` + (type === "video" ? "" : `<span class="gc-hint">Cubit atau ketuk 2x untuk zoom</span>`);
     const close = () => { lb.remove(); document.removeEventListener("keydown", onKey); };
     const onKey = e => { if (e.key === "Escape") close(); };
-    lb.addEventListener("click", e => { if (e.target === lb || e.target.closest("button")) close(); });
+    /* Hanya tombol X (atau Esc) yang menutup; klik area kosong tidak melakukan apa-apa */
+    lb.querySelector(".gc-x").addEventListener("click", close);
     document.addEventListener("keydown", onKey);
     document.body.appendChild(lb);
+    const im = lb.querySelector("img");
+    if (!im) return;
+    let sc = 1, tx = 0, ty = 0; const ptr = new Map(); let d0 = 0, s0 = 1;
+    const apply = () => { if (sc <= 1.001) { sc = 1; tx = 0; ty = 0; } im.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; };
+    const dist = () => { const [a, b] = [...ptr.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    im.addEventListener("pointerdown", e => { im.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptr.size === 2) { d0 = dist(); s0 = sc; } });
+    im.addEventListener("pointermove", e => {
+      const o = ptr.get(e.pointerId); if (!o) return;
+      if (ptr.size === 2) { ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); sc = Math.min(6, Math.max(1, s0 * dist() / d0)); apply(); return; }
+      if (sc > 1) { tx += e.clientX - o.x; ty += e.clientY - o.y; apply(); }
+      ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    });
+    const up = e => { ptr.delete(e.pointerId); };
+    im.addEventListener("pointerup", up); im.addEventListener("pointercancel", up);
+    im.addEventListener("dblclick", () => { sc = sc > 1 ? 1 : 2.5; apply(); });
+    lb.addEventListener("wheel", e => { e.preventDefault(); sc = Math.min(6, Math.max(1, sc * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); apply(); }, { passive: false });
   };
   const list = body.querySelector("#sb-messages");
   const mediaInput = body.querySelector("#sb-chat-media");
@@ -942,8 +964,20 @@ async function renderChat(sec) {
       const av = cont ? "" : `<button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}">${avatarImg(m.user_id, nameOf(m), 30)}</button>`;
       return `<div class="gc-row${mine ? " mine" : ""}${cont ? " cont" : ""}">
         <div class="gc-av">${av}</div>
-        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}">${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(txt)}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
+        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}">${mine ? `<button type="button" class="gc-del" data-del="${i}" aria-label="Hapus pesan"><i class="fas fa-trash"></i></button>` : ""}${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(txt)}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
     }).join("") || `<p style="color:var(--rt-muted);text-align:center;margin:auto">Belum ada pesan. Mulai percakapan!</p>`;
+    list.querySelectorAll("[data-del]").forEach(btn => btn.onclick = async () => {
+      const m = rows[+btn.dataset.del];
+      if (!m || m.user_id !== currentUser.id) return;
+      if (!confirm(m.media_url ? "Hapus " + (m.media_type === "video" ? "video" : "foto") + " ini dari chat?" : "Hapus pesan ini?")) return;
+      btn.disabled = true;
+      const { data: del, error: delErr } = await sb.from("community_messages").delete().eq("id", m.id).eq("user_id", currentUser.id).select("id");
+      if (delErr || !del || !del.length) { btn.disabled = false; return notice("Gagal menghapus: " + (delErr ? delErr.message : "izin hapus belum aktif") + "\n\nJalankan SQL-GLOBAL-CHAT-MEDIA-FIX.sql di Supabase > SQL Editor."); }
+      if (m.media_url) { /* hapus juga berkasnya dari penyimpanan (abaikan bila tidak diizinkan) */
+        try { const path = decodeURIComponent((m.media_url.split("/community-media/")[1] || "").split("?")[0]); if (path) await sb.storage.from("community-media").remove([path]); } catch (e) { }
+      }
+      await refresh();
+    });
     list.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { const m = rows[+el.dataset.open]; openMedia(m.media_type, m.media_url); });
     list.querySelectorAll(".gc-media img").forEach(im => {
       const done = () => { im.parentElement.classList.add("ok"); if (first || nearBottom) list.scrollTop = list.scrollHeight; };
