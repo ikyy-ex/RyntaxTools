@@ -873,13 +873,24 @@ async function renderChat(sec) {
   /* Kotak chat memanjang sampai dasar layar (seperti WhatsApp) */
   const wrap = body.querySelector(".gc-wrap");
   const fit = () => {
-    if (!wrap.isConnected) { window.removeEventListener("resize", fit); window.visualViewport?.removeEventListener("resize", fit); return; }
-    const vh = window.visualViewport?.height || window.innerHeight;
-    wrap.style.height = Math.max(340, Math.round(vh - wrap.getBoundingClientRect().top - 10)) + "px";
+    if (!wrap.isConnected) { window.removeEventListener("resize", fit); window.visualViewport?.removeEventListener("resize", fit); window.__gcMo?.disconnect(); return; }
+    const top = wrap.getBoundingClientRect().top;
+    let limit = window.visualViewport?.height || window.innerHeight;
+    /* Hindari tertimpa navigasi bawah & mini-player musik (yang melayang di atasnya) */
+    document.querySelectorAll(".rx-bnav,.rx-mini,.bottom-nav").forEach(el => {
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") return;
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && r.top > top + 120 && r.top < limit) limit = r.top;
+    });
+    wrap.style.height = Math.max(300, Math.round(limit - top - 10)) + "px";
   };
   if (window.__gcFit) { window.removeEventListener("resize", window.__gcFit); window.visualViewport?.removeEventListener("resize", window.__gcFit); }
+  window.__gcMo?.disconnect();
   window.__gcFit = fit;
   window.addEventListener("resize", fit); window.visualViewport?.addEventListener("resize", fit);
+  /* mini-player muncul/hilang -> tinggi kotak chat ikut menyesuaikan */
+  try { window.__gcMo = new MutationObserver(fit); document.querySelectorAll(".rx-mini,.rx-bnav").forEach(el => window.__gcMo.observe(el, { attributes: true, attributeFilter: ["class", "style"] })); } catch (e) { }
   fit(); setTimeout(fit, 250); setTimeout(fit, 900);
   /* Pratinjau layar penuh foto/video */
   const openMedia = (type, url) => {
