@@ -932,16 +932,17 @@ async function renderChat(sec) {
       const mine = m.user_id === currentUser.id;
       const cont = i > 0 && rows[i-1].user_id === m.user_id && (new Date(m.created_at) - new Date(rows[i-1].created_at)) < 5*60*1000;
       const t = timeOf(m.created_at);
+      const txt = m.media_url && /^[\u200B\uFEFF\s]*(📷|🎥)?[\u200B\uFEFF\s]*$/u.test(m.content || "") ? "" : (m.content || "");
       let media = "";
       if (m.media_url) {
         media = m.media_type === "video"
-          ? `<span class="gc-media" data-open="${i}" role="button" aria-label="Putar video"><video src="${esc(m.media_url)}#t=0.1" preload="metadata" muted playsinline></video><span class="gc-play"><i class="fas fa-play"></i></span>${m.content ? "" : `<span class="gc-mt">${t}</span>`}</span>`
-          : `<span class="gc-media" data-open="${i}" role="button" aria-label="Buka foto"><img src="${esc(m.media_url)}" loading="lazy" decoding="async" alt="Foto dari ${esc(nameOf(m))}">${m.content ? "" : `<span class="gc-mt">${t}</span>`}</span>`;
+          ? `<span class="gc-media" data-open="${i}" role="button" aria-label="Putar video"><video src="${esc(m.media_url)}#t=0.1" preload="metadata" muted playsinline></video><span class="gc-play"><i class="fas fa-play"></i></span>${txt ? "" : `<span class="gc-mt">${t}</span>`}</span>`
+          : `<span class="gc-media" data-open="${i}" role="button" aria-label="Buka foto"><img src="${esc(m.media_url)}" loading="lazy" decoding="async" alt="Foto dari ${esc(nameOf(m))}">${txt ? "" : `<span class="gc-mt">${t}</span>`}</span>`;
       }
       const av = cont ? "" : `<button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}">${avatarImg(m.user_id, nameOf(m), 30)}</button>`;
       return `<div class="gc-row${mine ? " mine" : ""}${cont ? " cont" : ""}">
         <div class="gc-av">${av}</div>
-        <div class="gc-bub${media && !m.content && (mine || cont) ? " only-media" : ""}">${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${media}${m.content ? `<span class="gc-txt">${esc(m.content)}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
+        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}">${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(txt)}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
     }).join("") || `<p style="color:var(--rt-muted);text-align:center;margin:auto">Belum ada pesan. Mulai percakapan!</p>`;
     list.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { const m = rows[+el.dataset.open]; openMedia(m.media_type, m.media_url); });
     list.querySelectorAll(".gc-media img").forEach(im => {
@@ -969,8 +970,12 @@ async function renderChat(sec) {
       const {data:urlData}=sb.storage.from("community-media").getPublicUrl(path);
       media_url=urlData.publicUrl; media_type=isImage?"image":"video";
     }
-    const payload={user_id:currentUser.id,content,media_url,media_type};
-    const { error } = await sb.from("community_messages").insert(payload);
+    /* Kolom content di database tidak boleh kosong: pesan foto/video tanpa teks diisi penanda tak terlihat */
+    const payload={user_id:currentUser.id,content:content||(media_url?"\u200B":""),media_url,media_type};
+    let { error } = await sb.from("community_messages").insert(payload);
+    if (error && media_url && !content && /content_check/i.test(error.message||"")) {
+      ({ error } = await sb.from("community_messages").insert({...payload,content:media_type==="video"?"🎥":"📷"}));
+    }
     if (error) return notice("Pesan gagal dikirim: " + error.message + "\nPastikan SQL tambahan Global Chat Media sudah dijalankan.");
     input.value = ""; mediaInput.value=""; clearPrev(); list.dataset.loaded = "";
     await refresh();
