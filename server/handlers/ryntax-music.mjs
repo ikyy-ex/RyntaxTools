@@ -188,7 +188,7 @@ async function lyrics(title, artist, duration) {
 /* ---------------- Pencarian gabungan ---------------- */
 async function search(p) {
   // Saklar (Vercel env): MUSIC_DRIVE_ONLY=1 -> hanya Koleksi Ryntax (Drive). MUSIC_ITUNES=1 -> aktifkan lagi cuplikan iTunes 30 detik (bawaan: mati).
-  const driveOnly = env('MUSIC_DRIVE_ONLY') === '1', useIt = env('MUSIC_ITUNES') === '1' && !driveOnly;
+  const driveOnly = env('MUSIC_DRIVE_ONLY') === '1' || p.source === 'drive', useIt = env('MUSIC_ITUNES') === '1' && !driveOnly;
   const [a, b, j, it, dr] = await Promise.allSettled([driveOnly ? [] : audius(p), driveOnly ? [] : archive(p), driveOnly ? null : jamendo(p), useIt ? itunes(p) : [], driveSearch(p, p.origin)]);
   const st = (x, off) => x.status === 'fulfilled' ? (x.value === null ? 'off' : 'ok') : 'error';
   const sources = { audius: st(a), archive: st(b), jamendo: st(j), itunes: st(it), drive: st(dr) };
@@ -260,6 +260,6 @@ export default wrap(async req => {
   }
   const type = param(req, 'type'), q = param(req, 'q').trim().slice(0, 80), trending = param(req, 'trending');
   if (!trending && !q) return fail('Parameter q wajib.', 400);
-  try { return json(await search({ q, type, trending, genre: param(req, 'genre'), lang: param(req, 'lang') === 'id' ? 'id' : '', origin: 'https://' + (req.headers.get('x-forwarded-host') || req.headers.get('host') || new URL(req.url).host) }), 200, { 'Cache-Control': 'public, max-age=300' }); }
+  try { return json(await search({ q, type, trending, source: param(req, 'source'), genre: param(req, 'genre'), lang: param(req, 'lang') === 'id' ? 'id' : '', origin: 'https://' + (req.headers.get('x-forwarded-host') || req.headers.get('host') || new URL(req.url).host) }), 200, { 'Cache-Control': 'public, max-age=300' }); }
   catch (e) { return fail('Sumber musik tidak dapat dihubungi: ' + e.message, 502); }
 });
