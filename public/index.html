@@ -103,12 +103,14 @@
     <link rel="stylesheet" href="css/rx-navfx.css?v=20261206-nx3">
     <link rel="stylesheet" href="css/rx-smooth.css?v=20261206-sm2">
     <link rel="stylesheet" href="css/rx-profile.css?v=20261209-ep1">
+    <link rel="stylesheet" href="css/rx-shop-fx.css?v=20261209-shop2">
 
 </head>
 <body>
 
     <!-- Animasi pembuka: Loading (langit bintang + warp) -> Sambutan -> Web (langit bintang yang sama) -->
     <script src="js/rx-notif.js?v=20261206-nt9"></script>
+    <script src="js/rx-shop-fx.js?v=20261209-shop2"></script>
     <script src="js/sky.js?v=20261203-sky1"></script>
     <div id="rt-loader" role="status" aria-label="Memuat RyntaxTools">
         <style>
@@ -516,7 +518,7 @@
 <script src="js/games-baru.js?v=20261208-bil6"></script>
 <script src="js/landscape.js?v=20261208-land2"></script>
 <script src="js/game-uno.js?v=20261208-uno5"></script>
-<script src="js/fitur.js?v=20261209-dp6"></script>
+<script src="js/fitur.js?v=20261209-shop2"></script>
 <script src="js/game-invite.js?v=20261209-inv6"></script>
 <script src="js/keamanan.js?v=20261202-ux2"></script>
 <script src="js/native-feel.js?v=20261206-nf5"></script>
@@ -982,10 +984,10 @@ async function renderChat(sec) {
           ? `<span class="gc-media" data-open="${i}" role="button" aria-label="Putar video"><video src="${esc(m.media_url)}#t=0.1" preload="metadata" muted playsinline></video><span class="gc-play"><i class="fas fa-play"></i></span>${txt ? "" : `<span class="gc-mt">${t}</span>`}</span>`
           : `<span class="gc-media" data-open="${i}" role="button" aria-label="Buka foto"><img src="${esc(m.media_url)}" loading="lazy" decoding="async" alt="Foto dari ${esc(nameOf(m))}">${txt ? "" : `<span class="gc-mt">${t}</span>`}</span>`;
       }
-      const av = cont ? "" : `<button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}">${avatarImg(m.user_id, nameOf(m), 30)}</button>`;
+      const av = cont ? "" : `<button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}">${RXSHOP.frame(avatarImg(m.user_id, nameOf(m), 30), styles[m.user_id]?.frame, 30)}</button>`;
       return `<div class="gc-row${mine ? " mine" : ""}${cont ? " cont" : ""}">
         <div class="gc-av">${av}</div>
-        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}"${mine ? ` data-mi="${i}"` : ""}>${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(txt)}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
+        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}${RXSHOP.bubbleClass(styles[m.user_id]?.bubble)}"${mine ? ` data-mi="${i}"` : ""}>${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(txt)}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
     }).join("") || `<p style="color:var(--rt-muted);text-align:center;margin:auto">Belum ada pesan. Mulai percakapan!</p>`;
     const doDelete = async m => {
       const what = m.media_url ? (m.media_type === "video" ? "video" : "foto") : "pesan";
@@ -1240,17 +1242,25 @@ window.rtLeaderboard = async host => {
 window.dispatchEvent(new Event("rt:board-ready"));
 /* ===== Toko Koin (saldo & pembelian dihitung di Supabase, lihat SQL-TOKO-KOIN.sql) ===== */
 let styles = {};
+/* kolom "bubble" baru ada setelah SQL-TOKO-ITEMS.sql dijalankan; sebelum itu pakai kolom lama */
+async function fetchStyles(filter) {
+  for (const cols of ["user_id,color,frame,title,bubble,fx,badge", "user_id,color,frame,title,bubble", "user_id,color,frame,title"]) {
+    const r = await filter(sb.from("user_style").select(cols));
+    if (!r.error) return r.data || [];
+  }
+  return [];
+}
 async function loadStyles(ids) {
   styles = {};
   if (!ids.length) return;
-  const { data } = await sb.from("user_style").select("user_id,color,frame,title").in("user_id", [...new Set(ids)]);
-  (data || []).forEach(x => { styles[x.user_id] = x; });
+  (await fetchStyles(q => q.in("user_id", [...new Set(ids)]))).forEach(x => { styles[x.user_id] = x; });
 }
 const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || "") ? c : "";
 function styledName(id, name) {
   const s = styles[id] || {}, c = safeColor(s.color), f = safeColor(s.frame);
-  return `<span style="${c ? `color:${c};font-weight:700;` : ""}${f ? `border:2px solid ${f};border-radius:999px;padding:0 8px;box-shadow:0 0 8px ${f};` : ""}">${esc(name)}</span>`
-    + (s.title ? ` <small style="color:#fbbf24">[${esc(s.title)}]</small>` : "");
+  const cls = window.RXSHOP.nameClass(s.color); /* efek baru (gradasi/animasi) lewat kelas CSS */
+  return `<span${cls ? ` class="${cls}"` : ""} style="${c ? `color:${c};font-weight:700;` : ""}${f ? `border:2px solid ${f};border-radius:999px;padding:0 8px;box-shadow:0 0 8px ${f};` : ""}">${esc(name)}</span>`
+    + window.RXSHOP.title(s.title) + window.RXSHOP.badge(s.badge);
 }
 (function(){
   const st=document.createElement("style");
@@ -1293,10 +1303,10 @@ async function renderShop(sec) {
   body.innerHTML = `<div class="rt-card">Memuat toko…</div>`;
   async function refresh() {
     const [items, wallet, owned, style] = await Promise.all([
-      sb.from("shop_items").select("*").order("price"),
+      sb.from("shop_items").select("*").order("price").order("id"),
       sb.from("coin_wallets").select("coins,streak,last_checkin").eq("user_id", currentUser.id).maybeSingle(),
       sb.from("user_items").select("item_id").eq("user_id", currentUser.id),
-      sb.from("user_style").select("color,frame,title").eq("user_id", currentUser.id).maybeSingle()
+      fetchStyles(q => q.eq("user_id", currentUser.id).limit(1)).then(a => ({ data: a[0] || null, error: null }))
     ]);
     if (currentTab !== "shop" || !body.isConnected) return;
     const error = items.error || wallet.error || owned.error || style.error;
@@ -1305,24 +1315,33 @@ async function renderShop(sec) {
     /* Saldo toko = saldo resmi yang sama dengan Beranda & Profil */
     if (window.RT?.coins) window.RT.coins.set(w.coins);
     const price = Object.fromEntries((items.data || []).map(i => [i.id, i]));
-    const KIND = { color: "Nama", frame: "Bingkai", title: "Gelar" };
+    const KIND = window.RXSHOP.LABEL, ORDER = window.RXSHOP.KINDS;
+    const kindRank = k => { const n = ORDER.indexOf(k); return n < 0 ? 99 : n; };
     const me = localMe(), pname = me?.displayName || me?.username || "Kamu";
     const preview = i => {
-      const v = safeColor(i.value), av = (ring) => `<span class="shp-av" style="${ring}">${avatarImg(currentUser.id, pname, 60)}</span>`;
-      if (i.kind === "frame") return av(`padding:3px;border:3px solid ${v || "#fbbf24"};box-shadow:0 0 14px ${v || "#fbbf24"}`) + `<span class="shp-pn">${esc(pname)}</span>`;
-      if (i.kind === "color") return av("") + `<span class="shp-pn" style="color:${v || "#fbbf24"}">${esc(pname)}</span>`;
-      return av("") + `<span class="shp-pn">${esc(pname)} <small style="color:#fbbf24">[${esc(i.value)}]</small></span>`;
+      const v = safeColor(i.value), key = RXSHOP.isKey(i.value) ? i.value : "";
+      const av = (ring) => `<span class="shp-av" style="${ring}">${avatarImg(currentUser.id, pname, 60)}</span>`;
+      if (i.kind === "fx") return RXSHOP.fx(i.value) + av("") + `<span class="shp-pn">${esc(pname)}</span>`;
+      if (i.kind === "badge") return av("") + `<span class="shp-pn">${esc(pname)}${RXSHOP.badge(i.value)}</span>`;
+      if (i.kind === "bubble") return key ? `<span class="rxbp rxb rxb-${key}">Halo! \u{1F44B}</span>` : `<span class="shp-pn">Efek chat</span>`;
+      if (i.kind === "frame") {
+        if (key) return RXSHOP.frame(avatarImg(currentUser.id, pname, 60), key, 60, "margin-top:10px") + `<span class="shp-pn">${esc(pname)}</span>`;
+        return av(`padding:3px;border:3px solid ${v || "#fbbf24"};box-shadow:0 0 14px ${v || "#fbbf24"}`) + `<span class="shp-pn">${esc(pname)}</span>`;
+      }
+      if (i.kind === "color") return av("") + `<span class="shp-pn ${RXSHOP.nameClass(i.value)}" style="${key ? "" : `color:${v || "#fbbf24"}`}">${esc(pname)}</span>`;
+      return av("") + `<span class="shp-pn">${esc(pname)}</span>` + RXSHOP.title(i.value);
     };
-    const kinds = [...new Set((items.data || []).map(i => i.kind))];
-    const list = (items.data || []).filter(i => shopFilter === "all" || i.kind === shopFilter);
+    const kinds = [...new Set((items.data || []).map(i => i.kind))].sort((a, b) => kindRank(a) - kindRank(b));
+    const list = (items.data || []).filter(i => shopFilter === "all" || i.kind === shopFilter)
+      .sort((a, b) => kindRank(a.kind) - kindRank(b.kind) || Number(a.price) - Number(b.price) || String(a.id).localeCompare(String(b.id)));
     body.innerHTML = `<div class="shp-bar"><h3><i class="fas fa-store" style="color:#38bdf8"></i> Toko Koin</h3>
         <span class="shp-bal"><i class="fas fa-coins"></i><span data-rt-coins>${Number(w.coins)}</span></span></div>
       <p class="shp-note">Koin bertambah hanya saat kamu bermain game.</p>
       <div class="shp-tabs"><button type="button" data-f="all" class="${shopFilter === "all" ? "on" : ""}">Semua</button>${kinds.map(k => `<button type="button" data-f="${esc(k)}" class="${shopFilter === k ? "on" : ""}">${esc(KIND[k] || k)}</button>`).join("")}</div>
       <div class="shp-grid">` + (list.map(i => {
         const have = mine.has(i.id), on = used[i.kind] === i.value, act = have ? (on ? "off" : "on") : "buy";
-        return `<div class="shp-card${on ? " on" : ""}"><div class="shp-prev">${preview(i)}<span class="shp-badge${have ? " own" : ""}">${on ? "DIPAKAI" : have ? "DIMILIKI" : esc((KIND[i.kind] || i.kind).toUpperCase())}</span></div>
-          <div class="shp-info"><div class="shp-name">${esc(i.name)}</div>
+        return `<div class="shp-card${on ? " on" : ""}"><div class="shp-prev${i.kind === "fx" ? " rxfx-host" : ""}">${preview(i)}<span class="shp-badge${have ? " own" : ""}">${on ? "DIGUNAKAN" : have ? "DIMILIKI" : esc((KIND[i.kind] || i.kind).toUpperCase())}</span></div>
+          <div class="shp-info"><div class="shp-name">${esc(i.name)}</div>${i.descr && i.kind !== "title" ? `<div class="shp-desc">${esc(i.descr)}</div>` : ""}
           <div class="shp-foot">${have ? `<span class="shp-own">Dimiliki</span>` : `<span class="shp-price"><i class="fas fa-coins"></i>${Number(i.price)}</span>`}
           <button class="shp-btn${have ? " ghost" : ""}" data-item="${esc(i.id)}" data-act="${act}">${have ? (on ? "Lepas" : "Pakai") : "Beli"}</button></div></div></div>`;
       }).join("") || `<div class="shp-empty">Belum ada barang.</div>`) + `</div>`;
@@ -1332,6 +1351,7 @@ async function renderShop(sec) {
       const { error } = await call();
       if (error) notice(error.message);
       await refresh();
+      if (!error) window.dispatchEvent(new Event("rt:style-changed"));
       return !error;
     };
     body.querySelectorAll("[data-item]").forEach(b => b.onclick = async () => {
@@ -1352,6 +1372,41 @@ async function renderShop(sec) {
   }
   await refresh();
 }
+/* ===== Gaya Toko di halaman Profil sendiri (warna nama, bingkai, gelar) ===== */
+let myStyleCache = null;
+function paintProfile(page, st) {
+  const av = page.querySelector("[data-rx-av]"), nm = page.querySelector("[data-rx-name]");
+  if (!av || !nm) return;
+  const card = av.closest(".rt-card") || page; /* ambil sebelum avatar dibungkus bingkai */
+  const R = window.RXSHOP, hex = safeColor(st?.color);
+  /* kembalikan ke keadaan polos dulu supaya bisa dipakai ulang */
+  const wrap = av.parentElement; if (wrap && wrap.classList.contains("rxf")) { av.style.margin = av.dataset.rxM || "0 auto 12px"; wrap.replaceWith(av); }
+  const old = nm.dataset.rxPlain; if (old === undefined) nm.dataset.rxPlain = nm.innerHTML; else nm.innerHTML = old;
+  const cls = R.nameClass(st?.color);
+  nm.innerHTML = `<span${cls ? ` class="${cls}"` : ""}${hex ? ` style="color:${hex}"` : ""}>${nm.innerHTML}</span>` + R.title(st?.title) + R.badge(st?.badge);
+  R.applyFx(card, st?.fx);
+  if (R.isKey(st?.frame)) {
+    av.dataset.rxM = av.style.margin || "0 auto 12px"; av.style.margin = "0";
+    av.outerHTML = R.frame(av.outerHTML, st.frame, 92, "display:block;width:92px;height:92px;margin:6px auto 18px");
+  }
+}
+window.rxApplyProfileStyle = async page => {
+  page = page || document.getElementById("profile-page");
+  if (!page || !page.querySelector("[data-rx-av]")) return;
+  if (myStyleCache) { paintProfile(page, myStyleCache.st); if (Date.now() - myStyleCache.t < 15000) return; } /* hemat query: profil sering digambar ulang */
+  try {
+    const { data } = await sb.auth.getUser();
+    if (!data?.user) return;
+    const st = (await fetchStyles(q => q.eq("user_id", data.user.id).limit(1)))[0] || {};
+    const sig = JSON.stringify(st);
+    if (myStyleCache && myStyleCache.sig === sig && myStyleCache.uid === data.user.id) { myStyleCache.t = Date.now(); return; }
+    myStyleCache = { sig, st, uid: data.user.id, t: Date.now() };
+    paintProfile(page, st);
+  } catch (e) { }
+};
+window.addEventListener("rt:style-changed", () => { myStyleCache = null; window.rxApplyProfileStyle(); });
+try { sb.auth.onAuthStateChange(() => { myStyleCache = null; }); } catch (e) { }
+window.rxApplyProfileStyle();
 /* ===== Statistik beranda ===== */
 let userCount = null;
 window.rtHomeStats = async () => {
@@ -1398,8 +1453,8 @@ function showProfile(id, name, username) {
   const src = avatarOf(id), bio = avatars[id]?.bio;
   const back = document.createElement("div");
   back.className = "sbd-back";
-  back.innerHTML = `<div class="sbd-card" role="dialog" aria-label="Profil pengguna">
-    <div style="display:flex;justify-content:center;margin-bottom:12px">${src ? `<img src="${src}" alt="Foto profil" style="width:220px;max-width:100%;aspect-ratio:1;border-radius:18px;object-fit:cover">` : avatarImg(id, name, 120)}</div>
+  back.innerHTML = `<div class="sbd-card${window.RXSHOP.fx(styles[id]?.fx) ? " rxfx-host" : ""}" role="dialog" aria-label="Profil pengguna">${window.RXSHOP.fx(styles[id]?.fx)}
+    <div style="display:flex;justify-content:center;margin-bottom:${window.RXSHOP.isKey(styles[id]?.frame) ? 18 : 12}px;${window.RXSHOP.isKey(styles[id]?.frame) ? "padding-top:14px" : ""}">${window.RXSHOP.isKey(styles[id]?.frame) ? RXSHOP.frame(avatarImg(id, name, 150), styles[id].frame, 150) : (src ? `<img src="${src}" alt="Foto profil" style="width:220px;max-width:100%;aspect-ratio:1;border-radius:18px;object-fit:cover">` : avatarImg(id, name, 120))}</div>
     <h3 class="sbd-title">${styledName(id, name)}</h3>
     ${username ? `<p class="sbd-msg">@${esc(username)}</p>` : ""}
     ${bio ? `<p class="sbd-msg" style="margin-top:8px">${esc(bio)}</p>` : ""}
