@@ -210,19 +210,39 @@
 .rxfx-divine-universe b{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%23f5c542'%3E%3Cpath d='M20 14l1.4 3.4 3.4 1.4-3.4 1.4L20 23.6l-1.4-3.4-3.4-1.4 3.4-1.4z'/%3E%3Cpath d='M68 56l1.1 2.7 2.7 1.1-2.7 1.1L68 63.6l-1.1-2.7-2.7-1.1 2.7-1.1z' opacity='.8'/%3E%3Ccircle cx='50' cy='30' r='1.2'/%3E%3Ccircle cx='14' cy='70' r='1.1' opacity='.7'/%3E%3C/g%3E%3C/svg%3E") 0 0/90px 90px,radial-gradient(circle at 50% 35%,rgba(255,247,214,.55),rgba(255,224,138,.22) 45%,transparent 75%);animation:rxfx-tw 2.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.rxfx i,.rxfx b{animation:none!important}}
 
-/* ============ 6. BADGE IDENTITAS (kosmetik, bukan verifikasi/admin) ============ */
-@keyframes rxg-glow{0%,100%{box-shadow:0 0 5px var(--c1)}50%{box-shadow:0 0 12px var(--c1),0 0 18px var(--c2)}}
-@keyframes rxg-bg{to{background-position:100% 0}}
-.rxg{display:inline-flex;align-items:center;justify-content:center;min-width:1.55em;height:1.55em;margin-left:5px;padding:0 .4em;border-radius:999px;font-size:.72em;font-weight:900;line-height:1;letter-spacing:.04em;vertical-align:middle;white-space:nowrap;color:#fff;-webkit-text-fill-color:currentColor;text-shadow:0 1px 2px rgba(0,0,0,.45)}
-.rxg-t1{color:var(--c1);border:1px solid var(--c1);background:rgba(127,127,127,.14);text-shadow:none}
-.rxg-t2{background:linear-gradient(135deg,var(--c1),var(--c2))}
-.rxg-t3{background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 8px var(--c1)}
-.rxg-t4{background:linear-gradient(110deg,var(--c1),var(--c2),var(--c1));background-size:250% 100%;box-shadow:0 0 9px var(--c1);animation:rxg-bg 3s linear infinite alternate}
-.rxg-t5{color:#3b2a05;text-shadow:none;background:linear-gradient(110deg,#fff7d6,var(--c1),var(--c2),#fff7d6);background-size:250% 100%;border:1px solid rgba(255,255,255,.8);box-shadow:0 0 10px var(--c1),0 0 18px var(--c2);animation:rxg-bg 2.4s linear infinite alternate,rxg-glow 2.6s ease-in-out infinite}
-.rxg-infinity{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-.rxg-divine{color:#5a3d00}
-.rxg-vip{font-size:.62em;letter-spacing:.08em}
-@media (prefers-reduced-motion:reduce){.rxg{animation:none!important}}
-/* preview badge di Toko */
-.shp-prev .rxg{margin:0;font-size:1.35rem}
-.shp-prev .rxg-vip{font-size:1rem}
+/* ============ 6. BADGE IDENTITAS (kosmetik, bukan verifikasi/admin) ============
+   Emblem berlapis: .rxg-b = bingkai logam, .rxg-i = badan berwarna + kilau, glyph SVG putih di atasnya.
+   Bentuk per tingkat: 1 lingkaran | 2 heksagon | 3 perisai | 4 oktagon | 5 segel bintang. */
+@keyframes rxg-sheen{0%,55%{background-position:-160% 0}100%{background-position:260% 0}}
+@keyframes rxg-glow{0%,100%{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)) drop-shadow(0 0 3px var(--c1))}50%{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)) drop-shadow(0 0 9px var(--c1))}}
+.rxg{--s:1.5em;position:relative;display:inline-block;flex:0 0 auto;width:var(--s);height:var(--s);margin-left:.4em;vertical-align:-.32em;line-height:1;-webkit-text-fill-color:initial;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.rxg-b,.rxg-i{position:absolute;display:block}
+.rxg-b{inset:0;background:linear-gradient(145deg,rgba(255,255,255,.95),var(--c1) 42%,rgba(0,0,0,.45))}
+.rxg-i{inset:9%;background:linear-gradient(155deg,rgba(255,255,255,.4),rgba(255,255,255,0) 48%),linear-gradient(150deg,var(--c1),var(--c2))}
+.rxg-g{position:absolute;inset:23%;width:54%;height:54%;fill:#fff;stroke:none;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.rxg-g .k{fill:none;stroke:rgba(0,0,0,.42);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rxg-g .kf{fill:rgba(0,0,0,.42);stroke:none}
+.rxg-t1 .rxg-b,.rxg-t1 .rxg-i{border-radius:50%}
+.rxg-t2 .rxg-b,.rxg-t2 .rxg-i{clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%)}
+.rxg-t3 .rxg-b,.rxg-t3 .rxg-i{clip-path:polygon(50% 0,100% 14%,100% 56%,50% 100%,0 56%,0 14%)}
+.rxg-t3 .rxg-g{top:19%}
+.rxg-t4 .rxg-b,.rxg-t4 .rxg-i{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.rxg-t5 .rxg-b,.rxg-t5 .rxg-i{clip-path:polygon(50% 0,61% 20%,85% 15%,80% 39%,100% 50%,80% 61%,85% 85%,61% 80%,50% 100%,39% 80%,15% 85%,20% 61%,0 50%,20% 39%,15% 15%,39% 20%)}
+.rxg-t5 .rxg-i{inset:11%}
+.rxg-t3,.rxg-t4{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)) drop-shadow(0 0 4px var(--c1))}
+.rxg-t4 .rxg-b{background:linear-gradient(145deg,#fff6c2,#f5b324 45%,#7a4a00)}
+.rxg-t5 .rxg-b{background:conic-gradient(from 20deg,#fff3b0,#ff9bf2,#7df9ff,#c6ff9b,#fff3b0)}
+.rxg-t5{animation:rxg-glow 2.8s ease-in-out infinite}
+.rxg-t4 .rxg-i,.rxg-t5 .rxg-i{background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.65) 50%,transparent 65%) 0 0/250% 100% no-repeat,linear-gradient(155deg,rgba(255,255,255,.4),rgba(255,255,255,0) 48%),linear-gradient(150deg,var(--c1),var(--c2));animation:rxg-sheen 3.2s ease-in-out infinite}
+/* VIP: pil emas dengan teks */
+.rxg-vip{vertical-align:-.28em;width:auto;height:1.4em;min-width:2.6em;display:inline-flex;align-items:center;justify-content:center;padding:0 .55em;border-radius:999px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)) drop-shadow(0 0 4px rgba(251,191,36,.55))}
+.rxg-vip .rxg-b,.rxg-vip .rxg-i{clip-path:none;border-radius:999px}
+.rxg-vip .rxg-b{background:linear-gradient(145deg,#fff6c2,#f5b324 45%,#7a4a00)}
+.rxg-vip .rxg-i{inset:1.5px}
+.rxg-vip .rxg-t{position:relative;z-index:1;font-size:.62em;font-weight:900;font-style:italic;letter-spacing:.1em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+@media (prefers-reduced-motion:reduce){.rxg,.rxg-i{animation:none!important}}
+/* preview badge di Toko: emblem besar di tengah + contoh nama */
+.shp-bigbadge{display:flex;align-items:center;justify-content:center}
+.shp-bigbadge .rxg{--s:60px;margin:0;vertical-align:baseline}
+.shp-bigbadge .rxg-vip{vertical-align:baseline;height:34px;min-width:84px;font-size:20px}
+.shp-pn .rxg{--s:1.35em}
