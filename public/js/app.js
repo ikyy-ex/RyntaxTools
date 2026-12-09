@@ -2063,31 +2063,71 @@ function lobbyTool(c) {
     }
   });
 }
+/* Deteksi jenis kelamin dari nama/username (Indonesia + nama populer). Hasil: 'm', 'f', atau null (tidak yakin -> acak). */
+const LF_M = new Set(('agus agung ahmad akbar alan aldi alif alvin andi andika andre andri angga anton ardi arief arif arya aji bagas bagus bambang bayu bima bintang budi budiman cahyo candra chandra daffa dani danu darma deni denny dedi dedy dendi dika dimas dion dito doni donny edi eddy eko erik erwin fadli fahmi fajar farhan faris fauzan feri ferdi ferry fikri firman galih gilang gunawan guntur hadi hafiz hakim haikal hamdan hanif hari harun hasan hendra hendri hendro heri herman hilmi husein ibnu ilham imam indra irfan irwan iqbal ishak iwan jaka jefri joko jono joni joshua kevin krisna kurniawan lukman maman marwan miftah mulyadi nanda naufal nugroho oki pandu panji prabowo pratama putra rafi rafli rama ramadhan rangga reza rendi rendy reno ricky rifki rifai rio riki rizal rizki rizky rian romi rudi rudy ryan ryo sandi saipul samsul sanjaya satria sigit slamet sugeng sulaiman sultan surya susilo syahrul syafiq taufik teguh tomi toni tono ujang umar usman wahyu wawan wibowo wildan yanto yasin yoga yogi yudi yusuf yuda zaki zainal zaenal zulkifli ardan alex david john michael james robert daniel andrew rizwan abdul abdullah muhammad mohammad muhamad muh ibrahim ismail ali hamzah husain jordan justin kenji hiro ryu ryuu naruto sasuke goku luffy zoro itachi kakashi madara rafa rafael bryan brian ganjar soleh sholeh slamet sunarto sutrisno suparman supriyadi sujono sugiono tarno tarjo parno paijo bejo kasino warkop dono indro basuki bowo bondan').split(' '));
+const LF_F = new Set(('adinda aisyah aisha alya alia amelia anggi anisa annisa anita ani ana anna ayu ayuni azizah bella bunga cantika cindy citra clara dea dewi dewy diah diana dina dini endah erni evi fani fanny farah fatimah fitri fitria putri puteri gita hana hani hesti indah ika intan irma isti jasmine juwita kartika kania keisha laila lala lestari lia lina linda lisa lusi lusy maya mega melati melly mia mira mita monica nabila nadia nadya naura nia nina nisa nita novi novia nurul nuraini nurhayati olivia oktavia puspita rani rahma rahmawati ratna ratih rina rini risa rita rosa rosi sari sarah sinta siska siti sofia sofi sri syifa tari tia tika tina tuti ulfa umi vina vera vivi wati wulan widya winda yani yuni yulia yunita zahra zahrah zaskia zara fitriani salsa salsabila shinta shania sakura hinata nezuko mikasa ayaka jennie jisoo anisah ainun alfiah amanda angel aurel aurelia bunga cahaya cici cut dara delia desi devi dewina elisa eliza erika fira fiona gina helen hilda icha ira jihan kayla keyla kirana laras lulu mawar melia mila mutiah nabilah naomi nayla nova? nuri rachel rania rara regina renata ririn sabrina sania sasa selvi shafira sherly silvi sinta syahila tasya tiara vanya vega yasmin yeni zalfa zulaikha').replace('nova?','').split(/\s+/));
+const LF_MT = new Set('mas bang abang pak bapak mr mister kang om bro boy cowok cowo pria king raja pangeran kun sir gus lord pemuda lelaki laki'.split(' '));
+const LF_FT = new Set('mbak teh neng ibu bu mrs ms miss girl cewek cewe wanita queen ratu princess cantik nona chan hime sis gadis perempuan'.split(' '));
+const LF_NOISE = new Set('ff ml xx xxx yt id ofc official gaming gamer game pro store the real new dan and vip rpg ez gg hd tv sv mc dj'.split(' '));
+function lfGender(raw) {
+  const base = String(raw || '').trim();
+  const leet = base.replace(/(?<=[a-z])4|4(?=[a-z])/gi, 'a').replace(/(?<=[a-z])3|3(?=[a-z])/gi, 'e').replace(/(?<=[a-z])1|1(?=[a-z])/gi, 'i').replace(/(?<=[a-z])0|0(?=[a-z])/gi, 'o').replace(/(?<=[a-z])5|5(?=[a-z])/gi, 's');
+  const score = str => {
+    const toks = str.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z]+/).filter(t => t.length > 1 && !LF_NOISE.has(t));
+    let m = 0, f = 0;
+    toks.forEach(t => {
+      let hit = false;
+      if (LF_MT.has(t)) { m += 3; hit = true; } if (LF_FT.has(t)) { f += 3; hit = true; }
+      if (LF_M.has(t)) { m += 3; hit = true; } if (LF_F.has(t)) { f += 3; hit = true; }
+      if (!hit && t.length >= 5) {
+        let bm = 0, bf = 0; LF_M.forEach(n => { if (n.length >= 4 && t.indexOf(n) === 0 && n.length > bm) bm = n.length; }); LF_F.forEach(n => { if (n.length >= 4 && t.indexOf(n) === 0 && n.length > bf) bf = n.length; });
+        if (bm > bf) { m += 2; hit = true; } else if (bf > bm) { f += 2; hit = true; }
+      }
+      if (!hit) { /* tebakan dari akhiran nama */
+        if (/(wati|ningsih|yati|ati|tun|ita|ina|ani|ini|lia|nia|tia|ela|ella|elin|isa|nisa)$/.test(t) || (/ah$/.test(t) && !/(ullah|allah)$/.test(t))) f += 1.5;
+        else if (/(nto|ono|yo|wan|man|ndra|ndi|ldi|di|to)$/.test(t)) m += 1.5;
+      }
+    });
+    return [m, f];
+  };
+  const a = score(base), b = score(leet), m = Math.max(a[0], b[0]), f = Math.max(a[1], b[1]);
+  return m > f ? 'm' : f > m ? 'f' : null;
+}
 /* Fake Lobby FF: foto lobi disimpan lokal (webp kecil, dimuat satu per satu), username otomatis ditulis di plat nama.
-   Posisi plat tiap foto ada di img/lobi/m.json: [berkas, tengahX, tengahY, lebarArea, tinggi] (relatif terhadap foto). */
+   Posisi plat tiap foto ada di img/lobi/m.json: [berkas, tengahX, tengahY, lebarArea, tinggi, gender] (relatif terhadap foto;
+   tengahX/Y = titik tengah nama di plat, lebarArea = lebar ruang nama antara bendera dan lencana rank, gender = 'm' | 'f' karakter di foto). */
 registerTool({
-  id: 'fake-lobby-ff', name: 'Fake Lobby FF', category: 'Creative', description: 'Ketik username, jadi foto lobi Free Fire dengan nama di plat pemain.', keywords: 'fake lobby ff free fire lobi foto username nickname plat nama generator solo',
+  id: 'fake-lobby-ff', name: 'Fake Lobby FF', category: 'Creative', description: 'Ketik username, jadi foto lobi Free Fire dengan nama di plat pemain. Karakter menyesuaikan nama (laki-laki / perempuan).', keywords: 'fake lobby ff free fire lobi foto username nickname plat nama generator solo',
   icon: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>',
   mount(root) {
     root.innerHTML = '<style>@keyframes lf-sh{0%{background-position:-300px 0}100%{background-position:300px 0}}.lf-sk{aspect-ratio:9/16;border-radius:10px;background:linear-gradient(90deg,rgba(128,128,128,.14) 25%,rgba(128,128,128,.28) 50%,rgba(128,128,128,.14) 75%);background-size:600px 100%;animation:lf-sh 1.2s linear infinite}@keyframes lf-sp{to{transform:rotate(360deg)}}.lf-spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:lf-sp .7s linear infinite;vertical-align:-2px;margin-right:6px}</style>' +
       '<label for="lf-n" class="block text-sm font-semibold mb-2">Username</label>' +
       '<input id="lf-n" class="field" type="text" maxlength="20" placeholder="Masukkan username" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<label for="lf-g" class="block text-sm font-semibold mb-2 mt-3">Karakter</label>' +
+      '<select id="lf-g" class="field"><option value="">Otomatis (deteksi dari nama)</option><option value="m">Laki-laki</option><option value="f">Perempuan</option></select>' +
       '<button id="lf-go" class="btn btn-primary w-full mt-3" type="button" style="width:100%">\u25B6 Proses</button>' +
       '<div id="lf-out" class="mt-4"></div>' +
       '<p class="muted text-xs mt-3 text-center">Hanya untuk hiburan dan konten kreatif. Jangan dipakai untuk menipu atau meniru akun orang lain.</p>';
     const $ = s => Util.$(s, root), go = $('#lf-go'), out = $('#lf-out'), inp = $('#lf-n');
     let busy = false, last = -1, timer = 0;
     const wait = ms => new Promise(r => setTimeout(r, ms));
-    const getMan = () => window.__lfMan || (window.__lfMan = fetch('img/lobi/m.json').then(r => { if (!r.ok) throw 0; return r.json(); }));
+    const getMan = () => window.__lfMan || (window.__lfMan = fetch('img/lobi/m.json?v=2').then(r => { if (!r.ok) throw 0; return r.json(); }));
     const getImg = n => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'img/lobi/' + n; });
+    /* Tulisan nama meniru tampilan di game: huruf sesuai ketikan, tebal sedang, emas tanpa outline, di tengah ruang antara bendera dan lencana. */
     function draw(cv, im, m, name) {
       const W = Math.round(im.naturalWidth * 1.5), H = Math.round(im.naturalHeight * 1.5), x = cv.getContext('2d');
       cv.width = W; cv.height = H; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, W, H);
-      let fs = Math.round(W * 0.044); const maxW = m[3] * W * 0.84, fam = '"Roboto Condensed","Arial Narrow",Arial,Helvetica,sans-serif';
-      x.font = '700 ' + fs + 'px ' + fam; while (fs > 12 && x.measureText(name).width > maxW) { fs -= 1; x.font = '700 ' + fs + 'px ' + fam; }
-      x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = Math.max(2, fs * 0.16);
-      const px = m[1] * W, py = m[2] * H + fs * 0.04;
-      x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(name, px, py); x.fillStyle = '#ffd34d'; x.fillText(name, px, py);
+      const fam = '"Rajdhani","Roboto Condensed","Arial Narrow",Arial,Helvetica,sans-serif';
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.font = '600 100px ' + fam; const cap100 = x.measureText('H').actualBoundingBoxAscent || 70;
+      let fs = W * 0.0235 * 100 / cap100; const maxW = m[3] * W;                 /* tinggi huruf kapital ≈ 2,35% lebar foto */
+      const setF = () => { x.font = '600 ' + fs + 'px ' + fam; if ('letterSpacing' in x) x.letterSpacing = (fs * 0.02) + 'px'; };
+      setF(); while (fs > 10 && x.measureText(name).width > maxW) { fs -= 0.5; setF(); }
+      const cap = x.measureText('H').actualBoundingBoxAscent || fs * 0.7, px = m[1] * W, py = m[2] * H + cap / 2;
+      const g = x.createLinearGradient(0, py - cap, 0, py); g.addColorStop(0, '#f3d054'); g.addColorStop(1, '#d99f20');
+      x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.08; x.shadowOffsetY = fs * 0.03;
+      x.fillStyle = g; x.fillText(name, px, py);
+      x.shadowColor = 'transparent'; if ('letterSpacing' in x) x.letterSpacing = '0px';
     }
     async function run() {
       if (busy) return;
@@ -2098,10 +2138,14 @@ registerTool({
       timer = setInterval(() => { sec++; go.innerHTML = '<span class="lf-spin"></span>Memproses... ' + sec + 's'; }, 1000);
       out.innerHTML = '<div class="lf-sk"></div>';
       try {
-        const man = await getMan(); let i; do { i = Math.floor(Math.random() * man.length); } while (man.length > 1 && i === last); last = i;
-        const [im] = await Promise.all([getImg(man[i][0]), wait(1500)]);
+        const man = await getMan(), pick = $('#lf-g').value || lfGender(name) || '';
+        let pool = man.map((e, k) => k).filter(k => !pick || man[k][5] === pick); if (!pool.length) pool = man.map((e, k) => k);
+        let i; do { i = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && i === last); last = i;
+        const fontP = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('600 40px Rajdhani'), wait(1200)]).catch(() => 0) : 0;
+        const [im] = await Promise.all([getImg(man[i][0]), fontP, wait(1500)]);
         out.innerHTML = '<canvas id="lf-c" style="width:100%;height:auto;display:block;border-radius:10px"></canvas><div class="flex gap-2 mt-3"><button id="lf-dl" class="btn btn-primary" type="button" style="flex:1">Unduh</button><button id="lf-sh" class="btn" type="button" aria-label="Bagikan" title="Bagikan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button></div>';
         const cv = $('#lf-c'); draw(cv, im, man[i], name);
+        out.insertAdjacentHTML('beforeend', '<p class="muted text-xs mt-2 text-center">Karakter: ' + (man[i][5] === 'm' ? 'laki-laki' : 'perempuan') + ($('#lf-g').value ? ' (dipilih manual)' : lfGender(name) ? ' (terdeteksi dari nama)' : ' (nama tidak dikenali, dipilih acak)') + '</p>');
         const file = 'fake-lobby-ff-' + (name.replace(/[^\w-]+/g, '_') || 'lobi') + '.jpg';
         $('#lf-dl').addEventListener('click', () => cv.toBlob(b => { if (!b) return; const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1500); }, 'image/jpeg', 0.92));
         $('#lf-sh').addEventListener('click', () => cv.toBlob(async b => {
