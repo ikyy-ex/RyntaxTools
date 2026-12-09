@@ -2861,10 +2861,10 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
 .pg-throw [data-roll],.pg-throw .pg-dice{display:none!important}
 .dc{display:none!important}
 .thr{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}
-.td{position:absolute;left:0;top:0;width:var(--ds,44px);height:var(--ds,44px);margin:calc(var(--ds,44px)/-2) 0 0 calc(var(--ds,44px)/-2);opacity:0;perspective:560px;will-change:transform,filter}
+.td{position:absolute;left:0;top:0;width:var(--ds,44px);height:var(--ds,44px);margin:calc(var(--ds,44px)/-2) 0 0 calc(var(--ds,44px)/-2);opacity:0;perspective:560px;will-change:transform}
 .td.on{opacity:1}
 .td .sd{position:absolute;left:2%;top:58%;width:96%;height:52%;border-radius:50%;background:radial-gradient(#0009,#0000 68%)}
-.td .lf{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.td .lf{position:absolute;inset:0;transform-style:preserve-3d}
 .td .tcb{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
 .tf,.tc{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .tf{border-radius:calc(var(--ds,44px)*.22);background:linear-gradient(145deg,#fffefb 0%,#f3f1ea 55%,#e2e0d8 100%);display:grid;grid:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--ds,44px)*.14);box-shadow:inset 0 0 0 calc(var(--ds,44px)*.012) rgba(120,108,90,.28),inset 0 calc(var(--ds,44px)*-.04) calc(var(--ds,44px)*.08) rgba(120,105,80,.22),inset 0 calc(var(--ds,44px)*.03) calc(var(--ds,44px)*.05) rgba(255,255,255,.9)}
@@ -2873,6 +2873,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
 .tf span{margin:auto;width:80%;aspect-ratio:1;border-radius:50%}
 .tf span.p{background:radial-gradient(circle at 38% 32%,#4b4b4b 0,#141414 45%,#000 100%);box-shadow:inset 0 calc(var(--ds,44px)*.012) calc(var(--ds,44px)*.02) rgba(255,255,255,.16),0 0 0 calc(var(--ds,44px)*.01) rgba(0,0,0,.14)}
 .tf.a1 span.p{width:108%;background:radial-gradient(circle at 38% 32%,#ff9a8f 0,#e82a2a 45%,#a40d0d 100%)}
+.td.fin .tf:not(.rtop),.td.fin .tc{filter:brightness(.74) saturate(.85)}.td.fin .tf.rtop{filter:brightness(1.04)}
 .tf.a1{transform:translateZ(calc(var(--ds,44px)/2))}.tf.a6{transform:rotateY(180deg) translateZ(calc(var(--ds,44px)/2))}.tf.a2{transform:rotateY(90deg) translateZ(calc(var(--ds,44px)/2))}.tf.a5{transform:rotateY(-90deg) translateZ(calc(var(--ds,44px)/2))}.tf.a3{transform:rotateX(90deg) translateZ(calc(var(--ds,44px)/2))}.tf.a4{transform:rotateX(-90deg) translateZ(calc(var(--ds,44px)/2))}
 .tc.a1{transform:translateZ(calc(var(--ds,44px)*.455))}.tc.a6{transform:rotateY(180deg) translateZ(calc(var(--ds,44px)*.455))}.tc.a2{transform:rotateY(90deg) translateZ(calc(var(--ds,44px)*.455))}.tc.a5{transform:rotateY(-90deg) translateZ(calc(var(--ds,44px)*.455))}.tc.a3{transform:rotateX(90deg) translateZ(calc(var(--ds,44px)*.455))}.tc.a4{transform:rotateX(-90deg) translateZ(calc(var(--ds,44px)*.455))}
 .thr-h{position:absolute;left:50%;bottom:50px;transform:translateX(-50%);z-index:13;background:#000a;color:#fde047;font:800 .78rem var(--font-head);padding:3px 12px;border-radius:99px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -2960,7 +2961,9 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       const qd = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
       const qs = (a, b, t) => { let d = qd(a, b); if (d < 0) { b = [-b[0], -b[1], -b[2], -b[3]]; d = -d; } if (d > .9995) return qn([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]); const th = Math.acos(d), s = Math.sin(th), k0 = Math.sin((1 - t) * th) / s, k1 = Math.sin(t * th) / s; return [a[0] * k0 + b[0] * k1, a[1] * k0 + b[1] * k1, a[2] * k0 + b[2] * k1, a[3] * k0 + b[3] * k1]; };
       const qM = q => { const x = q[0], y = q[1], z = q[2], w = q[3]; return [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]; };
-      const QR = qm(qx(-28), qy(-32));            /* pose siap lempar / pose lihat: sisi depan, atas & samping terlihat (seperti di GIF) */
+      const QR = qm(qx(-28), qy(-32));
+      const QT = qm(qx(-64), qy(-26));            /* pose dadu diam di papan: dilihat dari atas, sisi ATAS dominan -> hanya angka di atas yang dihitung */
+      const clrFin = d => { d.e.classList.remove('fin'); d.fc.forEach(a => a.forEach(el => el.classList.remove('rtop'))); };            /* pose siap lempar / pose lihat: sisi depan, atas & samping terlihat (seperti di GIF) */
       const D = TD.map((e, k) => ({ e, k, lf: e.querySelector('.lf'), cb: e.querySelector('.tcb'), sd: e.querySelector('.sd'), fc: [1, 2, 3, 4, 5, 6].map(n => e.querySelectorAll('.a' + n)), fs: [], x: 0, y: 0, z: 0, q: QR, w: [0, 0, 0], bl: 0, bs: '', st: 'hide', last: 0 }));
       const rest = k => [W / 2 + (k ? 1 : -1) * ds * .85, Math.min(H - ds * 1.6, vis(1).b - ds * 1.1) + (k ? .12 : -.12) * ds];
       const rdy = k => [W / 2 + (k ? 1 : -1) * ds * .85, H - ds * 1.95];
@@ -2981,19 +2984,17 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         if (d.z > 0 && (d.st === 'fly' || d.st === 'settle' || d.st === 'move' || d.st === 'drag')) { const lim = visTop() + ds * .85; if (d.y - d.z < lim) d.z = Math.max(0, d.y - lim); }
         d.e.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0)';
         d.lf.style.transform = 'translate3d(0,' + (-d.z).toFixed(1) + 'px,0)';
-        d.sd.style.transform = 'scale(' + Math.max(.55, 1 - d.z / (ds * 5)).toFixed(2) + ')'; d.sd.style.opacity = Math.max(.3, .9 - d.z / (ds * 4)).toFixed(2);
+        { const sk = Math.round(d.z / ds * 8); if (d.sk !== sk) { d.sk = sk; d.sd.style.transform = 'scale(' + Math.max(.55, 1 - d.z / (ds * 5)).toFixed(2) + ')'; d.sd.style.opacity = Math.max(.3, .9 - d.z / (ds * 4)).toFixed(2); } }
         const R = qM(d.q);
         d.cb.style.transform = 'matrix3d(' + R[0].toFixed(4) + ',' + R[3].toFixed(4) + ',' + R[6].toFixed(4) + ',0,' + R[1].toFixed(4) + ',' + R[4].toFixed(4) + ',' + R[7].toFixed(4) + ',0,' + R[2].toFixed(4) + ',' + R[5].toFixed(4) + ',' + R[8].toFixed(4) + ',0,0,0,0,1)';
         /* cahaya per sisi ikut berputar -> sisi menghadap cahaya terang, sisi membelakangi lebih gelap */
-        for (let n = 1; n <= 6; n++) {
+        const lowQ = sc.classList.contains('q-low'), mv = d.st === 'fly' || d.st === 'tumble' || d.st === 'drag' || d.st === 'move';
+        if (!(lowQ && d.fs.length) && (!mv || (d.fn = (d.fn || 0) + 1) % 4 === 1)) for (let n = 1; n <= 6; n++) {
           const v = NL[n], wz = R[6] * v[0] + R[7] * v[1] + R[8] * v[2]; if (wz < -.08) continue;
           const wx = R[0] * v[0] + R[1] * v[1] + R[2] * v[2], wy = R[3] * v[0] + R[4] * v[1] + R[5] * v[2], dp = wx * LT[0] + wy * LT[1] + wz * LT[2];
-          const sh = Math.max(0, Math.min(.42, (.8 - dp) * .4)).toFixed(2), hl = Math.max(0, Math.min(.5, (dp - .5) * 1.2)).toFixed(2), key = sh + '|' + hl;
+          const sh = (Math.round(Math.max(0, Math.min(.42, (.8 - dp) * .4)) * 14) / 14).toFixed(2), hl = (Math.round(Math.max(0, Math.min(.5, (dp - .5) * 1.2)) * 8) / 8).toFixed(2), key = sh + '|' + hl;
           if (d.fs[n] !== key) { d.fs[n] = key; d.fc[n - 1].forEach(el => { el.style.setProperty('--sh', sh); el.style.setProperty('--hl', hl); }); }
         }
-        /* blur gerak saat berputar cepat (dimatikan di mode grafis rendah) */
-        const b = sc.classList.contains('q-low') ? 0 : d.bl, bs = b > .35 ? (Math.min(2.2, Math.round(b * 2) / 2)) + 'px' : '';
-        if (d.bs !== bs) { d.bs = bs; d.e.style.filter = bs ? 'blur(' + bs + ')' : ''; }
       };
       const dims = () => {
         W = sc.clientWidth; H = sc.clientHeight; if (!W || !H) return false;
@@ -3004,8 +3005,9 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         return true;
       };
       const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+      let lt = 0;
       function loop(now) {
-        raf = 0; let live = false;
+        raf = 0; if (now - lt < 15) { raf = requestAnimationFrame(loop); return; } lt = now; let live = false;
         D.forEach(d => {
           const dt = Math.min(40, now - (d.last || now)); d.last = now;
           if (d.st === 'fly') {
@@ -3030,7 +3032,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
             d.q = qs(d.qa, d.qb, q);
             d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = 4 * ds * .26 * p * (1 - p);
             d.bl = Math.max(0, d.m0 * (3 * p2 - 4 * p + 1) + 6 * p * (1 - p)) * d.ang / d.D * ds * 2.4; paint(d);
-            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.z = 0; d.bl = 0; d.w = [0, 0, 0]; paint(d); }
+            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.z = 0; d.bl = 0; d.w = [0, 0, 0]; paint(d); d.e.classList.add('fin'); if (d.rn) d.fc[d.rn - 1].forEach(el => el.classList.add('rtop')); }
           } else if (d.st === 'move') {
             live = true; const p = Math.min(1, (now - d.t0) / 380), q = 1 - Math.pow(1 - p, 3);
             d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - q); d.q = qs(d.qa, QR, q); d.bl = 0; paint(d);
@@ -3048,7 +3050,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
           const q = rest(k), b = rdy(k), hid = d.st === 'hide';
           /* lemparan otomatis (lawan/bot): dadu loncat dari tempatnya sekarang, seperti di GIF; lemparan gestur: dari titik lepas jari */
           const x0 = auto ? (hid ? b[0] : d.x) : cx(sx + (k ? 1 : -1) * ds * .7), y0 = auto ? (hid ? b[1] : d.y) : cy(sy);
-          d.st = 'fly'; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : Math.min(d.z || 0, ds * .6); d.x = x0; d.y = y0; d.bi = 0;
+          clrFin(d); d.st = 'fly'; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : Math.min(d.z || 0, ds * .6); d.x = x0; d.y = y0; d.bi = 0;
           d.x1 = cx(q[0] + (auto ? 0 : Math.max(-ds * .5, Math.min(ds * .5, vx * ds * .25)))); d.y1 = q[1];
           d.T = auto ? 1250 : 1250; const h0 = ds * (auto ? 1.5 : .9 + Math.min(1, sp) * .5);
           d.sg = [[.34, h0], [.62, h0 * .42], [.82, h0 * .16], [1, h0 * .05]];
@@ -3060,13 +3062,13 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         if (!W && !dims()) return; const now = performance.now(); show();
         D.forEach(d => { const q = rdy(d.k);
           if (d.st === 'hide') { d.x = q[0]; d.y = q[1]; d.z = 0; d.q = QR; d.w = [0, 0, 0]; d.st = 'still'; d.at = 'ready'; paint(d); }
-          else { d.st = 'move'; d.t0 = now; d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.x1 = q[0]; d.y1 = q[1]; d.qa = d.q; } });
+          else { clrFin(d); d.st = 'move'; d.t0 = now; d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.x1 = q[0]; d.y1 = q[1]; d.qa = d.q; } });
         kick();
       }
       function beginSettle(d, n) {
         const b = DF[n] || [0, 0], now = performance.now(), q = rest(d.k);
         /* orientasi akhir: sisi angka menghadap depan + sedikit miring (terlihat 3 sisi) + putaran acak kecil agar tiap lemparan natural */
-        const qb = qm(QR, qm(qm(qx(b[0]), qy(b[1])), qz((Math.random() * 2 - 1) * 9)));
+        const qb = qm(QT, qm(qy((Math.random() * 2 - 1) * 14), qm(qx(90), qm(qx(b[0]), qy(b[1])))));  d.rn = n;
         const ang = 2 * Math.acos(Math.min(1, Math.abs(qd(d.q, qb))));
         d.st = 'settle'; d.t0 = now; d.qa = d.q; d.qb = qb; d.ang = ang; d.D = Math.max(420, Math.min(950, 3 * ang / Math.max(.004, wlen(d)))); d.m0 = ang > .05 ? Math.min(3, wlen(d) * d.D / ang) : 0;
         d.x0 = d.x; d.y0 = d.y; d.x1 = q[0]; d.y1 = q[1];
@@ -3078,7 +3080,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         e.preventDefault(); try { sc.setPointerCapture(e.pointerId); } catch (x) { }
         drag = { id: e.pointerId, r: sc.getBoundingClientRect(), pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], x0: e.clientX, y0: e.clientY, px: e.clientX };
         show(); atReady = false; thH.classList.remove('on');
-        D.forEach(d => { d.st = 'drag'; d.at = ''; }); follow(e);
+        D.forEach(d => { clrFin(d); d.st = 'drag'; d.at = ''; }); follow(e);
       };
       function follow(e) {
         const px = e.clientX - drag.r.left, py = e.clientY - drag.r.top, dx = e.clientX - drag.px; drag.px = e.clientX;
@@ -3148,8 +3150,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     function tween(el, a, b) { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / 650); el.textContent = '$' + Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); }
     function roll(a, b) {
       DICE.settle(a, b || a);
-      dk++; [a, b || a].forEach((n, k) => { const o = DF[n]; cbs[k].style.transform = 'rotateX(' + (o[0] + 720 * dk) + 'deg) rotateY(' + (o[1] + 720 * dk + k * 360) + 'deg)'; });
-      djs.forEach((e, k) => { e.classList.remove('th'); void e.offsetWidth; e.style.animationDelay = k * .08 + 's'; e.classList.add('th'); }); X.snd('dice');
+      X.snd('dice');
     }
     function build(S) {
       bd.querySelectorAll('.tk').forEach(e => e.remove());
@@ -3943,19 +3944,48 @@ RT.profile = {
   },
   editModal() {
     const me = RT.auth.me(); if (!me) return;
-    const m = RT.modal('<h3>Edit Profil</h3>' +
-      '<div class="rt-field"><label class="rt-label">Nama tampil</label><input class="rt-input" id="ep-name" value="' + esc(me.displayName) + '"></div>' +
-      '<div class="rt-field"><label class="rt-label">Bio</label><textarea class="rt-input" id="ep-bio" rows="2">' + esc(me.bio) + '</textarea></div>' +
-      '<div class="rt-field"><label class="rt-label">Foto profil (opsional)</label><input type="file" id="ep-av" accept="image/*" class="rt-input"></div>' +
-      '<button class="rt-btn primary" id="ep-go" style="width:100%">Simpan</button><p id="ep-err" style="color:var(--rt-red);font-size:.82rem;margin-top:10px"></p>');
-    $('#ep-go', m).onclick = () => {
-      const file = $('#ep-av', m).files[0];
-      const save = (avatar) => { RT.auth.updateProfile({ displayName: $('#ep-name', m).value.trim() || me.username, bio: $('#ep-bio', m).value.trim(), avatar: avatar || me.avatar }); RT.closeModal(); RT.profile.render(); toast('Profil disimpan.'); };
-      if (file) {
-        const rd = new FileReader();
-        rd.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const s = 160; c.width = c.height = s; const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, s, s); save(c.toDataURL('image/jpeg', .82)); }; img.src = rd.result; };
-        rd.readAsDataURL(file);
-      } else save(me.avatar);
+    const NMAX = 30, BMAX = 160;
+    const av0 = me.avatar ? '<img src="' + me.avatar + '" alt="avatar">' : '<i class="fas fa-user-astronaut"></i>';
+    const m = RT.modal(
+      '<div class="ep">' +
+        '<button type="button" class="ep-x" id="ep-x" aria-label="Tutup"><i class="fas fa-xmark"></i></button>' +
+        '<div class="ep-head"><h3>Edit Profil</h3><p>Perbarui nama, bio, dan foto profilmu.</p></div>' +
+        '<div class="ep-av-wrap">' +
+          '<label class="ep-av" for="ep-av" title="Ganti foto profil"><span class="ep-av-img" id="ep-prev">' + av0 + '</span><span class="ep-cam"><i class="fas fa-camera"></i></span></label>' +
+          '<input type="file" id="ep-av" accept="image/*" hidden>' +
+          '<div class="ep-av-txt"><b>Foto profil</b><span id="ep-fn">JPG, PNG atau WEBP · opsional</span></div>' +
+        '</div>' +
+        '<div class="ep-field"><div class="ep-lbl"><label for="ep-name">Nama tampil</label><em id="ep-nc">0/' + NMAX + '</em></div>' +
+          '<div class="ep-in"><i class="fas fa-user"></i><input id="ep-name" maxlength="' + NMAX + '" autocomplete="off" placeholder="Nama kamu" value="' + esc(me.displayName) + '"></div></div>' +
+        '<div class="ep-field"><div class="ep-lbl"><label for="ep-bio">Bio</label><em id="ep-bc">0/' + BMAX + '</em></div>' +
+          '<div class="ep-in ep-ta"><i class="fas fa-pen-nib"></i><textarea id="ep-bio" rows="3" maxlength="' + BMAX + '" placeholder="Ceritakan sedikit tentang dirimu…">' + esc(me.bio) + '</textarea></div></div>' +
+        '<p id="ep-err" class="ep-err" role="alert"></p>' +
+        '<div class="ep-act"><button type="button" class="ep-btn ghost" id="ep-cancel">Batal</button><button type="button" class="ep-btn pri" id="ep-go"><i class="fas fa-check"></i><span>Simpan</span></button></div>' +
+      '</div>');
+    const nm = $('#ep-name', m), bi = $('#ep-bio', m), av = $('#ep-av', m), err = $('#ep-err', m), go = $('#ep-go', m);
+    const cnt = () => { $('#ep-nc', m).textContent = nm.value.length + '/' + NMAX; $('#ep-bc', m).textContent = bi.value.length + '/' + BMAX; };
+    nm.oninput = bi.oninput = cnt; cnt();
+    $('#ep-x', m).onclick = $('#ep-cancel', m).onclick = () => RT.closeModal();
+    let pend = null;   /* foto baru (crop persegi 160px), dibuat saat file dipilih */
+    const toSquare = (file, cb, bad) => {
+      const rd = new FileReader();
+      rd.onerror = bad;
+      rd.onload = () => { const img = new Image(); img.onerror = bad; img.onload = () => {
+        const c = document.createElement('canvas'), s = 160; c.width = c.height = s; const ctx = c.getContext('2d');
+        const k = Math.min(img.width, img.height), sx = (img.width - k) / 2, sy = (img.height - k) / 2;
+        ctx.drawImage(img, sx, sy, k, k, 0, 0, s, s); cb(c.toDataURL('image/jpeg', .85)); }; img.src = rd.result; };
+      rd.readAsDataURL(file);
+    };
+    av.onchange = () => {
+      const f = av.files[0]; err.textContent = ''; if (!f) return;
+      if (!/^image\//.test(f.type)) { err.textContent = 'File harus berupa gambar.'; av.value = ''; return; }
+      $('#ep-fn', m).textContent = f.name;
+      toSquare(f, d => { pend = d; $('#ep-prev', m).innerHTML = '<img src="' + d + '" alt="preview">'; }, () => { err.textContent = 'Gambar tidak bisa dibaca, coba file lain.'; pend = null; });
+    };
+    go.onclick = () => {
+      if (go.disabled) return; err.textContent = '';
+      RT.auth.updateProfile({ displayName: nm.value.trim() || me.username, bio: bi.value.trim(), avatar: pend || me.avatar });
+      RT.closeModal(); RT.profile.render(); toast('Profil disimpan.');
     };
   }
 };
