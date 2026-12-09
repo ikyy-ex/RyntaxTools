@@ -2063,7 +2063,58 @@ function lobbyTool(c) {
     }
   });
 }
-lobbyTool({ id: 'fake-lobby-ff', name: 'Fake Lobby FF', desc: 'Mockup kartu lobi bertema Free Fire.', kw: 'fake lobby ff free fire lobi kartu mockup nickname', title: 'LOBI · FREE FIRE', rankLabel: 'Rank / level', rankVal: 'Heroic · Lv. 70', c1: '#ff7a18', c2: '#2b0f00', acc: '#ffd23f' });
+/* Fake Lobby FF: foto lobi disimpan lokal (webp kecil, dimuat satu per satu), username otomatis ditulis di plat nama.
+   Posisi plat tiap foto ada di img/lobi/m.json: [berkas, tengahX, tengahY, lebarArea, tinggi] (relatif terhadap foto). */
+registerTool({
+  id: 'fake-lobby-ff', name: 'Fake Lobby FF', category: 'Creative', description: 'Ketik username, jadi foto lobi Free Fire dengan nama di plat pemain.', keywords: 'fake lobby ff free fire lobi foto username nickname plat nama generator solo',
+  icon: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>',
+  mount(root) {
+    root.innerHTML = '<style>@keyframes lf-sh{0%{background-position:-300px 0}100%{background-position:300px 0}}.lf-sk{aspect-ratio:9/16;border-radius:10px;background:linear-gradient(90deg,rgba(128,128,128,.14) 25%,rgba(128,128,128,.28) 50%,rgba(128,128,128,.14) 75%);background-size:600px 100%;animation:lf-sh 1.2s linear infinite}@keyframes lf-sp{to{transform:rotate(360deg)}}.lf-spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:lf-sp .7s linear infinite;vertical-align:-2px;margin-right:6px}</style>' +
+      '<label for="lf-n" class="block text-sm font-semibold mb-2">Username</label>' +
+      '<input id="lf-n" class="field" type="text" maxlength="20" placeholder="Masukkan username" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<button id="lf-go" class="btn btn-primary w-full mt-3" type="button" style="width:100%">\u25B6 Proses</button>' +
+      '<div id="lf-out" class="mt-4"></div>' +
+      '<p class="muted text-xs mt-3 text-center">Hanya untuk hiburan dan konten kreatif. Jangan dipakai untuk menipu atau meniru akun orang lain.</p>';
+    const $ = s => Util.$(s, root), go = $('#lf-go'), out = $('#lf-out'), inp = $('#lf-n');
+    let busy = false, last = -1, timer = 0;
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const getMan = () => window.__lfMan || (window.__lfMan = fetch('img/lobi/m.json').then(r => { if (!r.ok) throw 0; return r.json(); }));
+    const getImg = n => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'img/lobi/' + n; });
+    function draw(cv, im, m, name) {
+      const W = Math.round(im.naturalWidth * 1.5), H = Math.round(im.naturalHeight * 1.5), x = cv.getContext('2d');
+      cv.width = W; cv.height = H; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, W, H);
+      let fs = Math.round(W * 0.044); const maxW = m[3] * W * 0.84, fam = '"Roboto Condensed","Arial Narrow",Arial,Helvetica,sans-serif';
+      x.font = '700 ' + fs + 'px ' + fam; while (fs > 12 && x.measureText(name).width > maxW) { fs -= 1; x.font = '700 ' + fs + 'px ' + fam; }
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = Math.max(2, fs * 0.16);
+      const px = m[1] * W, py = m[2] * H + fs * 0.04;
+      x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(name, px, py); x.fillStyle = '#ffd34d'; x.fillText(name, px, py);
+    }
+    async function run() {
+      if (busy) return;
+      const name = inp.value.trim();
+      if (!name) { Util.toast('Isi username dulu'); inp.focus(); return; }
+      busy = true; go.disabled = true; let sec = 0;
+      go.innerHTML = '<span class="lf-spin"></span>Memproses...';
+      timer = setInterval(() => { sec++; go.innerHTML = '<span class="lf-spin"></span>Memproses... ' + sec + 's'; }, 1000);
+      out.innerHTML = '<div class="lf-sk"></div>';
+      try {
+        const man = await getMan(); let i; do { i = Math.floor(Math.random() * man.length); } while (man.length > 1 && i === last); last = i;
+        const [im] = await Promise.all([getImg(man[i][0]), wait(1500)]);
+        out.innerHTML = '<canvas id="lf-c" style="width:100%;height:auto;display:block;border-radius:10px"></canvas><div class="flex gap-2 mt-3"><button id="lf-dl" class="btn btn-primary" type="button" style="flex:1">Unduh</button><button id="lf-sh" class="btn" type="button" aria-label="Bagikan" title="Bagikan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button></div>';
+        const cv = $('#lf-c'); draw(cv, im, man[i], name);
+        const file = 'fake-lobby-ff-' + (name.replace(/[^\w-]+/g, '_') || 'lobi') + '.jpg';
+        $('#lf-dl').addEventListener('click', () => cv.toBlob(b => { if (!b) return; const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1500); }, 'image/jpeg', 0.92));
+        $('#lf-sh').addEventListener('click', () => cv.toBlob(async b => {
+          if (!b) return; const f = new File([b], file, { type: 'image/jpeg' });
+          try { if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }); else Util.toast('Perangkat tidak mendukung bagikan, pakai Unduh'); } catch (e) { /* dibatalkan */ }
+        }, 'image/jpeg', 0.92));
+      } catch (e) { out.innerHTML = ''; Util.toast('Gagal memuat foto lobi, coba lagi'); }
+      clearInterval(timer); busy = false; go.disabled = false; go.innerHTML = '\u25B6 Proses';
+    }
+    go.addEventListener('click', run);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+  }
+});
 lobbyTool({ id: 'fake-lobby-ml', name: 'Fake Lobby ML', desc: 'Mockup kartu lobi bertema Mobile Legends.', kw: 'fake lobby ml mobile legends lobi kartu mockup nickname', title: 'LOBI · MOBILE LEGENDS', rankLabel: 'Rank / level', rankVal: 'Mythic · Lv. 120', c1: '#2d5bff', c2: '#1a0b4d', acc: '#7df9ff' });
 
 /* ---------- Ryntax Clips ---------- */
