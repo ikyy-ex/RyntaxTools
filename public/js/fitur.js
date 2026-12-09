@@ -2967,11 +2967,12 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       for (let scl = .95; scl >= .3; scl -= .01) {
         let ty = 0, bb;
         for (let it = 0; it < 4; it++) { const pts = cor.map(c => proj(c[0], c[1], scl, ty)), ys = pts.map(q => q[1]), xs = pts.map(q => q[0]); bb = { t: Math.min.apply(0, ys), b: Math.max.apply(0, ys), l: Math.min.apply(0, xs), r: Math.max.apply(0, xs) }; ty += ((top + lo) / 2 - (bb.t + bb.b) / 2) / S; }
-        if (bb.b - bb.t <= lo - top + 1 && bb.r - bb.l <= Wc - 10) { best = { scl, ty }; break; }
+        if (bb.b - bb.t <= lo - top + 1 && bb.r - bb.l <= Wc - 10) { best = { scl, ty, bh: bb.b - bb.t }; break; }
       }
-      if (!best) best = { scl: .5, ty: 0 };
+      if (!best) best = { scl: .5, ty: 0, bh: lo - top };
       const c = proj(0, 0, best.scl, best.ty);
-      fitC = { sc: +best.scl.toFixed(3), ty: +(best.ty * 100).toFixed(2), cx: c[0], cy: c[1] };
+      /* titik dadu: di tengah papan, agak turun ke arah Start (sekitar 16% tinggi papan di bawah pusat), seperti gambar referensi */
+      fitC = { sc: +best.scl.toFixed(3), ty: +(best.ty * 100).toFixed(2), cx: c[0], cy: c[1] + best.bh * .16, g: { S, RX, RZ, pp, ox, oy, Wc, Hc, tgy: (top + lo) / 2 } };
       sc.style.setProperty('--tx', '0%'); sc.style.setProperty('--ty', fitC.ty + '%'); sc.style.setProperty('--sc', fitC.sc); sc.style.setProperty('--rz', '45deg');
     }
     const DICE = (() => {
@@ -3138,6 +3139,13 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     let follow = false, last = 0, tk = null, shown = null, anim = 0, dRid = 0, dk = 1, lastCr = 0, kcUntil = 0, tm = [], kT = [], cv = [], pO = {}, pL = {}, pM = {};
     const camXY = (px, py) => { const x = px - 50, y = py - 50, c = Math.SQRT1_2, rx = (x - y) * c, ry = (x + y) * c; sc.style.setProperty('--tx', (-rx * 1).toFixed(2) + '%'); sc.style.setProperty('--ty', (-ry * .55).toFixed(2) + '%'); sc.style.setProperty('--sc', 1.2); sc.style.setProperty('--rz', '45deg'); };
     const cam = i => { if (!follow) { if (!fitC) fitCam(); if (fitC) { sc.style.setProperty('--tx', '0%'); sc.style.setProperty('--ty', fitC.ty + '%'); sc.style.setProperty('--sc', fitC.sc); sc.style.setProperty('--rz', '45deg'); } else sc.style.cssText += ';--tx:0%;--ty:0%;--sc:.74;--rz:45deg'; return; } const p = P(i); camXY(p[0], p[1]); last = i; };
+    /* Kamera ikut pion: hitung geser (tx,ty dalam % kamera) agar titik papan (px,py dalam %) tampil di tengah area terlihat, dengan zoom lebih dekat */
+    const camFor = (px, py) => {
+      const g = fitC.g, scl = Math.min(1.15, fitC.sc * 1.5), u = (px - 50) / 100 * g.S * scl, v = (py - 50) / 100 * g.S * scl;
+      const x1 = u * Math.cos(g.RZ) - v * Math.sin(g.RZ), y1 = u * Math.sin(g.RZ) + v * Math.cos(g.RZ), y2 = y1 * Math.cos(g.RX), z2 = y1 * Math.sin(g.RX), k = g.pp / Math.max(60, g.pp - z2);
+      const sx = g.ox + (g.Wc / 2 + x1 - g.ox) * k, sy = g.oy + (g.Hc / 2 + y2 - g.oy) * k;
+      return { tx: (g.Wc / 2 - sx) / k / g.S * 100, ty: (g.tgy - sy) / k / g.S * 100, s: scl };
+    };
     const GQ = ['high', 'mid', 'low'], GN = { high: 'Tinggi', mid: 'Sedang', low: 'Rendah' };
     let gq = 'high'; try { gq = localStorage.getItem('rtyn-mono-gfx'); } catch (e) { }
     if (GQ.indexOf(gq) < 0) gq = document.documentElement.classList.contains('rt-lite') ? 'mid' : 'high';
@@ -3150,13 +3158,14 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       if (!cw) return; const w = cw; cw = null; cancelAnimationFrame(w.raf); const e = tk && tk[w.j];
       if (e) { if (fin) place(w.j, w.to); e.classList.remove('walk'); const bi = e.querySelector('.bi'); if (bi) bi.style.transform = ''; }
       if (w.cn) { const c = w.cn; c.style.transition = 'opacity .35s'; c.style.opacity = 0; setTimeout(() => c.remove(), 400); }
-      sc.classList.remove('walk'); if (fin && follow) cam(w.to);
+      sc.classList.remove('walk'); if (w.cf) cam(0); if (fin && follow) cam(w.to);
     }
     function walk(j, from, steps, delay, stepMs) {
       endWalk(true);
       const el = tk[j], bi = el.querySelector('.bi'), to = (from + steps) % 40, t0 = performance.now() + delay;
       const cn = document.createElement('i'); cn.className = 'cn'; cn.style.opacity = 0; bi.appendChild(cn);
-      const w = cw = { j, to, cn, raf: 0 }; let sn = 0, tp = t0, cx = null, cy = null;
+      const cf = !follow && !!fitC, cst = { tx: 0, ty: fitC ? fitC.ty : 0, s: fitC ? fitC.sc : 1, on: false };
+      const w = cw = { j, to, cn, raf: 0, cf }; let sn = 0, tp = t0, cx = null, cy = null;
       el.classList.add('walk'); if (follow) sc.classList.add('walk');
       const fr = now => {
         if (cw !== w) return;
@@ -3166,6 +3175,12 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         el.style.left = (x + OF[j][0]) + '%'; el.style.top = (y + OF[j][1]) + '%';
         bi.style.transform = 'translate(-50%,' + (-100 - 62 * h).toFixed(1) + '%) scale(' + (1 + .08 * h).toFixed(3) + ',' + (1 - .07 * h).toFixed(3) + ')';
         const c = Math.floor(pos + 1e-6); if (c > sn) { sn = c; cn.textContent = c; cn.style.opacity = 1; cn.style.animation = 'none'; void cn.offsetWidth; cn.style.animation = ''; X.snd('move'); }
+        if (cf) {
+          if (!cst.on) { cst.on = true; sc.classList.add('walk'); }
+          const dt = Math.min(64, now - tp); tp = now; const T = camFor(x, y), kk = 1 - Math.exp(-dt / 260);
+          cst.tx += (T.tx - cst.tx) * kk; cst.ty += (T.ty - cst.ty) * kk; cst.s += (T.s - cst.s) * kk;
+          sc.style.setProperty('--tx', cst.tx.toFixed(2) + '%'); sc.style.setProperty('--ty', cst.ty.toFixed(2) + '%'); sc.style.setProperty('--sc', cst.s.toFixed(3));
+        }
         if (follow) { const dt = Math.min(64, now - tp); tp = now; if (cx == null) { const p0 = P(from); cx = p0[0]; cy = p0[1]; } const k = 1 - Math.exp(-dt / 170); cx += (x - cx) * k; cy += (y - cy) * k; camXY(cx, cy); }
         if (pos >= steps) { setTimeout(() => { if (cw === w) endWalk(true); }, 140); return; }
         w.raf = requestAnimationFrame(fr);
