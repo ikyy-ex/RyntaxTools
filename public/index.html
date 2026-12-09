@@ -103,14 +103,14 @@
     <link rel="stylesheet" href="css/rx-navfx.css?v=20261206-nx3">
     <link rel="stylesheet" href="css/rx-smooth.css?v=20261206-sm2">
     <link rel="stylesheet" href="css/rx-profile.css?v=20261209-ep1">
-    <link rel="stylesheet" href="css/rx-shop-fx.css?v=20261209-shop2">
+    <link rel="stylesheet" href="css/rx-shop-fx.css?v=20261209-shop3">
 
 </head>
 <body>
 
     <!-- Animasi pembuka: Loading (langit bintang + warp) -> Sambutan -> Web (langit bintang yang sama) -->
     <script src="js/rx-notif.js?v=20261206-nt9"></script>
-    <script src="js/rx-shop-fx.js?v=20261209-shop2"></script>
+    <script src="js/rx-shop-fx.js?v=20261209-shop3"></script>
     <script src="js/sky.js?v=20261203-sky1"></script>
     <div id="rt-loader" role="status" aria-label="Memuat RyntaxTools">
         <style>
@@ -518,7 +518,7 @@
 <script src="js/games-baru.js?v=20261208-bil6"></script>
 <script src="js/landscape.js?v=20261208-land2"></script>
 <script src="js/game-uno.js?v=20261208-uno5"></script>
-<script src="js/fitur.js?v=20261209-shop2"></script>
+<script src="js/fitur.js?v=20261209-shop3"></script>
 <script src="js/game-invite.js?v=20261209-inv6"></script>
 <script src="js/keamanan.js?v=20261202-ux2"></script>
 <script src="js/native-feel.js?v=20261206-nf5"></script>
@@ -1322,7 +1322,7 @@ async function renderShop(sec) {
       const v = safeColor(i.value), key = RXSHOP.isKey(i.value) ? i.value : "";
       const av = (ring) => `<span class="shp-av" style="${ring}">${avatarImg(currentUser.id, pname, 60)}</span>`;
       if (i.kind === "fx") return RXSHOP.fx(i.value) + av("") + `<span class="shp-pn">${esc(pname)}</span>`;
-      if (i.kind === "badge") return av("") + `<span class="shp-pn">${esc(pname)}${RXSHOP.badge(i.value)}</span>`;
+      if (i.kind === "badge") return `<span class="shp-bigbadge">${RXSHOP.badge(i.value)}</span><span class="shp-pn">${esc(pname)}${RXSHOP.badge(i.value)}</span>`;
       if (i.kind === "bubble") return key ? `<span class="rxbp rxb rxb-${key}">Halo! \u{1F44B}</span>` : `<span class="shp-pn">Efek chat</span>`;
       if (i.kind === "frame") {
         if (key) return RXSHOP.frame(avatarImg(currentUser.id, pname, 60), key, 60, "margin-top:10px") + `<span class="shp-pn">${esc(pname)}</span>`;
@@ -1340,7 +1340,7 @@ async function renderShop(sec) {
       <div class="shp-tabs"><button type="button" data-f="all" class="${shopFilter === "all" ? "on" : ""}">Semua</button>${kinds.map(k => `<button type="button" data-f="${esc(k)}" class="${shopFilter === k ? "on" : ""}">${esc(KIND[k] || k)}</button>`).join("")}</div>
       <div class="shp-grid">` + (list.map(i => {
         const have = mine.has(i.id), on = used[i.kind] === i.value, act = have ? (on ? "off" : "on") : "buy";
-        return `<div class="shp-card${on ? " on" : ""}"><div class="shp-prev${i.kind === "fx" ? " rxfx-host" : ""}">${preview(i)}<span class="shp-badge${have ? " own" : ""}">${on ? "DIGUNAKAN" : have ? "DIMILIKI" : esc((KIND[i.kind] || i.kind).toUpperCase())}</span></div>
+        return `<div class="shp-card${on ? " on" : ""}"><div class="shp-prev${i.kind === "fx" ? " rxfx-host" : ""}">${preview(i)}<span class="shp-badge${have ? " own" : ""}">${on ? "DIGUNAKAN" : have ? "DIMILIKI" : esc((i.kind === "badge" ? RXSHOP.rarity(i.value) : (KIND[i.kind] || i.kind)).toUpperCase())}</span></div>
           <div class="shp-info"><div class="shp-name">${esc(i.name)}</div>${i.descr && i.kind !== "title" ? `<div class="shp-desc">${esc(i.descr)}</div>` : ""}
           <div class="shp-foot">${have ? `<span class="shp-own">Dimiliki</span>` : `<span class="shp-price"><i class="fas fa-coins"></i>${Number(i.price)}</span>`}
           <button class="shp-btn${have ? " ghost" : ""}" data-item="${esc(i.id)}" data-act="${act}">${have ? (on ? "Lepas" : "Pakai") : "Beli"}</button></div></div></div>`;
