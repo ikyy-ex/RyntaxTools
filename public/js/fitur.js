@@ -2968,7 +2968,8 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     /* Kamera: satu transform pada .g3-cam yang ditulis JS tiap frame dengan pegas teredam kritis (smooth-damp).
        Tidak ada transisi CSS / custom property yang diwariskan, jadi tidak ada recalc style ribuan elemen -> gerak halus tanpa patah. */
     const CM = { x: 0, y: 0, s: .74, vx: 0, vy: 0, vs: 0, tx: 0, ty: 0, ts: .74, stp: .5, sts: .7, raf: 0, last: 0, on: false, rx: 54 };
-    const camPaint = () => { cam3.style.transform = 'translate3d(' + (CM.x / 100 * Sb).toFixed(2) + 'px,' + (CM.y / 100 * Sb).toFixed(2) + 'px,0) rotateX(' + CM.rx + 'deg) rotateZ(45deg) scale(' + CM.s.toFixed(4) + ')'; };
+    let diceCam = null; /* diisi DICE: dipanggil tiap kamera bergerak supaya dadu tetap menempel di titik papannya */
+    const camPaint = () => { cam3.style.transform = 'translate3d(' + (CM.x / 100 * Sb).toFixed(2) + 'px,' + (CM.y / 100 * Sb).toFixed(2) + 'px,0) rotateX(' + CM.rx + 'deg) rotateZ(45deg) scale(' + CM.s.toFixed(4) + ')'; if (diceCam) diceCam(); };
     const smD = (c, t, v, st, dt) => { const om = 2 / st, x = om * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), ch = c - t, tm = (v + om * ch) * dt; return [t + (ch + tm) * e, (v - om * tm) * e]; };
     function camLoop(now) {
       CM.raf = 0; const dt = Math.min(.05, Math.max(.001, (now - (CM.last || now - 16)) / 1000)); CM.last = now;
@@ -3013,7 +3014,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       if (!cw) camGo(home, !CM.on, .5, .6);
     }
     const DICE = (() => {
-      let W = 0, H = 0, ds = 44, raf = 0, drag = null, sT = 0, minT = 0, hT = 0, HX = 0, HY = 0;
+      let AH = null, W = 0, H = 0, ds = 44, raf = 0, drag = null, sT = 0, minT = 0, hT = 0, HX = 0, HY = 0;
       /* ---- Rotasi benda tegar (quaternion [x,y,z,w]): putaran halus tanpa gimbal/patah, lalu mendarat tepat di angka hasil ---- */
       const RAD = Math.PI / 180, NL = [null, [0, 0, 1], [1, 0, 0], [0, -1, 0], [0, 1, 0], [-1, 0, 0], [0, 0, -1]], LT = [-.42, -.72, .55];
       const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
@@ -3026,11 +3027,19 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       const QR = qm(qx(-28), qy(-32));
       const QT = qm(qx(-64), qy(-26));            /* pose dadu diam di papan: dilihat dari atas, sisi ATAS dominan -> hanya angka di atas yang dihitung */
       const clrFin = d => { d.e.classList.remove('fin'); d.fc.forEach(a => a.forEach(el => el.classList.remove('rtop'))); };            /* pose siap lempar / pose lihat: sisi depan, atas & samping terlihat (seperti di GIF) */
-      const RS = .6;                                   /* ukuran dadu diam di papan (tetap, tidak ikut zoom kamera) */
-      const D = TD.map((e, k) => ({ e, k, lf: e.querySelector('.lf'), cb: e.querySelector('.tcb'), sd: e.querySelector('.sd'), fc: [1, 2, 3, 4, 5, 6].map(n => e.querySelectorAll('.a' + n)), fs: [], x: 0, y: 0, z: 0, q: QR, w: [0, 0, 0], bl: 0, bs: '', st: 'hide', last: 0, s: RS, tx: 0, ty: 0, tz: 0, qrest: QR }));
-      /* Dadu DIAM di satu titik tetap pada layar (di atas tengah papan). Tidak dihitung dari kamera sama sekali, jadi
-         kamera yang bergeser/zoom mengikuti pion tidak menggeser atau mengubah ukuran dadu, dan tanpa getComputedStyle tiap frame. */
-      const rest = k => [HX + (k ? 1 : -1) * ds * .4, HY + (k ? .08 : -.08) * ds];
+      const RS0 = .6;                                  /* ukuran dadu di papan pada zoom awal; selanjutnya ikut skala papan (RS0 x zoom kamera) */
+      /* Titik dadu = satu titik TETAP di permukaan papan (dunia), bukan titik layar. Posisi layar dihitung dari kamera saat ini
+         (geser + zoom + perspektif yang sama dengan CSS .g3-cam), jadi saat kamera mengikuti pion dadu tetap diam di papan:
+         ikut bergeser, mengecil/membesar bersama papan, dan tidak pernah "mengikuti" kamera. Pada kamera awal hasilnya persis (HX,HY). */
+      const anchor = () => {
+        const g = fitC; if (!g || !AH) return { x: HX, y: HY, f: 1 };
+        const a = g.pj(g.anc, g.anc, CM.s, CM.x, CM.y), f = Math.max(.4, Math.min(2, (a[2] * CM.s) / (AH[2] * g.sc)));
+        return { x: a[0] + (HX - AH[0]) * f, y: a[1] + (HY - AH[1]) * f, f };
+      };
+      const RSf = () => RS0 * anchor().f;
+      const D = TD.map((e, k) => ({ e, k, lf: e.querySelector('.lf'), cb: e.querySelector('.tcb'), sd: e.querySelector('.sd'), fc: [1, 2, 3, 4, 5, 6].map(n => e.querySelectorAll('.a' + n)), fs: [], x: 0, y: 0, z: 0, q: QR, w: [0, 0, 0], bl: 0, bs: '', st: 'hide', last: 0, s: RSf(), tx: 0, ty: 0, tz: 0, qrest: QR }));
+      /* Dadu DIAM di satu titik tetap pada PAPAN (lihat anchor): kamera yang bergeser/zoom mengikuti pion membawa dadu bersama papan. */
+      const rest = k => { const A = anchor(); return [A.x + (k ? 1 : -1) * ds * .4 * A.f, A.y + (k ? .08 : -.08) * ds * A.f]; };
       const busy = () => D.some(d => d.st !== 'still' && d.st !== 'hide');
       const randW = () => { let x, y, z, l; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; l = x * x + y * y + z * z; } while (l > 1 || l < .06); l = Math.sqrt(l); const m = .011 + Math.random() * .006; return [x / l * m, y / l * m, z / l * m]; };
       const wlen = d => Math.hypot(d.w[0], d.w[1], d.w[2]);
@@ -3046,7 +3055,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       const visTop = () => vis().t;
       const paint = d => {
         if (d.z > 0 && (d.st === 'fly' || d.st === 'settle' || d.st === 'move' || d.st === 'drag')) { const lim = visTop() + ds * .85; if (d.y - d.z < lim) d.z = Math.max(0, d.y - lim); }
-        d.e.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0) scale(' + (d.s == null ? RS : d.s).toFixed(3) + ')';
+        d.e.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0) scale(' + (d.s == null ? RSf() : d.s).toFixed(3) + ')';
         d.lf.style.transform = 'translate3d(0,' + (-d.z).toFixed(1) + 'px,0)';
         { const sk = Math.round(d.z / ds * 8); if (d.sk !== sk) { d.sk = sk; d.sd.style.transform = 'scale(' + Math.max(.55, 1 - d.z / (ds * 5)).toFixed(2) + ')'; d.sd.style.opacity = Math.max(.3, .9 - d.z / (ds * 4)).toFixed(2); } }
         const R = qM(d.q);
@@ -3067,6 +3076,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         cam3.style.left = '50%'; cam3.style.top = '50%'; cam3.style.width = S + 'px'; cam3.style.height = S + 'px'; cam3.style.margin = (-S / 2) + 'px 0 0 ' + (-S / 2) + 'px';
         sc.style.setProperty('--u', (S / 100) + 'px');
         HX = W / 2; HY = g ? g.top + (g.lo - g.top) * .56 : H * .56;
+        AH = fitC ? fitC.pj(fitC.anc, fitC.anc, fitC.sc, 0, fitC.ty) : null;
         D.forEach(d => { if (d.st === 'still') { const q = rest(d.k); d.x = q[0]; d.y = q[1]; paint(d); } });
         return true;
       };
@@ -3080,30 +3090,30 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
             /* satu lintasan kontinu: loncat tinggi lalu memantul 4x (tinggi pantulan mengecil), putaran melambat halus */
             { const q = rest(d.k); d.x1 = q[0]; d.y1 = q[1]; }
             const p = Math.min(1, t / d.T), e = 1 - Math.pow(1 - p, 2.2);
-            d.x = d.x0 + (d.x1 - d.x0) * e; d.y = d.y0 + (d.y1 - d.y0) * e; d.s = d.s0 + (RS - d.s0) * e;
+            d.x = d.x0 + (d.x1 - d.x0) * e; d.y = d.y0 + (d.y1 - d.y0) * e; d.s = d.s0 + (RSf() - d.s0) * e;
             let z = 0, a0 = 0;
             for (let i = 0; i < d.sg.length; i++) { const sgm = d.sg[i]; if (p <= sgm[0]) { const u = (p - a0) / (sgm[0] - a0); z = 4 * sgm[1] * u * (1 - u); if (i === 0) z += d.z0 * (1 - u); break; } a0 = sgm[0]; }
             d.z = z;
             while (d.bi < d.sg.length && p >= d.sg[d.bi][0]) { if (d.bi < 3) X.snd('dice'); d.bi++; }
             const rk = 1 - .7 * p; spin(d, dt, rk); d.bl = wlen(d) * rk * ds * 2.4;
-            if (p >= 1) { d.st = 'tumble'; d.s = RS; d.tu = now; d.z = 0; d.x = d.x1; d.y = d.y1; d.w = d.w.map(v => v * .3); }
+            if (p >= 1) { d.st = 'tumble'; d.s = RSf(); d.tu = now; d.z = 0; d.x = d.x1; d.y = d.y1; d.w = d.w.map(v => v * .3); }
             paint(d);
           } else if (d.st === 'tumble') {
-            live = true; const m = wlen(d); if (m > .0035) { const f = Math.max(Math.exp(-dt / 650), .0035 / m); d.w = d.w.map(v => v * f); }
+            live = true; { const q = rest(d.k); d.x = q[0]; d.y = q[1]; d.s = RSf(); } const m = wlen(d); if (m > .0035) { const f = Math.max(Math.exp(-dt / 650), .0035 / m); d.w = d.w.map(v => v * f); }
             spin(d, dt); d.bl = wlen(d) * ds * 2.4; paint(d);
-            if (now - d.tu > 7000) { d.st = 'still'; d.at = 'rest'; d.s = RS; d.bl = 0; d.qrest = d.q; paint(d); }
+            if (now - d.tu > 7000) { d.st = 'still'; d.at = 'rest'; d.s = RSf(); d.bl = 0; d.qrest = d.q; paint(d); }
           } else if (d.st === 'settle') {
             /* berguling pelan lalu berhenti tepat di angka hasil: kecepatan putar menyambung dari tumble, melambat halus (ease-out) */
             live = true; { const q0 = rest(d.k); d.x1 = q0[0]; d.y1 = q0[1]; } const p = Math.min(1, (now - d.t0) / d.D), p2 = p * p, p3 = p2 * p, q = (p3 - 2 * p2 + p) * d.m0 + (3 * p2 - 2 * p3); /* Hermite: kecepatan awal = kecepatan tumble, kecepatan akhir 0 */
-            d.q = qs(d.qa, d.qb, q); d.s = RS;
+            d.q = qs(d.qa, d.qb, q); d.s = RSf();
             d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = 4 * ds * .26 * p * (1 - p);
             d.bl = Math.max(0, d.m0 * (3 * p2 - 4 * p + 1) + 6 * p * (1 - p)) * d.ang / d.D * ds * 2.4; paint(d);
-            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.s = RS; d.z = 0; d.bl = 0; d.w = [0, 0, 0]; d.qrest = d.q; paint(d); markFin(d); }
+            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.s = RSf(); d.z = 0; d.bl = 0; d.w = [0, 0, 0]; d.qrest = d.q; paint(d); markFin(d); }
           } else if (d.st === 'move') {
             /* dadu yang sempat dipegang tapi tidak jadi dilempar: meluncur halus kembali ke titik diamnya */
             live = true; { const q1 = rest(d.k); d.x1 = q1[0]; d.y1 = q1[1]; } const p = Math.min(1, (now - d.t0) / 340), q = 1 - Math.pow(1 - p, 3);
-            d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - q); d.q = qs(d.qa, d.qrest, q); d.s = d.s0 + (RS - d.s0) * q; d.bl = 0; paint(d);
-            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.s = RS; d.w = [0, 0, 0]; d.q = d.qrest; paint(d); markFin(d); }
+            d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - q); d.q = qs(d.qa, d.qrest, q); d.s = d.s0 + (RSf() - d.s0) * q; d.bl = 0; paint(d);
+            if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.s = RSf(); d.w = [0, 0, 0]; d.q = d.qrest; paint(d); markFin(d); }
           } else if (d.st === 'drag') {
             /* dadu mengikuti jari dengan redaman (bukan loncat langsung), jadi gerak seret halus */
             live = true; const kk = 1 - Math.exp(-dt / 48), ks = 1 - Math.exp(-dt / 85);
@@ -3112,6 +3122,8 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         });
         if (live) kick();
       }
+      /* kamera bergerak -> pasang ulang dadu yang sedang diam pada titik papannya */
+      diceCam = () => { for (let i = 0; i < D.length; i++) { const d = D[i]; if (d.st !== 'still') continue; const q = rest(d.k); d.x = q[0]; d.y = q[1]; d.s = RSf(); paint(d); } };
       const show = () => D.forEach(d => d.e.classList.add('on'));
       function fly(sx, sy, vx, vy, auto) {
         const now = performance.now(), sp = Math.min(3, Math.hypot(vx, vy)); show(); clearTimeout(hT); thH.classList.remove('on');
@@ -3120,7 +3132,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
           const q = rest(k), b = q, hid = d.st === 'hide';
           /* lemparan otomatis (lawan/bot): dadu loncat dari tempatnya sekarang, seperti di GIF; lemparan gestur: dari titik lepas jari */
           const x0 = auto ? (hid ? b[0] : d.x) : cx(sx + (k ? 1 : -1) * ds * .7), y0 = auto ? (hid ? b[1] : d.y) : cy(sy);
-          clrFin(d); d.s0 = d.s == null ? RS : d.s; d.st = 'fly'; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : Math.min(d.z || 0, ds * .6); d.x = x0; d.y = y0; d.bi = 0;
+          clrFin(d); d.s0 = d.s == null ? RSf() : d.s; d.st = 'fly'; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : Math.min(d.z || 0, ds * .6); d.x = x0; d.y = y0; d.bi = 0;
           d.x1 = q[0]; d.y1 = q[1];
           d.T = auto ? 1250 : 1250; const h0 = ds * (auto ? 1.15 : .8 + Math.min(1, sp) * .35);
           d.sg = [[.34, h0], [.62, h0 * .42], [.82, h0 * .16], [1, h0 * .05]];
@@ -3134,11 +3146,11 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       /* pertama kali: dadu langsung tampil DIAM di titik tetapnya dengan angka terakhir (tidak ada animasi naik/turun/pindah tiap giliran) */
       function initRest() {
         const S0 = X.S && X.S(); if (!S0 || (!W && !dims())) return;
-        D.forEach(d => { if (d.st !== 'hide') return; const q = rest(d.k), n = Math.max(1, Math.min(6, (d.k ? S0.d2 : S0.dice) | 0 || 1)); d.x = q[0]; d.y = q[1]; d.z = 0; d.s = RS; d.rn = n; d.q = d.qrest = poseFor(n, false); d.w = [0, 0, 0]; d.st = 'still'; d.at = 'rest'; clrFin(d); paint(d); markFin(d); d.e.classList.add('on'); });
+        D.forEach(d => { if (d.st !== 'hide') return; const q = rest(d.k), n = Math.max(1, Math.min(6, (d.k ? S0.d2 : S0.dice) | 0 || 1)); d.x = q[0]; d.y = q[1]; d.z = 0; d.s = RSf(); d.rn = n; d.q = d.qrest = poseFor(n, false); d.w = [0, 0, 0]; d.st = 'still'; d.at = 'rest'; clrFin(d); paint(d); markFin(d); d.e.classList.add('on'); });
       }
       function toRest() {
         const now = performance.now();
-        D.forEach(d => { clrFin(d); d.s0 = d.s == null ? RS : d.s; d.st = 'move'; d.t0 = now; d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.qa = d.q; });
+        D.forEach(d => { clrFin(d); d.s0 = d.s == null ? RSf() : d.s; d.st = 'move'; d.t0 = now; d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.qa = d.q; });
         kick();
       }
       function beginSettle(d, n) {
