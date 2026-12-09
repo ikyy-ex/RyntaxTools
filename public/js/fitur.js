@@ -2936,7 +2936,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
     h += '<div class="scn" data-scn></div>';
     MT.forEach((t, i) => { const p = P(i);
       h += bx((p[0] - 4.545).toFixed(2), (p[1] - 4.545).toFixed(2), 0, 9.09, 9.09, H, '#e8e0bf', 'tl k-' + (t[4] || t[1]) + '" data-i="' + i + '', tileHtml(t, i)) + '<div class="bl" data-b="' + i + '" style="left:' + (p[0] - 4.545) + '%;top:' + (p[1] - 4.545) + '%"></div>'; });
-    h += bx(21, 21, 0, 58, 58, .8, '#4aa35c', 'pl', '<div style="text-align:center"><div class="mg-ban">MONOPOLI GO</div><div class="mg-rd" data-rd style="display:inline-block"></div></div>');
+    h += bx(21, 21, 0, 58, 58, .8, '#4aa35c', 'pl', '<div style="text-align:center"><div class="mg-ban">MONOPOLI GO</div><div class="mg-rd" data-rd style="display:none"></div></div>');
     h += bx(44, 22, .8, 12, 10, 4, '#f1f5f9', 'win') + bx(43, 21, 4.8, 14, 12, .8, '#38bdf8') + bx(48, 25, 5.6, 4, 4, 2, '#e0f2fe', 'win');
     h += bx(41, 70, .8, 17, 12, .7, '#f1f5f9') + bx(42, 71, 1.5, 15, 10, .9, '#f97316', 'dk', '?');
     h += [[43, 60], [58, 60]].map((q, k) => '<div class="dc" style="left:' + q[0] + '%;top:' + q[1] + '%"><div class="dj" data-dj><div class="cb" data-cb="' + k + '">' + [1, 2, 3, 4, 5, 6].map(n => '<div class="cf f' + n + '">' + Array.from({ length: 9 }, (_, i) => '<span' + (PIPS[n].includes(i) ? ' class="p"' : '') + '></span>').join('') + '</div>').join('') + '</div></div></div>').join('');
@@ -2971,8 +2971,13 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       }
       if (!best) best = { scl: .5, ty: 0, bh: lo - top };
       const c = proj(0, 0, best.scl, best.ty);
+      const pj = (u, v, scl, txp, typ) => { const a = u * scl, b = v * scl, x1 = a * Math.cos(RZ) - b * Math.sin(RZ), y1 = a * Math.sin(RZ) + b * Math.cos(RZ), y2 = y1 * Math.cos(RX), z2 = y1 * Math.sin(RX), X = Wc / 2 + x1 + txp / 100 * S, Y = Hc / 2 + y2 + typ / 100 * S, k = pp / Math.max(60, pp - z2); return [ox + (X - ox) * k, oy + (Y - oy) * k, k]; };
+      /* titik tanah tempat dadu berada (u=v mengarah ke Start): dadu "menempel" di papan sehingga ikut bergerak bersama papan saat kamera bergeser */
+      const wantY = c[1] + best.bh * .16; let l0 = 0, h0 = S * .5;
+      for (let it = 0; it < 24; it++) { const mid = (l0 + h0) / 2; if (pj(mid, mid, best.scl, 0, best.ty * 100)[1] < wantY) l0 = mid; else h0 = mid; }
+      const anc = (l0 + h0) / 2;
       /* titik dadu: di tengah papan, agak turun ke arah Start (sekitar 16% tinggi papan di bawah pusat), seperti gambar referensi */
-      fitC = { sc: +best.scl.toFixed(3), ty: +(best.ty * 100).toFixed(2), cx: c[0], cy: c[1] + best.bh * .16, g: { S, RX, RZ, pp, ox, oy, Wc, Hc, tgy: (top + lo) / 2 } };
+      fitC = { sc: +best.scl.toFixed(3), ty: +(best.ty * 100).toFixed(2), cx: c[0], cy: c[1] + best.bh * .16, pj, anc, k0: pj(anc, anc, best.scl, 0, best.ty * 100)[2], g: { S, RX, RZ, pp, ox, oy, Wc, Hc, tgy: (top + lo) / 2 } };
       sc.style.setProperty('--tx', '0%'); sc.style.setProperty('--ty', fitC.ty + '%'); sc.style.setProperty('--sc', fitC.sc); sc.style.setProperty('--rz', '45deg');
     }
     const DICE = (() => {
@@ -2990,10 +2995,15 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       const QT = qm(qx(-64), qy(-26));            /* pose dadu diam di papan: dilihat dari atas, sisi ATAS dominan -> hanya angka di atas yang dihitung */
       const clrFin = d => { d.e.classList.remove('fin'); d.fc.forEach(a => a.forEach(el => el.classList.remove('rtop'))); };            /* pose siap lempar / pose lihat: sisi depan, atas & samping terlihat (seperti di GIF) */
       const D = TD.map((e, k) => ({ e, k, lf: e.querySelector('.lf'), cb: e.querySelector('.tcb'), sd: e.querySelector('.sd'), fc: [1, 2, 3, 4, 5, 6].map(n => e.querySelectorAll('.a' + n)), fs: [], x: 0, y: 0, z: 0, q: QR, w: [0, 0, 0], bl: 0, bs: '', st: 'hide', last: 0, s: 1 }));
-      const RS = .52;                                  /* ukuran dadu setelah mendarat di tengah (kecil) */
-      const ctr = () => { const c = fitC ? [fitC.cx, fitC.cy] : [W / 2, H / 2], V = vis(); return [Math.max(ds, Math.min(W - ds, c[0])), Math.max(V.t + ds, Math.min(V.b - ds, c[1]))]; };
-      const rest = k => { const c = ctr(); return [c[0] + (k ? 1 : -1) * ds * .36, c[1] + (k ? .1 : -.1) * ds]; };
-      const rdy = k => { const c = ctr(); return [c[0] + (k ? 1 : -1) * ds * .85, c[1]]; };
+      const RS = .5;                                   /* ukuran dadu setelah mendarat (kecil) */
+      /* posisi kamera saat ini (dibaca dari CSS agar ikut animasi/transisi kamera), dicache per ~8 ms */
+      let cnT = -99, cnV = null;
+      const camNow = () => { const t = performance.now(); if (cnV && t - cnT < 8) return cnV; cnT = t; const g = getComputedStyle(sc); cnV = { tx: parseFloat(g.getPropertyValue('--tx')) || 0, ty: parseFloat(g.getPropertyValue('--ty')) || 0, s: parseFloat(g.getPropertyValue('--sc')) || (fitC ? fitC.sc : 1) }; return cnV; };
+      /* pusat dadu di layar = proyeksi titik papan tetap lewat kamera saat ini; [x, y, faktor zoom] */
+      const ctr = () => { if (!fitC) return [W / 2, H / 2, 1]; const c = camNow(), p = fitC.pj(fitC.anc, fitC.anc, c.s, c.tx, c.ty); return [p[0], p[1], (c.s * p[2]) / (fitC.sc * fitC.k0)]; };
+      const rest = k => { const c = ctr(); return [c[0] + (k ? 1 : -1) * ds * .36 * c[2], c[1] + (k ? .1 : -.1) * ds * c[2]]; };
+      const rdy = k => { const c = ctr(); return [c[0] + (k ? 1 : -1) * ds * .85 * c[2], c[1]]; };
+      let trackUntil = 0;
       const busy = () => D.some(d => d.st !== 'still' && d.st !== 'hide');
       const randW = () => { let x, y, z, l; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; l = x * x + y * y + z * z; } while (l > 1 || l < .06); l = Math.sqrt(l); const m = .016 + Math.random() * .009; return [x / l * m, y / l * m, z / l * m]; };
       const wlen = d => Math.hypot(d.w[0], d.w[1], d.w[2]);
@@ -3009,37 +3019,37 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       const visTop = () => vis().t;
       const paint = d => {
         if (d.z > 0 && (d.st === 'fly' || d.st === 'settle' || d.st === 'move' || d.st === 'drag')) { const lim = visTop() + ds * .85; if (d.y - d.z < lim) d.z = Math.max(0, d.y - lim); }
-        d.e.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0) scale(' + (d.s == null ? 1 : d.s).toFixed(3) + ')';
+        d.e.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0) scale(' + ((d.s == null ? 1 : d.s) * ctr()[2]).toFixed(3) + ')';
         d.lf.style.transform = 'translate3d(0,' + (-d.z).toFixed(1) + 'px,0)';
         { const sk = Math.round(d.z / ds * 8); if (d.sk !== sk) { d.sk = sk; d.sd.style.transform = 'scale(' + Math.max(.55, 1 - d.z / (ds * 5)).toFixed(2) + ')'; d.sd.style.opacity = Math.max(.3, .9 - d.z / (ds * 4)).toFixed(2); } }
         const R = qM(d.q);
         d.cb.style.transform = 'matrix3d(' + R[0].toFixed(4) + ',' + R[3].toFixed(4) + ',' + R[6].toFixed(4) + ',0,' + R[1].toFixed(4) + ',' + R[4].toFixed(4) + ',' + R[7].toFixed(4) + ',0,' + R[2].toFixed(4) + ',' + R[5].toFixed(4) + ',' + R[8].toFixed(4) + ',0,0,0,0,1)';
         /* cahaya per sisi ikut berputar -> sisi menghadap cahaya terang, sisi membelakangi lebih gelap */
         const lowQ = sc.classList.contains('q-low'), mv = d.st === 'fly' || d.st === 'tumble' || d.st === 'drag' || d.st === 'move';
-        if (!(lowQ && d.fs.length) && (!mv || (d.fn = (d.fn || 0) + 1) % 4 === 1)) for (let n = 1; n <= 6; n++) {
+        if (!(lowQ && d.fs.length) && (!mv || (d.fn = (d.fn || 0) + 1) % 3 === 1)) for (let n = 1; n <= 6; n++) {
           const v = NL[n], wz = R[6] * v[0] + R[7] * v[1] + R[8] * v[2]; if (wz < -.08) continue;
           const wx = R[0] * v[0] + R[1] * v[1] + R[2] * v[2], wy = R[3] * v[0] + R[4] * v[1] + R[5] * v[2], dp = wx * LT[0] + wy * LT[1] + wz * LT[2];
-          const sh = (Math.round(Math.max(0, Math.min(.42, (.8 - dp) * .4)) * 14) / 14).toFixed(2), hl = (Math.round(Math.max(0, Math.min(.5, (dp - .5) * 1.2)) * 8) / 8).toFixed(2), key = sh + '|' + hl;
+          const sh = (Math.round(Math.max(0, Math.min(.42, (.8 - dp) * .4)) * 30) / 30).toFixed(2), hl = (Math.round(Math.max(0, Math.min(.5, (dp - .5) * 1.2)) * 16) / 16).toFixed(2), key = sh + '|' + hl;
           if (d.fs[n] !== key) { d.fs[n] = key; d.fc[n - 1].forEach(el => { el.style.setProperty('--sh', sh); el.style.setProperty('--hl', hl); }); }
         }
       };
       const dims = () => {
         W = sc.clientWidth; H = sc.clientHeight; if (!W || !H) return false;
-        ds = Math.max(38, Math.min(92, Math.round(Math.min(W, H) * .14))); sc.style.setProperty('--ds', ds + 'px');
+        ds = Math.max(30, Math.min(68, Math.round(Math.min(W, H) * .105))); sc.style.setProperty('--ds', ds + 'px');
         const S = Math.min(W * .96, H * 1.42); cam3.style.cssText += ';left:50%;top:50%;width:' + S + 'px;height:' + S + 'px;margin:' + (-S / 2) + 'px 0 0 ' + (-S / 2) + 'px';
         sc.style.setProperty('--u', (S / 100) + 'px');
         D.forEach(d => { if (d.st === 'still') { const q = d.at === 'rest' ? rest(d.k) : rdy(d.k); d.x = q[0]; d.y = q[1]; paint(d); } });
         return true;
       };
       const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
-      let lt = 0;
       function loop(now) {
-        raf = 0; if (now - lt < 15) { raf = requestAnimationFrame(loop); return; } lt = now; let live = false;
+        raf = 0; let live = false; const trk = now < trackUntil; if (trk) live = true;
         D.forEach(d => {
           const dt = Math.min(40, now - (d.last || now)); d.last = now;
           if (d.st === 'fly') {
             live = true; const t = now - d.t0; if (t < 0) return;
             /* satu lintasan kontinu: loncat tinggi lalu memantul 4x (tinggi pantulan mengecil), putaran melambat halus */
+            { const q = rest(d.k); d.x1 = q[0]; d.y1 = q[1]; }
             const p = Math.min(1, t / d.T), e = 1 - Math.pow(1 - p, 2.2);
             d.x = d.x0 + (d.x1 - d.x0) * e; d.y = d.y0 + (d.y1 - d.y0) * e; d.s = d.s0 + (.62 - d.s0) * e;
             let z = 0, a0 = 0;
@@ -3055,17 +3065,18 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
             if (now - d.tu > 7000) { d.st = 'still'; d.at = 'rest'; d.s = RS; d.bl = 0; paint(d); }
           } else if (d.st === 'settle') {
             /* berguling pelan lalu berhenti tepat di angka hasil: kecepatan putar menyambung dari tumble, melambat halus (ease-out) */
-            live = true; const p = Math.min(1, (now - d.t0) / d.D), p2 = p * p, p3 = p2 * p, q = (p3 - 2 * p2 + p) * d.m0 + (3 * p2 - 2 * p3); /* Hermite: kecepatan awal = kecepatan tumble, kecepatan akhir 0 */
+            live = true; { const q0 = rest(d.k); d.x1 = q0[0]; d.y1 = q0[1]; } const p = Math.min(1, (now - d.t0) / d.D), p2 = p * p, p3 = p2 * p, q = (p3 - 2 * p2 + p) * d.m0 + (3 * p2 - 2 * p3); /* Hermite: kecepatan awal = kecepatan tumble, kecepatan akhir 0 */
             d.q = qs(d.qa, d.qb, q); d.s = .62 + (RS - .62) * q;
             d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = 4 * ds * .26 * p * (1 - p);
             d.bl = Math.max(0, d.m0 * (3 * p2 - 4 * p + 1) + 6 * p * (1 - p)) * d.ang / d.D * ds * 2.4; paint(d);
             if (p >= 1) { d.st = 'still'; d.at = 'rest'; d.s = RS; d.z = 0; d.bl = 0; d.w = [0, 0, 0]; paint(d); d.e.classList.add('fin'); if (d.rn) d.fc[d.rn - 1].forEach(el => el.classList.add('rtop')); }
           } else if (d.st === 'move') {
-            live = true; const p = Math.min(1, (now - d.t0) / 380), q = 1 - Math.pow(1 - p, 3);
+            live = true; { const q1 = rdy(d.k); d.x1 = q1[0]; d.y1 = q1[1]; } const p = Math.min(1, (now - d.t0) / 380), q = 1 - Math.pow(1 - p, 3);
             d.x = d.x0 + (d.x1 - d.x0) * q; d.y = d.y0 + (d.y1 - d.y0) * q; d.z = d.z0 * (1 - q); d.q = qs(d.qa, QR, q); d.s = d.s0 + (1 - d.s0) * q; d.bl = 0; paint(d);
             if (p >= 1) { d.st = 'still'; d.at = 'ready'; d.w = [0, 0, 0]; }
           }
         });
+        if (trk) D.forEach(d => { if (d.st === 'still' && d.at) { const q = d.at === 'rest' ? rest(d.k) : rdy(d.k); d.x = q[0]; d.y = q[1]; paint(d); } });
         if (!busy() && !drag) { const r = D.every(d => d.st === 'still' && d.at === 'ready'); if (r !== atReady) { atReady = r; } }
         if (live) kick();
       }
@@ -3079,7 +3090,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
           const x0 = auto ? (hid ? b[0] : d.x) : cx(sx + (k ? 1 : -1) * ds * .7), y0 = auto ? (hid ? b[1] : d.y) : cy(sy);
           clrFin(d); d.s0 = d.s == null ? 1 : d.s; d.st = 'fly'; d.t0 = now + k * 55; d.x0 = x0; d.y0 = y0; d.z0 = auto ? 0 : Math.min(d.z || 0, ds * .6); d.x = x0; d.y = y0; d.bi = 0;
           d.x1 = q[0]; d.y1 = q[1];
-          d.T = auto ? 1250 : 1250; const h0 = ds * (auto ? 1.5 : .9 + Math.min(1, sp) * .5);
+          d.T = auto ? 1250 : 1250; const h0 = ds * (auto ? 1.15 : .8 + Math.min(1, sp) * .35);
           d.sg = [[.34, h0], [.62, h0 * .42], [.82, h0 * .16], [1, h0 * .05]];
           d.w = randW(); d.bl = 0; minT = Math.max(minT, d.t0 + d.T + 60);
         });
@@ -3097,7 +3108,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         /* orientasi akhir: sisi angka menghadap depan + sedikit miring (terlihat 3 sisi) + putaran acak kecil agar tiap lemparan natural */
         const qb = qm(QT, qm(qy((Math.random() * 2 - 1) * 14), qm(qx(90), qm(qx(b[0]), qy(b[1])))));  d.rn = n;
         const ang = 2 * Math.acos(Math.min(1, Math.abs(qd(d.q, qb))));
-        d.st = 'settle'; d.t0 = now; d.qa = d.q; d.qb = qb; d.ang = ang; d.D = Math.max(420, Math.min(950, 3 * ang / Math.max(.004, wlen(d)))); d.m0 = ang > .05 ? Math.min(3, wlen(d) * d.D / ang) : 0;
+        d.st = 'settle'; d.t0 = now; d.qa = d.q; d.qb = qb; d.ang = ang; d.D = Math.max(560, Math.min(1150, 360 + 270 * ang)); d.m0 = ang > .05 ? Math.min(3, wlen(d) * d.D / ang) : 0;
         d.x0 = d.x; d.y0 = d.y; d.x1 = q[0]; d.y1 = q[1];
       }
       const onDown = e => {
@@ -3125,6 +3136,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       sc.addEventListener('pointerdown', onDown); sc.addEventListener('pointermove', onMove); sc.addEventListener('pointerup', onUp); sc.addEventListener('pointercancel', onUp);
       return {
         dims,
+        track(ms) { trackUntil = Math.max(trackUntil, performance.now() + ms); kick(); },
         settle(a, b) {
           if (!D.some(d => d.st === 'fly' || d.st === 'tumble')) fly(0, 0, 0, -1.2, true);
           clearTimeout(sT); sT = setTimeout(() => { D.forEach((d, k) => beginSettle(d, k ? b : a)); kick(); }, Math.max(0, minT - performance.now()));
@@ -3144,7 +3156,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       const g = fitC.g, scl = Math.min(1.15, fitC.sc * 1.5), u = (px - 50) / 100 * g.S * scl, v = (py - 50) / 100 * g.S * scl;
       const x1 = u * Math.cos(g.RZ) - v * Math.sin(g.RZ), y1 = u * Math.sin(g.RZ) + v * Math.cos(g.RZ), y2 = y1 * Math.cos(g.RX), z2 = y1 * Math.sin(g.RX), k = g.pp / Math.max(60, g.pp - z2);
       const sx = g.ox + (g.Wc / 2 + x1 - g.ox) * k, sy = g.oy + (g.Hc / 2 + y2 - g.oy) * k;
-      return { tx: (g.Wc / 2 - sx) / k / g.S * 100, ty: (g.tgy - sy) / k / g.S * 100, s: scl };
+      return { tx: (g.Wc / 2 - sx) / k / g.S * 100, ty: (g.tgy + g.Hc * .05 - sy) / k / g.S * 100, s: scl };
     };
     const GQ = ['high', 'mid', 'low'], GN = { high: 'Tinggi', mid: 'Sedang', low: 'Rendah' };
     let gq = 'high'; try { gq = localStorage.getItem('rtyn-mono-gfx'); } catch (e) { }
@@ -3158,7 +3170,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
       if (!cw) return; const w = cw; cw = null; cancelAnimationFrame(w.raf); const e = tk && tk[w.j];
       if (e) { if (fin) place(w.j, w.to); e.classList.remove('walk'); const bi = e.querySelector('.bi'); if (bi) bi.style.transform = ''; }
       if (w.cn) { const c = w.cn; c.style.transition = 'opacity .35s'; c.style.opacity = 0; setTimeout(() => c.remove(), 400); }
-      sc.classList.remove('walk'); if (w.cf) cam(0); if (fin && follow) cam(w.to);
+      sc.classList.remove('walk'); if (w.cf) { cam(0); DICE.track(1400); } if (fin && follow) cam(w.to);
     }
     function walk(j, from, steps, delay, stepMs) {
       endWalk(true);
@@ -3177,9 +3189,9 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
         const c = Math.floor(pos + 1e-6); if (c > sn) { sn = c; cn.textContent = c; cn.style.opacity = 1; cn.style.animation = 'none'; void cn.offsetWidth; cn.style.animation = ''; X.snd('move'); }
         if (cf) {
           if (!cst.on) { cst.on = true; sc.classList.add('walk'); }
-          const dt = Math.min(64, now - tp); tp = now; const T = camFor(x, y), kk = 1 - Math.exp(-dt / 260);
+          const dt = Math.min(64, now - tp); tp = now; const T = camFor(x, y), kk = 1 - Math.exp(-dt / 170);
           cst.tx += (T.tx - cst.tx) * kk; cst.ty += (T.ty - cst.ty) * kk; cst.s += (T.s - cst.s) * kk;
-          sc.style.setProperty('--tx', cst.tx.toFixed(2) + '%'); sc.style.setProperty('--ty', cst.ty.toFixed(2) + '%'); sc.style.setProperty('--sc', cst.s.toFixed(3));
+          sc.style.setProperty('--tx', cst.tx.toFixed(2) + '%'); sc.style.setProperty('--ty', cst.ty.toFixed(2) + '%'); sc.style.setProperty('--sc', cst.s.toFixed(3)); DICE.track(120);
         }
         if (follow) { const dt = Math.min(64, now - tp); tp = now; if (cx == null) { const p0 = P(from); cx = p0[0]; cy = p0[1]; } const k = 1 - Math.exp(-dt / 170); cx += (x - cx) * k; cy += (y - cy) * k; camXY(cx, cy); }
         if (pos >= steps) { setTimeout(() => { if (cw === w) endWalk(true); }, 140); return; }
