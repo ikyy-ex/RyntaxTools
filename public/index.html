@@ -859,8 +859,12 @@ async function renderChat(sec) {
     .gc-lb .gc-x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:1.1rem;cursor:pointer;z-index:2}
     .gc-hint{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:.72rem;color:#fff;background:rgba(0,0,0,.55);padding:5px 12px;border-radius:14px;pointer-events:none;animation:gcHint 4s forwards}
     @keyframes gcHint{0%,70%{opacity:1}100%{opacity:0}}
-    .gc-del{position:absolute;left:-32px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;border:1px solid var(--rt-line,rgba(255,255,255,.18));background:rgba(127,127,127,.16);color:#f87171;font-size:.72rem;cursor:pointer;display:grid;place-items:center;padding:0}
-    .gc-del:disabled{opacity:.4}
+    .gc-row.mine .gc-bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .15s ease,filter .15s ease}
+    .gc-row.mine .gc-bub.press{transform:scale(.96);filter:brightness(.85)}
+    .sbd-row{display:flex;gap:10px;margin-top:18px}
+    .sbd-row .sbd-btn{margin-top:0;flex:1}
+    .sbd-btn.ghost{background:rgba(148,163,255,.12);box-shadow:none;border:1px solid var(--rt-line2,rgba(148,163,255,.28))}
+    .sbd-btn.danger{background:linear-gradient(135deg,#f43f5e,#dc2626);box-shadow:0 8px 20px rgba(220,38,38,.35)}
   </style>
   <div class="rt-card gc-wrap">
       <div id="sb-messages" class="gc-list"></div>
@@ -898,6 +902,22 @@ async function renderChat(sec) {
   try { window.__gcMo = new MutationObserver(fit); document.querySelectorAll(".rx-mini,.rx-bnav").forEach(el => window.__gcMo.observe(el, { attributes: true, attributeFilter: ["class", "style"] })); } catch (e) { }
   fit(); setTimeout(fit, 250); setTimeout(fit, 900);
   /* Pratinjau layar penuh foto/video */
+  /* Dialog konfirmasi bergaya RyntaxTools */
+  const askDelete = (title, msg) => new Promise(res => {
+    document.querySelectorAll(".sbd-back").forEach(n => n.remove());
+    const back = document.createElement("div");
+    back.className = "sbd-back"; back.setAttribute("role", "alertdialog");
+    back.innerHTML = `<div class="sbd-card"><div class="sbd-ico err"><i class="fas fa-trash-can"></i></div>
+      <h3 class="sbd-title">${esc(title)}</h3><p class="sbd-msg">${esc(msg)}</p>
+      <div class="sbd-row"><button class="sbd-btn ghost" type="button" data-a="no">Batal</button><button class="sbd-btn danger" type="button" data-a="yes">Hapus</button></div></div>`;
+    const done = v => { back.remove(); document.removeEventListener("keydown", onKey); res(v); };
+    const onKey = e => { if (e.key === "Escape") done(false); };
+    back.addEventListener("click", e => { const a = e.target.closest("[data-a]"); if (a) done(a.dataset.a === "yes"); else if (e.target === back) done(false); });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(back);
+    back.querySelector('[data-a="no"]').focus();
+  });
+  let lpAt = 0; /* waktu terakhir tekan-tahan, agar tidak ikut membuka foto */
   const openMedia = (type, url) => {
     const lb = document.createElement("div");
     lb.className = "gc-lb";
@@ -964,21 +984,37 @@ async function renderChat(sec) {
       const av = cont ? "" : `<button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}">${avatarImg(m.user_id, nameOf(m), 30)}</button>`;
       return `<div class="gc-row${mine ? " mine" : ""}${cont ? " cont" : ""}">
         <div class="gc-av">${av}</div>
-        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}">${mine ? `<button type="button" class="gc-del" data-del="${i}" aria-label="Hapus pesan"><i class="fas fa-trash"></i></button>` : ""}${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(txt)}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
+        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}"${mine ? ` data-mi="${i}"` : ""}>${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(txt)}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
     }).join("") || `<p style="color:var(--rt-muted);text-align:center;margin:auto">Belum ada pesan. Mulai percakapan!</p>`;
-    list.querySelectorAll("[data-del]").forEach(btn => btn.onclick = async () => {
-      const m = rows[+btn.dataset.del];
-      if (!m || m.user_id !== currentUser.id) return;
-      if (!confirm(m.media_url ? "Hapus " + (m.media_type === "video" ? "video" : "foto") + " ini dari chat?" : "Hapus pesan ini?")) return;
-      btn.disabled = true;
+    const doDelete = async m => {
+      const what = m.media_url ? (m.media_type === "video" ? "video" : "foto") : "pesan";
+      if (!(await askDelete("Hapus " + what + "?", "Ini akan dihapus dari Global Chat untuk semua orang dan tidak bisa dikembalikan."))) return;
       const { data: del, error: delErr } = await sb.from("community_messages").delete().eq("id", m.id).eq("user_id", currentUser.id).select("id");
-      if (delErr || !del || !del.length) { btn.disabled = false; return notice("Gagal menghapus: " + (delErr ? delErr.message : "izin hapus belum aktif") + "\n\nJalankan SQL-GLOBAL-CHAT-MEDIA-FIX.sql di Supabase > SQL Editor."); }
+      if (delErr || !del || !del.length) return notice("Gagal menghapus: " + (delErr ? delErr.message : "izin hapus belum aktif") + "\n\nJalankan SQL-GLOBAL-CHAT-MEDIA-FIX.sql di Supabase > SQL Editor.");
       if (m.media_url) { /* hapus juga berkasnya dari penyimpanan (abaikan bila tidak diizinkan) */
         try { const path = decodeURIComponent((m.media_url.split("/community-media/")[1] || "").split("?")[0]); if (path) await sb.storage.from("community-media").remove([path]); } catch (e) { }
       }
       await refresh();
+    };
+    /* Tekan & tahan pesan sendiri -> konfirmasi hapus */
+    list.querySelectorAll("[data-mi]").forEach(el => {
+      let timer = null, pt = null, shown = null;
+      const cancel = () => { clearTimeout(timer); clearTimeout(shown); timer = null; el.classList.remove("press"); };
+      el.addEventListener("pointerdown", e => {
+        if (e.button > 0) return;
+        pt = { x: e.clientX, y: e.clientY }; cancel();
+        shown = setTimeout(() => el.classList.add("press"), 180);
+        timer = setTimeout(() => {
+          cancel(); lpAt = Date.now();
+          try { navigator.vibrate && navigator.vibrate(18); } catch (er) { }
+          doDelete(rows[+el.dataset.mi]);
+        }, 550);
+      });
+      el.addEventListener("pointermove", e => { if (timer && pt && Math.hypot(e.clientX - pt.x, e.clientY - pt.y) > 10) cancel(); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, cancel));
+      el.addEventListener("contextmenu", e => e.preventDefault());
     });
-    list.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { const m = rows[+el.dataset.open]; openMedia(m.media_type, m.media_url); });
+    list.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { if (Date.now() - lpAt < 700) return; const m = rows[+el.dataset.open]; openMedia(m.media_type, m.media_url); });
     list.querySelectorAll(".gc-media img").forEach(im => {
       const done = () => { im.parentElement.classList.add("ok"); if (first || nearBottom) list.scrollTop = list.scrollHeight; };
       im.complete && im.naturalWidth ? done() : (im.onload = done, im.onerror = () => im.parentElement.classList.add("ok"));
