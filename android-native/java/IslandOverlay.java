@@ -37,8 +37,8 @@ import java.util.Locale;
  * "Dynamic Island" pemutar musik di LUAR aplikasi, digambar lewat WindowManager (butuh izin
  * "Tampil di atas aplikasi lain"). Pil ringkas (sampul + gelombang) selama lagu diputar; ketuk untuk mekar
  * menjadi kartu pemutar. Ketuk di luar / geser ke atas = kembali ke pil; geser pil ke atas = tutup.
- * Posisi: setengah masuk status bar. Bagian yang di dalam status bar tidak menerima sentuhan (batasan Android),
- * jadi separuh bawah pil sengaja dibiarkan di luar agar tetap bisa diketuk.
+ * Posisi: sejajar status bar (sama dengan pil di dalam aplikasi). Android tidak meneruskan sentuhan di area status bar
+ * ke overlay, jadi jendela pil diberi area sentuh tak terlihat tepat di bawah status bar: ketuk di situ untuk membuka.
  */
 public class IslandOverlay {
     private static final String PREF = "rx_island";
@@ -65,7 +65,7 @@ public class IslandOverlay {
     }
 
     private static final int OFF = 0, PILL = 1, CARD = 2;
-    private static final float PILL_W = 140, PILL_H = 36, CARD_H = 176; /* dp */
+    private static final float PILL_W = 140, PILL_H = 36, CARD_H = 176, TOP = 6; /* dp */
     private static final int MUTED = 0x80FFFFFF;
 
     private final Context ctx;
@@ -129,7 +129,7 @@ public class IslandOverlay {
             if (!done) { Choreographer.getInstance().postFrameCallback(this); return; }
             animating = false;
             if (mode == OFF) detach();
-            else if (mode == PILL) resize(dp(PILL_W), dp(PILL_H)); /* jendela diperkecil agar tidak menghalangi sentuhan */
+            else if (mode == PILL) resize(dp(PILL_W), pillWindowHeight()); /* jendela diperkecil agar tidak menghalangi sentuhan */
         }
     };
 
@@ -246,6 +246,16 @@ public class IslandOverlay {
         blur(mini, (1 - pm) * dp(6));
     }
 
+    private int statusBarHeight() {
+        int id = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return Math.max(id > 0 ? ctx.getResources().getDimensionPixelSize(id) : 0, dp(24));
+    }
+
+    /** Tinggi jendela saat berbentuk pil: sampai 22dp di bawah status bar agar tetap ada area yang bisa diketuk. */
+    private int pillWindowHeight() {
+        return Math.max(dp(PILL_H), statusBarHeight() - dp(TOP) + dp(22));
+    }
+
     private WindowManager.LayoutParams params(int w, int hgt) {
         int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(w, hgt, type,
@@ -255,12 +265,9 @@ public class IslandOverlay {
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         lp.windowAnimations = 0;
-        int sb = 0, id = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
-        if (id > 0) sb = ctx.getResources().getDimensionPixelSize(id);
-        sb = Math.max(sb, dp(24));
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if (Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0); /* y dihitung dari tepi atas layar */
-        lp.y = sb - dp(PILL_H / 2); /* separuh pil (18dp) naik ke status bar */
+        lp.y = dp(TOP);
         return lp;
     }
 
@@ -381,7 +388,12 @@ public class IslandOverlay {
                 return false;
             }
             @Override public boolean onTouchEvent(MotionEvent e) {
-                if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE && mode == CARD) setMode(PILL);
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_OUTSIDE) { if (mode == CARD) setMode(PILL); }
+                else if (mode == PILL && a == MotionEvent.ACTION_UP) {
+                    /* sentuhan di area tak terlihat di bawah pil: ketuk = buka, geser ke atas = tutup */
+                    setMode(e.getRawY() - y0 < -dp(20) ? OFF : CARD);
+                }
                 return true;
             }
         };
