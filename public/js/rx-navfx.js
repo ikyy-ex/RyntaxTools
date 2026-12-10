@@ -46,7 +46,7 @@
       var ox = cr.left + c.clientLeft, oy = cr.top + c.clientTop, L, R, T, H;
       if (def.mode === 'icon') {
         /* batang tipis di tepi atas bar, selebar menu aktif (dengan sedikit inset) */
-        var inset = Math.round(ir.width * 0.2);
+        var inset = 3;
         L = ir.left + inset - ox; R = ir.right - inset - ox; T = 0; H = 3;
       } else { L = ir.left - ox; R = ir.right - ox; T = ir.top - oy; H = ir.height; }
       return { L: L, R: R, T: T, H: H };
