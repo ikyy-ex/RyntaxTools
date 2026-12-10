@@ -9,7 +9,12 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const DEF_REWARDS = [5, 5, 10, 10, 15, 15, 50, 10, 15, 100];
+  /* Tabel hadiah ini HARUS sama dengan rx__streak_reward / rx__streak_bonus di SQL (server tetap yang menentukan). */
+  const R10 = [5, 5, 10, 10, 15, 15, 50, 10, 15, 100];
+  const rewardOf = d => d < 1 ? 0 : d <= 10 ? R10[d - 1] : d <= 20 ? 10 : d <= 30 ? 15 : 20;
+  const bonusOf = d => d === 365 ? 3000 : d === 100 ? 1000 : d === 50 ? 300 : d === 30 ? 200 : (d >= 20 && d % 10 === 0) ? 100 : 0;
+  const nextMilestone = from => { for (let d = Math.max(1, from); d < from + 400; d++) if (bonusOf(d) > 0) return d; return from; };
+  const prevMilestone = upto => { for (let d = upto; d >= 1; d--) if (bonusOf(d) > 0) return d; return 0; };
   const TIERS = [['easy', 'Mudah', 20], ['medium', 'Menengah', 50], ['hard', 'Sulit', 100]];
   const MISSION_ICON = { login: 'fa-right-to-bracket', tools: 'fa-toolbox', ai: 'fa-robot', game: 'fa-gamepad', finish: 'fa-flag-checkered', win: 'fa-trophy' };
 
@@ -20,7 +25,7 @@
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
   const S = {
-    el: null, tab: 'streak', state: null, uid: null, authKnown: false, err: '', loading: false,
+    el: null, tab: 'streak', page: null, state: null, uid: null, authKnown: false, err: '', loading: false,
     chain: Promise.resolve(), seen: new Set(), seenDay: '', checked: '', toastQ: [], popup: false
   };
 
@@ -54,9 +59,11 @@
       syncCoins();
       aw.forEach(a => { try { window.RT && RT.notif && RT.notif.push('reward', '+' + a.amount + ' Coins', a.label); } catch (e) { } });
       const streak = aw.find(a => a.kind === 'streak');
-      const rest = aw.filter(a => a !== streak);
+      const mile = aw.find(a => a.kind === 'milestone');
+      const rest = aw.filter(a => a !== streak && a !== mile);
+      if (!streak && mile) rest.unshift(mile);
       rest.forEach(a => S.toastQ.push(a));
-      if (streak) showReward(streak); else flushToasts();
+      if (streak) showReward(streak, mile); else flushToasts();
     }
     render();
   }
@@ -139,35 +146,43 @@
 
   /* ---------- Tampilan ---------- */
   function fallbackState() {
-    return { streak_day: 0, claimed_today: false, next_day: 1, rewards: DEF_REWARDS, missions: [], achievements: [], earned_today: 0, daily_cap: 60, all_bonus: 10, best_day: 0, total_days: 0, cycles: 0 };
+    return { streak_day: 0, claimed_today: false, next_day: 1, missions: [], achievements: [], earned_today: 0, daily_cap: 60, all_bonus: 10, best_day: 0, total_days: 0 };
   }
   const coinsNow = () => { try { return (window.RT && RT.xp && RT.xp.data && RT.xp.data.coins) || 0; } catch (e) { return 0; } };
 
+  /* Halaman kalender (10 hari per halaman). Otomatis mengikuti hari streak aktif; bisa digeser manual. */
+  function focusDay(st) { return Math.max(1, (st.claimed_today ? st.streak_day : st.next_day) || 1); }
+  function curPage(st) { return S.page != null ? S.page : Math.floor((focusDay(st) - 1) / 10); }
   function dayTiles(st) {
-    const rw = st.rewards && st.rewards.length === 10 ? st.rewards : DEF_REWARDS;
     const eff = st.streak_day || 0, nxt = st.next_day || 1, claimed = !!st.claimed_today;
+    const base = curPage(st) * 10;
     let h = '';
-    for (let d = 1; d <= 10; d++) {
+    for (let i = 1; i <= 10; i++) {
+      const d = base + i, bon = bonusOf(d);
       const done = S.uid && d <= eff;
       const today = S.uid && d === (claimed ? eff : nxt);
-      const big = d === 7 || d === 10;
-      const ic = d === 10 ? 'fa-trophy' : d === 7 ? 'fa-gift' : 'fa-coins';
-      h += '<div class="rxs-day' + (done ? ' done' : '') + (today ? ' today' : '') + (big ? ' big' : '') + '"><small>Hari ' + d + '</small><i class="fas ' + ic + ' ic"></i><b>+' + rw[d - 1] + '</b></div>';
+      const big = d === 7 || bon > 0;
+      const ic = bon > 0 ? 'fa-trophy' : d === 7 ? 'fa-gift' : 'fa-coins';
+      h += '<div class="rxs-day' + (done ? ' done' : '') + (today ? ' today' : '') + (big ? ' big' : '') + '"><small>Hari ' + d + '</small><i class="fas ' + ic + ' ic"></i><b>+' + rewardOf(d) + '</b>' + (bon > 0 ? '<em>+' + num(bon) + '</em>' : '') + '</div>';
     }
     return h;
   }
 
   function streakBody(st) {
-    const rw = st.rewards && st.rewards.length === 10 ? st.rewards : DEF_REWARDS;
-    const eff = st.streak_day || 0;
-    const nextN = eff >= 10 ? 1 : eff + 1;
+    const eff = st.streak_day || 0, claimed = !!st.claimed_today;
+    const page = curPage(st), from = page * 10 + 1;
+    const nextDay = claimed ? eff + 1 : (st.next_day || 1);
+    const ms = nextMilestone(claimed ? eff + 1 : nextDay), pm = prevMilestone(eff);
+    const pct = ms > pm ? Math.max(0, Math.min(100, (eff - pm) / (ms - pm) * 100)) : 0;
     let hint;
     if (!S.uid) hint = 'Masuk ke akunmu untuk mulai mengumpulkan streak harian.';
-    else if (st.claimed_today) hint = 'Hadiah hari ini sudah masuk ke saldo. Kembali besok untuk hari ke-' + nextN + ' (+' + rw[nextN - 1] + ' Coins).';
+    else if (claimed) hint = 'Hadiah hari ini sudah masuk ke saldo. Kembali besok untuk hari ke-' + nextDay + ' (+' + rewardOf(nextDay) + ' Coins).';
     else hint = 'Hadiah dikirim otomatis saat kamu login hari ini.';
-    hint += ' Lewat satu hari, streak kembali ke hari 1. Setelah hari ke-10, siklus dimulai lagi.';
-    return '<div class="rxs-cal">' + dayTiles(st) + '</div>' +
-      '<div class="rxs-prog"><div class="row"><span>Progres siklus</span><b>' + Math.min(eff, 10) + '/10 hari</b></div><div class="rxs-bar"><i style="width:' + Math.min(eff, 10) * 10 + '%"></i></div></div>' +
+    hint += ' Streak tidak dibatasi, tapi lewat satu hari akan kembali ke hari 1.';
+    return '<div class="rxs-pager"><button type="button" class="rxs-pg" data-rxs="pg:-1" aria-label="Halaman sebelumnya"' + (page <= 0 ? ' disabled' : '') + '><i class="fas fa-chevron-left"></i></button>' +
+      '<span>Hari ' + from + '–' + (from + 9) + '</span><button type="button" class="rxs-pg" data-rxs="pg:1" aria-label="Halaman berikutnya"><i class="fas fa-chevron-right"></i></button></div>' +
+      '<div class="rxs-cal">' + dayTiles(st) + '</div>' +
+      '<div class="rxs-prog"><div class="row"><span>Milestone hari ke-' + ms + '</span><b>+' + num(bonusOf(ms)) + ' Coins</b></div><div class="rxs-bar"><i style="width:' + pct + '%"></i></div></div>' +
       '<p class="rxs-hint">' + esc(hint) + '</p>';
   }
 
@@ -209,7 +224,6 @@
 
   function cardHTML() {
     const st = S.state || fallbackState();
-    const rw = st.rewards && st.rewards.length === 10 ? st.rewards : DEF_REWARDS;
     const eff = st.streak_day || 0;
     const on = !!S.uid && eff > 0;
     let title, sub;
@@ -218,9 +232,9 @@
     else if (S.err === 'net' && !S.state) { title = 'Gagal memuat'; sub = 'Periksa koneksi internetmu'; }
     else if (!S.state) { title = 'Memuat…'; sub = 'Mengambil data streak'; }
     else {
-      title = 'Streak hari ke-' + Math.max(eff, 1) + ' dari 10';
-      const nextN = st.claimed_today ? (eff >= 10 ? 1 : eff + 1) : (st.next_day || 1);
-      sub = st.claimed_today ? 'Besok +' + rw[nextN - 1] + ' Coins' : 'Hari ini +' + rw[nextN - 1] + ' Coins';
+      title = 'Streak hari ke-' + Math.max(eff, 1);
+      const nextN = st.claimed_today ? eff + 1 : (st.next_day || 1);
+      sub = (st.claimed_today ? 'Besok +' : 'Hari ini +') + rewardOf(nextN) + ' Coins' + (bonusOf(nextN) ? ' (+' + num(bonusOf(nextN)) + ' bonus)' : '');
     }
     let body;
     if (!S.uid && S.authKnown) body = '<div class="rxs-cal">' + dayTiles(st) + '</div><button type="button" class="rx-cta rxs-cta" data-rxs="login"><i class="fas fa-right-to-bracket"></i> Masuk untuk mulai</button>';
@@ -247,6 +261,7 @@
         e.stopPropagation();
         const a = b.dataset.rxs;
         if (a.indexOf('tab:') === 0) { S.tab = a.slice(4); render(); if (S.uid && !S.loading) refresh(); }
+        else if (a.indexOf('pg:') === 0) { const st = S.state || fallbackState(); S.page = Math.max(0, curPage(st) + (+a.slice(3))); render(); }
         else if (a === 'detail') openDetail();
         else if (a === 'login') { try { window.RT && RT.authModal && RT.authModal('login'); } catch (x) { } }
         else if (a === 'retry') { S.err = ''; render(); checkin(true); }
@@ -278,10 +293,10 @@
     }, i * 650));
   }
 
-  function showReward(a) {
+  function showReward(a, mile) {
     S.popup = true;
-    const day = a.day || 0;
-    const ic = day === 10 ? 'fa-trophy' : day === 7 ? 'fa-gift' : 'fa-coins';
+    const day = a.day || 0, total = a.amount + (mile ? mile.amount : 0);
+    const ic = mile ? 'fa-trophy' : day === 7 ? 'fa-gift' : 'fa-coins';
     const ov = document.createElement('div'); ov.className = 'rxs-ov center'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     let fx = '';
     if (!reduce()) for (let i = 0; i < 16; i++) {
@@ -289,7 +304,7 @@
       fx += '<i class="rxs-coinfx" style="--x:' + Math.round(Math.cos(ang) * r) + 'px;--y:' + Math.round(Math.sin(ang) * r - 20) + 'px;--d:' + (i * 0.025).toFixed(3) + 's"></i>';
     }
     ov.innerHTML = '<div class="rxs-sheet rxs-win">' + fx + '<div class="gift"><i class="fas ' + ic + '"></i></div><h4>' + esc(a.label) + '</h4>' +
-      '<div class="amt"><i class="fas fa-coins"></i>+' + num(a.amount) + '</div><p>Coins sudah masuk ke saldo RYNTAX Coins kamu.</p>' +
+      '<div class="amt"><i class="fas fa-coins"></i>+' + num(total) + '</div><p>' + (mile ? 'Termasuk bonus milestone +' + num(mile.amount) + ' Coins. ' : '') + 'Coins sudah masuk ke saldo RYNTAX Coins kamu.</p>' +
       '<button type="button" class="rx-cta" style="margin:0 auto">Mantap <i class="fas fa-check"></i></button></div>';
     const close = () => { ov.remove(); S.popup = false; document.removeEventListener('keydown', onKey); flushToasts(); };
     const onKey = e => { if (e.key === 'Escape') close(); };
@@ -304,7 +319,7 @@
     const ov = document.createElement('div'); ov.className = 'rxs-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     const st = S.state || fallbackState();
     ov.innerHTML = '<div class="rxs-sheet"><h3><i class="fas fa-fire"></i>Streak &amp; Coins<button type="button" class="rxs-x" aria-label="Tutup"><i class="fas fa-xmark"></i></button></h3>' +
-      '<div class="rxs-sum"><div><b>' + (st.total_days || 0) + '</b><small>Total hari</small></div><div><b>' + (st.best_day || 0) + '/10</b><small>Streak terbaik</small></div><div><b>' + (st.cycles || 0) + '</b><small>Siklus selesai</small></div></div>' +
+      '<div class="rxs-sum"><div><b>' + (st.total_days || 0) + '</b><small>Total hari</small></div><div><b>' + (st.best_day || 0) + '</b><small>Streak terbaik</small></div><div><b>' + (st.streak_day || 0) + '</b><small>Streak saat ini</small></div></div>' +
       '<div class="rxs-sec"><span>Riwayat Coins</span><span id="rxs-hc"></span></div><div class="rxs-list" id="rxs-hl"><div class="rxs-sk" style="margin:0"></div></div></div>';
     const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
     const onKey = e => { if (e.key === 'Escape') close(); };
@@ -331,7 +346,7 @@
   async function onAuth() {
     const id = await getUid();
     S.authKnown = true;
-    if (id !== S.uid) { S.uid = id; S.state = null; S.err = ''; S.checked = ''; S.seen.clear(); }
+    if (id !== S.uid) { S.uid = id; S.state = null; S.err = ''; S.checked = ''; S.page = null; S.seen.clear(); }
     if (!id) { render(); return; }
     checkin();
   }
