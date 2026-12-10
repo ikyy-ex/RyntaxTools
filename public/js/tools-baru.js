@@ -1042,7 +1042,8 @@ async function shareFiles(files, title, opts) {
   /* APK: lembar bagikan Android lewat plugin native (navigator.share di WebView tidak mendukung file) */
   try {
     const W = TBX.WAN;
-    if (!(W && W.ok())) toast('Diagnosa → Capacitor: ' + !!window.Capacitor + ' | androidBridge: ' + (typeof window.androidBridge) + ' | WebView: ' + /; wv\)/.test(navigator.userAgent) + ' | host: ' + location.host + ' | platform: ' + (window.Capacitor && Capacitor.getPlatform ? Capacitor.getPlatform() : '-') + ' | WaSticker: ' + (window.Capacitor && Capacitor.isPluginAvailable ? Capacitor.isPluginAvailable('WaSticker') : '-'));
+    /* diagnosa hanya relevan di dalam aplikasi (WebView Capacitor); di browser biasa tidak perlu ditampilkan */
+    if (window.Capacitor && !(W && W.ok())) toast('Diagnosa → Capacitor: ' + !!window.Capacitor + ' | androidBridge: ' + (typeof window.androidBridge) + ' | WebView: ' + /; wv\)/.test(navigator.userAgent) + ' | host: ' + location.host + ' | platform: ' + (window.Capacitor && Capacitor.getPlatform ? Capacitor.getPlatform() : '-') + ' | WaSticker: ' + (window.Capacitor && Capacitor.isPluginAvailable ? Capacitor.isPluginAvailable('WaSticker') : '-'));
     if (W && W.ok() && files && files[0]) {
       const f = files[0];
       await W.call('shareFile', { name: f.name, mime: f.type || 'application/octet-stream', title: title || '', wa: !!(opts && opts.wa), data: await W.blobB64(f) });
@@ -1071,12 +1072,15 @@ const waSendHtml = p => `<div class="tb-card" id="${p}-wbox" style="display:none
   <div class="tb-row" style="margin-top:8px"><a id="${p}-wbot" class="tb-btn alt" target="_blank" rel="noopener" style="text-decoration:none;display:none">1. Buka chat bot</a>
   <input id="${p}-wph" class="field" type="tel" inputmode="tel" autocomplete="tel" placeholder="Nomor WA kamu, mis. 0812xxxx" style="max-width:240px"><button class="tb-btn" id="${p}-wsend">2. Kirim sebagai stiker</button></div>
   <p class="tb-note" id="${p}-wmsg"></p></div>`;
-async function waBind(root, p, getBlob) {
+/* getBlob: Blob WebP stiker (atau null). getAudio (opsional): Blob MP3 yang ikut dikirim SETELAH stiker, supaya terasa seperti stiker bersuara. */
+async function waBind(root, p, getBlob, getAudio) {
   const q = s => root.querySelector(s), box = q('#' + p + '-wbox'); if (!box) return;
   const cfg = await waStatus(); if (!cfg.configured) return;
   box.style.display = 'block';
   if (cfg.bot) { const a = q('#' + p + '-wbot'); a.href = 'https://wa.me/' + cfg.bot + '?text=hi'; a.style.display = 'inline-block'; }
   const ph = q('#' + p + '-wph'), btn = q('#' + p + '-wsend'), msg = q('#' + p + '-wmsg');
+  const withAudio = !!getAudio && cfg.audio !== false;
+  btn.textContent = withAudio ? '2. Kirim stiker + suara' : '2. Kirim sebagai stiker';
   try { ph.value = localStorage.getItem('ryntax_wa_phone') || ''; } catch (e) { }
   btn.onclick = async () => {
     const phone = ph.value.trim(); if (phone.replace(/\D/g, '').length < 8) { msg.textContent = 'Isi nomor WhatsApp dulu.'; return; }
@@ -1084,8 +1088,10 @@ async function waBind(root, p, getBlob) {
     btn.disabled = true; msg.textContent = 'Menyiapkan stiker…';
     try {
       const blob = await getBlob(); if (!blob) { msg.textContent = 'Stiker belum siap atau melebihi batas ukuran WhatsApp.'; return; }
-      msg.textContent = 'Mengirim ke WhatsApp…';
+      const au = withAudio ? await getAudio() : null;
+      msg.textContent = au ? 'Mengirim stiker + suara ke WhatsApp…' : 'Mengirim ke WhatsApp…';
       const fd = new FormData(); fd.set('phone', phone); fd.set('sticker', new File([blob], 'sticker.webp', { type: 'image/webp' }));
+      if (au) fd.set('audio', new File([au], 'suara-sticker.mp3', { type: 'audio/mpeg' }));
       const r = await fetch('/api/wasticker', { method: 'POST', body: fd }), j = await r.json().catch(() => ({}));
       msg.textContent = (r.ok && j.ok ? '✓ ' : '⚠ ') + (j.message || 'Gagal mengirim (HTTP ' + r.status + ').');
     } catch (e) { msg.textContent = '⚠ Gagal terhubung ke server: ' + e.message; }
@@ -1446,17 +1452,29 @@ registerSub('foto', {
 
 /* =====================================================================
    9. STICKER BERSUARA
-   PENTING: format sticker WhatsApp (WebP) tidak punya jalur audio sama sekali,
-   jadi suara tidak bisa "ditanam" di dalam stiker. Tool ini menghasilkan paket
-   yang bekerja nyata di WhatsApp:
-     a) stiker animasi WebP 512x512 (<500 KB, <=10 dtk, berisi metadata WA)
-     b) audio klip yang cocok (MP3, atau WAV bila MP3 tak bisa dimuat)
-     c) video MP4 persegi 512x512 yang gambar + suaranya menyatu
-   Kirim a lalu b berurutan (atau c sebagai video) -> terasa seperti stiker bersuara.
+   Fakta penting: format stiker WhatsApp (WebP) tidak punya jalur audio, jadi
+   suara tidak bisa ditanam di dalam stiker. Yang bisa dilakukan, dan yang
+   dikerjakan tool ini, adalah menghasilkan satu paket yang bekerja nyata:
+     a) stiker animasi WebP 512x512 (<500 KB, <=10 dtk, metadata WhatsApp)
+     b) audio klip yang cocok (MP3, atau WAV bila MP3 tak bisa dibuat)
+     c) video MP4 persegi 512x512 (H.264 + AAC/MP3) yang gambar + suaranya menyatu
+   Cara kirim: stiker (a) lalu suara (b) berurutan, atau video (c) sebagai video.
+
+   Perbaikan di versi ini:
+   - MP4 dibuat sendiri (WebCodecs H.264 + muxer MP4 bawaan), tidak lagi bergantung
+     pada MediaRecorder yang di banyak perangkat hanya menghasilkan WebM (ditolak WhatsApp).
+   - Audio dari video besar tidak lagi di-decode utuh (memori habis -> "tanpa audio");
+     bagian yang dipilih direkam real-time dari video.
+   - Progres, tombol Batal, pesan galat yang jelas, dan alur kirim berurutan.
    ===================================================================== */
 const SV_BUDGET = 500000 - 3000;
 const SV_LADDER = [[15, .75], [15, .6], [12, .6], [12, .5], [10, .5], [10, .4], [10, .3], [8, .3], [8, .2], [6, .2], [6, .1], [5, .05]];
+const SV_DECODE_MAX = 40 * 1024 * 1024;   /* video lebih besar dari ini: audio direkam real-time, tidak di-decode utuh */
 const AC = () => window.AudioContext || window.webkitAudioContext;
+const mkCtx = () => { try { return new (AC())({ sampleRate: 44100 }); } catch (e) { return new (AC())(); } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const joinU8 = list => { let n = 0; list.forEach(a => n += a.length); const o = new Uint8Array(n); let p = 0; list.forEach(a => { o.set(a, p); p += a.length; }); return o; };
+
 function wavBlob(a) {
   const nch = a.chs.length, n = a.n, buf = new ArrayBuffer(44 + n * nch * 2), v = new DataView(buf);
   const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
@@ -1465,17 +1483,34 @@ function wavBlob(a) {
   let o = 44; for (let i = 0; i < n; i++) for (let k = 0; k < nch; k++) { v.setInt16(o, Math.round(clamp(a.chs[k][i], -1, 1) * 32767), true); o += 2; }
   return new Blob([buf], { type: 'audio/wav' });
 }
-function loadLame() {
-  if (window.lamejs) return Promise.resolve(window.lamejs);
+/* lamejs dimuat dari CDN (cdnjs, cadangan jsDelivr); hasilnya disimpan supaya tidak diunduh dua kali */
+let lamePromise = null;
+function loadScript(src, ms) {
   return new Promise((ok, no) => {
-    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';
-    const t = setTimeout(() => no(new Error('timeout')), 8000);
-    s.onload = () => { clearTimeout(t); window.lamejs ? ok(window.lamejs) : no(new Error('lamejs')); };
-    s.onerror = () => { clearTimeout(t); no(new Error('lamejs')); };
+    const s = document.createElement('script'); s.src = src;
+    const t = setTimeout(() => { s.remove(); no(new Error('timeout')); }, ms);
+    s.onload = () => { clearTimeout(t); ok(); };
+    s.onerror = () => { clearTimeout(t); s.remove(); no(new Error('gagal memuat')); };
     document.head.appendChild(s);
   });
 }
-function mp3Blob(L, a) {
+function loadLame() {
+  if (window.lamejs && window.lamejs.Mp3Encoder) return Promise.resolve(window.lamejs);
+  if (lamePromise) return lamePromise;
+  const srcs = ['https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js', 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js'];
+  return lamePromise = (async () => {
+    for (const s of srcs) { try { await loadScript(s, 9000); if (window.lamejs && window.lamejs.Mp3Encoder) return window.lamejs; } catch (e) { } }
+    throw new Error('lamejs');
+  })().catch(e => { lamePromise = null; throw e; });
+}
+/* PCM -> MP3 (byte mentah). Laju sampel harus 32000/44100/48000; selain itu diubah ke 44100 dulu. */
+function resampleAudio(a, to) {
+  if (a.sr === to) return a;
+  const k = to / a.sr, n = Math.floor(a.n * k);
+  return { sr: to, n, chs: a.chs.map(src => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / k, i0 = Math.floor(x), f = x - i0, s0 = src[i0] || 0, s1 = src[Math.min(i0 + 1, src.length - 1)] || 0; o[i] = s0 + (s1 - s0) * f; } return o; }) };
+}
+function mp3Bytes(L, a0) {
+  const a = [32000, 44100, 48000].includes(a0.sr) ? a0 : resampleAudio(a0, 44100);
   const nch = a.chs.length, e = new L.Mp3Encoder(nch, a.sr, 128), parts = [];
   const i16 = f => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) o[i] = Math.round(clamp(f[i], -1, 1) * 32767); return o; };
   for (let i = 0; i < a.n; i += 1152) {
@@ -1483,8 +1518,104 @@ function mp3Blob(L, a) {
     if (out.length) parts.push(new Uint8Array(out));
   }
   const end = e.flush(); if (end.length) parts.push(new Uint8Array(end));
-  return new Blob(parts, { type: 'audio/mpeg' });
+  return { bytes: joinU8(parts), sr: a.sr, ch: nch };
 }
+const mp3Blob = (L, a) => new Blob([mp3Bytes(L, a).bytes], { type: 'audio/mpeg' });
+
+/* ---------------------------------------------------------------------
+   MUXER MP4 (H.264 + AAC atau MP3), tanpa pustaka luar.
+   Struktur: ftyp, moov (faststart), mdat. Dipakai untuk video bersuara yang
+   dibuat WebCodecs, supaya hasilnya MP4 sungguhan yang diterima WhatsApp.
+   --------------------------------------------------------------------- */
+const MP4 = (() => {
+  const b32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], b16 = n => [n >> 8 & 255, n & 255];
+  const str = s => [...s].map(c => c.charCodeAt(0));
+  const zeros = n => new Array(n).fill(0);
+  const U = x => x instanceof Uint8Array ? x : Uint8Array.from(x);
+  const box = (type, ...parts) => { const body = joinU8(parts.map(U)); return joinU8([U([...b32(8 + body.length), ...str(type)]), body]); };
+  const full = (type, ver, flags, ...parts) => box(type, [ver, flags >> 16 & 255, flags >> 8 & 255, flags & 255], ...parts);
+  const MATRIX = [0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000].flatMap(b32);
+  const rle = d => { const o = []; d.forEach(v => { const l = o[o.length - 1]; if (l && l[1] === v) l[0]++; else o.push([1, v]); }); return o; };
+  const desc = (tag, payload) => { const n = payload.length; return [tag, ...(n < 128 ? [n] : [0x80 | n >> 21 & 127, 0x80 | n >> 14 & 127, 0x80 | n >> 7 & 127, n & 127]), ...payload]; };
+  const SR_IDX = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000];
+  /* AudioSpecificConfig AAC-LC: 5 bit tipe(2) + 4 bit indeks laju + 4 bit kanal */
+  const ascFor = (sr, ch) => { const i = Math.max(0, SR_IDX.indexOf(sr)), v = 2 << 11 | i << 7 | ch << 3; return Uint8Array.from([v >> 8, v & 255]); };
+
+  /* MP3 mentah -> daftar frame (MPEG-1 Layer III, 1152 sampel/frame) */
+  function splitMp3(d) {
+    const BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], SR = [44100, 48000, 32000], frames = [];
+    let p = 0, sr = 0, ch = 2;
+    while (p + 4 <= d.length) {
+      if (d[p] !== 0xFF || (d[p + 1] & 0xFE) !== 0xFA) { p++; continue; }
+      const br = BR[d[p + 2] >> 4], si = d[p + 2] >> 2 & 3;
+      if (!br || d[p + 2] >> 4 === 15 || si === 3) { p++; continue; }
+      const len = Math.floor(144000 * br / SR[si]) + (d[p + 2] >> 1 & 1);
+      if (p + len > d.length) break;
+      frames.push(d.subarray(p, p + len)); sr = SR[si]; ch = (d[p + 3] >> 6) === 3 ? 1 : 2; p += len;
+    }
+    return { frames, sr, ch };
+  }
+  /* Annex B (00 00 01 / 00 00 00 01) -> AVCC + avcC dari SPS/PPS; dipakai bila encoder tidak memberi `description` */
+  function annexbToAvcc(samples) {
+    let sps = null, pps = null;
+    const out = samples.map(s => {
+      const d = s.d, nals = []; let i = 0, st = -1;
+      for (; i + 3 <= d.length; i++) {
+        if (d[i] === 0 && d[i + 1] === 0 && (d[i + 2] === 1 || (d[i + 2] === 0 && d[i + 3] === 1))) {
+          if (st >= 0) nals.push(d.subarray(st, i));
+          i += d[i + 2] === 1 ? 2 : 3; st = i + 1;
+        }
+      }
+      if (st >= 0) nals.push(d.subarray(st));
+      const keep = [];
+      nals.forEach(n => { const t = n[0] & 31; if (t === 7) sps = sps || n; else if (t === 8) pps = pps || n; else keep.push(n); });
+      return { ...s, d: joinU8(keep.map(n => joinU8([U(b32(n.length)), n]))) };
+    });
+    if (!sps || !pps) throw new Error('SPS/PPS H.264 tidak ditemukan');
+    const avcC = joinU8([U([1, sps[1], sps[2], sps[3], 0xFF, 0xE1, ...b16(sps.length)]), sps, U([1, ...b16(pps.length)]), pps]);
+    return { samples: out, avcC };
+  }
+
+  /* v: {w,h,ts,avcC,samples:[{d,dur,key}]}  a: {codec:'aac'|'mp3',sr,ch,asc,samples:[{d,dur}]} | null */
+  function mux(v, a) {
+    const tot = s => s.reduce((x, y) => x + y.dur, 0);
+    const vDur = tot(v.samples), aDur = a ? tot(a.samples) : 0, movieMs = Math.max(1, Math.round(Math.max(vDur / v.ts, a ? aDur / a.sr : 0) * 1000));
+    const sizes = s => joinU8([U(b32(0)), U(b32(s.length)), ...s.map(x => U(b32(x.d.length)))]);
+    const stbl = (entry, s, off, key) => box('stbl',
+      full('stsd', 0, 0, b32(1), entry),
+      full('stts', 0, 0, b32(rle(s.map(x => x.dur)).length), ...rle(s.map(x => x.dur)).flatMap(([c, d]) => [b32(c), b32(d)])),
+      ...(key ? [full('stss', 0, 0, b32(key.length), ...key.map(b32))] : []),
+      full('stsc', 0, 0, b32(1), b32(1), b32(s.length), b32(1)),
+      full('stsz', 0, 0, sizes(s)),
+      full('stco', 0, 0, b32(1), b32(off)));
+    const trak = (id, kind, ts, dur, w, h, entry, s, off, key) => box('trak',
+      full('tkhd', 0, 3, b32(0), b32(0), b32(id), b32(0), b32(Math.round(dur * 1000 / ts)), zeros(8), b16(0), b16(0), b16(kind === 'soun' ? 0x0100 : 0), b16(0), MATRIX, b32(w << 16), b32(h << 16)),
+      box('mdia',
+        full('mdhd', 0, 0, b32(0), b32(0), b32(ts), b32(dur), [0x55, 0xC4, 0, 0]),
+        full('hdlr', 0, 0, b32(0), str(kind), zeros(12), [...str(kind === 'vide' ? 'VideoHandler' : 'SoundHandler'), 0]),
+        box('minf', kind === 'vide' ? full('vmhd', 0, 1, zeros(8)) : full('smhd', 0, 0, zeros(4)),
+          box('dinf', full('dref', 0, 0, b32(1), full('url ', 0, 1))),
+          stbl(entry, s, off, key))));
+    const avc1 = box('avc1', zeros(6), b16(1), zeros(16), b16(v.w), b16(v.h), b32(0x00480000), b32(0x00480000), b32(0), b16(1), zeros(32), b16(0x18), [0xFF, 0xFF], box('avcC', v.avcC));
+    const keys = []; v.samples.forEach((s, i) => { if (s.key) keys.push(i + 1); });
+    let mp4a = null;
+    if (a) {
+      const dsi = a.codec === 'aac' ? desc(5, [...a.asc]) : [];
+      const esds = full('esds', 0, 0, desc(3, [0, 0, 0, ...desc(4, [a.codec === 'aac' ? 0x40 : 0x6B, 0x15, 0, 0, 0, ...b32(0), ...b32(a.codec === 'aac' ? 128000 : 128000), ...dsi]), ...desc(6, [2])]));
+      mp4a = box('mp4a', zeros(6), b16(1), zeros(8), b16(a.ch), b16(16), b16(0), b16(0), b32((a.sr * 65536) >>> 0), esds);
+    }
+    const moov = (vo, ao) => box('moov',
+      full('mvhd', 0, 0, b32(0), b32(0), b32(1000), b32(movieMs), b32(0x00010000), b16(0x0100), zeros(10), MATRIX, zeros(24), b32(a ? 3 : 2)),
+      trak(1, 'vide', v.ts, vDur, v.w, v.h, avc1, v.samples, vo, keys),
+      ...(a ? [trak(2, 'soun', a.sr, aDur, 0, 0, mp4a, a.samples, ao)] : []));
+    const ftyp = box('ftyp', str('isom'), b32(512), str('isom'), str('iso2'), str('avc1'), str('mp41'));
+    const vBytes = joinU8(v.samples.map(s => s.d)), aBytes = a ? joinU8(a.samples.map(s => s.d)) : new Uint8Array(0);
+    const moovLen = moov(0, 0).length, base = ftyp.length + moovLen + 8;
+    return joinU8([ftyp, moov(base, base + vBytes.length), U([...b32(8 + vBytes.length + aBytes.length), ...str('mdat')]), vBytes, aBytes]);
+  }
+  return { mux, splitMp3, annexbToAvcc, ascFor };
+})();
+TBX.MP4 = MP4;
 
 registerSub('video', {
   id: 'sticker-suara', name: 'Sticker Bersuara', category: 'Creative', badge: 'BARU',
@@ -1506,15 +1637,24 @@ registerSub('video', {
         <div id="sv-afw" style="display:none"><label class="tb-lbl">File audio</label><input id="sv-af" type="file" accept="audio/*" class="field"></div>
         ${rg('v', 'Volume (%)', 0, 200, 100)}
       </div>
-      <label class="tb-lbl"><input id="sv-mp4" type="checkbox" checked> Buat juga video MP4 bersuara</label>
-      <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn alt" id="sv-prev" disabled>▶ Pratinjau + suara</button><button class="tb-btn" id="sv-go" disabled>Buat sticker bersuara</button></div>
-      <p id="sv-info" class="tb-note" style="text-align:center"></p></div>
+      <label class="tb-lbl"><input id="sv-mp4" type="checkbox" checked> Buat juga video MP4 bersuara (bisa dikirim ke WhatsApp sebagai video)</label>
+      <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn alt" id="sv-prev" disabled>▶ Pratinjau + suara</button><button class="tb-btn" id="sv-go" disabled>Buat sticker bersuara</button><button class="tb-btn alt" id="sv-stop" style="display:none">Batal</button></div>
+      <div id="sv-pgw" style="display:none;height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden;margin-top:10px"><div id="sv-pg" style="height:100%;width:0;background:#6366f1;transition:width .2s"></div></div>
+      <p id="sv-info" class="tb-note" style="text-align:center"></p>
+      <p class="tb-note" style="text-align:center;margin-top:0">Catatan: WhatsApp tidak bisa menyimpan suara di dalam stiker. Hasilnya berupa stiker animasi + audio yang dikirim berurutan, atau video MP4 bersuara.</p></div>
     <div id="sv-res"></div>
     ${packHtml('sv')}`;
     const q = s => root.querySelector(s), cv = q('#sv-cv'), c = cv.getContext('2d');
-    const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'auto';
-    let vfile = null, vurl = '', D = 0, busy = false, previewing = false, urls = [];
-    const info = t => q('#sv-info').textContent = t || '';
+    const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'auto'; vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', '');
+    let vfile = null, vurl = '', D = 0, busy = false, previewing = false, cancel = false, urls = [];
+    const info = (t, f) => {
+      q('#sv-info').textContent = t || '';
+      const w = q('#sv-pgw'); if (f == null) { w.style.display = 'none'; return; }
+      w.style.display = 'block'; q('#sv-pg').style.width = Math.round(clamp(f, 0, 1) * 100) + '%';
+    };
+    const chk = () => { if (cancel) throw new Error('CANCEL'); };
+    /* progres bertahap: stage(0.2, 0.6) -> fungsi (teks, 0..1) yang dipetakan ke 20%..60% */
+    const stage = (a, b) => (t, f) => info(t, a + (b - a) * clamp(f == null ? 0 : f, 0, 1));
     const ed = stEditor(root, 'sv', {
       mode: 'cover', ready: () => !!D, canDraw: () => !previewing && !busy,
       draw(ctx, place) {
@@ -1536,7 +1676,11 @@ registerSub('video', {
       const to = setTimeout(fin, 4000); vid.addEventListener('seeked', fin); vid.currentTime = t;
     });
     const lenNow = () => clamp(+q('#sv-l').value, .5, Math.max(.5, Math.min(10, D - (+q('#sv-s').value))));
-    const setBusy = b => { busy = b; ed.locked = b; q('#sv-go').disabled = b || !D; q('#sv-prev').disabled = b || !D; };
+    const setBusy = b => {
+      busy = b; ed.locked = b; q('#sv-go').disabled = b || !D; q('#sv-prev').disabled = b || !D;
+      q('#sv-stop').style.display = b ? '' : 'none'; q('#sv-stop').disabled = false;
+    };
+    q('#sv-stop').onclick = () => { cancel = true; q('#sv-stop').disabled = true; info('Membatalkan…'); };
     async function showStart() { if (!D) return; await seekTo(+q('#sv-s').value); ed.redraw(); }
 
     q('#sv-f').onchange = async e => {
@@ -1560,23 +1704,71 @@ registerSub('video', {
     q('#sv-am').onchange = () => q('#sv-afw').style.display = q('#sv-am').value === 'file' ? 'block' : 'none';
 
     /* ---------- audio ---------- */
-    async function prepareAudio(start, len) {
-      const mode = q('#sv-am').value; if (mode === 'none') return null;
-      const src = mode === 'file' ? q('#sv-af').files[0] : vfile;
-      if (!src) { toast('Pilih file audio dulu, atau ganti sumber suara'); return null; }
+    const peakOf = chs => { let p = 0; chs.forEach(a => { for (let i = 0; i < a.length; i += 7) { const v = a[i] < 0 ? -a[i] : a[i]; if (v > p) p = v; } }); return p; };
+    /* volume + fade 30 ms di awal/akhir supaya tidak "klik" */
+    function finishAudio(a) {
+      if (!a || !a.n) return null;
+      const g = +q('#sv-v').value / 100, fade = Math.min(Math.floor(a.sr * .03), a.n >> 1);
+      a.chs.forEach(ch => { for (let i = 0; i < a.n; i++) { let m = g; if (i < fade) m *= i / fade; else if (i > a.n - fade) m *= (a.n - i) / fade; ch[i] = clamp(ch[i] * m, -1, 1); } });
+      return a;
+    }
+    /* decode berkas (hanya yang tidak terlalu besar) lalu potong bagian yang dipilih */
+    async function decodeSegment(src, off, len) {
       if (!AC()) return null;
       let ctx; try {
-        ctx = new (AC())(); const buf = await ctx.decodeAudioData(await src.arrayBuffer());
-        const off = mode === 'file' ? 0 : start, sr = buf.sampleRate, s0 = Math.floor(off * sr), n = Math.min(Math.floor(len * sr), buf.length - s0);
+        ctx = mkCtx(); const buf = await ctx.decodeAudioData(await src.arrayBuffer());
+        const sr = buf.sampleRate, s0 = Math.floor(off * sr), n = Math.min(Math.floor(len * sr), buf.length - s0);
         if (n <= 0) return null;
-        const g = +q('#sv-v').value / 100, fade = Math.min(Math.floor(sr * .03), n >> 1), chs = [];
-        for (let k = 0; k < Math.min(2, buf.numberOfChannels); k++) {
-          const a = buf.getChannelData(k).slice(s0, s0 + n);
-          for (let i = 0; i < n; i++) { let m = g; if (i < fade) m *= i / fade; else if (i > n - fade) m *= (n - i) / fade; a[i] = clamp(a[i] * m, -1, 1); }
-          chs.push(a);
-        }
+        const chs = []; for (let k = 0; k < Math.min(2, buf.numberOfChannels); k++) chs.push(buf.getChannelData(k).slice(s0, s0 + n));
         return { chs, sr, n };
       } catch (err) { return null; } finally { try { ctx && ctx.close(); } catch (e) { } }
+    }
+    /* rekam real-time suara dari video (aman untuk video besar: hanya `len` detik yang masuk memori) */
+    async function captureSegment(start, len, prog) {
+      const cap = vid.captureStream || vid.mozCaptureStream; if (!AC() || !cap) return null;
+      const ac = mkCtx(); try { await ac.resume(); } catch (e) { }
+      const L = [], R = []; let node = null, sp = null, mute = null, got = 0, stereo = false;
+      try {
+        await seekTo(start); await vid.play();
+        const st = cap.call(vid); let tr = st.getAudioTracks();
+        for (let i = 0; i < 10 && !tr.length; i++) { await sleep(60); tr = st.getAudioTracks(); }
+        if (!tr.length) return null;
+        node = ac.createMediaStreamSource(new MediaStream([tr[0]]));
+        sp = ac.createScriptProcessor(4096, 2, 2); mute = ac.createGain(); mute.gain.value = 0;
+        sp.onaudioprocess = e => {
+          const b = e.inputBuffer, l = b.getChannelData(0); L.push(l.slice()); got += l.length;
+          if (b.numberOfChannels > 1) { stereo = true; R.push(b.getChannelData(1).slice()); } else R.push(l.slice());
+        };
+        node.connect(sp); sp.connect(mute); mute.connect(ac.destination);
+        const t0 = performance.now();
+        await new Promise(done => { const tick = () => {
+          const el = (performance.now() - t0) / 1000; prog('Merekam suara dari video… ' + Math.min(len, el).toFixed(1) + '/' + len.toFixed(1) + ' dtk', el / len);
+          if (cancel || el >= len + .2 || vid.ended) done(); else setTimeout(tick, 100);
+        }; tick(); });
+      } finally {
+        vid.pause(); try { sp && (sp.onaudioprocess = null); node && node.disconnect(); sp && sp.disconnect(); } catch (e) { }
+        try { ac.close(); } catch (e) { }
+      }
+      chk();
+      const n = Math.min(Math.floor(len * ac.sampleRate), got); if (n <= 0) return null;
+      const cat1 = list => { const o = new Float32Array(got); let p = 0; list.forEach(a => { o.set(a, p); p += a.length; }); return o.subarray(0, n).slice(); };
+      return { chs: stereo ? [cat1(L), cat1(R)] : [cat1(L)], sr: ac.sampleRate, n };
+    }
+    /* hasil: {audio} | {audio:null, why} */
+    async function prepareAudio(start, len, prog) {
+      const mode = q('#sv-am').value; if (mode === 'none') return { audio: null };
+      if (mode === 'file') {
+        const f = q('#sv-af').files[0]; if (!f) return { audio: null, why: 'Belum ada file audio dipilih, hasil dibuat tanpa suara.' };
+        prog('Membaca file audio…', .3);
+        const a = await decodeSegment(f, 0, len);
+        return a && peakOf(a.chs) > 1e-4 ? { audio: finishAudio(a) } : { audio: null, why: 'File audio tidak bisa dibaca di perangkat ini (coba MP3/M4A/WAV), hasil dibuat tanpa suara.' };
+      }
+      let a = null;
+      if (vfile.size <= SV_DECODE_MAX) { prog('Membaca suara dari video…', .3); a = await decodeSegment(vfile, start, len); }
+      chk();
+      if (!a || !(peakOf(a.chs) > 1e-4)) { a = null; try { a = await captureSegment(start, len, prog); } catch (e) { if (e.message === 'CANCEL') throw e; a = null; } }
+      if (a && peakOf(a.chs) > 1e-4) return { audio: finishAudio(a) };
+      return { audio: null, why: 'Bagian video ini tidak punya suara yang terbaca, jadi hasil dibuat tanpa suara. Pilih "File audio sendiri" untuk menambah suara.' };
     }
 
     /* ---------- WebP animasi ---------- */
@@ -1584,15 +1776,16 @@ registerSub('video', {
       const wc = document.createElement('canvas'); wc.width = wc.height = 512; const wx = wc.getContext('2d'), cache = {};
       const sample = async qv => {
         if (cache[qv]) return cache[qv]; let tot = 0;
-        for (const f of [.1, .5, .9]) { await seekTo(start + len * f); compose(wx); const b = await WA.toWebp(wc, qv); if (!b) throw new Error('NOWEBP'); tot += b.size; }
+        for (const f of [.1, .5, .9]) { chk(); await seekTo(start + len * f); compose(wx); const b = await WA.toWebp(wc, qv); if (!b) throw new Error('NOWEBP'); tot += b.size; }
         return cache[qv] = tot / 3;
       };
       let idx = SV_LADDER.length - 1, eff = len;
+      prog('Menentukan kualitas stiker…', 0);
       for (let i = 0; i < SV_LADDER.length; i++) { const [fps, qv] = SV_LADDER[i]; if ((await sample(qv) + 60) * Math.round(len * fps) * 1.05 <= SV_BUDGET) { idx = i; break; } if (i === SV_LADDER.length - 1) { const [f2, q2] = SV_LADDER[i]; eff = Math.max(1, Math.floor(len * SV_BUDGET / ((await sample(q2) + 60) * Math.round(len * f2) * 1.05) * 2) / 2); } }
       for (let attempt = 0; attempt < 5; attempt++) {
         const [fps, qv] = SV_LADDER[idx], N = Math.max(2, Math.round(eff * fps)), dur = Math.round(1000 / fps), frames = [];
         for (let i = 0; i < N; i++) {
-          prog('Mengambil frame ' + (i + 1) + '/' + N + ' (' + fps + ' fps, kualitas ' + Math.round(qv * 100) + ')');
+          chk(); prog('Stiker: frame ' + (i + 1) + '/' + N + ' (' + fps + ' fps)' + (attempt ? ' · percobaan ' + (attempt + 1) : ''), i / N);
           await seekTo(start + i / fps); compose(wx);
           const b = await WA.toWebp(wc, qv); if (!b) throw new Error('NOWEBP');
           frames.push({ u8: await WA.bytes(b), dur });
@@ -1604,117 +1797,250 @@ registerSub('video', {
       }
     }
 
-    /* ---------- MP4 bersuara (rekam real-time) ---------- */
+    /* ---------- audio -> trek MP4 (AAC lewat WebCodecs bila ada, jika tidak MP3 lewat lamejs) ---------- */
+    async function audioTrack(audio, lame) {
+      if (window.AudioEncoder && window.AudioData) {
+        try {
+          const ch = audio.chs.length, sr = audio.sr, cfg = { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 128000 };
+          const sup = await AudioEncoder.isConfigSupported(cfg);
+          if (sup && sup.supported) {
+            const out = []; let bad = null;
+            const enc = new AudioEncoder({ output: ck => { const d = new Uint8Array(ck.byteLength); ck.copyTo(d); out.push(d); }, error: e => { bad = e; } });
+            enc.configure(cfg);
+            const step = 8192;
+            for (let i = 0; i < audio.n && !bad; i += step) {
+              const m = Math.min(step, audio.n - i), buf = new Float32Array(m * ch);
+              for (let k = 0; k < ch; k++) buf.set(audio.chs[k].subarray(i, i + m), k * m);
+              const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: m, numberOfChannels: ch, timestamp: Math.round(i * 1e6 / sr), data: buf });
+              enc.encode(ad); ad.close();
+              while (enc.encodeQueueSize > 6) await sleep(4);
+            }
+            if (!bad) await enc.flush();
+            try { enc.close(); } catch (e) { }
+            if (!bad && out.length) return { codec: 'aac', sr, ch, asc: MP4.ascFor(sr, ch), samples: out.map(d => ({ d, dur: 1024 })) };
+          }
+        } catch (e) { /* lanjut ke MP3 */ }
+      }
+      if (lame) {
+        try {
+          const m = mp3Bytes(lame, audio), sp = MP4.splitMp3(m.bytes);
+          if (sp.frames.length) return { codec: 'mp3', sr: sp.sr, ch: sp.ch, samples: sp.frames.map(d => ({ d, dur: 1152 })) };
+        } catch (e) { }
+      }
+      return null;
+    }
+
+    /* ---------- MP4 bersuara: H.264 lewat WebCodecs + muxer sendiri (hasil MP4 sungguhan) ---------- */
+    const mp4Ok = () => !!(window.VideoEncoder && window.VideoFrame);
+    async function makeMp4(start, len, audio, lame, prog) {
+      if (!mp4Ok()) return null;
+      const FPS = 30, S = 512;
+      const cfg = { codec: 'avc1.42E01F', width: S, height: S, bitrate: 1500000, framerate: FPS, avc: { format: 'avc' } };
+      let sup; try { sup = await VideoEncoder.isConfigSupported(cfg); } catch (e) { return null; }
+      if (!sup || !sup.supported) return null;
+      const vs = []; let avcC = null, bad = null;
+      const enc = new VideoEncoder({
+        output: (ck, meta) => {
+          const d = new Uint8Array(ck.byteLength); ck.copyTo(d); vs.push({ d, ts: ck.timestamp, key: ck.type === 'key' });
+          const ds = meta && meta.decoderConfig && meta.decoderConfig.description;
+          if (ds && !avcC) avcC = ds instanceof ArrayBuffer ? new Uint8Array(ds.slice(0)) : new Uint8Array(ds.buffer, ds.byteOffset, ds.byteLength).slice();
+        },
+        error: e => { bad = e; }
+      });
+      enc.configure(cfg);
+      const oc = document.createElement('canvas'), tc = document.createElement('canvas'); oc.width = oc.height = tc.width = tc.height = S;
+      const ox = oc.getContext('2d'), tx = tc.getContext('2d');
+      const draw = () => { ox.fillStyle = '#000'; ox.fillRect(0, 0, S, S); tx.clearRect(0, 0, S, S); compose(tx); ox.drawImage(tc, 0, 0); };
+      try {
+        await seekTo(start); draw(); await vid.play();
+        let last = -1, first = -1, n = 0; const t0 = performance.now();
+        await new Promise(done => { const tick = () => {
+          if (cancel || bad) return done();
+          const t = vid.currentTime - start, wall = (performance.now() - t0) / 1000;
+          if (t >= len || vid.ended || wall > len + 6) return done();
+          if (vid.readyState >= 2 && t - last >= 1 / FPS - .004 && enc.encodeQueueSize < 10) {
+            draw();
+            if (first < 0) first = t;
+            const fr = new VideoFrame(oc, { timestamp: Math.round(Math.max(0, t - first) * 1e6) });
+            try { enc.encode(fr, { keyFrame: n % 60 === 0 }); } catch (e) { bad = e; } fr.close(); last = t; n++;
+          }
+          prog('Video MP4: ' + Math.min(len, Math.max(0, t)).toFixed(1) + '/' + len.toFixed(1) + ' dtk', t / len);
+          requestAnimationFrame(tick);
+        }; tick(); });
+      } finally { vid.pause(); }
+      chk();
+      if (!bad) { try { await enc.flush(); } catch (e) { bad = e; } }
+      try { enc.close(); } catch (e) { }
+      if (bad || vs.length < 2) return null;
+      let samples = vs;
+      if (!avcC) { const r = MP4.annexbToAvcc(vs); samples = r.samples; avcC = r.avcC; }
+      /* durasi per sampel dari selisih timestamp (skala 90 kHz), tanpa drift */
+      const TS = 90000, pos = samples.map(s => Math.round(s.ts * TS / 1e6));
+      samples = samples.map((s, i) => ({ d: s.d, key: s.key, dur: i < samples.length - 1 ? Math.max(1, pos[i + 1] - pos[i]) : 0 }));
+      samples[samples.length - 1].dur = samples.length > 1 ? samples[samples.length - 2].dur : Math.round(TS / FPS);
+      prog('Menyusun file MP4…', .95);
+      const at = audio ? await audioTrack(audio, lame) : null;
+      const u8 = MP4.mux({ w: S, h: S, ts: TS, avcC, samples }, at);
+      return { blob: new Blob([u8], { type: 'video/mp4' }), type: 'video/mp4', ext: 'mp4', audioCodec: at ? at.codec : null };
+    }
+
+    /* ---------- cadangan: rekam real-time (MediaRecorder) bila WebCodecs tidak ada ---------- */
     async function recordVideo(start, len, audio, prog) {
       if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
       /* MP4 hanya dipakai bila H.264 + AAC (satu-satunya yang diterima WhatsApp); 'video/mp4' polos bisa berisi VP9 sehingga tidak dipakai */
       const mimes = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
       const mime = mimes.find(m => MediaRecorder.isTypeSupported(m)); if (!mime) return null;
-      const oc = document.createElement('canvas'); oc.width = oc.height = 512; const ox = oc.getContext('2d');
+      const oc = document.createElement('canvas'); oc.width = oc.height = 512; const ox = oc.getContext('2d'), tc = document.createElement('canvas'); tc.width = tc.height = 512;
       const stream = oc.captureStream(30); let ac = null, node = null;
       if (audio && AC()) {
-        ac = new (AC())(); try { await ac.resume(); } catch (e) { }
+        ac = mkCtx(); try { await ac.resume(); } catch (e) { }
         const buf = ac.createBuffer(audio.chs.length, audio.n, audio.sr); audio.chs.forEach((d, i) => buf.copyToChannel(d, i));
         node = ac.createBufferSource(); node.buffer = buf; const dest = ac.createMediaStreamDestination(); node.connect(dest); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
       }
-      /* latar hitam untuk video (MP4 tidak punya transparansi) */
-      const frame = () => { ox.fillStyle = '#000'; ox.fillRect(0, 0, 512, 512); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d')); ox.drawImage(t, 0, 0); };
+      const frame = () => { ox.fillStyle = '#000'; ox.fillRect(0, 0, 512, 512); const t = tc.getContext('2d'); t.clearRect(0, 0, 512, 512); compose(t); ox.drawImage(tc, 0, 0); };
       const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1500000, audioBitsPerSecond: 128000 }), parts = [];
       rec.ondataavailable = e => e.data && e.data.size && parts.push(e.data);
       const stopped = new Promise(ok => rec.onstop = ok);
       await seekTo(start); frame(); rec.start(250);
       try { await vid.play(); } catch (e) { rec.stop(); throw new Error('Browser menolak memutar video untuk perekaman'); }
       node && node.start(); const t0 = performance.now();
-      await new Promise(done => { const tick = () => { const el = (performance.now() - t0) / 1000; frame(); prog('Merekam video bersuara… ' + Math.min(len, el).toFixed(1) + '/' + len.toFixed(1) + ' dtk'); if (el >= len || vid.ended) done(); else requestAnimationFrame(tick); }; tick(); });
+      await new Promise(done => { const tick = () => { const el = (performance.now() - t0) / 1000; frame(); prog('Merekam video bersuara… ' + Math.min(len, el).toFixed(1) + '/' + len.toFixed(1) + ' dtk', el / len); if (cancel || el >= len || vid.ended) done(); else requestAnimationFrame(tick); }; tick(); });
       vid.pause(); try { node && node.stop(); } catch (e) { } rec.stop(); await stopped; try { ac && ac.close(); } catch (e) { }
-      const type = mime.split(';')[0]; return { blob: new Blob(parts, { type }), type, ext: type === 'video/mp4' ? 'mp4' : 'webm' };
+      chk();
+      const type = mime.split(';')[0]; return { blob: new Blob(parts, { type }), type, ext: type === 'video/mp4' ? 'mp4' : 'webm', audioCodec: audio ? 'rec' : null };
     }
 
     /* ---------- pratinjau ---------- */
     q('#sv-prev').onclick = async () => {
-      if (!D || busy) return; const start = +q('#sv-s').value, len = lenNow(); setBusy(true); previewing = true;
-      const audio = await prepareAudio(start, len); let ac = null, node = null;
+      if (!D || busy) return; const start = +q('#sv-s').value, len = lenNow(); setBusy(true); previewing = true; cancel = false;
+      let ac = null, node = null, usedVideoAudio = false;
       try {
         await seekTo(start);
-        if (audio && AC()) { ac = new (AC())(); await ac.resume(); const b = ac.createBuffer(audio.chs.length, audio.n, audio.sr); audio.chs.forEach((d, i) => b.copyToChannel(d, i)); node = ac.createBufferSource(); node.buffer = b; node.connect(ac.destination); }
-        await vid.play(); node && node.start(); const t0 = performance.now();
-        await new Promise(done => { const tick = () => { compose(c); if ((performance.now() - t0) / 1000 >= len || vid.ended) done(); else requestAnimationFrame(tick); }; tick(); });
+        const mode = q('#sv-am').value, vol = +q('#sv-v').value / 100;
+        if (mode === 'video') { vid.muted = false; vid.volume = clamp(vol, 0, 1); usedVideoAudio = true; }
+        else if (mode === 'file' && q('#sv-af').files[0] && AC()) {
+          const a = await decodeSegment(q('#sv-af').files[0], 0, len);
+          if (a) { finishAudio(a); ac = mkCtx(); await ac.resume(); const b = ac.createBuffer(a.chs.length, a.n, a.sr); a.chs.forEach((d, i) => b.copyToChannel(d, i)); node = ac.createBufferSource(); node.buffer = b; node.connect(ac.destination); }
+        }
+        try { await vid.play(); } catch (e) { if (usedVideoAudio) { vid.muted = true; await vid.play(); toast('Browser menahan suara pratinjau, putar tanpa suara.'); } else throw e; }
+        node && node.start(); const t0 = performance.now();
+        await new Promise(done => { const tick = () => { compose(c); if (cancel || (performance.now() - t0) / 1000 >= len || vid.ended) done(); else requestAnimationFrame(tick); }; tick(); });
       } catch (err) { toast('Pratinjau gagal: ' + err.message); }
-      vid.pause(); try { node && node.stop(); ac && ac.close(); } catch (e) { }
-      previewing = false; setBusy(false); showStart();
+      vid.pause(); vid.muted = true; try { node && node.stop(); ac && ac.close(); } catch (e) { }
+      previewing = false; cancel = false; setBusy(false); showStart();
     };
 
     /* ---------- hasil ---------- */
-    function item(title, blob, name, preview) {
+    const fileOf = (blob, name, asSticker) => new File([blob], name, { type: asSticker ? 'image/webp' : blob.type });
+    async function sendFile(blob, name, title, asSticker) {
+      /* WebP dikirim bertipe image/webp supaya WhatsApp membacanya sebagai stiker; audio/MP4 tetap file biasa */
+      if (await shareFiles([fileOf(blob, name, asSticker)], title, { wa: true })) return true;
+      download(blob, name); toast('Bagikan langsung tidak tersedia di perangkat ini, file disimpan. Buka WhatsApp lalu lampirkan file-nya.'); return false;
+    }
+    function item(title, blob, name, preview, note) {
       const u = URL.createObjectURL(blob); urls.push(u);
       const d = document.createElement('div'); d.className = 'tb-card';
-      d.innerHTML = `<b>${esc(title)}</b> <span class="tb-note">${esc(name)} · ${WA.kb(blob.size)}</span><div style="margin:8px 0" class="sv-pv">${preview(u)}</div><div class="tb-row"></div>`;
+      d.innerHTML = `<b>${esc(title)}</b> <span class="tb-note">${esc(name)} · ${WA.kb(blob.size)}</span><div style="margin:8px 0" class="sv-pv">${preview(u)}</div>${note ? `<p class="tb-note" style="margin:0 0 8px">${esc(note)}</p>` : ''}<div class="tb-row"></div>`;
       const row = d.querySelector('.tb-row');
       const b1 = document.createElement('button'); b1.className = 'tb-btn'; b1.textContent = 'Unduh'; b1.onclick = () => download(blob, name);
-      const isSt = blob.type === 'image/webp', isAu = /^audio\//.test(blob.type);
-      const b2 = document.createElement('button'); b2.className = 'tb-btn alt';
-      b2.textContent = isSt ? 'Kirim sebagai stiker ke WhatsApp' : isAu ? 'Kirim audio ke WhatsApp' : 'Bagikan sebagai video (bukan stiker)';
-      b2.onclick = async () => {
-        /* WebP dikirim dengan tipe image/webp supaya WhatsApp membacanya sebagai stiker; MP4/WebM tetap video biasa */
-        const f = new File([blob], name, { type: isSt ? 'image/webp' : blob.type });
-        if (!(await shareFiles([f], title, { wa: true }))) { download(blob, name); toast('Bagikan langsung tidak tersedia, file disimpan. Buka WhatsApp lalu lampirkan file-nya.'); }
-        else if (isSt) toast('Pilih WhatsApp lalu chat tujuan. Setelah itu kirim audionya (langkah 2).');
+      row.append(b1); q('#sv-res').appendChild(d); return d;
+    }
+    /* panel "Kirim ke WhatsApp": langkah berurutan stiker -> suara, atau video bersuara */
+    function sendCard(wb, w, aBlob, vRes) {
+      const d = document.createElement('div'); d.className = 'tb-card';
+      const mp4 = vRes && vRes.ext === 'mp4';
+      d.innerHTML = `<b>Kirim ke WhatsApp</b>
+        <p class="tb-note" style="margin:4px 0 10px">${aBlob ? 'Suara tidak bisa ditanam di dalam stiker WhatsApp, jadi kirim berurutan ke chat yang sama: <b>① stiker</b> lalu <b>② suara</b>.' : 'Kirim stikernya ke chat tujuan.'}</p>
+        <div class="tb-row"><button class="tb-btn" data-s="1" ${w.ok ? '' : 'disabled'}>① Kirim stiker</button>${aBlob ? '<button class="tb-btn alt" data-s="2">② Kirim suara</button>' : ''}${mp4 ? '<button class="tb-btn alt" data-s="3">🎬 Kirim sebagai video bersuara</button>' : ''}</div>
+        <p class="tb-note" data-m></p>`;
+      const m = d.querySelector('[data-m]'), b = n => d.querySelector('[data-s="' + n + '"]');
+      b(1).onclick = async () => {
+        if (!w.ok) { toast('Stiker di atas 500 KB, WhatsApp akan menolaknya'); return; }
+        if (await sendFile(wb, 'sticker-animasi.webp', 'Stiker', true)) {
+          b(1).textContent = '✓ Stiker dikirim'; b(1).classList.add('alt');
+          if (b(2)) { b(2).classList.remove('alt'); m.textContent = 'Sekarang kembali ke aplikasi ini lalu tekan ② Kirim suara, pilih chat yang sama.'; }
+        }
       };
-      row.append(b1, b2); q('#sv-res').appendChild(d); return d;
+      if (b(2)) b(2).onclick = async () => { if (await sendFile(aBlob, aBlob.type === 'audio/mpeg' ? 'suara-sticker.mp3' : 'suara-sticker.wav', 'Suara stiker', false)) { b(2).textContent = '✓ Suara dikirim'; b(2).classList.add('alt'); m.textContent = ''; } };
+      if (b(3)) b(3).onclick = async () => { if (await sendFile(vRes.blob, 'sticker-bersuara.mp4', 'Video bersuara', false)) m.textContent = 'Video ini tampil sebagai video di WhatsApp (bukan stiker), lengkap dengan suaranya.'; };
+      q('#sv-res').appendChild(d);
     }
     q('#sv-go').onclick = async () => {
-      if (!D || busy) return; ed.select(-1); setBusy(true); urls.forEach(URL.revokeObjectURL); urls = []; q('#sv-res').innerHTML = '';
+      if (!D || busy) return; ed.select(-1); cancel = false; setBusy(true); urls.forEach(URL.revokeObjectURL); urls = []; q('#sv-res').innerHTML = '';
       const start = +q('#sv-s').value, len = lenNow(), meta = getMeta(root, 'sv'), notes = [];
+      const wantMp4 = q('#sv-mp4').checked, sa = stage(0, .12), sw = stage(.12, .58), sm = stage(.58, .98);
       try {
-        info('Menyiapkan audio…'); const audio = await prepareAudio(start, len);
-        if (q('#sv-am').value !== 'none' && !audio) notes.push('Audio tidak bisa dibaca dari sumber ini, jadi hasil tanpa audio.');
-        const w = await buildAnimated(start, len, meta, info);
+        info('Menyiapkan suara…', 0);
+        const pa = await prepareAudio(start, len, sa), audio = pa.audio; chk();
+        if (pa.why) notes.push(pa.why);
+        const w = await buildAnimated(start, len, meta, sw); chk();
         const wb = new Blob([w.u8], { type: 'image/webp' });
-        const sd = item('1. Stiker animasi', wb, 'sticker-animasi.webp', u => `<div class="tb-chk" style="width:200px;border-radius:10px;overflow:hidden"><img id="sv-img" src="${u}" style="width:100%;display:block" alt="stiker animasi"></div>`);
-        const wd = document.createElement('div'); wd.innerHTML = waSendHtml('sv'); q('#sv-res').appendChild(wd.firstElementChild); waBind(root, 'sv', async () => w.ok ? wb : null);
+        /* MP3 dulu (dipakai file audio sekaligus trek MP4 bila AAC tidak ada) */
+        let lame = null, aBlob = null;
+        if (audio) {
+          info('Membuat file audio…', .6);
+          try { lame = await loadLame(); } catch (e) { lame = null; }
+          aBlob = lame ? (() => { try { return mp3Blob(lame, audio); } catch (e) { return null; } })() : null;
+          if (!aBlob) { aBlob = wavBlob(audio); notes.push('MP3 tidak bisa dibuat (pemuat MP3 tidak terjangkau), audio disimpan sebagai WAV.'); }
+        }
+        let vRes = null;
+        if (wantMp4) {
+          info('Menyiapkan video MP4…', .62);
+          try { vRes = await makeMp4(start, len, audio, lame, sm); } catch (e) { if (e.message === 'CANCEL') throw e; vRes = null; }
+          if (!vRes) { vRes = await recordVideo(start, len, audio, sm); }
+          /* MP4 jadi tapi tanpa suara (tidak ada encoder AAC dan MP3 tak termuat): coba rekam real-time, dipakai hanya bila hasilnya MP4 */
+          else if (audio && !vRes.audioCodec) { let alt = null; try { alt = await recordVideo(start, len, audio, sm); } catch (e) { if (e.message === 'CANCEL') throw e; } if (alt && alt.ext === 'mp4') vRes = alt; }
+          chk();
+          if (!vRes) notes.push('Perangkat ini tidak mendukung pembuatan video, bagian MP4 dilewati.');
+          else if (vRes.ext !== 'mp4') notes.push('Perangkat ini hanya bisa merekam WebM, format yang tidak diterima WhatsApp. Gunakan stiker + audio, atau buka tool ini di Chrome terbaru untuk MP4.');
+          else if (audio && vRes.audioCodec === null) notes.push('Video MP4 dibuat tanpa suara karena encoder audio tidak tersedia. Pakai audio terpisah (②).');
+        }
+        info('Menyusun hasil…', .99);
+
+        /* ringkasan + pratinjau yang menyatukan stiker dan suara */
+        const sum = document.createElement('div'); sum.className = 'tb-card';
+        const chips = [`Stiker ${num(w.dur, 1)} dtk · ${w.fps} fps · ${WA.kb(w.u8.length)}${w.ok ? ' ✓' : ' ⚠ >500 KB'}`];
+        if (aBlob) chips.push('Suara ' + (aBlob.type === 'audio/mpeg' ? 'MP3' : 'WAV') + ' · ' + WA.kb(aBlob.size));
+        if (vRes) chips.push('Video ' + vRes.ext.toUpperCase() + ' · ' + WA.kb(vRes.blob.size));
+        const su = URL.createObjectURL(wb); urls.push(su);
+        sum.innerHTML = `<b>✓ Sticker bersuara siap</b><div class="tb-row" style="margin:10px 0;align-items:flex-start"><div class="tb-chk sv-stage" style="width:180px;border-radius:12px;overflow:hidden;flex:none"><img src="${su}" style="width:100%;display:block" alt="stiker animasi"></div>
+          <div style="flex:1;min-width:160px">${chips.map(t => `<div class="tb-note" style="margin:0 0 4px">• ${esc(t)}</div>`).join('')}<div class="tb-row" style="margin-top:10px"><button class="tb-btn" data-play>${aBlob ? '▶ Putar stiker + suara' : '▶ Putar ulang'}</button></div></div></div>`;
+        let audioEl = null; if (aBlob) { audioEl = new Audio(URL.createObjectURL(aBlob)); urls.push(audioEl.src); audioEl.preload = 'auto'; }
+        sum.querySelector('[data-play]').onclick = () => {
+          const holder = sum.querySelector('.sv-stage'), im = document.createElement('img'); im.style.cssText = 'width:100%;display:block'; im.alt = 'stiker animasi';
+          im.src = su + '#' + Date.now(); holder.innerHTML = ''; holder.appendChild(im);
+          if (audioEl) { try { audioEl.currentTime = 0; const p = audioEl.play(); p && p.catch && p.catch(() => toast('Browser menahan suara. Putar audionya langsung di bawah.')); } catch (e) { } }
+        };
+        q('#sv-res').appendChild(sum);
+        sendCard(wb, w, aBlob, vRes);
+        const wd = document.createElement('div'); wd.innerHTML = waSendHtml('sv'); q('#sv-res').appendChild(wd.firstElementChild);
+        waBind(root, 'sv', async () => w.ok ? wb : null, aBlob && aBlob.type === 'audio/mpeg' ? async () => aBlob : null);
+
+        const sd = item('Stiker animasi', wb, 'sticker-animasi.webp', u => `<div class="tb-chk" style="width:160px;border-radius:10px;overflow:hidden"><img src="${u}" style="width:100%;display:block" alt="stiker animasi"></div>`);
         const sRow = sd.querySelector('.tb-row');
         if (pk.on) {
-          const ab = document.createElement('button'); ab.className = 'tb-btn'; ab.textContent = '➕ Tambah ke pack';
-          ab.onclick = async () => {
-            if (!w.ok) { toast('Stiker di atas 500 KB, WhatsApp akan menolaknya'); return; }
-            await seekTo(start); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d'));
-            if (pk.add(w.u8, await u8of(await trayPng(t)))) ab.disabled = true;
-            showStart();
-          };
-          sRow.insertBefore(ab, sRow.firstChild);
+          const addIt = async () => { await seekTo(start); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d')); const ok = pk.add(w.u8, await u8of(await trayPng(t))); showStart(); return ok; };
+          const ab = document.createElement('button'); ab.className = 'tb-btn alt'; ab.textContent = '➕ Tambah ke pack';
+          ab.onclick = async () => { if (!w.ok) { toast('Stiker di atas 500 KB, WhatsApp akan menolaknya'); return; } if (await addIt()) ab.disabled = true; };
+          sRow.appendChild(ab);
           const go = document.createElement('button'); go.className = 'tb-btn'; go.textContent = '📲 Jadikan stiker WhatsApp';
           go.onclick = async () => {
             if (!w.ok) { toast('Stiker di atas 500 KB, WhatsApp akan menolaknya'); return; }
-            if (!ab.disabled) { await seekTo(start); const t = document.createElement('canvas'); t.width = t.height = 512; compose(t.getContext('2d')); if (pk.add(w.u8, await u8of(await trayPng(t)))) ab.disabled = true; showStart(); }
+            if (!ab.disabled && (await addIt())) ab.disabled = true;
             const wa = q('#sv-wa'); if (wa) { wa.scrollIntoView({ block: 'center' }); wa.click(); }
           };
-          sRow.insertBefore(go, sRow.firstChild);
+          sRow.appendChild(go);
         }
-        notes.push(`Stiker: ${num(w.dur, 1)} dtk, ${w.fps} fps, ${WA.kb(w.u8.length)}${w.ok ? ' ✓' : ' ⚠ di atas 500 KB, pendekkan durasi'}.`);
-        let aBlob = null;
-        if (audio) {
-          info('Membuat file audio…');
-          try { aBlob = mp3Blob(await loadLame(), audio); } catch (e) { aBlob = wavBlob(audio); }
-          item('2. Audio', aBlob, aBlob.type === 'audio/mpeg' ? 'suara-sticker.mp3' : 'suara-sticker.wav', u => `<audio controls src="${u}" style="width:100%"></audio>`);
-          const play = document.createElement('button'); play.className = 'tb-btn alt'; play.textContent = '▶ Putar stiker + suara';
-          play.onclick = () => { const holder = q('#sv-img').parentNode, im = document.createElement('img'); im.style.cssText = 'width:100%;display:block'; im.src = URL.createObjectURL(wb); urls.push(im.src); holder.innerHTML = ''; holder.appendChild(im); const au = q('#sv-res audio'); au.currentTime = 0; au.play(); };
-          sRow.appendChild(play);
-        }
-        if (q('#sv-mp4').checked) {
-          const r = await recordVideo(start, len, audio, info);
-          if (r) {
-            item('3. Video bersuara', r.blob, 'sticker-bersuara.' + r.ext, u => `<video controls playsinline src="${u}" style="width:220px;border-radius:10px"></video>`);
-            if (r.ext !== 'mp4') notes.push('Perangkat ini hanya bisa merekam WebM, bukan MP4.');
-            notes.push('Video bersuara akan tampil sebagai VIDEO di WhatsApp, bukan stiker. Stiker WhatsApp tidak bisa membawa suara: kirim stiker (1) lalu audio (2) berurutan.');
-          } else notes.push('Perangkat ini tidak mendukung perekaman video, bagian MP4 dilewati.');
-        }
-        const nt = document.createElement('p'); nt.className = 'tb-note'; nt.innerHTML = notes.map(esc).join('<br>'); q('#sv-res').appendChild(nt);
+        if (aBlob) item('Suara', aBlob, aBlob.type === 'audio/mpeg' ? 'suara-sticker.mp3' : 'suara-sticker.wav', u => `<audio controls src="${u}" style="width:100%"></audio>`);
+        if (vRes) item('Video bersuara', vRes.blob, 'sticker-bersuara.' + vRes.ext, u => `<video controls playsinline src="${u}" style="width:220px;border-radius:10px"></video>`,
+          vRes.ext === 'mp4' ? 'Tampil sebagai video di WhatsApp (bukan stiker), gambar dan suara menyatu.' : '');
+        if (notes.length) { const nt = document.createElement('p'); nt.className = 'tb-note'; nt.innerHTML = notes.map(esc).join('<br>'); q('#sv-res').appendChild(nt); }
         info('Selesai ✓'); q('#sv-res').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } catch (err) {
-        const m = err.message === 'NOWEBP' ? 'Perangkat ini tidak bisa membuat WebP. Pakai Chrome/Edge/Firefox terbaru.' : 'Gagal: ' + err.message;
-        info(m); toast(m);
+        const m = err.message === 'CANCEL' ? 'Dibatalkan.' : err.message === 'NOWEBP' ? 'Perangkat ini tidak bisa membuat WebP. Pakai Chrome/Edge/Firefox terbaru.' : 'Gagal: ' + err.message;
+        info(m); if (err.message !== 'CANCEL') toast(m);
       }
-      setBusy(false); showStart();
+      vid.pause(); vid.muted = true; cancel = false; setBusy(false); showStart();
     };
   }
 });
