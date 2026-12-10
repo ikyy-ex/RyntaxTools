@@ -56,6 +56,7 @@ public class MusicNotifPlugin extends Plugin {
         o.put("granted", IslandOverlay.canDraw(getContext()));
         o.put("enabled", IslandOverlay.enabled(getContext()));
         o.put("seconds", IslandOverlay.seconds(getContext()));
+        o.put("top", IslandTopService.inst != null);
         call.resolve(o);
     }
 
@@ -71,6 +72,15 @@ public class MusicNotifPlugin extends Plugin {
     public void islandPermission(PluginCall call) {
         IslandOverlay.openPermission(getContext());
         call.resolve();
+    }
+
+    /** Buka Pengaturan Aksesibilitas (pengguna sendiri yang menyalakan IslandTopService). */
+    @PluginMethod
+    public void islandTopPermission(PluginCall call) {
+        try {
+            getContext().startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (Exception e) { call.reject("Tidak bisa membuka Pengaturan Aksesibilitas"); }
     }
 
     /** Tes: tampilkan kartu sekarang (juga saat aplikasi terbuka), lalu hilang sesuai "Lama tampil". */
