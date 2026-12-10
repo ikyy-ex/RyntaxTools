@@ -47,6 +47,40 @@ public class MusicNotifPlugin extends Plugin {
         }
     }
 
+    /** Status Dynamic Island luar aplikasi: izin overlay + pengaturan tersimpan. */
+    @PluginMethod
+    public void islandStatus(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("granted", IslandOverlay.canDraw(getContext()));
+        o.put("enabled", IslandOverlay.enabled(getContext()));
+        o.put("seconds", IslandOverlay.seconds(getContext()));
+        call.resolve(o);
+    }
+
+    @PluginMethod
+    public void islandConfig(PluginCall call) {
+        Boolean en = call.getBoolean("enabled", true);
+        Integer sec = call.getInt("seconds", 6);
+        IslandOverlay.save(getContext(), en == null || en, sec == null ? 6 : sec);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void islandPermission(PluginCall call) {
+        IslandOverlay.openPermission(getContext());
+        call.resolve();
+    }
+
+    /** Tes: tampilkan kartu sekarang (juga saat aplikasi terbuka), lalu hilang sesuai "Lama tampil". */
+    @PluginMethod
+    public void islandTest(PluginCall call) {
+        if (!IslandOverlay.canDraw(getContext())) { call.reject("Izin 'Tampil di atas aplikasi lain' belum diberikan"); return; }
+        IslandOverlay io = IslandOverlay.get(getContext());
+        io.set(call.getString("title", "Tes Dynamic Island"), call.getString("artist", "Ryntax Music"), null, 200000L, 12000L, true);
+        io.show(true);
+        call.resolve();
+    }
+
     @PluginMethod
     public void stop(PluginCall call) {
         try { getContext().stopService(new Intent(getContext(), MusicService.class)); } catch (Exception e) { /* abaikan */ }

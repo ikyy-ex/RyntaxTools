@@ -96,6 +96,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        MusicService.appVisible = true;
+        IslandOverlay.get(this).hide(); /* di dalam aplikasi, Dynamic Island versi web yang dipakai */
         hideStatusBar();
     }
 
@@ -106,6 +108,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onPause() {
         super.onPause();
+        MusicService.appVisible = false;
         keepWebViewAlive();
     }
 

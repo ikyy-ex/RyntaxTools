@@ -50,6 +50,8 @@ public class MusicService extends Service {
     private WifiManager.WifiLock wifi;
     /** true selama lagu sedang diputar lewat service ini (dipakai MainActivity agar WebView tidak ikut dijeda saat layar mati). */
     static volatile boolean active = false;
+    /** true selama aplikasi sedang terbuka di layar; Dynamic Island luar-aplikasi hanya tampil saat false. */
+    static volatile boolean appVisible = true;
 
     /** Jaga CPU & Wi-Fi tetap hidup selama lagu diputar agar tidak berhenti saat layar HP mati. */
     private void keepAwake(boolean on) {
@@ -106,9 +108,13 @@ public class MusicService extends Service {
             cover = nz(i.getStringExtra("cover"));
             durMs = i.getLongExtra("durMs", 0);
             posMs = i.getLongExtra("posMs", 0);
+            boolean wasPlaying = playing;
+            String oldKey = title + "|" + artist;
             playing = i.getBooleanExtra("playing", false);
             if (!cover.equals(artUrl)) { art = null; artUrl = cover; loadArt(cover); }
             render();
+            /* Dynamic Island luar aplikasi: muncul saat lagu berganti atau mulai diputar */
+            if (!(title + "|" + artist).equals(oldKey) || (playing && !wasPlaying)) IslandOverlay.get(this).show(false);
         } else if (!started) {
             /* dihidupkan ulang sistem tanpa data: tidak ada yang ditampilkan */
             stopSelf();
@@ -168,6 +174,7 @@ public class MusicService extends Service {
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, durMs > 0 ? durMs : -1);
         if (shown != null) md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, shown);
         session.setMetadata(md.build());
+        IslandOverlay.get(this).set(title, artist, shown, durMs, posMs, playing);
         long acts = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                 | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO;
         session.setPlaybackState(new PlaybackState.Builder().setActions(acts)
@@ -200,6 +207,7 @@ public class MusicService extends Service {
     @Override
     public void onDestroy() {
         active = false;
+        IslandOverlay.get(this).hide();
         keepAwake(false);
         try { session.setActive(false); session.release(); } catch (Exception e) { /* abaikan */ }
         super.onDestroy();
