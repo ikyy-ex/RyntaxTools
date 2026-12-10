@@ -5716,10 +5716,11 @@ const RM = (() => {
       const t = S.queue[S.idx];
       if (!npnOn() || !t || (!S.playing && !S.loading && !audio.getAttribute('src'))) { RxNotif.nowPlaying(null); return; }
       npLast = { pos: audio.currentTime || 0, at: Date.now() }; npDur = dur();
-      RxNotif.nowPlaying(PF.saver ? Object.assign({}, t, { cover: '', coverLg: '' }) : t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: audio.currentTime || 0 });
+      RxNotif.nowPlaying(PF.saver ? Object.assign({}, t, { cover: '', coverLg: '' }) : t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: audio.currentTime || 0, liked: !!L.liked(t.id) });
     } catch (e) { /* abaikan */ }
   }
-  window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'play') { if (audio.paused) toggle(); } else if (a === 'pause') { if (!audio.paused) toggle(); } else if (a === 'seek') seek(+e.pos || 0); else if (a === 'next') next(false); else if (a === 'prev') prev(); });
+  window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'play') { if (audio.paused) toggle(); } else if (a === 'pause') { if (!audio.paused) toggle(); } else if (a === 'seek') seek(+e.pos || 0); else if (a === 'next') next(false); else if (a === 'prev') prev(); else if (a === 'like') { const t = cur(); if (t) L.like(t); } });
+  subs.add(k => { if (k === 'lib') npnSync(); });
   document.addEventListener('visibilitychange', () => { npnSync(); if (!document.hidden && V.isl !== undefined) { V.isl = undefined; if (typeof inLib === 'function' && inLib('settings')) render(); } });
 
   /* ===================== API musik ===================== */
@@ -6181,84 +6182,191 @@ body.rm-on .rm{padding-bottom:9.5rem}
 
   subs.add(k => { if (k === 'state' || k === 'track') npnSync(); else if (k === 'time' && S.playing && Math.abs((audio.currentTime || 0) - (npLast.pos + (Date.now() - npLast.at) / 1000)) > 2.5) npnSync(); });
   /* ===================== DYNAMIC ISLAND =====================
-     Kartu pemutar melayang di atas layar (gaya Dynamic Island): muncul saat lagu berganti / mulai diputar,
-     berisi sampul, judul, artis, progres, dan tombol kontrol. Ketuk kartu untuk membuka pemutar penuh, geser ke atas untuk menutup. */
-  const DI = { el: null, t: 0, last: '', pl: null };
+     Dua bentuk: pil ringkas (sampul + gelombang) selama lagu diputar, dan kartu pemutar saat pil diketuk.
+     Bentuknya digerakkan pegas (spring) sehingga mulus dan bisa dibalik di tengah animasi.
+     Ketuk luar / geser ke atas pada kartu = kembali ke pil. Geser ke atas pada pil = sembunyikan. */
+  const DI = { el: null, mode: 'off', t: 0, idle: 0, raf: 0, ts: 0, last: '', pl: null, dismissed: false, sp: null };
+  const DIW = 140, DIH = 36, DICH = 176; /* lebar & tinggi pil, tinggi kartu (px) */
   const diOn = () => PF.island !== false;
+  const diCardW = () => Math.min(window.innerWidth - 10, 420);
+  const diClock = s => { s = Math.max(0, Math.floor(s || 0)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const diSvg = (b, s) => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>';
+  const DIP = {
+    prev: '<path d="M19 5.5v13L8.5 12z" fill="currentColor"/><path d="M5 5.5v13" stroke-width="2.6"/>',
+    next: '<path d="M5 5.5v13L15.5 12z" fill="currentColor"/><path d="M19 5.5v13" stroke-width="2.6"/>',
+    play: '<path d="M7.5 5v14L19 12z" fill="currentColor"/>',
+    pause: '<path d="M8 5v14M16 5v14" stroke-width="3.8" stroke-linecap="butt"/>',
+    add: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/>',
+    added: '<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',
+    out: '<circle cx="12" cy="10" r="2" fill="currentColor"/><path d="M12 14l3.5 6h-7z" fill="currentColor"/><path d="M7.5 15a6.5 6.5 0 1 1 9 0M5 18a10 10 0 1 1 14 0"/>',
+    cast: '<circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.7 18.3a9 9 0 0 1 0-12.6M18.3 5.7a9 9 0 0 1 0 12.6"/>'
+  };
   function diBuild() {
     if (DI.el) return DI.el;
     const st = document.createElement('style'); st.id = 'rm-di-css';
     st.textContent = `
-.rm-di{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);width:min(calc(100% - 20px),430px);z-index:2147483000;box-sizing:border-box;padding:14px 16px 10px;border-radius:32px;background:#000;color:#fff;border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.6);transform:translate(-50%,-150%) scale(.55);transform-origin:50% 0;opacity:0;pointer-events:none;transition:transform .5s cubic-bezier(.2,1.1,.3,1),opacity .25s ease;touch-action:pan-x;-webkit-tap-highlight-color:transparent;font-family:inherit}
-.rm-di.show{transform:translate(-50%,0) scale(1);opacity:1;pointer-events:auto}
-.rm-di-top{display:flex;align-items:center;gap:14px;cursor:pointer}
-.rm-di-cv{flex:none;width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#a855f7) center/cover no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-.rm-di-tt{flex:1;min-width:0}
-.rm-di-tt b{display:block;font-size:1.1rem;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rm-di-tt span{display:block;font-size:.92rem;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.rm-di-hp{flex:none;align-self:flex-start;color:#fff;opacity:.95}
-.rm-di-pr{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.78rem;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums}
+.rm-di{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:2147483000;width:140px;height:36px;border-radius:18px;overflow:hidden;background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 10px 30px rgba(0,0,0,.38);transform:translateX(-50%);transform-origin:50% 0;visibility:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit;contain:layout paint;cursor:pointer}
+.rm-di.card{cursor:default;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 22px 55px rgba(0,0,0,.55)}
+.rm-di button{border:0;background:transparent;color:#fff;padding:0;margin:0;display:grid;place-items:center;cursor:pointer;font:inherit;min-width:0;min-height:0;box-shadow:none}
+.rm-di-min{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 11px}
+.rm-di-mcv{width:23px;height:23px;border-radius:7px;background:linear-gradient(135deg,#6366f1,#a855f7) center/cover no-repeat}
+.rm-di-wv{display:flex;align-items:center;gap:2px;height:22px}
+.rm-di-wv i{width:2px;height:20px;border-radius:2px;background:#f4555c;transform:scaleY(.15);animation:rmdiwv .9s ease-in-out infinite alternate;animation-play-state:paused}
+.rm-di.playing .rm-di-wv i{animation-play-state:running}
+.rm-di-wv i:nth-child(1){animation-duration:.62s;animation-delay:-.2s}
+.rm-di-wv i:nth-child(2){animation-duration:.48s;animation-delay:-.4s}
+.rm-di-wv i:nth-child(3){animation-duration:.71s;animation-delay:-.1s}
+.rm-di-wv i:nth-child(4){animation-duration:.53s;animation-delay:-.33s}
+.rm-di-wv i:nth-child(5){animation-duration:.66s;animation-delay:-.55s}
+.rm-di-wv i:nth-child(6){animation-duration:.44s;animation-delay:-.15s}
+@keyframes rmdiwv{from{transform:scaleY(.16)}to{transform:scaleY(1)}}
+.rm-di-max{position:absolute;left:50%;top:0;height:176px;box-sizing:border-box;padding:25px 24px 0;transform-origin:50% 0}
+.rm-di-top{display:flex;align-items:flex-start;gap:12px;height:54px}
+.rm-di-cvw{position:relative;flex:none;width:54px;height:54px;cursor:pointer}
+.rm-di-cv{display:block;width:100%;height:100%;border-radius:13px;background:linear-gradient(135deg,#6366f1,#a855f7) center/cover no-repeat}
+.rm-di-badge{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;border:2px solid #000;background:#000 url("img/logo-192.png") center/cover no-repeat}
+.rm-di-tt{flex:1;min-width:0;padding-top:8px;cursor:pointer;text-align:left}
+.rm-di-tt b,.rm-di-tt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm-di-tt b{font-size:16px;font-weight:700;line-height:21px}
+.rm-di-tt span{font-size:13px;line-height:18px;color:rgba(255,255,255,.5)}
+.rm-di .rm-di-out{flex:none;width:30px;height:30px;color:rgba(255,255,255,.7)}
+.rm-di-pr{display:flex;align-items:center;gap:11px;margin-top:6px;height:18px;font-size:11px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
 .rm-di-bar{flex:1;height:18px;display:flex;align-items:center;cursor:pointer}
-.rm-di-bar>div{width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
-.rm-di-bar i{display:block;height:100%;width:0;border-radius:99px;background:#fff}
-.rm-di-ct{display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding:0 6px}
-.rm-di-ct button{width:46px;height:46px;border:0;border-radius:50%;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
-.rm-di-ct button:active{background:rgba(255,255,255,.14)}
-.rm-di-ct .pp{width:54px;height:54px}
-.rm-di-ct .on{color:#a5b4fc}
-@media (prefers-reduced-motion:reduce){.rm-di{transition:opacity .2s}}`;
+.rm-di-bar>div{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+.rm-di-bar i{display:block;height:100%;background:#fff;border-radius:4px;transform-origin:0 50%;transform:scaleX(0);transition:transform .25s linear}
+.rm-di-ct{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 0}
+.rm-di .rm-di-ct button{width:44px;height:44px;border-radius:50%;transition:transform .16s ease,background-color .16s ease}
+.rm-di .rm-di-ct button:active{transform:scale(.86);background:rgba(255,255,255,.12)}
+.rm-di button:focus-visible{outline:2px solid #fff;outline-offset:-2px}`;
     document.head.appendChild(st);
     const el = document.createElement('div'); el.className = 'rm-di'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Dynamic Island pemutar');
-    el.innerHTML = '<div class="rm-di-top" data-d="open"><span class="rm-di-cv"></span><div class="rm-di-tt"><b></b><span></span></div><span class="rm-di-hp"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span></div>' +
-      '<div class="rm-di-pr"><span class="cu">0:00</span><div class="rm-di-bar" data-d="seek"><div><i></i></div></div><span class="du">0:00</span></div>' +
-      '<div class="rm-di-ct"><button type="button" data-d="like" aria-label="Simpan ke Lagu Disukai"></button><button type="button" data-d="prev" aria-label="Sebelumnya">' + I('prev', 26) + '</button><button type="button" class="pp" data-d="pp" aria-label="Putar atau jeda"></button><button type="button" data-d="next" aria-label="Berikutnya">' + I('next', 26) + '</button><button type="button" data-d="open2" aria-label="Buka pemutar">' + I('expand', 22) + '</button></div>';
+    const btn = (d, label, ic, s, cls) => '<button type="button" data-d="' + d + '" aria-label="' + label + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + (ic ? diSvg(DIP[ic], s) : '') + '</button>';
+    el.innerHTML = '<div class="rm-di-min" data-d="expand" role="button" tabindex="0" aria-label="Perluas pemutar"><span class="rm-di-mcv"></span><span class="rm-di-wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>' +
+      '<div class="rm-di-max"><div class="rm-di-top"><span class="rm-di-cvw" data-d="open"><span class="rm-di-cv"></span><span class="rm-di-badge"></span></span><div class="rm-di-tt" data-d="open"><b></b><span></span></div>' + btn('open', 'Buka pemutar penuh', 'out', 24, 'rm-di-out') + '</div>' +
+      '<div class="rm-di-pr"><span class="cu">00:00</span><div class="rm-di-bar" data-d="seek"><div><i></i></div></div><span class="du">00:00</span></div>' +
+      '<div class="rm-di-ct">' + btn('like', 'Simpan ke Lagu Disukai') + btn('prev', 'Sebelumnya', 'prev', 27) + btn('pp', 'Putar atau jeda') + btn('next', 'Berikutnya', 'next', 27) + btn('share', 'Bagikan lagu', 'cast', 24) + '</div></div>';
+    let y0 = null, swiped = false;
+    el.addEventListener('pointerdown', e => { y0 = e.clientY; swiped = false; clearTimeout(DI.t); });
+    window.addEventListener('pointermove', e => {
+      if (y0 == null || e.clientY - y0 > -24) return;
+      y0 = null; swiped = true;
+      if (DI.mode === 'card') diMode('pill'); else { DI.dismissed = true; diMode('off'); }
+    });
+    el.addEventListener('pointerup', () => { y0 = null; diKeep(); });
+    el.addEventListener('pointercancel', () => { y0 = null; diKeep(); });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape') diMode('pill'); else if ((e.key === 'Enter' || e.key === ' ') && DI.mode === 'pill') { e.preventDefault(); diMode('card'); } });
     el.addEventListener('click', e => {
+      e.stopPropagation();
+      if (swiped) { swiped = false; return; }
+      if (DI.mode === 'pill') { diMode('card'); return; }
       const b = e.target.closest('[data-d]'); if (!b) return; const d = b.dataset.d, t = cur();
-      if (d === 'seek') { const r = b.getBoundingClientRect(), dd = dur(); if (dd && r.width) seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dd); diKeep(); return; }
-      if (d === 'open' || d === 'open2') { diHide(); openNp(); return; }
-      if (d === 'pp') toggle(); else if (d === 'next') next(false); else if (d === 'prev') prev(); else if (d === 'like' && t) L.like(t);
+      if (d === 'seek') { const r = b.getBoundingClientRect(), dd = dur(); if (dd && r.width) seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dd); }
+      else if (d === 'open') { diMode('off'); openNp(); return; }
+      else if (d === 'pp') toggle(); else if (d === 'next') next(false); else if (d === 'prev') prev(); else if (d === 'like' && t) L.like(t); else if (d === 'share') shareTrack(t);
       diKeep(); diPaint();
     });
-    let y0 = null;
-    el.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; clearTimeout(DI.t); }, { passive: true });
-    el.addEventListener('touchmove', e => { if (y0 != null && e.touches[0].clientY - y0 < -34) { y0 = null; diHide(); } }, { passive: true });
-    el.addEventListener('touchend', () => { y0 = null; diKeep(); }, { passive: true });
-    document.body.appendChild(el); DI.el = el; return el;
+    document.addEventListener('pointerdown', e => { if (DI.mode === 'card' && !el.contains(e.target)) diMode('pill'); }, true);
+    window.addEventListener('resize', () => { if (DI.mode !== 'off') diKick(); });
+    document.body.appendChild(el); DI.el = el;
+    /* x: nilai sekarang, v: kecepatan, to: tujuan */
+    const s = x => ({ x, v: 0, to: x });
+    DI.sp = { w: s(48), h: s(DIH), a: s(0), m: s(0) }; /* a = tampil, m = isi kartu */
+    return el;
+  }
+  /* Satu langkah pegas. resp = lama respons (detik), damp = redaman (1 = tanpa pantulan). */
+  function diSpring(p, resp, damp, dt) {
+    const k = Math.pow(2 * Math.PI / resp, 2), c = 4 * Math.PI * damp / resp;
+    p.v += (k * (p.to - p.x) - c * p.v) * dt; p.x += p.v * dt;
+  }
+  function diFrame(now) {
+    const el = DI.el, S2 = DI.sp, open = DI.mode === 'card';
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let left = Math.min(.05, DI.ts ? (now - DI.ts) / 1000 : 1 / 60); DI.ts = now;
+    const W = diCardW();
+    S2.w.to = DI.mode === 'card' ? W : DI.mode === 'pill' ? DIW : 48;
+    S2.h.to = open ? DICH : DIH;
+    S2.a.to = DI.mode === 'off' ? 0 : 1;
+    S2.m.to = open ? 1 : 0;
+    while (left > 0) {
+      const dt = Math.min(left, 1 / 240); left -= dt;
+      diSpring(S2.w, open ? .38 : .34, open ? .84 : .68, dt);
+      diSpring(S2.h, open ? .38 : .28, open ? .86 : .9, dt);
+      diSpring(S2.a, .3, 1, dt);
+      diSpring(S2.m, open ? .34 : .18, 1, dt);
+    }
+    const done = calm || Object.values(S2).every(p => Math.abs(p.to - p.x) < .002 * (Math.abs(p.to) + 1) && Math.abs(p.v) < .05 * (Math.abs(p.to) + 1));
+    if (done) Object.values(S2).forEach(p => { p.x = p.to; p.v = 0; });
+    const w = Math.max(36, S2.w.x), h = Math.max(30, S2.h.x), a = Math.min(1, Math.max(0, S2.a.x)), m = Math.min(1, Math.max(0, S2.m.x));
+    const grow = Math.min(1, Math.max(0, (h - DIH) / (DICH - DIH)));
+    el.style.width = w + 'px'; el.style.height = h + 'px';
+    el.style.borderRadius = Math.min(h / 2, 18 + grow * 24) + 'px';
+    el.style.opacity = a; el.style.transform = 'translateX(-50%) scale(' + (.7 + .3 * a) + ')';
+    el.style.visibility = done && DI.mode === 'off' ? 'hidden' : 'visible';
+    /* isi kartu: mengikuti ukuran wadah, muncul dari buram ke tajam */
+    const mx = el.querySelector('.rm-di-max'), mn = el.querySelector('.rm-di-min');
+    const cm = Math.min(1, Math.max(0, (m - .25) / .75));
+    mx.style.width = W + 'px';
+    mx.style.transform = 'translateX(-50%) scale(' + Math.min(1, w / W) + ')';
+    mx.style.opacity = cm; mx.style.filter = cm < .99 ? 'blur(' + (1 - cm) * 10 + 'px)' : 'none';
+    mx.style.visibility = cm > .01 ? 'visible' : 'hidden'; mx.style.pointerEvents = open ? 'auto' : 'none';
+    /* isi pil: baru muncul setelah kartu hampir selesai mengecil */
+    const pm = open ? Math.max(0, 1 - m * 5) : Math.min(1, Math.max(0, 1 - m * 4)) * Math.max(0, 1 - grow * 6);
+    mn.style.opacity = pm; mn.style.filter = pm < .99 ? 'blur(' + (1 - pm) * 6 + 'px)' : 'none';
+    mn.style.visibility = pm > .01 ? 'visible' : 'hidden'; mn.style.pointerEvents = open ? 'none' : 'auto';
+    if (done) { DI.raf = 0; DI.ts = 0; } else DI.raf = requestAnimationFrame(diFrame);
+  }
+  function diKick() { if (DI.el && !DI.raf) DI.raf = requestAnimationFrame(diFrame); }
+  function diMode(mode) {
+    if (!DI.el) { if (mode === 'off') return; diBuild(); }
+    clearTimeout(DI.t); DI.mode = mode;
+    DI.el.classList.toggle('card', mode === 'card');
+    if (mode !== 'off') diPaint();
+    diKick(); diKeep(); diIdle();
   }
   function diTime() {
-    const el = DI.el; if (!el || !el.classList.contains('show')) return;
+    const el = DI.el; if (!el || DI.mode !== 'card') return;
     const d = dur(), pos = audio.getAttribute('src') ? audio.currentTime || 0 : S.resumeAt || 0;
-    el.querySelector('.cu').textContent = fmt(pos); el.querySelector('.du').textContent = fmt(d);
-    el.querySelector('.rm-di-bar i').style.width = (d ? Math.min(100, pos / d * 100) : 0) + '%';
+    el.querySelector('.cu').textContent = diClock(pos); el.querySelector('.du').textContent = diClock(d);
+    el.querySelector('.rm-di-bar i').style.transform = 'scaleX(' + (d ? Math.min(1, pos / d) : 0) + ')';
   }
   function diPaint() {
     const el = DI.el, t = cur(); if (!el || !t) return;
     el.querySelector('.rm-di-tt b').textContent = t.title || 'Tanpa judul';
     el.querySelector('.rm-di-tt span').textContent = t.artist || 'Ryntax Music';
-    const cv = el.querySelector('.rm-di-cv'), u = !PF.saver && okImg(t.cover) ? t.cover : '';
-    cv.style.backgroundImage = u ? 'url("' + u.replace(/"/g, '%22') + '")' : '';
+    const u = !PF.saver && okImg(t.cover) ? 'url("' + t.cover.replace(/"/g, '%22') + '")' : '';
+    el.querySelector('.rm-di-cv').style.backgroundImage = u; el.querySelector('.rm-di-mcv').style.backgroundImage = u;
+    el.classList.toggle('playing', !!S.playing);
     const lk = !!L.liked(t.id), lb = el.querySelector('[data-d=like]');
-    lb.innerHTML = I(lk ? 'ccirc' : 'pcirc', 26); lb.classList.toggle('on', lk); lb.setAttribute('aria-pressed', lk);
-    el.querySelector('[data-d=pp]').innerHTML = S.loading && !S.err ? '<span class="is-busy" style="margin:0"></span>' : I(S.playing ? 'pause' : 'play', 30);
+    if (lb.dataset.v !== String(lk)) { lb.dataset.v = lk; lb.innerHTML = diSvg(DIP[lk ? 'added' : 'add'], 25); lb.setAttribute('aria-pressed', lk); }
+    const pp = el.querySelector('[data-d=pp]'), v = S.loading && !S.err ? 'busy' : S.playing ? 'pause' : 'play';
+    if (pp.dataset.v !== v) { pp.dataset.v = v; pp.innerHTML = v === 'busy' ? '<span class="is-busy" style="margin:0"></span>' : diSvg(DIP[v], 30); }
     diTime();
   }
-  function diHide() { clearTimeout(DI.t); if (DI.el) DI.el.classList.remove('show'); }
+  /* kartu menutup sendiri menjadi pil sesuai pengaturan (0 = tetap terbuka) */
   function diKeep() {
-    clearTimeout(DI.t); if (!DI.el || !DI.el.classList.contains('show')) return;
-    const sec = +PF.islandTime || 0; if (sec > 0) DI.t = setTimeout(diHide, sec * 1000);
-    else if (!S.playing) DI.t = setTimeout(diHide, 5000);
+    clearTimeout(DI.t); if (DI.mode !== 'card') return;
+    const sec = +PF.islandTime || 0; if (sec > 0) DI.t = setTimeout(() => diMode('pill'), sec * 1000);
+  }
+  /* dijeda cukup lama: pil disembunyikan */
+  function diIdle() {
+    if (S.playing || S.loading || DI.mode !== 'pill') { clearTimeout(DI.idle); DI.idle = 0; return; }
+    if (!DI.idle) DI.idle = setTimeout(() => { DI.idle = 0; if (!S.playing && DI.mode === 'pill') diMode('off'); }, 8000);
   }
   function diShow() {
-    if (!diOn() || !cur() || document.hidden || document.querySelector('.rm-np.open')) return;
-    const el = diBuild(); diPaint(); el.classList.add('show'); diKeep();
+    if (!diOn() || !cur() || DI.dismissed || document.querySelector('.rm-np.open')) return;
+    if (DI.mode === 'off') diMode('pill'); else diPaint();
   }
   subs.add(k => {
-    if (!diOn()) { if (DI.el) diHide(); return; }
-    const t = cur(); if (!t) return;
-    if (k === 'track') { if (t.id !== DI.last) { DI.last = t.id; diShow(); } else if (DI.el) diPaint(); }
-    else if (k === 'state') { const was = DI.pl; DI.pl = S.playing; if (S.playing && was === false) diShow(); else if (DI.el && DI.el.classList.contains('show')) { diPaint(); if (!S.playing) diKeep(); } if (was == null) DI.pl = S.playing; }
+    if (!diOn()) { diMode('off'); return; }
+    const t = cur(); if (!t) { diMode('off'); return; }
+    if (k === 'track') { if (t.id !== DI.last) { DI.last = t.id; DI.dismissed = false; if (S.playing || S.loading) diShow(); } diPaint(); }
+    else if (k === 'state') {
+      const was = DI.pl; DI.pl = !!S.playing;
+      if (S.playing && !was) { DI.dismissed = false; diShow(); }
+      diPaint(); diIdle();
+    }
     else if (k === 'time') diTime();
-    else if (k === 'lib' && DI.el) diPaint();
+    else if (k === 'lib') diPaint();
   });
   /* ===================== UI ===================== */
   const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
@@ -6383,7 +6491,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       if (st === null) return row('Island di luar aplikasi', 'Memeriksa status...', '');
       if (st === false) return row('Island di luar aplikasi', 'Butuh APK versi terbaru. Build ulang APK dari proyek ini agar fitur ini aktif.', '');
       const ok = !!st.granted, on = PF.islNative !== false;
-      return row('Island di luar aplikasi', 'Kartu pemutar melayang di atas aplikasi lain (WhatsApp, TikTok, layar utama) saat lagu berganti atau mulai diputar. Ketuk untuk membuka aplikasi, geser ke atas untuk menutup.', sw('data-set="isl"', on && ok, 'Island di luar aplikasi')) +
+      return row('Island di luar aplikasi', 'Pil pemutar di atas aplikasi lain (WhatsApp, TikTok, layar utama) selama lagu diputar. Ketuk untuk membuka kartu, geser ke atas untuk menutup.', sw('data-set="isl"', on && ok, 'Island di luar aplikasi')) +
         (ok ? '' : row('Izin tampil di atas aplikasi lain', 'Belum diberikan. Aktifkan izin ini untuk Ryntax Tools di pengaturan HP, lalu kembali ke aplikasi.', act('Beri izin', 'data-set="islperm"'))) +
         (ok ? row('Tes Island', 'Tampilkan kartu sekarang untuk melihat hasilnya.', act('Tes', 'data-set="isltest"')) : '');
     },
@@ -6417,8 +6525,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
           row('Sinkron akun', 'Simpan Pustaka (disukai, playlist) ke akunmu.', sw('data-set="sync"', on, 'Sinkron akun')) +
           row('Sinkronkan sekarang', esc(SYNC.msg || 'Perbarui Pustaka dari/ke akun.'), act('Sinkron', 'data-set="syncnow"')) +
           row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi. Juga menjaga lagu tetap jalan saat layar mati.', sw('data-set="npn"', npnOn(), 'Notifikasi pemutar')) +
-          row('Dynamic Island', 'Kartu pemutar melayang di bagian atas layar saat lagu berganti atau mulai diputar. Ketuk untuk membuka pemutar penuh, geser ke atas untuk menutup. Berlaku di dalam aplikasi.', tg('island', PF.island !== false, 'Dynamic Island')) +
-          (PF.island !== false ? stack('Lama tampil', 'Berapa lama Dynamic Island terlihat sebelum menyembunyikan diri.', seg('islandTime', [[3, '3 dtk'], [6, '6 dtk'], [12, '12 dtk'], [0, 'Selalu']], +PF.islandTime || 0)) : '') +
+          row('Dynamic Island', 'Pil kecil di bagian atas layar selama lagu diputar. Ketuk untuk membuka kartu pemutar, geser ke atas untuk menutup. Berlaku di dalam aplikasi.', tg('island', PF.island !== false, 'Dynamic Island')) +
+          (PF.island !== false ? stack('Kartu menutup otomatis', 'Berapa lama kartu terbuka sebelum kembali menjadi pil.', seg('islandTime', [[3, '3 dtk'], [6, '6 dtk'], [12, '12 dtk'], [0, 'Tidak']], +PF.islandTime || 0)) : '') +
           (window.RxNotif && RxNotif.native && RxNotif.native() ? VIEWS.islRows(row, sw, act) : '') +
           row('Tes notifikasi', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', act('Tes', 'data-set="npntest"'))) +
         sec('lib', 'Pustaka & penyimpanan',
@@ -6785,8 +6893,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
     try { if (navigator.share) { await navigator.share({ title: t.title, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(text + '\n' + url); Util.toast('Tautan lagu disalin'); } catch (e) { Util.toast('Gagal membagikan lagu'); }
   }
-  function openNp() { np.classList.add('open'); document.documentElement.style.overflow = 'hidden'; $('.rm-np-in', np).scrollTop = 0; paintPlayer('track'); loadLyrics(); setTimeout(() => { const b = $('[data-c=pp]', np); if (b) b.focus(); }, 30); }
-  function closeNp() { np.classList.remove('open'); document.documentElement.style.overflow = ''; if (LY.full) setLyFull(false); }
+  function openNp() { diMode('off'); np.classList.add('open'); document.documentElement.style.overflow = 'hidden'; $('.rm-np-in', np).scrollTop = 0; paintPlayer('track'); loadLyrics(); setTimeout(() => { const b = $('[data-c=pp]', np); if (b) b.focus(); }, 30); }
+  function closeNp() { np.classList.remove('open'); document.documentElement.style.overflow = ''; if (LY.full) setLyFull(false); if (S.playing) diShow(); }
   function pfSet(spec) {
     const i = spec.indexOf(':'), k = spec.slice(0, i), v = spec.slice(i + 1);
     if (k === 'quality') PF.quality = v;
@@ -6799,8 +6907,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
     else if (k === 'bg') PF.bg = !PF.bg;
     else if (k === 'stopEnd') { PF.stopEnd = !PF.stopEnd; Util.toast(PF.stopEnd ? 'Musik akan berhenti di akhir antrean' : 'Musik tidak akan berhenti sendiri'); }
     else if (k === 'skipErr') PF.skipErr = !PF.skipErr;
-    else if (k === 'island') { PF.island = !PF.island; if (!PF.island) diHide(); else setTimeout(diShow, 60); }
-    else if (k === 'islandTime') { PF.islandTime = +v || 0; setTimeout(diShow, 60); islPush(); }
+    else if (k === 'island') { PF.island = !PF.island; if (!PF.island) diMode('off'); else { DI.dismissed = false; setTimeout(diShow, 60); } }
+    else if (k === 'islandTime') { PF.islandTime = +v || 0; diKeep(); islPush(); }
     pfSave(); eqApply(); applyVol(); npnSync(); render();
   }
   function sleepSheet() {

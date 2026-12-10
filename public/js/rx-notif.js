@@ -168,7 +168,7 @@
      APK: notifikasi tetap di bilah notifikasi (tanpa bunyi) berisi judul + artis, dengan tombol Sebelumnya / Putar-Jeda / Berikutnya.
      Browser: notifikasi muncul saat tab disembunyikan (butuh izin notifikasi), tombol aksi diteruskan lewat service worker. */
   var MID = 770101, mSetup = null, mLast = '', mAsked = false;
-  function fire(act, pos) { try { window.dispatchEvent(new CustomEvent('rx-music-action', { detail: act, pos: pos })); } catch (e) { } }
+  function fire(act, pos) { try { var ev = new CustomEvent('rx-music-action', { detail: act }); ev.pos = pos; window.dispatchEvent(ev); } catch (e) { } }
   /* Plugin native "MusicNotif" (APK baru): notifikasi gaya pemutar dengan sampul, progres & tombol kontrol */
   var mnBad = false, mnLis = false, askedP = false;
   /* Minta izin sekali saja, hasilnya tidak menghalangi: Android sendiri yang menentukan notifikasi boleh tampil atau tidak. */
@@ -208,7 +208,7 @@
     if (mp) {
       ex = ex || {};
       permSoft().then(function () {
-        return mp.update({ title: t.title || 'Ryntax Music', artist: t.artist || '', cover: (function (u) { u = String(u || '').replace(/^http:\/\//, 'https://'); return /^https:/.test(u) ? u : ''; })(t.coverLg || t.cover), duration: +ex.duration || +t.duration || 0, position: +ex.position || 0, playing: !!playing });
+        return mp.update({ title: t.title || 'Ryntax Music', artist: t.artist || '', cover: (function (u) { u = String(u || '').replace(/^http:\/\//, 'https://'); return /^https:/.test(u) ? u : ''; })(t.coverLg || t.cover), duration: +ex.duration || +t.duration || 0, position: +ex.position || 0, playing: !!playing, liked: !!ex.liked });
       }).catch(function () { mnBad = true; mLast = ''; nowPlaying(t, playing, ex); }); /* APK lama tanpa plugin: pakai notifikasi biasa */
       return;
     }
