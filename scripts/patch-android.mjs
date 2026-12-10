@@ -150,3 +150,21 @@ if (fs.existsSync(stylesFile)) {
   }
 }
 console.log('✓ wallpaper APK (logo R)');
+
+/* 6. Ikon aplikasi (launcher): ganti ikon bawaan Capacitor dengan logo R.
+   File siap pakai ada di android-native/res (dibuat dari public/img/logo.png). */
+const iconSrc = path.join(root, 'android-native/res');
+if (fs.existsSync(iconSrc)) {
+  const copyDir = (from, to) => {
+    fs.mkdirSync(to, { recursive: true });
+    for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+      const s = path.join(from, e.name), d = path.join(to, e.name);
+      e.isDirectory() ? copyDir(s, d) : fs.copyFileSync(s, d);
+    }
+  };
+  /* hapus ikon vektor bawaan agar tidak bentrok dengan ikon logo R */
+  for (const f of ['drawable-v24/ic_launcher_foreground.xml', 'drawable/ic_launcher_background.xml', 'values/ic_launcher_background.xml'])
+    fs.rmSync(path.join(res, f), { force: true });
+  copyDir(iconSrc, res);
+  console.log('✓ ikon aplikasi (logo R)');
+}
