@@ -6205,7 +6205,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     if (DI.el) return DI.el;
     const st = document.createElement('style'); st.id = 'rm-di-css';
     st.textContent = `
-.rm-di{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:2147483000;width:140px;height:36px;border-radius:18px;overflow:hidden;background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 10px 30px rgba(0,0,0,.38);transform:translateX(-50%);transform-origin:50% 0;visibility:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit;contain:layout paint;cursor:pointer}
+.rm-di{position:fixed;left:50%;top:max(4px,calc((env(safe-area-inset-top,0px) - 36px) / 2));z-index:2147483000;width:140px;height:36px;border-radius:18px;overflow:hidden;background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 10px 30px rgba(0,0,0,.38);transform:translateX(-50%);transform-origin:50% 0;visibility:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit;contain:layout paint;cursor:pointer}
 .rm-di.card{cursor:default;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 22px 55px rgba(0,0,0,.55)}
 .rm-di button{border:0;background:transparent;color:#fff;padding:0;margin:0;display:grid;place-items:center;cursor:pointer;font:inherit;min-width:0;min-height:0;box-shadow:none}
 .rm-di-min{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 11px}
@@ -6493,6 +6493,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const ok = !!st.granted, on = PF.islNative !== false;
       return row('Island di luar aplikasi', 'Pil pemutar di atas aplikasi lain (WhatsApp, TikTok, layar utama) selama lagu diputar. Ketuk untuk membuka kartu, geser ke atas untuk menutup.', sw('data-set="isl"', on && ok, 'Island di luar aplikasi')) +
         (ok ? '' : row('Izin tampil di atas aplikasi lain', 'Belum diberikan. Aktifkan izin ini untuk Ryntax Tools di pengaturan HP, lalu kembali ke aplikasi.', act('Beri izin', 'data-set="islperm"'))) +
+        (ok ? row('Sejajar kamera', st.top ? 'Aktif. Matikan lewat Pengaturan Aksesibilitas HP.' : 'Naikkan pil ke posisi kamera. Nyalakan "Dynamic Island Ryntax" di Aksesibilitas; layanan ini tidak membaca isi layar.', act(st.top ? 'Atur' : 'Aktifkan', 'data-set="isltop"')) : '') +
         (ok ? row('Tes Island', 'Tampilkan kartu sekarang untuk melihat hasilnya.', act('Tes', 'data-set="isltest"')) : '');
     },
     settings() {
@@ -7016,6 +7017,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
         if (c === 'npntest') { try { const m = await RxNotif.testMusic(); alert(m); } catch (err) { alert('Tes gagal: ' + (err && err.message || err)); } }
         else if (c === 'isl') { PF.islNative = !(PF.islNative !== false); pfSave(); islPush(); if (PF.islNative && V.isl && !V.isl.granted) { try { RxNotif.island.permission(); } catch (er) { /* abaikan */ } } render(); }
         else if (c === 'islperm') { try { RxNotif.island.permission(); } catch (er) { Util.toast('Butuh APK versi terbaru'); } }
+        else if (c === 'isltop') { try { await RxNotif.island.topPermission(); } catch (er) { Util.toast('Butuh APK versi terbaru'); } }
         else if (c === 'isltest') { try { await RxNotif.island.test(cur() || null); } catch (er) { Util.toast((er && er.message) || 'Tes gagal'); } }
         else if (c === 'npn') { store.set('ryntax-music-notif', !npnOn()); npnSync(); render(); }
         else if (c === 'sync') { store.set('ryntax-music-sync', !SYNC.enabled()); if (SYNC.enabled()) SYNC.pull().catch(() => { }); else SYNC.msg = 'Sinkron dimatikan.'; render(); }
