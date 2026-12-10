@@ -1,0 +1,159 @@
+/* =====================================================================
+   RYNTAX STREAK & COINS REWARDS — css/rx-streak.css
+   Dark Liquid Glass Monochrome. Hanya gaya untuk kartu di Beranda,
+   modal detail, dan notifikasi Coins. Tidak mengubah gaya fitur lain.
+   ===================================================================== */
+.rxs{
+  --s-line:var(--gx-line, rgba(255,255,255,.16));
+  --s-line2:var(--gx-line-hi, rgba(255,255,255,.34));
+  --s-text:var(--gx-text, #f6f6f7);
+  --s-mut:var(--gx-mut, #a8acb1);
+  --s-faint:var(--gx-faint, #7f838a);
+  --s-glass:rgba(255,255,255,.06);
+  --s-glass2:rgba(255,255,255,.11);
+  position:relative; overflow:hidden; isolation:isolate;
+  color:var(--s-text);
+}
+.rxs::before{ /* kilau kaca */
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(120% 70% at 12% -10%, rgba(255,255,255,.14), transparent 55%),
+    radial-gradient(90% 60% at 100% 110%, rgba(255,255,255,.07), transparent 60%);
+}
+.rxs .rx-mh h2 i{font-size:1.25rem}
+.rxs .rx-mh p{color:var(--s-mut)}
+.rxs .rx-mh p b{color:var(--s-text)}
+
+/* bar status (pengganti kolom cari) */
+.rxs-stat{
+  display:flex; align-items:center; gap:12px; margin-top:12px; padding:10px 14px;
+  border-radius:20px; border:1px solid var(--s-line); background:var(--s-glass);
+  -webkit-backdrop-filter:blur(14px) saturate(140%); backdrop-filter:blur(14px) saturate(140%);
+}
+.rxs-flame{
+  flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-size:1.25rem;
+  background:linear-gradient(160deg,#fff,#b9bcc1); color:#101214; box-shadow:0 6px 20px rgba(255,255,255,.18);
+}
+.rxs-flame.off{background:var(--s-glass2); color:var(--s-mut); box-shadow:none}
+.rxs-sm{flex:1; min-width:0}
+.rxs-sm b{display:block; font-size:1.02rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rxs-sm small{display:block; color:var(--s-mut); font-size:.8rem; margin-top:2px}
+.rxs-bal{flex:none; text-align:right}
+.rxs-bal b{display:flex; align-items:center; gap:6px; justify-content:flex-end; font-size:1.05rem}
+.rxs-bal small{color:var(--s-mut); font-size:.74rem}
+
+.rxs-bar{height:7px; border-radius:99px; background:var(--s-glass2); overflow:hidden; margin-top:8px}
+.rxs-bar i{display:block; height:100%; width:0; border-radius:inherit;
+  background:linear-gradient(90deg,#7d8187,#fff); transition:width .7s cubic-bezier(.22,.9,.3,1)}
+
+/* tab (pengganti chip) */
+.rxs-tabs{display:flex; gap:8px; margin-top:12px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+.rxs-tabs::-webkit-scrollbar{display:none}
+.rxs-tab{
+  flex:none; display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:999px; cursor:pointer;
+  border:1px solid var(--s-line); background:transparent; color:var(--s-text); font:inherit; font-weight:600; font-size:.9rem;
+  transition:background .25s, color .25s, transform .2s;
+}
+.rxs-tab:active{transform:scale(.96)}
+.rxs-tab.on{background:#fff; color:#0b0c0d; border-color:#fff}
+
+/* kalender streak */
+.rxs-cal{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-top:12px}
+.rxs-day{
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  aspect-ratio:1/1.08; padding:6px 2px; border-radius:16px; overflow:hidden;
+  border:1px solid var(--s-line); background:linear-gradient(170deg,rgba(255,255,255,.10),rgba(255,255,255,.02));
+  color:var(--s-mut); text-align:center;
+}
+.rxs-day small{font-size:.66rem; letter-spacing:.04em; text-transform:uppercase; color:var(--s-faint)}
+.rxs-day i.ic{font-size:1.1rem}
+.rxs-day b{font-size:.9rem; color:var(--s-text)}
+.rxs-day.done{background:linear-gradient(170deg,#fff,#aeb1b6); color:#101214; border-color:#fff}
+.rxs-day.done small,.rxs-day.done b{color:#101214}
+.rxs-day.done::after{content:"\f00c"; font-family:"Font Awesome 6 Free"; font-weight:900; position:absolute; top:5px; right:7px; font-size:.62rem}
+.rxs-day.today{border-color:#fff; box-shadow:0 0 0 1px #fff inset, 0 0 22px rgba(255,255,255,.25); color:var(--s-text); animation:rxsPulse 2.2s ease-in-out infinite}
+.rxs-day.big{grid-column:span 1}
+.rxs-day.big i.ic{font-size:1.3rem}
+.rxs-day.big:not(.done){border-color:var(--s-line2)}
+.rxs-day.big:not(.done)::before{content:""; position:absolute; inset:0; background:radial-gradient(circle at 50% 0%, rgba(255,255,255,.2), transparent 65%)}
+@keyframes rxsPulse{50%{box-shadow:0 0 0 1px #fff inset, 0 0 32px rgba(255,255,255,.42)}}
+
+.rxs-prog{margin-top:12px}
+.rxs-prog .row{display:flex; justify-content:space-between; gap:8px; font-size:.85rem; color:var(--s-mut)}
+.rxs-prog .row b{color:var(--s-text)}
+.rxs-hint{margin:10px 2px 0; font-size:.8rem; color:var(--s-mut); line-height:1.45}
+
+/* daftar misi & achievement */
+.rxs-list{display:flex; flex-direction:column; gap:8px; margin-top:12px}
+.rxs-item{display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:16px; border:1px solid var(--s-line); background:var(--s-glass)}
+.rxs-item .ib{flex:none; width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:var(--s-glass2); color:var(--s-text)}
+.rxs-item.ok .ib{background:#fff; color:#101214}
+.rxs-item .tx{flex:1; min-width:0}
+.rxs-item .tx b{display:block; font-size:.92rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rxs-item .tx small{display:block; font-size:.76rem; color:var(--s-mut); margin-top:1px}
+.rxs-item .rw{flex:none; display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:99px; border:1px solid var(--s-line2); font-size:.8rem; font-weight:700}
+.rxs-item.ok .rw{background:#fff; color:#101214; border-color:#fff}
+.rxs-sec{margin:14px 2px 0; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; color:var(--s-faint); display:flex; justify-content:space-between}
+.rxs-sec:first-child{margin-top:12px}
+.rxs-empty{padding:18px 8px; text-align:center; color:var(--s-mut); font-size:.88rem}
+.rxs-cta{margin-top:12px; width:100%; justify-content:center}
+
+/* skeleton */
+.rxs-sk{height:64px; border-radius:18px; background:linear-gradient(100deg,var(--s-glass) 30%,var(--s-glass2) 50%,var(--s-glass) 70%); background-size:200% 100%; animation:rxsSk 1.3s linear infinite; margin-top:12px}
+@keyframes rxsSk{to{background-position:-200% 0}}
+
+/* modal detail & hadiah */
+.rxs-ov{position:fixed; inset:0; z-index:2000; display:flex; align-items:flex-end; justify-content:center; padding:0;
+  background:rgba(0,0,0,.62); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); animation:rxsFade .25s ease}
+.rxs-ov.center{align-items:center; padding:20px}
+@keyframes rxsFade{from{opacity:0}}
+.rxs-sheet{
+  width:min(560px,100%); max-height:86vh; overflow:auto; padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+  border-radius:26px 26px 0 0; border:1px solid var(--s-line2); border-bottom:0;
+  background:linear-gradient(180deg,rgba(32,34,38,.96),rgba(8,9,10,.98)); color:#f6f6f7;
+  animation:rxsUp .35s cubic-bezier(.22,.9,.3,1);
+}
+.rxs-ov.center .rxs-sheet{border-radius:26px; border-bottom:1px solid var(--s-line2)}
+@keyframes rxsUp{from{transform:translateY(40px); opacity:0}}
+.rxs-sheet h3{margin:0; font-size:1.2rem; display:flex; align-items:center; gap:10px}
+.rxs-x{margin-left:auto; width:36px; height:36px; border-radius:50%; border:1px solid var(--s-line); background:var(--s-glass); color:inherit; cursor:pointer}
+.rxs-sum{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px}
+.rxs-sum div{padding:10px 8px; border-radius:16px; border:1px solid var(--s-line); background:var(--s-glass); text-align:center}
+.rxs-sum b{display:block; font-size:1.1rem}
+.rxs-sum small{color:var(--s-mut); font-size:.72rem}
+
+.rxs-win{text-align:center; padding:26px 18px 22px; position:relative; overflow:hidden}
+.rxs-win .gift{width:88px; height:88px; margin:0 auto 12px; border-radius:50%; display:grid; place-items:center; font-size:2.2rem;
+  background:linear-gradient(160deg,#fff,#a9acb1); color:#0d0f10; box-shadow:0 0 0 8px rgba(255,255,255,.08), 0 0 50px rgba(255,255,255,.35); animation:rxsPop .7s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rxsPop{from{transform:scale(.2) rotate(-25deg); opacity:0}}
+.rxs-win h4{margin:0; font-size:1.05rem; color:var(--s-mut); font-weight:600}
+.rxs-win .amt{font-size:2.6rem; font-weight:800; margin:4px 0; display:flex; align-items:center; justify-content:center; gap:10px; animation:rxsCount .9s ease both}
+@keyframes rxsCount{from{transform:translateY(14px); opacity:0}}
+.rxs-win p{margin:0 0 14px; color:var(--s-mut); font-size:.9rem}
+.rxs-coinfx{position:absolute; left:50%; top:96px; width:14px; height:14px; margin:-7px; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#fff,#9ea2a8); box-shadow:0 0 10px rgba(255,255,255,.7);
+  animation:rxsBurst 1.1s cubic-bezier(.15,.8,.3,1) forwards; animation-delay:var(--d,0s)}
+@keyframes rxsBurst{0%{transform:translate(0,0) scale(.4); opacity:1} 100%{transform:translate(var(--x),var(--y)) scale(1); opacity:0}}
+
+/* notifikasi Coins (toast) */
+.rxs-toasts{position:fixed; left:0; right:0; top:calc(12px + env(safe-area-inset-top)); z-index:2100; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none}
+.rxs-toast{display:flex; align-items:center; gap:10px; max-width:min(92vw,380px); padding:9px 16px 9px 10px; border-radius:99px;
+  border:1px solid var(--s-line2); background:rgba(14,15,17,.9); color:#f6f6f7; box-shadow:0 14px 40px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); animation:rxsToast .5s cubic-bezier(.2,1.2,.4,1) both}
+.rxs-toast.out{animation:rxsToastOut .35s ease forwards}
+.rxs-toast .c{flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:#fff; color:#101214; font-size:.9rem}
+.rxs-toast b{display:block; font-size:.92rem; line-height:1.15}
+.rxs-toast small{display:block; font-size:.74rem; color:var(--s-mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+@keyframes rxsToast{from{transform:translateY(-30px) scale(.85); opacity:0}}
+@keyframes rxsToastOut{to{transform:translateY(-20px); opacity:0}}
+
+@media (min-width:900px){
+  .rxs-cal{grid-template-columns:repeat(10,minmax(0,1fr)); gap:8px}
+  .rxs-day{aspect-ratio:1/1.25}
+  .rxs-ov{align-items:center; padding:20px}
+  .rxs-sheet{border-radius:26px; border-bottom:1px solid var(--s-line2)}
+}
+@media (prefers-reduced-motion:reduce){
+  .rxs *,.rxs-ov,.rxs-ov *,.rxs-toast{animation:none!important; transition:none!important}
+}
+html:not(.dark) .rxs{--s-glass:rgba(0,0,0,.04); --s-glass2:rgba(0,0,0,.08)}
