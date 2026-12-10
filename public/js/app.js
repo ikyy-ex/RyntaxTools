@@ -6493,7 +6493,6 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const ok = !!st.granted, on = PF.islNative !== false;
       return row('Island di luar aplikasi', 'Pil pemutar di atas aplikasi lain (WhatsApp, TikTok, layar utama) selama lagu diputar. Ketuk untuk membuka kartu, geser ke atas untuk menutup.', sw('data-set="isl"', on && ok, 'Island di luar aplikasi')) +
         (ok ? '' : row('Izin tampil di atas aplikasi lain', 'Belum diberikan. Aktifkan izin ini untuk Ryntax Tools di pengaturan HP, lalu kembali ke aplikasi.', act('Beri izin', 'data-set="islperm"'))) +
-        (ok ? row('Sejajar kamera', st.top ? 'Aktif. Matikan lewat Pengaturan Aksesibilitas HP.' : 'Naikkan pil ke posisi kamera. Nyalakan "Dynamic Island Ryntax" di Aksesibilitas; layanan ini tidak membaca isi layar.', act(st.top ? 'Atur' : 'Aktifkan', 'data-set="isltop"')) : '') +
         (ok ? row('Tes Island', 'Tampilkan kartu sekarang untuk melihat hasilnya.', act('Tes', 'data-set="isltest"')) : '');
     },
     settings() {
@@ -7017,7 +7016,6 @@ body.rm-on .rm{padding-bottom:2rem!important}
         if (c === 'npntest') { try { const m = await RxNotif.testMusic(); alert(m); } catch (err) { alert('Tes gagal: ' + (err && err.message || err)); } }
         else if (c === 'isl') { PF.islNative = !(PF.islNative !== false); pfSave(); islPush(); if (PF.islNative && V.isl && !V.isl.granted) { try { RxNotif.island.permission(); } catch (er) { /* abaikan */ } } render(); }
         else if (c === 'islperm') { try { RxNotif.island.permission(); } catch (er) { Util.toast('Butuh APK versi terbaru'); } }
-        else if (c === 'isltop') { try { await RxNotif.island.topPermission(); } catch (er) { Util.toast('Butuh APK versi terbaru'); } }
         else if (c === 'isltest') { try { await RxNotif.island.test(cur() || null); } catch (er) { Util.toast((er && er.message) || 'Tes gagal'); } }
         else if (c === 'npn') { store.set('ryntax-music-notif', !npnOn()); npnSync(); render(); }
         else if (c === 'sync') { store.set('ryntax-music-sync', !SYNC.enabled()); if (SYNC.enabled()) SYNC.pull().catch(() => { }); else SYNC.msg = 'Sinkron dimatikan.'; render(); }
