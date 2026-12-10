@@ -504,20 +504,20 @@
 
   /* ===================== antarmuka ===================== */
   const CSS = `
-.rxlv{--bg:#101012;--panel:#17171a;--raise:#212126;--line:#2e2e35;--txt:#f4f2ef;--mut:#9c99a3;--ac:#ffb45e;color:var(--txt);background:var(--bg);border-radius:20px;border:1px solid var(--line);text-align:left;font-family:${FONT};line-height:1.45}
+.rxlv{--bg:#101012;--panel:#17171a;--raise:#212126;--line:#2d3033;--txt:#f4f2ef;--mut:#9da1a6;--ac:#c2c4c8;color:var(--txt);background:var(--bg);border-radius:20px;border:1px solid var(--line);text-align:left;font-family:${FONT};line-height:1.45}
 .rxlv *{box-sizing:border-box}
 .rxlv button,.rxlv input,.rxlv select{font-family:inherit;margin:0;letter-spacing:normal;text-transform:none}
 .rxlv button{cursor:pointer;color:var(--txt);background:var(--raise);border:1px solid var(--line);border-radius:11px;padding:9px 13px;font-size:13px;font-weight:700;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;transition:background .15s,border-color .15s,transform .1s}
 .rxlv button:active{transform:scale(.97)}
 .rxlv button:focus-visible,.rxlv input:focus-visible,.rxlv select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .rxlv button:disabled{opacity:.45;cursor:default}
-.rxlv button.pri{background:var(--ac);border-color:var(--ac);color:#1d1208}
-.rxlv button.on{border-color:var(--ac);color:var(--ac);background:#2b2219}
+.rxlv button.pri{background:var(--ac);border-color:var(--ac);color:#171b1e}
+.rxlv button.on{border-color:var(--ac);color:var(--ac);background:#222629}
 .rxlv-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .rxlv-head b{font-size:15px;font-weight:800;display:block}.rxlv-head small{font-size:11.5px;color:var(--mut);display:block}
 .rxlv-main{display:flex;flex-direction:column}
 @media(min-width:900px){.rxlv-main{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:start}}
-.rxlv-view{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:radial-gradient(circle at 50% 30%,#232329,#101012 70%)}
+.rxlv-view{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:radial-gradient(circle at 50% 30%,#222629,#101012 70%)}
 @media(min-width:900px){.rxlv-view{position:sticky;top:8px}}
 .rxlv-view canvas{display:block;max-width:100%;max-height:54vh;width:auto;height:auto;border-radius:14px;touch-action:none;cursor:grab;box-shadow:0 18px 44px rgba(0,0,0,.55)}
 @media(min-width:900px){.rxlv-view canvas{max-height:76vh}}
@@ -542,11 +542,11 @@
 .rxlv .rxlv-sw input{width:20px;height:20px;accent-color:var(--ac)}
 .rxlv-tpl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .rxlv .rxlv-tpl button{flex-direction:column;padding:8px 4px;font-size:11.5px}
-.rxlv-tpl i{display:block;position:relative;width:42px;height:72px;border-radius:7px;background:linear-gradient(#59687c,#c88c52 55%,#1a120e)}
+.rxlv-tpl i{display:block;position:relative;width:42px;height:72px;border-radius:7px;background:linear-gradient(#62666c,#999da2 55%,#171b1e)}
 .rxlv-tpl s{position:absolute;aspect-ratio:1/1.69;background:rgba(255,255,255,.55);border:1px solid #fff;border-radius:2px;translate:-50% -50%}
 .rxlv-res{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:10px;max-height:330px;overflow:auto}
 .rxlv-tr{display:flex;gap:9px;align-items:center;padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
-.rxlv-tr img,.rxlv-tr .ph{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:#33333b;display:grid;place-items:center}
+.rxlv-tr img,.rxlv-tr .ph{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:#323438;display:grid;place-items:center}
 .rxlv-tr div{flex:1;min-width:0}.rxlv-tr b,.rxlv-tr small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rxlv-tr b{font-size:12.5px}.rxlv-tr small{font-size:11px;color:var(--mut)}
 .rxlv .rxlv-tr button{padding:7px 9px;min-height:34px;flex:none}
