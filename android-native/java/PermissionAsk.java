@@ -23,7 +23,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Meminta izin saat aplikasi dibuka, supaya pengguna tidak perlu mencarinya di pengaturan musik.
+ * Meminta izin setelah pengguna masuk dan berada di Beranda, supaya pengguna tidak perlu mencarinya di pengaturan musik.
  * 1) Notifikasi (Android 13+): dialog izin bawaan Android.
  * 2) Tampil di atas aplikasi lain (Dynamic Island): Android tidak punya dialog bawaan untuk izin ini,
  *    jadi dipakai dialog sendiri yang tombolnya langsung membuka halaman pengaturannya.
@@ -62,7 +62,7 @@ final class PermissionAsk {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(a, 20), dp(a, 28), dp(a, 20), dp(a, 12));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF282828);
+        bg.setColor(0xFF222629);
         bg.setCornerRadius(dp(a, 30));
         box.setBackground(bg);
 
@@ -111,7 +111,7 @@ final class PermissionAsk {
     }
 
     private static View button(Context c, String label, final Runnable r) {
-        TextView b = text(c, label, 17, 0xFF2F86F6);
+        TextView b = text(c, label, 17, 0xFFFFFFFF);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         b.setMinHeight(dp(c, 52));
         TypedValue tv = new TypedValue();

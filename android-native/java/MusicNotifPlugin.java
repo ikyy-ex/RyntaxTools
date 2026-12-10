@@ -73,6 +73,13 @@ public class MusicNotifPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Dipanggil web setelah pengguna masuk dan berada di Beranda: minta izin notifikasi lalu Dynamic Island. */
+    @PluginMethod
+    public void askPermissions(PluginCall call) {
+        if (getActivity() != null) getActivity().runOnUiThread(new Runnable() { @Override public void run() { PermissionAsk.start(getActivity()); } });
+        call.resolve();
+    }
+
     /** Tes: tampilkan kartu sekarang (juga saat aplikasi terbuka), lalu hilang sesuai "Lama tampil". */
     @PluginMethod
     public void islandTest(PluginCall call) {

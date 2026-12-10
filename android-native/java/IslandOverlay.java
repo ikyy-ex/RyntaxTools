@@ -37,8 +37,8 @@ import java.util.Locale;
  * "Dynamic Island" pemutar musik di LUAR aplikasi, digambar lewat WindowManager (butuh izin
  * "Tampil di atas aplikasi lain"). Pil ringkas (sampul + gelombang) selama lagu diputar; ketuk untuk mekar
  * menjadi kartu pemutar. Ketuk di luar / geser ke atas = kembali ke pil; geser pil ke atas = tutup.
- * Posisi: sejajar status bar (sama dengan pil di dalam aplikasi). Android tidak meneruskan sentuhan di area status bar
- * ke overlay, jadi jendela pil diberi area sentuh tak terlihat tepat di bawah status bar: ketuk di situ untuk membuka.
+ * Posisi: sedikit menumpang di status bar. Sentuhan di area status bar diambil sistem (tidak sampai ke overlay),
+ * jadi sebagian besar pil harus berada di bawahnya agar bisa diketuk.
  */
 public class IslandOverlay {
     private static final String PREF = "rx_island";
@@ -65,7 +65,7 @@ public class IslandOverlay {
     }
 
     private static final int OFF = 0, PILL = 1, CARD = 2;
-    private static final float PILL_W = 264, PILL_H = 64, CARD_W = 702, CARD_H = 321, TOP = 9; /* satuan u: lebar layar = 720 */
+    private static final float PILL_W = 264, PILL_H = 64, CARD_W = 702, CARD_H = 321, OVERLAP = 24; /* satuan u: lebar layar = 720 */
     private static final int MUTED = 0x80FFFFFF;
 
     private final Context ctx;
@@ -129,7 +129,7 @@ public class IslandOverlay {
             if (!done) { Choreographer.getInstance().postFrameCallback(this); return; }
             animating = false;
             if (mode == OFF) detach();
-            else if (mode == PILL) resize(u(PILL_W), pillWindowHeight()); /* jendela diperkecil agar tidak menghalangi sentuhan */
+            else if (mode == PILL) resize(u(PILL_W), u(PILL_H)); /* jendela diperkecil agar tidak menghalangi sentuhan */
         }
     };
 
@@ -252,14 +252,17 @@ public class IslandOverlay {
         blur(mini, (1 - pm) * dp(6));
     }
 
+    /** Tinggi status bar yang sebenarnya (pada HP berponi bisa lebih tinggi daripada nilai bawaan sistem). */
     private int statusBarHeight() {
         int id = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
-        return Math.max(id > 0 ? ctx.getResources().getDimensionPixelSize(id) : 0, dp(24));
-    }
-
-    /** Tinggi jendela saat berbentuk pil: sampai 22dp di bawah status bar agar tetap ada area yang bisa diketuk. */
-    private int pillWindowHeight() {
-        return Math.max(u(PILL_H), statusBarHeight() - u(TOP) + dp(22));
+        int h0 = Math.max(id > 0 ? ctx.getResources().getDimensionPixelSize(id) : 0, dp(24));
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                h0 = Math.max(h0, wm.getCurrentWindowMetrics().getWindowInsets()
+                        .getInsetsIgnoringVisibility(android.view.WindowInsets.Type.statusBars()).top);
+            } catch (Exception e) { /* pakai nilai bawaan */ }
+        }
+        return h0;
     }
 
     private WindowManager.LayoutParams params(int w, int hgt) {
@@ -273,7 +276,7 @@ public class IslandOverlay {
         lp.windowAnimations = 0;
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if (Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0); /* y dihitung dari tepi atas layar */
-        lp.y = u(TOP);
+        lp.y = statusBarHeight() - u(OVERLAP);
         return lp;
     }
 
@@ -313,7 +316,7 @@ public class IslandOverlay {
     private final class Wave extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float[] speed = { 5.1f, 6.5f, 4.4f, 5.9f, 4.8f, 7.1f };
-        Wave() { super(ctx); p.setColor(0xFFF4555C); }
+        Wave() { super(ctx); p.setColor(0xFFB3B7BC); }
         @Override protected void onDraw(Canvas c) {
             double t = android.os.SystemClock.uptimeMillis() / 1000.0;
             for (int i = 0; i < 6; i++) {
@@ -332,7 +335,7 @@ public class IslandOverlay {
         v.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View view, Outline o) { o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), u(corner)); }
         });
-        v.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF6366F1, 0xFFA855F7 }));
+        v.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF393A3E, 0xFF5D6167 }));
         return v;
     }
 
@@ -394,12 +397,7 @@ public class IslandOverlay {
                 return false;
             }
             @Override public boolean onTouchEvent(MotionEvent e) {
-                int a = e.getActionMasked();
-                if (a == MotionEvent.ACTION_OUTSIDE) { if (mode == CARD) setMode(PILL); }
-                else if (mode == PILL && a == MotionEvent.ACTION_UP) {
-                    /* sentuhan di area tak terlihat di bawah pil: ketuk = buka, geser ke atas = tutup */
-                    setMode(e.getRawY() - y0 < -dp(20) ? OFF : CARD);
-                }
+                if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE && mode == CARD) setMode(PILL);
                 return true;
             }
         };

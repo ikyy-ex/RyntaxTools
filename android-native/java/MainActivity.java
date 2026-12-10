@@ -90,10 +90,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) {
-            hideStatusBar();
-            PermissionAsk.start(this); /* minta izin saat aplikasi dibuka */
-        }
+        if (hasFocus) hideStatusBar();
     }
 
     @Override
