@@ -85,6 +85,43 @@ input[type=range].tb-rng{width:100%}
 .st-dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(127,127,127,.55);cursor:pointer;padding:0;flex:none}
 .st-dot.on{outline:3px solid #6366f1;outline-offset:2px}
 textarea.tb-ta{width:100%;min-height:170px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.sv2{display:flex;flex-direction:column;gap:14px}
+.sv2 .sv-hero{display:flex;gap:14px;align-items:center;padding:16px;border-radius:20px;background:linear-gradient(135deg,rgba(99,102,241,.28),rgba(168,85,247,.18));border:1px solid rgba(129,140,248,.35)}
+.sv2 .sv-hero-ic{flex:none;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#6366f1,#a855f7);box-shadow:0 8px 20px rgba(99,102,241,.4)}
+.sv2 .sv-hero h3{margin:0;font-size:18px;font-weight:800;letter-spacing:.2px}
+.sv2 .sv-hero p{margin:3px 0 0;font-size:13px;opacity:.78;line-height:1.45}
+.sv2 .sv-sec{background:rgba(127,127,127,.09);border:1px solid rgba(127,127,127,.22);border-radius:20px;padding:16px}
+.sv2 .sv-sh{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.sv2 .sv-sh b{display:block;font-size:15px}
+.sv2 .sv-sh small{display:block;font-size:12px;opacity:.68;margin-top:2px}
+.sv2 .sv-n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(135deg,#6366f1,#a855f7)}
+.sv2 .sv-canvas{width:100%;max-width:340px;margin:12px auto 0;border-radius:16px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.sv2 .field{border-radius:12px;min-height:44px;box-sizing:border-box}
+.sv2 .tb-lbl{font-size:11px;letter-spacing:.6px;text-transform:uppercase;opacity:.72;margin:10px 0 6px}
+.sv2 .tb-lbl b{opacity:1;color:#a5b4fc}
+.sv2 input[type=range].tb-rng{accent-color:#8b5cf6;height:28px}
+.sv2 .tb-chip{padding:8px 14px}
+.sv2 .tb-btn{border-radius:14px;padding:12px 18px;min-height:44px;transition:transform .12s,filter .12s}
+.sv2 .tb-btn:active:not(:disabled){transform:scale(.97)}
+.sv2 .sv-primary{background:linear-gradient(135deg,#6366f1,#8b5cf6);box-shadow:0 6px 18px rgba(99,102,241,.38)}
+.sv2 .sv-actions{display:flex;gap:10px;flex-wrap:wrap}
+.sv2 .sv-actions .tb-btn{flex:1 1 150px}
+.sv2 .sv-actions .sv-primary{flex:2 1 200px}
+.sv2 .sv-pgw{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}
+.sv2 #sv-pg{height:100%;width:0;background:linear-gradient(90deg,#6366f1,#a855f7);transition:width .2s}
+.sv2 .sv-info{margin:0;text-align:center;font-size:13px;opacity:.85;min-height:0}
+.sv2 .sv-info:empty{display:none}
+.sv2 .sv-foot{margin:0;text-align:center;font-size:12px;opacity:.65;line-height:1.55}
+.sv2 .tb-card{border-radius:20px;padding:16px;margin-top:0;background:rgba(127,127,127,.09);border-color:rgba(127,127,127,.22)}
+.sv2 #sv-res{display:flex;flex-direction:column;gap:14px}
+.sv2 .sv-done-h{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:16px}
+.sv2 .sv-ok{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#22c55e;color:#fff;font-size:14px;font-weight:800}
+.sv2 .sv-done-b{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.sv2 .sv-stage{width:180px;flex:none;border-radius:16px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.sv2 .sv-stage img{width:100%;display:block}
+.sv2 .sv-done-i{flex:1;min-width:160px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.sv2 .sv-pill{display:inline-block;padding:5px 11px;border-radius:999px;font-size:12px;background:rgba(99,102,241,.18);border:1px solid rgba(129,140,248,.3)}
+.sv2 .sv-done-i .tb-btn{margin-top:6px}
 `;
   document.head.appendChild(s);
 }
@@ -1619,29 +1656,38 @@ TBX.MP4 = MP4;
 
 registerSub('video', {
   id: 'sticker-suara', name: 'Sticker Bersuara', category: 'Creative', badge: 'BARU',
-  description: 'Ubah video jadi stiker animasi WhatsApp dengan tulisan yang bisa digeser, plus audio (MP3) dan video MP4 bersuara.',
-  keywords: 'sticker stiker bersuara suara audio animasi video whatsapp wa webp mp4 mp3 gif teks tulisan kata pack',
+  description: 'Ubah video jadi stiker animasi WhatsApp dengan tulisan yang bisa digeser, lengkap dengan suara yang dikirim menyusul.',
+  keywords: 'sticker stiker bersuara suara audio animasi video whatsapp wa webp mp3 gif teks tulisan kata pack',
   icon: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
   mount(root) {
     css();
     const rg = (id, l, mn, mx, v, st = 1) => `<div><label class="tb-lbl">${l}: <b id="sv-${id}-o">${v}</b></label><input id="sv-${id}" class="tb-rng" type="range" min="${mn}" max="${mx}" step="${st}" value="${v}"></div>`;
+    root.classList.add('sv2');
     root.innerHTML = `
-    <div class="tb-card" style="margin-top:0">
+    <div class="sv-hero">
+      <div class="sv-hero-ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg></div>
+      <div><h3>Sticker Bersuara</h3><p>Ubah video menjadi stiker animasi WhatsApp lengkap dengan suaranya.</p></div>
+    </div>
+    <section class="sv-sec">
+      <header class="sv-sh"><span class="sv-n">1</span><div><b>Video &amp; tampilan</b><small>Pilih video, lalu geser gambar untuk mengatur posisi</small></div></header>
       <input id="sv-f" type="file" accept="video/*" class="field">
-      <div class="tb-chk" style="width:100%;max-width:340px;margin:10px auto 0;border-radius:12px;overflow:hidden"><canvas id="sv-cv" width="512" height="512" style="width:100%;display:block;touch-action:none;cursor:grab"></canvas></div>
+      <div class="tb-chk sv-canvas"><canvas id="sv-cv" width="512" height="512" style="width:100%;display:block;touch-action:none;cursor:grab"></canvas></div>
       ${stTextUi('sv', '<button type="button" class="tb-chip on" data-fit="cover">Penuh</button><button type="button" class="tb-chip" data-fit="contain">Muat semua</button>')}
-      <div class="tb-grid" style="margin-top:4px">
+    </section>
+    <section class="sv-sec">
+      <header class="sv-sh"><span class="sv-n">2</span><div><b>Pengaturan</b><small>Durasi, nama pack, dan sumber suara</small></div></header>
+      <div class="tb-grid">
         ${rg('s', 'Mulai (detik)', 0, 0, 0, .1)}${rg('l', 'Durasi (detik, maks 10)', 1, 10, 5, .5)}
         ${metaHtml('sv')}
         <div><label class="tb-lbl">Sumber suara</label><select id="sv-am" class="field"><option value="video">Suara dari video</option><option value="file">File audio sendiri</option><option value="none">Tanpa suara</option></select></div>
         <div id="sv-afw" style="display:none"><label class="tb-lbl">File audio</label><input id="sv-af" type="file" accept="audio/*" class="field"></div>
         ${rg('v', 'Volume (%)', 0, 200, 100)}
       </div>
-      <label class="tb-lbl"><input id="sv-mp4" type="checkbox" checked> Buat juga video MP4 bersuara (bisa dikirim ke WhatsApp sebagai video)</label>
-      <div class="tb-row" style="justify-content:center;margin-top:10px"><button class="tb-btn alt" id="sv-prev" disabled>▶ Pratinjau + suara</button><button class="tb-btn" id="sv-go" disabled>Buat sticker bersuara</button><button class="tb-btn alt" id="sv-stop" style="display:none">Batal</button></div>
-      <div id="sv-pgw" style="display:none;height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden;margin-top:10px"><div id="sv-pg" style="height:100%;width:0;background:#6366f1;transition:width .2s"></div></div>
-      <p id="sv-info" class="tb-note" style="text-align:center"></p>
-      <p class="tb-note" style="text-align:center;margin-top:0">Catatan: WhatsApp tidak bisa menyimpan suara di dalam stiker. Hasilnya berupa stiker animasi + audio yang dikirim berurutan, atau video MP4 bersuara.</p></div>
+    </section>
+    <div class="sv-actions"><button class="tb-btn alt" id="sv-prev" disabled>▶ Pratinjau + suara</button><button class="tb-btn sv-primary" id="sv-go" disabled>Buat sticker bersuara</button><button class="tb-btn alt" id="sv-stop" style="display:none">Batal</button></div>
+    <div id="sv-pgw" class="sv-pgw" style="display:none"><div id="sv-pg"></div></div>
+    <p id="sv-info" class="sv-info"></p>
+    <p class="sv-foot">WhatsApp tidak bisa menyimpan suara di dalam stiker. Kirim stiker terlebih dulu, lalu suaranya ke chat yang sama.</p>
     <div id="sv-res"></div>
     ${packHtml('sv')}`;
     const q = s => root.querySelector(s), cv = q('#sv-cv'), c = cv.getContext('2d');
@@ -1946,12 +1992,11 @@ registerSub('video', {
       row.append(b1); q('#sv-res').appendChild(d); return d;
     }
     /* panel "Kirim ke WhatsApp": langkah berurutan stiker -> suara, atau video bersuara */
-    function sendCard(wb, w, aBlob, vRes) {
+    function sendCard(wb, w, aBlob) {
       const d = document.createElement('div'); d.className = 'tb-card';
-      const mp4 = vRes && vRes.ext === 'mp4';
       d.innerHTML = `<b>Kirim ke WhatsApp</b>
         <p class="tb-note" style="margin:4px 0 10px">${aBlob ? 'Suara tidak bisa ditanam di dalam stiker WhatsApp, jadi kirim berurutan ke chat yang sama: <b>① stiker</b> lalu <b>② suara</b>.' : 'Kirim stikernya ke chat tujuan.'}</p>
-        <div class="tb-row"><button class="tb-btn" data-s="1" ${w.ok ? '' : 'disabled'}>① Kirim stiker</button>${aBlob ? '<button class="tb-btn alt" data-s="2">② Kirim suara</button>' : ''}${mp4 ? '<button class="tb-btn alt" data-s="3">🎬 Kirim sebagai video bersuara</button>' : ''}</div>
+        <div class="tb-row"><button class="tb-btn" data-s="1" ${w.ok ? '' : 'disabled'}>① Kirim stiker</button>${aBlob ? '<button class="tb-btn alt" data-s="2">② Kirim suara</button>' : ''}</div>
         <p class="tb-note" data-m></p>`;
       const m = d.querySelector('[data-m]'), b = n => d.querySelector('[data-s="' + n + '"]');
       b(1).onclick = async () => {
@@ -1962,13 +2007,12 @@ registerSub('video', {
         }
       };
       if (b(2)) b(2).onclick = async () => { if (await sendFile(aBlob, aBlob.type === 'audio/mpeg' ? 'suara-sticker.mp3' : 'suara-sticker.wav', 'Suara stiker', false)) { b(2).textContent = '✓ Suara dikirim'; b(2).classList.add('alt'); m.textContent = ''; } };
-      if (b(3)) b(3).onclick = async () => { if (await sendFile(vRes.blob, 'sticker-bersuara.mp4', 'Video bersuara', false)) m.textContent = 'Video ini tampil sebagai video di WhatsApp (bukan stiker), lengkap dengan suaranya.'; };
       q('#sv-res').appendChild(d);
     }
     q('#sv-go').onclick = async () => {
       if (!D || busy) return; ed.select(-1); cancel = false; setBusy(true); urls.forEach(URL.revokeObjectURL); urls = []; q('#sv-res').innerHTML = '';
       const start = +q('#sv-s').value, len = lenNow(), meta = getMeta(root, 'sv'), notes = [];
-      const wantMp4 = q('#sv-mp4').checked, sa = stage(0, .12), sw = stage(.12, .58), sm = stage(.58, .98);
+      const sa = stage(0, .15), sw = stage(.15, .85);
       try {
         info('Menyiapkan suara…', 0);
         const pa = await prepareAudio(start, len, sa), audio = pa.audio; chk();
@@ -1983,36 +2027,24 @@ registerSub('video', {
           aBlob = lame ? (() => { try { return mp3Blob(lame, audio); } catch (e) { return null; } })() : null;
           if (!aBlob) { aBlob = wavBlob(audio); notes.push('MP3 tidak bisa dibuat (pemuat MP3 tidak terjangkau), audio disimpan sebagai WAV.'); }
         }
-        let vRes = null;
-        if (wantMp4) {
-          info('Menyiapkan video MP4…', .62);
-          try { vRes = await makeMp4(start, len, audio, lame, sm); } catch (e) { if (e.message === 'CANCEL') throw e; vRes = null; }
-          if (!vRes) { vRes = await recordVideo(start, len, audio, sm); }
-          /* MP4 jadi tapi tanpa suara (tidak ada encoder AAC dan MP3 tak termuat): coba rekam real-time, dipakai hanya bila hasilnya MP4 */
-          else if (audio && !vRes.audioCodec) { let alt = null; try { alt = await recordVideo(start, len, audio, sm); } catch (e) { if (e.message === 'CANCEL') throw e; } if (alt && alt.ext === 'mp4') vRes = alt; }
-          chk();
-          if (!vRes) notes.push('Perangkat ini tidak mendukung pembuatan video, bagian MP4 dilewati.');
-          else if (vRes.ext !== 'mp4') notes.push('Perangkat ini hanya bisa merekam WebM, format yang tidak diterima WhatsApp. Gunakan stiker + audio, atau buka tool ini di Chrome terbaru untuk MP4.');
-          else if (audio && vRes.audioCodec === null) notes.push('Video MP4 dibuat tanpa suara karena encoder audio tidak tersedia. Pakai audio terpisah (②).');
-        }
         info('Menyusun hasil…', .99);
 
         /* ringkasan + pratinjau yang menyatukan stiker dan suara */
         const sum = document.createElement('div'); sum.className = 'tb-card';
         const chips = [`Stiker ${num(w.dur, 1)} dtk · ${w.fps} fps · ${WA.kb(w.u8.length)}${w.ok ? ' ✓' : ' ⚠ >500 KB'}`];
         if (aBlob) chips.push('Suara ' + (aBlob.type === 'audio/mpeg' ? 'MP3' : 'WAV') + ' · ' + WA.kb(aBlob.size));
-        if (vRes) chips.push('Video ' + vRes.ext.toUpperCase() + ' · ' + WA.kb(vRes.blob.size));
         const su = URL.createObjectURL(wb); urls.push(su);
-        sum.innerHTML = `<b>✓ Sticker bersuara siap</b><div class="tb-row" style="margin:10px 0;align-items:flex-start"><div class="tb-chk sv-stage" style="width:180px;border-radius:12px;overflow:hidden;flex:none"><img src="${su}" style="width:100%;display:block" alt="stiker animasi"></div>
-          <div style="flex:1;min-width:160px">${chips.map(t => `<div class="tb-note" style="margin:0 0 4px">• ${esc(t)}</div>`).join('')}<div class="tb-row" style="margin-top:10px"><button class="tb-btn" data-play>${aBlob ? '▶ Putar stiker + suara' : '▶ Putar ulang'}</button></div></div></div>`;
+        sum.className = 'tb-card sv-done';
+        sum.innerHTML = `<div class="sv-done-h"><span class="sv-ok">✓</span><b>Sticker bersuara siap</b></div><div class="sv-done-b"><div class="tb-chk sv-stage"><img src="${su}" alt="stiker animasi"></div>
+          <div class="sv-done-i">${chips.map(t => `<span class="sv-pill">${esc(t)}</span>`).join('')}<button class="tb-btn sv-primary" data-play>${aBlob ? '▶ Putar stiker + suara' : '▶ Putar ulang'}</button></div></div>`;
         let audioEl = null; if (aBlob) { audioEl = new Audio(URL.createObjectURL(aBlob)); urls.push(audioEl.src); audioEl.preload = 'auto'; }
         sum.querySelector('[data-play]').onclick = () => {
           const holder = sum.querySelector('.sv-stage'), im = document.createElement('img'); im.style.cssText = 'width:100%;display:block'; im.alt = 'stiker animasi';
           im.src = su + '#' + Date.now(); holder.innerHTML = ''; holder.appendChild(im);
-          if (audioEl) { try { audioEl.currentTime = 0; const p = audioEl.play(); p && p.catch && p.catch(() => toast('Browser menahan suara. Putar audionya langsung di bawah.')); } catch (e) { } }
+          if (audioEl) { try { audioEl.currentTime = 0; const p = audioEl.play(); p && p.catch && p.catch(() => toast('Browser menahan suara. Tekan tombol putar sekali lagi.')); } catch (e) { } }
         };
         q('#sv-res').appendChild(sum);
-        sendCard(wb, w, aBlob, vRes);
+        sendCard(wb, w, aBlob);
         const wd = document.createElement('div'); wd.innerHTML = waSendHtml('sv'); q('#sv-res').appendChild(wd.firstElementChild);
         waBind(root, 'sv', async () => w.ok ? wb : null, aBlob && aBlob.type === 'audio/mpeg' ? async () => aBlob : null);
 
@@ -2031,9 +2063,6 @@ registerSub('video', {
           };
           sRow.appendChild(go);
         }
-        if (aBlob) item('Suara', aBlob, aBlob.type === 'audio/mpeg' ? 'suara-sticker.mp3' : 'suara-sticker.wav', u => `<audio controls src="${u}" style="width:100%"></audio>`);
-        if (vRes) item('Video bersuara', vRes.blob, 'sticker-bersuara.' + vRes.ext, u => `<video controls playsinline src="${u}" style="width:220px;border-radius:10px"></video>`,
-          vRes.ext === 'mp4' ? 'Tampil sebagai video di WhatsApp (bukan stiker), gambar dan suara menyatu.' : '');
         if (notes.length) { const nt = document.createElement('p'); nt.className = 'tb-note'; nt.innerHTML = notes.map(esc).join('<br>'); q('#sv-res').appendChild(nt); }
         info('Selesai ✓'); q('#sv-res').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } catch (err) {

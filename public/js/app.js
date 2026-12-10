@@ -5444,7 +5444,7 @@ const RM = (() => {
   const PFK = 'ryntax-music-prefs';
   const EQB = [[60, 'lowshelf', '60 Hz'], [230, 'peaking', '230 Hz'], [910, 'peaking', '910 Hz'], [3600, 'peaking', '3,6 kHz'], [14000, 'highshelf', '14 kHz']];
   const EQP = { flat: ['Datar', [0, 0, 0, 0, 0]], bass: ['Bass', [7, 4, 0, -1, -1]], treble: ['Treble', [-2, -1, 0, 4, 7]], vocal: ['Vokal', [-2, 0, 4, 3, -1]], rock: ['Rock', [5, 2, -2, 3, 5]], pop: ['Pop', [-1, 3, 4, 2, -1]], dance: ['Dance', [6, 4, 0, 2, 3]], klasik: ['Klasik', [4, 3, -2, 3, 4]] };
-  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, bg: true, rand: true }, store.get(PFK, {}));
+  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, bg: true, rand: true, stopEnd: false, skipErr: true }, store.get(PFK, {}));
   if (!PF.randAll) { PF.rand = true; PF.randAll = true; try { store.set(PFK, PF); } catch (e) { /* abaikan */ } } /* acak semua lagu: aktif untuk semua pengguna */
   if (!Array.isArray(PF.gains) || PF.gains.length !== 5) PF.gains = [0, 0, 0, 0, 0];
   const pfSave = () => store.set(PFK, PF);
@@ -5453,7 +5453,7 @@ const RM = (() => {
     try { const c = navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))) return 'low'; } catch (e) { /* abaikan */ }
     return 'normal';
   }
-  let wantPlay = false, hiddenAt = 0, corsTried = false, noCors = false, autoBusy = false;
+  let wantPlay = false, hiddenAt = 0, corsTried = false, noCors = false, autoBusy = false, failN = 0;
   /* Equalizer 5 pita (Web Audio). Disambung hanya setelah lagu berhasil dimuat dengan CORS, supaya suara tidak hilang. */
   const EQ = { ctx: null, src: null, nodes: [], bad: false };
   function eqApply() { EQ.nodes.forEach((n, i) => { try { n.gain.value = PF.eq ? (PF.gains[i] || 0) : 0; } catch (e) { /* abaikan */ } }); }
@@ -5523,7 +5523,10 @@ const RM = (() => {
   }
   function tryNext(my) {
     if (my !== seq) return; clearTimeout(loadTimer);
-    if (ui >= urls.length) { S.loading = false; S.playing = false; S.err = navigator.onLine === false ? 'Tidak ada internet dan lagu ini belum disimpan offline.' : 'Lagu tidak dapat diputar: sumber audio gagal dimuat.'; audio.removeAttribute('src'); audio.load(); Util.toast(S.err); emit('state'); return; }
+    if (ui >= urls.length) { S.loading = false; S.playing = false; S.err = navigator.onLine === false ? 'Tidak ada internet dan lagu ini belum disimpan offline.' : 'Lagu tidak dapat diputar: sumber audio gagal dimuat.'; audio.removeAttribute('src'); audio.load(); Util.toast(S.err); emit('state');
+      /* Lewati lagu yang gagal: lanjut otomatis ke lagu berikutnya (maks. 6 gagal beruntun agar tidak berputar tanpa henti) */
+      if (PF.skipErr && wantPlay && navigator.onLine !== false && S.queue.length > 1 && ++failN <= 6) { setTimeout(() => { if (my === seq && wantPlay) { Util.toast('Lagu dilewati karena gagal dimuat'); S.err = ''; next(true); } }, 1200); }
+      return; }
     audio.crossOrigin = (!noCors && (PF.eq || EQ.ctx)) ? 'anonymous' : null; wantPlay = true;
     audio.src = urls[ui++]; audio.load();
     loadTimer = setTimeout(() => { if (my === seq && audio.readyState < 2) tryNext(my); }, 20000);
@@ -5539,7 +5542,7 @@ const RM = (() => {
     if (navigator.onLine === false) urls = [];
     tryNext(my);
   }
-  audio.addEventListener('playing', () => { eqAttach(); clearTimeout(loadTimer); clearTimeout(stallT); S.playing = true; S.loading = false; S.err = ''; emit('state'); });
+  audio.addEventListener('playing', () => { failN = 0; eqAttach(); clearTimeout(loadTimer); clearTimeout(stallT); S.playing = true; S.loading = false; S.err = ''; emit('state'); });
   audio.addEventListener('pause', () => {
     S.playing = false; emit('state'); saveState();
     /* layar HP mati: sistem kadang menjeda audio WebView; lanjutkan hanya jika jedanya terjadi tepat setelah layar/aplikasi disembunyikan */
@@ -5574,9 +5577,17 @@ const RM = (() => {
     const off = navigator.onLine === false, ok = i => !off || OFF.has(S.queue[i].id);
     for (let i = S.idx + 1; i < n; i++) if (ok(i)) { load(i); return; }
     if (S.repeat === 1) { if (PF.rand && n > 2) { const c0 = S.queue[S.idx], rest = shuf(S.queue.filter((t, i) => i !== S.idx)); S.queue = rest.concat(c0); S.idx = S.queue.length - 1; S.order = null; emit('queue'); } for (let i = 0; i < n; i++) if (ok(i) && !(PF.rand && n > 2 && i === S.idx)) { load(i); return; } }
-    if (PF.autoplay && !off && !autoBusy) { autoBusy = true; Util.toast('Autoplay: mencari lagu acak...'); const fail = () => { autoBusy = false; if (auto) endQueue(); else Util.toast('Ini lagu terakhir di antrean'); }; autoFill().then(ok => { autoBusy = false; if (!ok) fail(); }).catch(fail); return; }
-    if (auto) endQueue();
+    /* Pengaturan "Berhenti di akhir antrean": hanya bila dinyalakan, musik berhenti sendiri setelah lagu terakhir */
+    if (auto && PF.stopEnd) { endQueue(); return; }
+    if (PF.autoplay && !off && !autoBusy) { autoBusy = true; Util.toast('Autoplay: mencari lagu acak...'); const fail = () => { autoBusy = false; if (auto) wrapQueue(); else Util.toast('Ini lagu terakhir di antrean'); }; autoFill().then(ok => { autoBusy = false; if (!ok) fail(); }).catch(fail); return; }
+    if (auto) wrapQueue();
     else Util.toast(off ? 'Tidak ada lagu offline berikutnya di antrean' : 'Ini lagu terakhir di antrean');
+  }
+  /* Autoplay gagal / dimatikan: ulang antrean dari lagu pertama yang bisa diputar, supaya musik tidak berhenti tiba-tiba */
+  function wrapQueue() {
+    const n = S.queue.length, off = navigator.onLine === false;
+    for (let i = 0; i < n; i++) if (!off || OFF.has(S.queue[i].id)) { if (n > 1) Util.toast('Antrean diulang dari awal'); load(i); return; }
+    endQueue();
   }
   function endQueue() { wantPlay = false; audio.pause(); audio.currentTime = 0; Util.toast('Antrean selesai'); emit('state'); }
   /* ---------- Acak dari SELURUH Drive ----------
@@ -6101,6 +6112,30 @@ body.rm-on .rm-mini{display:block}
 .rm-set{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.7rem .9rem;margin-bottom:.5rem}
 .rm-set b{display:block}
 .rm-set span.muted{display:block}
+
+.rm-sx-head{margin:0 0 .9rem}.rm-sx-head .rm-h{margin:0 0 .2rem}.rm-sx-head p{margin:0;font-size:.82rem;color:var(--rm-mu)}
+.rm-sx{margin:0 0 1.1rem}
+.rm-sxh{display:flex;align-items:center;gap:.5rem;margin:0 0 .5rem .2rem;font-size:.74rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--rm-ac)}
+.rm-sxc{background:var(--rm-g1)!important;border:1px solid var(--rm-bd)!important;border-radius:18px;overflow:hidden}
+.rm-sr{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem 1rem;min-height:3.4rem}
+.rm-sr+.rm-sr{border-top:1px solid var(--rm-bd)}
+.rm-sr-v{flex-direction:column;align-items:stretch;gap:.65rem}
+.rm-sr-t{min-width:0;flex:1}
+.rm-sr-t b{display:block;font-size:.95rem;font-weight:700;line-height:1.3}
+.rm-sr-t span{display:block;margin-top:.18rem;font-size:.78rem;line-height:1.45;color:var(--rm-mu);font-weight:500}
+.rm-sr-c{flex:none;display:flex;align-items:center}
+.rm-sw{position:relative;flex:none;width:3rem;height:1.75rem;border-radius:999px;border:0;padding:0;cursor:pointer;background:rgba(127,127,127,.4);transition:background .2s}
+.rm-sw i{position:absolute;top:.18rem;left:.18rem;width:1.39rem;height:1.39rem;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:transform .2s}
+.rm-sw.on{background:linear-gradient(135deg,var(--rm-ac),var(--rm-ac2))}
+.rm-sw.on i{transform:translateX(1.25rem)}
+.rm-sw:focus-visible,.rm-ab:focus-visible,.rm-seg button:focus-visible{outline:2px solid var(--rm-ac);outline-offset:2px}
+.rm-seg{display:flex;gap:.25rem;padding:.25rem;border-radius:12px;background:rgba(127,127,127,.16)}
+.rm-seg button{flex:1 1 0;min-width:0;border:0;border-radius:9px;padding:.5rem .3rem;font-size:.8rem;font-weight:700;background:transparent;color:inherit;cursor:pointer;white-space:nowrap;transition:background .15s}
+.rm-seg button.on{background:linear-gradient(135deg,var(--rm-ac),var(--rm-ac2));color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.rm-seg-w{flex-wrap:wrap}.rm-seg-w button{flex:1 1 30%}
+.rm-ab{border:1px solid var(--rm-bd);background:rgba(127,127,127,.16);color:inherit;border-radius:999px;padding:.5rem 1rem;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.rm-ab.danger{color:#ef4444;border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.1)}
+.rm-sr-v .rm-eq{display:grid;gap:.5rem}
 .rm-eq i{background:var(--rm-ac)}
 /* --- mini player kaca melayang + pemutar piringan (gaya Khatify) --- */
 @keyframes rmspin{to{transform:rotate(360deg)}}
@@ -6261,29 +6296,41 @@ body.rm-on .rm{padding-bottom:9.5rem}
     },
     settings() {
       const on = SYNC.enabled();
-      const grp = (t, d, b) => '<div class="rm-set rm-setc"><div style="min-width:0"><b>' + t + '</b><span class="muted text-xs">' + d + '</span></div>' + b + '</div>';
-      const chip = (k, opts, cur0) => '<div class="rm-genres">' + opts.map(o => '<button type="button" class="chip' + (String(cur0) === String(o[0]) ? ' active' : '') + '" data-pf="' + k + ':' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
-      const tg = (k, on) => '<button type="button" class="btn' + (on ? ' active' : '') + '" data-pf="' + k + ':toggle" aria-pressed="' + !!on + '">' + (on ? 'Aktif' : 'Mati') + '</button>';
-      const row = (t, d, b) => '<div class="rm-set"><div style="min-width:0"><b>' + t + '</b><span class="muted text-xs">' + d + '</span></div>' + b + '</div>';
-      return '<h3 class="rm-h">Pengaturan</h3>' +
-        row('Sinkron akun', 'Simpan Pustaka (disukai, playlist) ke akunmu.', '<button type="button" class="btn' + (on ? ' active' : '') + '" data-set="sync" aria-pressed="' + on + '">' + (on ? 'Aktif' : 'Mati') + '</button>') +
-        row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi. Juga menjaga lagu tetap jalan saat layar mati.', '<button type="button" class="btn' + (npnOn() ? ' active' : '') + '" data-set="npn" aria-pressed="' + npnOn() + '">' + (npnOn() ? 'Aktif' : 'Mati') + '</button>') +
-        grp('Kualitas audio', 'Sekarang: ' + ({ low: 'Rendah', normal: 'Normal', high: 'Tinggi' })[qEff()] + '. Berlaku untuk sumber yang mendukung pilihan kualitas (mis. Jamendo); sumber lain memakai kualitas dari penyedia.', chip('quality', [['auto', 'Otomatis'], ['low', 'Rendah'], ['normal', 'Normal'], ['high', 'Tinggi']], PF.quality)) +
-        row('Penghemat data', 'Pakai kualitas rendah dan jangan muat gambar sampul.', tg('saver', PF.saver)) +
-        row('Equalizer', EQ.bad ? 'Tidak didukung di perangkat ini.' : 'Atur bass, vokal, dan treble. Jika ada lagu gagal dimuat saat aktif, matikan Equalizer.', tg('eq', PF.eq)) +
-        (PF.eq ? '<div class="rm-set rm-setc"><div class="rm-genres">' + Object.keys(EQP).map(k => '<button type="button" class="chip' + (PF.preset === k ? ' active' : '') + '" data-pf="preset:' + k + '">' + EQP[k][0] + '</button>').join('') + '</div><div class="rm-eq">' + EQB.map((b, i) => '<label class="rm-eqb"><span>' + b[2] + '</span><input type="range" min="-12" max="12" step="1" value="' + (PF.gains[i] || 0) + '" data-eqb="' + i + '" aria-label="' + b[2] + '"><b>' + ((PF.gains[i] || 0) > 0 ? '+' : '') + (PF.gains[i] || 0) + '</b></label>').join('') + '</div></div>' : '') +
-        grp('Crossfade', 'Lagu memudar keluar dan lagu berikutnya memudar masuk.', chip('fade', [[0, 'Mati'], [3, '3 dtk'], [5, '5 dtk'], [8, '8 dtk'], [12, '12 dtk']], PF.fade)) +
-        row('Lagu berikutnya acak', 'Setelah lagu yang kamu pilih dari Beranda/Pencarian/Riwayat selesai, lagu berikutnya diacak dari SELURUH lagu di Drive (bukan dari hasil pencarian). Disukai, Playlist, dan Offline diacak di dalam daftarnya. Lagu yang kamu tambahkan ke antrean tetap diputar lebih dulu.', tg('rand', PF.rand)) +
-        row('Autoplay', 'Saat antrean habis, lanjut memutar lagu acak dari seluruh Drive.', tg('autoplay', PF.autoplay)) +
-        row('Putar saat layar mati', 'Lagu terus diputar saat layar HP mati atau aplikasi di latar belakang.', tg('bg', PF.bg)) +
-        grp('Timer tidur', '<span id="rm-slrem">' + (SL.end ? 'Lagu mati dalam ' + fmtRem(sleepRemain()) : SL.eot ? 'Lagu mati setelah lagu ini selesai' : 'Timer mati') + '</span>', '<div class="rm-genres">' + [[0, 'Mati'], [5, '5 mnt'], [10, '10 mnt'], [15, '15 mnt'], [30, '30 mnt'], [45, '45 mnt'], [60, '60 mnt'], [90, '90 mnt'], [-1, 'Akhir lagu']].map(o => '<button type="button" class="chip' + ((o[0] === 0 && !SL.end && !SL.eot) || (o[0] < 0 && SL.eot) ? ' active' : '') + '" data-sl="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>') +
-        row('Tes notifikasi pemutar', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', '<button type="button" class="btn" data-set="npntest">Tes</button>') +
-        row('Sinkronkan sekarang', esc(SYNC.msg || 'Perbarui Pustaka dari/ke akun.'), '<button type="button" class="btn" data-set="syncnow">Sinkron</button>') +
-        row('Ekspor Pustaka', 'Simpan disukai dan playlist ke file JSON.', '<button type="button" class="btn" data-set="export">Ekspor</button>') +
-        row('Impor Pustaka', 'Gabungkan dari file JSON ekspor.', '<button type="button" class="btn" data-set="import">Impor</button><input type="file" id="rm-imp" accept=".json,application/json" hidden>') +
-        row('Riwayat pencarian', L.hist.length + ' pencarian tersimpan.', '<button type="button" class="btn" data-set="clrhist">Hapus</button>') +
-        row('Riwayat pemutaran', L.recent.length + ' lagu tercatat.', '<button type="button" class="btn" data-set="clrrecent">Hapus</button>') +
-        row('Lagu offline', OFF.size + ' lagu · ' + (OFF.bytes() / 1048576).toFixed(1) + ' MB di perangkat ini.', '<button type="button" class="btn" data-set="clroff">Hapus semua</button>') +
+      const sw = (attr, val, label) => '<button type="button" class="rm-sw' + (val ? ' on' : '') + '" role="switch" aria-checked="' + !!val + '" aria-label="' + esc(label) + '" ' + attr + '><i></i></button>';
+      const tg = (k, v, label) => sw('data-pf="' + k + ':toggle"', v, label);
+      const row = (t, d, c) => '<div class="rm-sr"><div class="rm-sr-t"><b>' + t + '</b><span>' + d + '</span></div><div class="rm-sr-c">' + c + '</div></div>';
+      const stack = (t, d, c) => '<div class="rm-sr rm-sr-v"><div class="rm-sr-t"><b>' + t + '</b><span>' + d + '</span></div>' + c + '</div>';
+      const seg = (k, opts, cur0) => '<div class="rm-seg">' + opts.map(o => '<button type="button" class="' + (String(cur0) === String(o[0]) ? 'on' : '') + '" data-pf="' + k + ':' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
+      const act = (label, attr, danger) => '<button type="button" class="rm-ab' + (danger ? ' danger' : '') + '" ' + attr + '>' + label + '</button>';
+      const sec = (icon, title, rows) => '<section class="rm-sx"><h4 class="rm-sxh">' + I(icon, 16) + '<span>' + title + '</span></h4><div class="rm-sxc">' + rows + '</div></section>';
+      const slTxt = '<span id="rm-slrem">' + (SL.end ? 'Lagu mati dalam ' + fmtRem(sleepRemain()) : SL.eot ? 'Lagu mati setelah lagu ini selesai' : 'Timer mati') + '</span>';
+      const eqPanel = PF.eq ? '<div class="rm-sr rm-sr-v"><div class="rm-genres">' + Object.keys(EQP).map(k => '<button type="button" class="chip' + (PF.preset === k ? ' active' : '') + '" data-pf="preset:' + k + '">' + EQP[k][0] + '</button>').join('') + '</div><div class="rm-eq">' + EQB.map((b, i) => '<label class="rm-eqb"><span>' + b[2] + '</span><input type="range" min="-12" max="12" step="1" value="' + (PF.gains[i] || 0) + '" data-eqb="' + i + '" aria-label="' + b[2] + '"><b>' + ((PF.gains[i] || 0) > 0 ? '+' : '') + (PF.gains[i] || 0) + '</b></label>').join('') + '</div></div>' : '';
+      const sleepOpts = [[0, 'Mati'], [5, '5 mnt'], [15, '15 mnt'], [30, '30 mnt'], [60, '60 mnt'], [-1, 'Akhir lagu']];
+      const sleepSeg = '<div class="rm-seg rm-seg-w">' + sleepOpts.map(o => '<button type="button" class="' + ((o[0] === 0 && !SL.end && !SL.eot) || (o[0] < 0 && SL.eot) ? 'on' : '') + '" data-sl="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
+      return '<div class="rm-sx-head"><h3 class="rm-h">Pengaturan</h3><p>Atur cara musik diputar, kualitas suara, akun, dan data pemutar.</p></div>' +
+        sec('play', 'Pemutaran',
+          row('Berhenti di akhir antrean', PF.stopEnd ? 'Musik berhenti sendiri setelah lagu terakhir selesai.' : 'Mati: musik terus berputar tanpa berhenti sendiri.', tg('stopEnd', PF.stopEnd, 'Berhenti di akhir antrean')) +
+          row('Autoplay', 'Saat antrean habis, lanjut memutar lagu acak dari seluruh Drive. Jika gagal, antrean diulang dari awal.', tg('autoplay', PF.autoplay, 'Autoplay')) +
+          row('Lagu berikutnya acak', 'Lagu dari Beranda/Pencarian/Riwayat dilanjutkan dengan lagu acak dari seluruh Drive. Lagu yang kamu tambahkan ke antrean tetap diputar lebih dulu.', tg('rand', PF.rand, 'Lagu berikutnya acak')) +
+          row('Lewati lagu yang gagal', 'Jika sebuah lagu tidak bisa dimuat, otomatis lanjut ke lagu berikutnya.', tg('skipErr', PF.skipErr, 'Lewati lagu yang gagal')) +
+          row('Putar saat layar mati', 'Lagu terus diputar saat layar HP mati atau aplikasi di latar belakang.', tg('bg', PF.bg, 'Putar saat layar mati')) +
+          stack('Crossfade', 'Lagu memudar keluar dan lagu berikutnya memudar masuk.', seg('fade', [[0, 'Mati'], [3, '3 dtk'], [5, '5 dtk'], [8, '8 dtk'], [12, '12 dtk']], PF.fade)) +
+          stack('Timer tidur', slTxt, sleepSeg)) +
+        sec('vol', 'Suara & data',
+          stack('Kualitas audio', 'Sekarang: ' + ({ low: 'Rendah', normal: 'Normal', high: 'Tinggi' })[qEff()] + '. Berlaku untuk sumber yang mendukung pilihan kualitas (mis. Jamendo); sumber lain memakai kualitas dari penyedia.', seg('quality', [['auto', 'Otomatis'], ['low', 'Rendah'], ['normal', 'Normal'], ['high', 'Tinggi']], PF.quality)) +
+          row('Penghemat data', 'Pakai kualitas rendah dan jangan muat gambar sampul.', tg('saver', PF.saver, 'Penghemat data')) +
+          row('Equalizer', EQ.bad ? 'Tidak didukung di perangkat ini.' : 'Atur bass, vokal, dan treble. Jika ada lagu gagal dimuat saat aktif, matikan Equalizer.', tg('eq', PF.eq, 'Equalizer')) + eqPanel) +
+        sec('user', 'Akun & notifikasi',
+          row('Sinkron akun', 'Simpan Pustaka (disukai, playlist) ke akunmu.', sw('data-set="sync"', on, 'Sinkron akun')) +
+          row('Sinkronkan sekarang', esc(SYNC.msg || 'Perbarui Pustaka dari/ke akun.'), act('Sinkron', 'data-set="syncnow"')) +
+          row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi. Juga menjaga lagu tetap jalan saat layar mati.', sw('data-set="npn"', npnOn(), 'Notifikasi pemutar')) +
+          row('Tes notifikasi', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', act('Tes', 'data-set="npntest"'))) +
+        sec('lib', 'Pustaka & penyimpanan',
+          row('Ekspor Pustaka', 'Simpan disukai dan playlist ke file JSON.', act('Ekspor', 'data-set="export"')) +
+          row('Impor Pustaka', 'Gabungkan dari file JSON ekspor.', act('Impor', 'data-set="import"') + '<input type="file" id="rm-imp" accept=".json,application/json" hidden>') +
+          row('Riwayat pencarian', L.hist.length + ' pencarian tersimpan.', act('Hapus', 'data-set="clrhist"', 1)) +
+          row('Riwayat pemutaran', L.recent.length + ' lagu tercatat.', act('Hapus', 'data-set="clrrecent"', 1)) +
+          row('Lagu offline', OFF.size + ' lagu \u00b7 ' + (OFF.bytes() / 1048576).toFixed(1) + ' MB di perangkat ini.', act('Hapus semua', 'data-set="clroff"', 1))) +
         '<p class="rm-note">Sumber: Audius (artis independen), Jamendo dan Internet Archive (musik Creative Commons/bebas). Unduhan hanya untuk lagu yang pemiliknya mengizinkan.</p>';
     },
     recent() {
@@ -6654,6 +6701,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
     else if (k === 'autoplay') PF.autoplay = !PF.autoplay;
     else if (k === 'rand') PF.rand = !PF.rand;
     else if (k === 'bg') PF.bg = !PF.bg;
+    else if (k === 'stopEnd') { PF.stopEnd = !PF.stopEnd; Util.toast(PF.stopEnd ? 'Musik akan berhenti di akhir antrean' : 'Musik tidak akan berhenti sendiri'); }
+    else if (k === 'skipErr') PF.skipErr = !PF.skipErr;
     pfSave(); eqApply(); applyVol(); npnSync(); render();
   }
   function sleepSheet() {
