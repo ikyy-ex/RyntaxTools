@@ -21,7 +21,7 @@
 
   /* permukaan yang mendapat sorot cahaya */
   var GLASS = '.tool-card,.game-card,.tool-panel,.rt-card,.neo-card,.news-card,.profile-card,.info-card,' +
-              '.chat-list-item,.menu-list,.hero,.rx-card,.rx-q,.rx-f,.rx-tile';
+              '.chat-list-item,.menu-list,.hero,.rx-card,.rx-q,.rx-f,.rx-tile,.rx-pc,.rx-sb-prem';
   var TILT = '.hero,.profile-card';
 
   function ready(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn, { once: true }); }
@@ -33,12 +33,16 @@
     orbs.innerHTML = '<i></i><i></i><i></i>';
     document.body.insertBefore(orbs, document.body.firstChild);
     var layers = orbs.children;
+    var moon = document.querySelector('.rx-moon');   /* latar bulan: bergeser sangat halus */
+    if (!moon) { moon = document.createElement('div'); moon.className = 'rx-moon'; moon.setAttribute('aria-hidden', 'true'); document.body.insertBefore(moon, document.body.firstChild); }
     var depth = [0.018, 0.034, 0.05];           /* lapisan jauh bergerak lebih sedikit */
 
     var px = 0, py = 0, tx = 0, ty = 0, sy = 0, queued = false;
     function applyParallax() {
       queued = false;
       if (isLite()) return;
+      moon.style.setProperty('--mpx', (-(px + tx) * 9).toFixed(1) + 'px');
+      moon.style.setProperty('--mpy', (-(py + ty) * 9 - Math.min(sy * 0.02, 18)).toFixed(1) + 'px');
       for (var i = 0; i < layers.length; i++) {
         var d = depth[i];
         /* translate pada properti individual agar tidak bentrok dengan animasi melayang */
