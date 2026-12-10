@@ -39,6 +39,8 @@ public class MusicNotifPlugin extends Plugin {
         i.putExtra("posMs", Math.round((p == null ? 0 : p) * 1000));
         Boolean pl = call.getBoolean("playing", false);
         i.putExtra("playing", pl != null && pl);
+        Boolean lk = call.getBoolean("liked", false);
+        i.putExtra("liked", lk != null && lk);
         try {
             ContextCompat.startForegroundService(getContext(), i);
             call.resolve();

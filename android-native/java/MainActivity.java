@@ -109,6 +109,7 @@ public class MainActivity extends BridgeActivity {
     public void onPause() {
         super.onPause();
         MusicService.appVisible = false;
+        if (MusicService.active) IslandOverlay.get(this).show(false); /* keluar aplikasi saat lagu diputar: pil muncul */
         keepWebViewAlive();
     }
 

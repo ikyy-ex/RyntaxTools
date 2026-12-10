@@ -103,18 +103,19 @@ public class MusicService extends Service {
         else if (ACT_NEXT.equals(a)) { MusicNotifPlugin.emit("next", 0); }
         else if (ACT_TOGGLE.equals(a)) { MusicNotifPlugin.emit(playing ? "pause" : "play", 0); }
         else if (ACT_UPDATE.equals(a)) {
+            String oldKey = title + "|" + artist; /* diambil sebelum diperbarui agar pergantian lagu terdeteksi */
             title = nz(i.getStringExtra("title"));
             artist = nz(i.getStringExtra("artist"));
             cover = nz(i.getStringExtra("cover"));
             durMs = i.getLongExtra("durMs", 0);
             posMs = i.getLongExtra("posMs", 0);
             boolean wasPlaying = playing;
-            String oldKey = title + "|" + artist;
             playing = i.getBooleanExtra("playing", false);
             if (!cover.equals(artUrl)) { art = null; artUrl = cover; loadArt(cover); }
             render();
             /* Dynamic Island luar aplikasi: muncul saat lagu berganti atau mulai diputar */
             if (!(title + "|" + artist).equals(oldKey) || (playing && !wasPlaying)) IslandOverlay.get(this).show(false);
+            IslandOverlay.get(this).setLiked(i.getBooleanExtra("liked", false));
         } else if (!started) {
             /* dihidupkan ulang sistem tanpa data: tidak ada yang ditampilkan */
             stopSelf();
