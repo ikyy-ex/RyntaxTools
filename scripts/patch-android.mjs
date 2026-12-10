@@ -77,6 +77,8 @@ const perms = [
   ['uses-permission', 'android.permission.ACCESS_WIFI_STATE'],
   ['uses-permission', 'android.permission.FOREGROUND_SERVICE'],
   ['uses-permission', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'],
+  /* Dynamic Island pemutar di luar aplikasi (kartu melayang di atas aplikasi lain) */
+  ['uses-permission', 'android.permission.SYSTEM_ALERT_WINDOW'],
   ['uses-feature', 'android.hardware.camera'],
   ['uses-feature', 'android.hardware.microphone'],
   ['uses-feature', 'android.hardware.location']
