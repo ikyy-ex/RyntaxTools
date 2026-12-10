@@ -22,6 +22,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RxDevicePlugin.class);
         super.onCreate(savedInstanceState);
         hideStatusBar();
+        /* animasi masuk RyntaxTools (hanya saat aplikasi dibuka dari awal) */
+        if (savedInstanceState == null) RxSplash.show(this);
         try { getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false); } catch (Exception e) { /* abaikan */ }
 
         /*
