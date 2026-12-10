@@ -868,7 +868,7 @@
         E.ovt.textContent = won ? '\u{1F389} Kamu menang!' : V.players[V.winner].name + ' menang';
         E.ovp.innerHTML = V.players.map(p => esc(p.name) + ': ' + p.score + ' menang').join(' · ');
         E.again.textContent = isHost ? 'Main Lagi' : 'Tunggu host…'; E.again.disabled = !isHost;
-        if (!wasOver) { SFX[won ? 'win' : 'lose'](); wasOver = true; setTimeout(() => { if (alive && V && V.winner != null) E.over.hidden = false; }, delay); }
+        if (!wasOver) { SFX[won ? 'win' : 'lose'](); wasOver = true; try { window.RxStreak && RxStreak.match('uno-' + Date.now().toString(36), won); } catch (e) { } setTimeout(() => { if (alive && V && V.winner != null) E.over.hidden = false; }, delay); }
       } else if (wasOver) { E.over.hidden = true; wasOver = false; }
     }
     function applyView(v) {

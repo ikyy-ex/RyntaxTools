@@ -2559,7 +2559,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
         if (destroyed || !api) return;
         const ms = api.render(S) || 0; busyUntil = Date.now() + ms + 80;
         ctl(); setTimeout(ctl, ms + 100);
-        if (S.ph === 'over' && !over) { over = true; gameCoins('party-done', 10, 'Menyelesaikan ' + C.name, (local || S.win === my) ? 5 : 2); setTimeout(() => { if (!destroyed && S && S.ph === 'over') winModal(); }, ms + 500); }
+        if (S.ph === 'over' && !over) { over = true; try { window.RxStreak && RxStreak.match('party-' + C.name + '-' + Date.now().toString(36), S.win === my); } catch (e) { } gameCoins('party-done', 10, 'Menyelesaikan ' + C.name, (local || S.win === my) ? 5 : 2); setTimeout(() => { if (!destroyed && S && S.ph === 'over') winModal(); }, ms + 500); }
         if (local || net.host) { const p = E.post(S); clearTimeout(timer); if (p) timer = setTimeout(() => { if (!destroyed) doAct(p.a); }, ms + p.ms); }
       }, rolled ? RD : 0);
     }

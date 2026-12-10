@@ -1132,6 +1132,7 @@ registerGame({
       E.again.textContent = (mode === 'online' && !isHost) ? 'Minta Main Lagi' : 'Main Lagi';
       setTimeout(() => { if (phase === 'over') E.over.hidden = false; }, 700);
       if (w === me || mode === 'local' || (mode === 'bot' && w === 0)) sfx('win'); else sfx('lose');
+      try { window.RxStreak && RxStreak.match('biliar-' + Date.now().toString(36), mode === 'bot' ? w === 0 : mode === 'online' ? w === me : false); } catch (e) { }
     }
 
     /* ---------- Bot ---------- */

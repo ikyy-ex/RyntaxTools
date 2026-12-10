@@ -320,14 +320,7 @@
       '<div class="rx-dots">' + SLIDES.map((s, i) => '<button type="button" aria-label="Slide ' + (i + 1) + '" data-slide="' + i + '"' + (i ? '' : ' class="on"') + '></button>').join('') + '</div></div>' +
       '<div class="rx-quick">' + quick.map(q => '<button type="button" class="rx-q" data-rx="' + q[0] + '"><i class="' + q[1] + '"></i><span>' + q[2] + '</span></button>').join('') +
         '<button type="button" class="rx-q rx-more" id="rx-more"><i class="fas fa-grip"></i><span>Lainnya <i class="fas fa-chevron-down" style="font-size:.7rem"></i></span></button></div>' +
-      '<section class="rx-card rx-music"><div class="rx-mh"><div><h2><i class="fas fa-music"></i>RYNTAX Music</h2><p><b>Dengarkan</b> musik favoritmu, kapan saja!</p></div>' +
-        '<button type="button" class="rx-pill" data-rx="music">Lihat Semua <i class="fas fa-arrow-right"></i></button></div>' +
-        '<label class="rx-find"><i class="fas fa-magnifying-glass"></i><input id="rx-msearch-in" type="search" placeholder="Cari lagu, artis, atau album..." autocomplete="off"></label>' +
-        '<div class="rx-chips" id="rx-chips">' + CHIPS.map((c, i) => '<button type="button" class="rx-chip' + (i ? '' : ' on') + (c[3] ? ' ' + c[3] : '') + '" data-f="' + c[0] + '">' + c[2] + c[1] + '</button>').join('') +
-          '<button type="button" class="rx-chip m-only" id="rx-genre">Genre <i class="fas fa-chevron-down"></i></button><button type="button" class="rx-chip d-only push" data-rx="music"><i class="fas fa-sliders"></i>Filter</button></div>' +
-        '<div class="rx-tiles" id="rx-tiles">' + TILES.map((t, i) =>
-          '<button type="button" class="rx-tile' + (t.v === 'm' ? ' m-only' : t.v === 'd' ? ' d-only' : t.v === 'x' ? ' x-only' : '') + '" data-t="' + i + '" style="--g:' + t.g + '" data-tags="' + t.tags + '"><span class="ic"><i class="' + t.icon + '"></i></span>' +
-          '<span class="tt">' + esc(t.t) + (t.sub ? '<small>' + esc(t.sub) + '</small>' : '') + '</span><span class="pl"><i class="fas fa-play"></i></span></button>').join('') + '</div></section>' +
+      '<section class="rx-card rx-music rxs" id="rxs-card" aria-label="RYNTAX Streak dan Coins Rewards"></section>' +
       '<div class="rx-promo"><div class="rx-pc"><h3><i class="fas fa-crown"></i>RYNTAX Premium</h3><p>Nikmati fitur eksklusif dengan lebih banyak manfaat!</p><button type="button" class="rx-cta" data-rx="shop">Upgrade Sekarang <i class="fas fa-play" style="font-size:.7rem"></i></button><i class="fas fa-gem deco"></i></div>' +
         '<div class="rx-pc"><h3><i class="fas fa-coins"></i>RYNTAX Coins</h3><p>Dapatkan koin gratis dan gunakan untuk berbagai fitur!</p><button type="button" class="rx-cta" data-rx="koin">Klaim Sekarang <i class="fas fa-gift"></i></button><i class="fas fa-coins deco"></i></div></div>' +
       '<section class="rx-card rx-feat"><div class="rx-mh"><h2><i class="fas fa-star"></i> Fitur Unggulan RYNTAX Tools</h2><button type="button" class="rx-pill" data-rx="tools">Lihat Semua <i class="fas fa-arrow-right"></i></button></div>' +
@@ -366,10 +359,12 @@
       const c = e.target.closest('.rx-chip[data-f]'); if (c) { applyFilter(c.dataset.f); return; }
       const t = e.target.closest('.rx-tile'); if (t) { playTile(TILES[+t.dataset.t]); return; }
     });
-    $('#rx-more').onclick = e => openPop(e.currentTarget, MORE);
-    $('#rx-genre').onclick = e => openPop(e.currentTarget, [['pop', 'Pop'], ['rock', 'Rock'], ['dangdut', 'Dangdut'], ['indie', 'Indie'], ['jazz', 'Jazz']].map(g => ({ icon: 'fas fa-music', label: g[1], fn: () => applyFilter(g[0]) })));
+    const mre = $('#rx-more'); if (mre) mre.onclick = e => openPop(e.currentTarget, MORE);
+    const gen = $('#rx-genre'); if (gen) gen.onclick = e => openPop(e.currentTarget, [['pop', 'Pop'], ['rock', 'Rock'], ['dangdut', 'Dangdut'], ['indie', 'Indie'], ['jazz', 'Jazz']].map(g => ({ icon: 'fas fa-music', label: g[1], fn: () => applyFilter(g[0]) })));
     const ms = $('#rx-msearch-in');
-    ms.addEventListener('keydown', e => { if (e.key === 'Enter' && ms.value.trim()) { go('music'); openMusic(ms.value.trim()); } });
+    if (ms) ms.addEventListener('keydown', e => { if (e.key === 'Enter' && ms.value.trim()) { go('music'); openMusic(ms.value.trim()); } });
+    /* Kartu RYNTAX Streak & Coins Rewards (menggantikan kartu Musik di Beranda) */
+    const rxs = $('#rxs-card'); if (rxs && window.RxStreak) window.RxStreak.mount(rxs);
     bindPlayer();
     if (RTX.announcements) { /* no-op: pengumuman tetap ada di halaman Komunitas */ }
   }
