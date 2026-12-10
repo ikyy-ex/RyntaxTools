@@ -61,7 +61,7 @@
 .rxs-cal{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-top:12px}
 .rxs-day{
   position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
-  aspect-ratio:1/1.08; padding:6px 2px; border-radius:16px; overflow:hidden;
+  min-height:76px; padding:6px 2px; border-radius:16px; overflow:hidden;
   border:1px solid var(--s-line); background:linear-gradient(170deg,rgba(255,255,255,.10),rgba(255,255,255,.02));
   color:var(--s-mut); text-align:center;
 }
@@ -78,6 +78,12 @@
 .rxs-day.big:not(.done)::before{content:""; position:absolute; inset:0; background:radial-gradient(circle at 50% 0%, rgba(255,255,255,.2), transparent 65%)}
 @keyframes rxsPulse{50%{box-shadow:0 0 0 1px #fff inset, 0 0 32px rgba(255,255,255,.42)}}
 
+.rxs-pager{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; font-size:.88rem; font-weight:600}
+.rxs-pager span{color:var(--s-mut)}
+.rxs-pg{width:34px; height:34px; border-radius:50%; border:1px solid var(--s-line); background:var(--s-glass); color:var(--s-text); cursor:pointer}
+.rxs-pg:disabled{opacity:.3; cursor:default}
+.rxs-day em{font-style:normal; font-size:.62rem; font-weight:700; line-height:1; color:var(--s-text)}
+.rxs-day.done em{color:#101214}
 .rxs-prog{margin-top:12px}
 .rxs-prog .row{display:flex; justify-content:space-between; gap:8px; font-size:.85rem; color:var(--s-mut)}
 .rxs-prog .row b{color:var(--s-text)}
@@ -149,7 +155,7 @@
 
 @media (min-width:900px){
   .rxs-cal{grid-template-columns:repeat(10,minmax(0,1fr)); gap:8px}
-  .rxs-day{aspect-ratio:1/1.25}
+  .rxs-day{min-height:92px}
   .rxs-ov{align-items:center; padding:20px}
   .rxs-sheet{border-radius:26px; border-bottom:1px solid var(--s-line2)}
 }
