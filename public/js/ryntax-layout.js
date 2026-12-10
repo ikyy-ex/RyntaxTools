@@ -14,10 +14,9 @@
   const toast = m => (RTX.toast ? RTX.toast(m) : null);
   const MUSIC_HASH = '#ryntax-music';
 
-  // Tema hitam-putih. Pilihan pengguna (gelap/terang) dihormati; bawaan: gelap.
+  // Tema Dark Charcoal Monochrome (selalu gelap, tanpa tombol ganti tema).
   document.documentElement.classList.add('rx-shell');
-  try { if (localStorage.getItem('rtyn-theme') === 'light') document.documentElement.classList.remove('dark'); else document.documentElement.classList.add('dark'); }
-  catch (e) { document.documentElement.classList.add('dark'); }
+  document.documentElement.classList.add('dark');
 
   /* ---------- Logo RYNTAX (img/logo-mark.png: putih, latar transparan) ---------- */
   const LOGO = '<img class="rx-logo" src="img/logo-mark.png?v=20261205-lg1" alt="" draggable="false" decoding="async">';
@@ -201,12 +200,10 @@
       '<span class="rx-grow"></span>' +
       '<label class="rx-search-d"><i class="fas fa-magnifying-glass"></i><input id="rx-gsearch" type="search" placeholder="Cari di RYNTAX Tools..." autocomplete="off"></label>' +
       '<button class="rx-ibtn rx-m-only" id="rx-msearch" aria-label="Cari"><i class="fas fa-magnifying-glass"></i></button>' +
-      '<button class="rx-ibtn" id="rx-theme" aria-label="Ganti tema gelap/terang" title="Ganti tema gelap/terang"><i class="fas fa-moon"></i></button>' +
       '<button class="rx-ibtn" id="hdr-bell" aria-label="Notifikasi"><i class="far fa-bell"></i><span class="rx-badge" id="hdr-bell-badge" style="display:none">0</span></button>' +
       '<button class="rx-avatar" data-rx="profile" aria-label="Profil"><i class="fas fa-user"></i></button>';
     document.body.insertBefore(h, document.body.firstChild);
     $('#rx-burger').onclick = () => RTX.drawer && RTX.drawer(true);
-    $('#rx-theme').onclick = e => { e.stopPropagation(); if (RTX.theme) RTX.theme.toggle(); };
     if (RTX.theme && RTX.theme.apply) RTX.theme.apply();
     $('#rx-msearch').onclick = () => { go('tools'); setTimeout(() => { const i = $('#search-input'); if (i) i.focus(); }, 250); };
     $('#hdr-bell').onclick = e => { e.stopPropagation(); const p = $('#rt-notif-panel'); if (p) { p.style.display = p.style.display === 'block' ? 'none' : 'block'; RTX.notif.render(); } };
@@ -217,7 +214,7 @@
     });
     h.addEventListener('click', e => {
       const b = e.target.closest('[data-rx]'); if (!b) return;
-      if (b.dataset.menu) { openPop(b, b.dataset.menu === 'more' ? MORE.concat([{ icon: 'fas fa-circle-half-stroke', label: (RTX.theme && RTX.theme.dark) ? 'Mode Terang' : 'Mode Gelap', fn: () => RTX.theme && RTX.theme.toggle() }]) : TOOLS_MENU); return; }
+      if (b.dataset.menu) { openPop(b, b.dataset.menu === 'more' ? MORE : TOOLS_MENU); return; }
       go(b.dataset.rx);
     });
     RTX.notif.renderBadge();
@@ -271,14 +268,14 @@
   /* ---------- Data tile musik ---------- */
   // sub: 'm' = hanya HP, 'd' = hanya PC, 'b' = keduanya
   const TILES = [
-    { t: 'Lagu Indonesia', icon: 'fas fa-landmark', g: 'linear-gradient(160deg,#9aa7b8,#31404f 60%,#10161d)', tags: 'indonesia', q: 'lagu indonesia', type: 'genre', v: 'b' },
-    { t: 'Top Hits Internasional', icon: 'fas fa-earth-asia', g: 'linear-gradient(160deg,#3b7be0,#0f2a5c 60%,#050a16)', tags: 'internasional', trending: 1, v: 'b' },
-    { t: 'Musik Santai', icon: 'fas fa-headphones', g: 'linear-gradient(160deg,#8d8d99,#2a2a32 60%,#0a0a0d)', tags: 'internasional jazz', trending: 1, genre: 'lo-fi', v: 'b' },
-    { t: 'Rock Indonesia', icon: 'fas fa-guitar', g: 'linear-gradient(160deg,#8b3dff,#2a0c63 60%,#0a0418)', tags: 'indonesia rock', q: 'rock indonesia', type: 'genre', v: 'b' },
-    { t: 'Pop Indonesia', icon: 'fas fa-microphone-lines', g: 'linear-gradient(160deg,#e45a9b,#561533 60%,#14040c)', tags: 'indonesia pop', q: 'pop indonesia', type: 'genre', v: 'd' },
-    { t: 'Dangdut', icon: 'fas fa-drum', g: 'linear-gradient(160deg,#e3a23c,#5a3407 60%,#150c02)', sub: 'Dangdut Hits', tags: 'indonesia dangdut', q: 'dangdut', type: 'genre', v: 'd' },
-    { t: 'Indie Indonesia', icon: 'fas fa-compact-disc', g: 'linear-gradient(160deg,#4cb59b,#0e4034 60%,#03130f)', tags: 'indonesia indie', q: 'indie indonesia', type: 'genre', v: 'x' },
-    { t: 'Jazz Santai', icon: 'fas fa-music', g: 'linear-gradient(160deg,#c9a46b,#4a3418 60%,#120c05)', tags: 'internasional jazz', trending: 1, genre: 'jazz', v: 'x' }
+    { t: 'Lagu Indonesia', icon: 'fas fa-landmark', g: 'linear-gradient(160deg,#a7abaf,#3b3d41 60%,#171b1e)', tags: 'indonesia', q: 'lagu indonesia', type: 'genre', v: 'b' },
+    { t: 'Top Hits Internasional', icon: 'fas fa-earth-asia', g: 'linear-gradient(160deg,#71757b,#26292d 60%,#121619)', tags: 'internasional', trending: 1, v: 'b' },
+    { t: 'Musik Santai', icon: 'fas fa-headphones', g: 'linear-gradient(160deg,#8f9398,#292c30 60%,#0a0a0d)', tags: 'internasional jazz', trending: 1, genre: 'lo-fi', v: 'b' },
+    { t: 'Rock Indonesia', icon: 'fas fa-guitar', g: 'linear-gradient(160deg,#676b71,#1e2225 60%,#111518)', tags: 'indonesia rock', q: 'rock indonesia', type: 'genre', v: 'b' },
+    { t: 'Pop Indonesia', icon: 'fas fa-microphone-lines', g: 'linear-gradient(160deg,#8b8f94,#2a2d30 60%,#121619)', tags: 'indonesia pop', q: 'pop indonesia', type: 'genre', v: 'd' },
+    { t: 'Dangdut', icon: 'fas fa-drum', g: 'linear-gradient(160deg,#abafb4,#393a3e 60%,#13171a)', sub: 'Dangdut Hits', tags: 'indonesia dangdut', q: 'dangdut', type: 'genre', v: 'd' },
+    { t: 'Indie Indonesia', icon: 'fas fa-compact-disc', g: 'linear-gradient(160deg,#93979d,#2e3034 60%,#14181b)', tags: 'indonesia indie', q: 'indie indonesia', type: 'genre', v: 'x' },
+    { t: 'Jazz Santai', icon: 'fas fa-music', g: 'linear-gradient(160deg,#aaaeb2,#36373b 60%,#13171a)', tags: 'internasional jazz', trending: 1, genre: 'jazz', v: 'x' }
   ];
   const CHIPS = [
     ['semua', 'Semua', '<i class="fas fa-circle-play"></i>', ''],
@@ -369,7 +366,7 @@
       const c = e.target.closest('.rx-chip[data-f]'); if (c) { applyFilter(c.dataset.f); return; }
       const t = e.target.closest('.rx-tile'); if (t) { playTile(TILES[+t.dataset.t]); return; }
     });
-    $('#rx-more').onclick = e => openPop(e.currentTarget, MORE.concat([{ icon: 'fas fa-circle-half-stroke', label: (RTX.theme && RTX.theme.dark) ? 'Mode Terang' : 'Mode Gelap', fn: () => RTX.theme && RTX.theme.toggle && RTX.theme.toggle() }]));
+    $('#rx-more').onclick = e => openPop(e.currentTarget, MORE);
     $('#rx-genre').onclick = e => openPop(e.currentTarget, [['pop', 'Pop'], ['rock', 'Rock'], ['dangdut', 'Dangdut'], ['indie', 'Indie'], ['jazz', 'Jazz']].map(g => ({ icon: 'fas fa-music', label: g[1], fn: () => applyFilter(g[0]) })));
     const ms = $('#rx-msearch-in');
     ms.addEventListener('keydown', e => { if (e.key === 'Enter' && ms.value.trim()) { go('music'); openMusic(ms.value.trim()); } });

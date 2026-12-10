@@ -72,7 +72,7 @@
     var items = list.map(function (n) {
       var o = {
         id: n.id, title: n.title, body: n.body, channelId: 'rx_' + (n.tone || 'layar'),
-        smallIcon: 'ic_stat_rx', iconColor: '#7C3AED', largeBody: n.body, autoCancel: true
+        smallIcon: 'ic_stat_rx', iconColor: '#5e6268', largeBody: n.body, autoCancel: true
       };
       o.schedule = n.daily ? { on: { hour: n.daily[0], minute: n.daily[1] }, allowWhileIdle: true } : { at: new Date(n.at), allowWhileIdle: true };
       return o;
@@ -218,7 +218,7 @@
       var p = plug(); if (!p) return; mLast = key;
       musicSetup().then(function (ok) {
         if (!ok) { mLast = ''; return; }
-        return p.schedule({ notifications: [{ id: MID, title: title, body: body, channelId: 'rx_music', smallIcon: 'ic_stat_rx', iconColor: '#7C3AED', ongoing: !!playing, autoCancel: false, actionTypeId: playing ? 'rx_music_pause' : 'rx_music_play' }] });
+        return p.schedule({ notifications: [{ id: MID, title: title, body: body, channelId: 'rx_music', smallIcon: 'ic_stat_rx', iconColor: '#5e6268', ongoing: !!playing, autoCancel: false, actionTypeId: playing ? 'rx_music_pause' : 'rx_music_play' }] });
       }).catch(function () { mLast = ''; });
       return;
     }
@@ -265,6 +265,7 @@
     status: function () { return isl('islandStatus'); },
     config: function (enabled, seconds) { return isl('islandConfig', { enabled: !!enabled, seconds: +seconds || 0 }); },
     permission: function () { return isl('islandPermission'); },
+    ask: function () { return isl('askPermissions'); },
     test: function (t) { return isl('islandTest', { title: (t && t.title) || 'Tes Dynamic Island', artist: (t && t.artist) || 'Ryntax Music' }); }
   };
   window.RxNotif = { island: island, testMusic: testMusic, TONES: TONES, native: native, prepare: prepare, schedule: schedule, cancel: cancel, sound: makeSound, nowPlaying: nowPlaying };

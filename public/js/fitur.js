@@ -3533,30 +3533,18 @@ const RT = { $, $$, store, esc, toast, ver: '2.0.0' };
 window.RT = RT;
 RT.askText = askText; RT.askYes = askYes;
 
-/* ---------------- Tema gelap/terang ---------------- */
+/* ---------------- Tema: Dark Charcoal Monochrome (tetap, tanpa pilihan terang/gelap) ---------------- */
 RT.theme = {
-  get dark() { return document.documentElement.classList.contains('dark'); },
-  /* Terapkan tema ke seluruh halaman: kelas html.dark, color-scheme, warna bilah browser, ikon tombol */
+  dark: true,
+  /* Pastikan kelas html.dark, color-scheme, dan warna bilah browser sesuai palet charcoal */
   apply() {
-    const on = this.dark, root = document.documentElement;
-    root.style.colorScheme = on ? 'dark' : 'light';
-    try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', on ? '#05030f' : '#f6f5ff'); } catch (e) {}
-    document.querySelectorAll('#rx-theme i, .header-actions .icon-btn .fa-moon, .header-actions .icon-btn .fa-sun').forEach(i => {
-      i.classList.remove('fa-moon', 'fa-sun'); i.classList.add(on ? 'fa-moon' : 'fa-sun');
-    });
-    const b = document.getElementById('rx-theme'); if (b) b.title = on ? 'Ganti ke mode terang' : 'Ganti ke mode gelap';
-    try { window.dispatchEvent(new CustomEvent('rt:theme', { detail: { dark: on } })); } catch (e) {}
-  },
-  set(on) {
-    document.documentElement.classList.toggle('dark', !!on);
-    try { localStorage.setItem('rtyn-theme', on ? 'dark' : 'light'); } catch (e) {}
-    this.apply();
-  },
-  toggle() {
-    const on = !this.dark; this.set(on);
-    RT.notif && RT.notif.push('tema', 'Tema tampilan', on ? 'Mode gelap diaktifkan.' : 'Mode terang diaktifkan.');
+    const root = document.documentElement;
+    root.classList.add('dark');
+    root.style.colorScheme = 'dark';
+    try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#181C1F'); } catch (e) {}
   }
 };
+try { localStorage.removeItem('rtyn-theme'); } catch (e) {}
 
 /* ---------------- Katalog terpadu (tools + games) ---------------- */
 RT.catalog = function () {
@@ -3904,8 +3892,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Remap tombol header lama
   const bell = $('#hdr-bell, .header-actions .fa-bell');
   document.querySelectorAll('.header-actions .icon-btn').forEach((b, i) => {
-    if (b.querySelector('.fa-moon, .fa-sun')) { b.onclick = () => RT.theme.toggle(); b.title = 'Ganti tema gelap/terang'; }
-    else if (b.querySelector('.fa-bell')) { b.id = 'hdr-bell'; b.onclick = (e) => { e.stopPropagation(); const p = $('#rt-notif-panel'); if (p) { p.style.display = p.style.display === 'block' ? 'none' : 'block'; RT.notif.render(); } }; }
+    if (b.querySelector('.fa-bell')) { b.id = 'hdr-bell'; b.onclick = (e) => { e.stopPropagation(); const p = $('#rt-notif-panel'); if (p) { p.style.display = p.style.display === 'block' ? 'none' : 'block'; RT.notif.render(); } }; }
     else if (b.querySelector('.fa-user')) { b.onclick = () => RT.nav.go('profile'); }
   });
   // Remap bottom nav
@@ -4089,7 +4076,7 @@ RT.profile = {
     const today = new Date().toISOString().slice(0, 10);
     page.innerHTML =
       '<div class="rt-card" style="text-align:center;padding:26px 20px">' +
-        '<div data-rx-av="1" style="width:92px;height:92px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#38bdf8,#8b5cf6);border:2px solid var(--rt-line2);overflow:hidden">' +
+        '<div data-rx-av="1" style="width:92px;height:92px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#9ea2a7,#7a7e84);border:2px solid var(--rt-line2);overflow:hidden">' +
           (me && me.avatar ? '<img src="' + me.avatar + '" style="width:100%;height:100%;object-fit:cover" alt="avatar">' : '<i class="fas fa-user-astronaut" style="font-size:2.2rem;color:#fff"></i>') + '</div>' +
         '<h2 data-rx-name="1" style="font-size:1.3rem;font-weight:800;margin:6px 0 2px">' + (me ? esc(me.displayName) : 'Guest User') + '</h2>' +
         '<p style="color:var(--rt-muted);font-size:.85rem">@' + (me ? esc(me.username) : 'guest_ryntax') + (me && me.role === 'admin' ? ' · <span style="color:var(--rt-amber)">ADMIN</span>' : '') + '</p>' +
@@ -4109,13 +4096,12 @@ RT.profile = {
         this.item('fa-robot', 'Ryntax AI', 'Asisten pintar & template', 'ai') +
         this.item('fa-comments', 'Komunitas', 'Obrolan & teman', 'community') +
         (RT.auth.isAdmin() ? this.item('fa-shield-halved', 'Admin Control Center', 'Kelola platform', 'admin') : '') +
-        this.item('fa-palette', 'Tema Gelap / Terang', 'Klik untuk berganti', 'theme') +
       '</div>';
     try { if (me && window.rxApplyProfileStyle) window.rxApplyProfileStyle(page); } catch (e) { }
     const lg = $('#pf-login', page); if (lg) lg.onclick = () => RT.authModal('login');
     const ed = $('#pf-edit', page); if (ed) ed.onclick = () => this.editModal();
     const out = $('#pf-out', page); if (out) out.onclick = () => RT.auth.confirmLogout();
-    $$('.rt-menu-item-x', page).forEach(it => it.onclick = () => { if (it.dataset.page === 'theme') RT.theme.toggle(); else RT.nav.go(it.dataset.page); });
+    $$('.rt-menu-item-x', page).forEach(it => it.onclick = () => { RT.nav.go(it.dataset.page); });
   },
   stat(v, label) { return '<div class="rt-stat"><b>' + v + '</b><span>' + label + '</span></div>'; },
   item(icon, title, sub, page) {
@@ -4232,7 +4218,7 @@ RT.home = {
   gameTiles(list) {
     return list.map(g => '<div class="rt-tile" data-game="' + g.id + '"><div class="rt-tile-icon"><i class="fas fa-gamepad"></i></div><div><h4>' + esc(g.name) + '</h4><p>' + esc(g.desc) + '</p></div><div class="rt-tile-foot"><span class="rt-rate">★ 4.7</span><span class="rt-chip" style="padding:4px 10px;font-size:.72rem">' + esc(g.category) + '</span></div></div>').join('') || '<div class="rt-card" style="grid-column:1/-1;color:var(--rt-muted)">Catur dan Tic-Tac-Toe tersedia di halaman Game.</div>';
   },
-  aiCard() { return '<div class="rt-card" style="background:linear-gradient(150deg,rgba(56,189,248,.12),rgba(139,92,246,.16))"><div class="rt-tile-icon" style="margin-bottom:12px"><i class="fas fa-robot"></i></div><h4 style="font-weight:800;font-size:1.05rem">Asisten Ryntax AI</h4><p style="color:var(--rt-muted);font-size:.84rem;margin:8px 0 14px">Chat, ringkasan, caption, dan template coding. Sambungkan endpoint AI Anda; tombol tetap bekerja dengan mode template lokal bila backend kosong.</p><button class="rt-btn primary" data-go="ai">Buka Ryntax AI</button></div>'; },
+  aiCard() { return '<div class="rt-card" style="background:linear-gradient(150deg,rgba(158,162,167,.12),rgba(122,126,132,.16))"><div class="rt-tile-icon" style="margin-bottom:12px"><i class="fas fa-robot"></i></div><h4 style="font-weight:800;font-size:1.05rem">Asisten Ryntax AI</h4><p style="color:var(--rt-muted);font-size:.84rem;margin:8px 0 14px">Chat, ringkasan, caption, dan template coding. Sambungkan endpoint AI Anda; tombol tetap bekerja dengan mode template lokal bila backend kosong.</p><button class="rt-btn primary" data-go="ai">Buka Ryntax AI</button></div>'; },
   gameCard() { return '<div class="rt-card"><div class="rt-tile-icon" style="margin-bottom:12px"><i class="fas fa-gamepad"></i></div><h4 style="font-weight:800;font-size:1.05rem">Catur &amp; Tic-Tac-Toe</h4><p style="color:var(--rt-muted);font-size:.84rem;margin:8px 0 14px">Main catur online dengan kode room, atau Tic-Tac-Toe melawan bot dan berdua di satu HP.</p><button class="rt-btn primary" data-go="game">Mulai Main</button></div>'; },
   announcements() {
     const host = $('#rt-home-ann'); if (!host) return;
@@ -6042,7 +6028,7 @@ RT.page_ai = function (sec) {
 
   sec.innerHTML =
     '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px">' +
-      '<div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-wand-magic-sparkles" style="color:#7dd3fc"></i> SnifoxAI</h2>' +
+      '<div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-wand-magic-sparkles" style="color:#bfc2c6"></i> SnifoxAI</h2>' +
       '<p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Chat dan coding. Riwayat teks tersimpan lokal; kunci API tidak pernah dikirim ke kode situs.</p></div>' +
       '<div class="flex gap-2 flex-wrap"><button class="rt-btn primary" id="ai-new"><i class="fas fa-plus"></i> Percakapan Baru</button><button class="rt-btn ghost" id="ai-clear"><i class="fas fa-eraser"></i> Bersihkan</button></div></div>' +
     '<div class="sx-tabs" id="ai-modes" role="tablist">' + Object.keys(MODES).map(k => '<button type="button" role="tab" class="rt-chip" data-mode="' + k + '"><i class="fas ' + MODES[k].icon + '"></i> ' + MODES[k].label + '</button>').join('') + '</div>' +
@@ -6070,13 +6056,13 @@ RT.page_ai = function (sec) {
   const lastAt = c => (c.msgs.length && c.msgs[c.msgs.length - 1].at) || c.at;
   function renderList() {
     const riwayat = RT.ai.convos.filter(c => c.msgs.length).sort((a, b) => lastAt(b) - lastAt(a));
-    listEl.innerHTML = riwayat.length ? riwayat.map(c => '<div class="rt-file-row" data-c="' + c.id + '" style="cursor:pointer;justify-content:space-between;flex-shrink:0;' + (c.id === RT.ai.activeId ? 'border-color:#1677ff;' : '') + '"><div style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="fas ' + (ICON[c.mode] || ICON.chat) + '" style="margin-right:6px;opacity:.7"></i>' + esc(c.title) + '</b><small>' + c.msgs.length + ' pesan</small></div><button class="rt-btn ghost" data-del="' + c.id + '" aria-label="Hapus percakapan" style="padding:4px 8px"><i class="fas fa-trash"></i></button></div>').join('') : '<small style="color:var(--rt-muted)">Belum ada riwayat.</small>';
+    listEl.innerHTML = riwayat.length ? riwayat.map(c => '<div class="rt-file-row" data-c="' + c.id + '" style="cursor:pointer;justify-content:space-between;flex-shrink:0;' + (c.id === RT.ai.activeId ? 'border-color:#666a70;' : '') + '"><div style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="fas ' + (ICON[c.mode] || ICON.chat) + '" style="margin-right:6px;opacity:.7"></i>' + esc(c.title) + '</b><small>' + c.msgs.length + ' pesan</small></div><button class="rt-btn ghost" data-del="' + c.id + '" aria-label="Hapus percakapan" style="padding:4px 8px"><i class="fas fa-trash"></i></button></div>').join('') : '<small style="color:var(--rt-muted)">Belum ada riwayat.</small>';
     $$('[data-c]', listEl).forEach(row => row.onclick = e => { if (e.target.closest('[data-del]')) return; RT.ai.activeId = row.dataset.c; const cc = RT.ai.current(); if (cc && MODES[cc.mode]) { mode = cc.mode; applyMode(); } render(); });
     $$('[data-del]', listEl).forEach(b => b.onclick = e => { e.stopPropagation(); RT.ai.remove(b.dataset.del); render(); });
   }
   function msgHtml(m, isLast) {
     if (m.role === 'user') {
-      return '<div class="rt-msg user" style="max-width:82%;margin-left:auto;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;padding:11px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:.88rem">' +
+      return '<div class="rt-msg user" style="max-width:82%;margin-left:auto;background:linear-gradient(135deg,#7f8388,#73777d);color:#fff;padding:11px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:.88rem">' +
         esc(m.content) + '</div>';
     }
     return '<div class="rt-msg assistant" style="max-width:92%;background:var(--rt-surface2,rgba(255,255,255,.06));padding:11px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:.88rem;overflow-wrap:anywhere">' + SX.format(m.content) +
@@ -6175,14 +6161,14 @@ RT.page_cloud = function (sec) {
   const me = RT.auth.me(); const owner = me ? me.username : 'guest';
   const sb = window.RYNTAX_SUPABASE, uid = (me && CL_UUID.test(me.id || '')) ? me.id : '';
   sec.innerHTML =
-    '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-cloud-arrow-up" style="color:#7dd3fc"></i> Ryntax Cloud</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Penyimpanan privat per pengguna. Masuk ke akun agar file tersimpan di server.</p></div>' +
+    '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-cloud-arrow-up" style="color:#bfc2c6"></i> Ryntax Cloud</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Penyimpanan privat per pengguna. Masuk ke akun agar file tersimpan di server.</p></div>' +
     '<div class="flex gap-2 flex-wrap"><button class="rt-btn primary" id="cl-up"><i class="fas fa-upload"></i> Unggah File</button><button class="rt-btn" id="cl-folder"><i class="fas fa-folder-plus"></i> Folder Baru</button><button class="rt-btn" id="cl-mig" hidden><i class="fas fa-cloud-arrow-up"></i> Pindahkan file lokal</button><input type="file" id="cl-file" multiple hidden></div></div>' +
-    '<div class="rt-card" id="cl-note" style="font-size:.82rem;margin-bottom:14px;padding:12px 14px;border-left:3px solid #f59e0b"><i class="fas fa-spinner fa-spin"></i> Memeriksa penyimpanan…</div>' +
+    '<div class="rt-card" id="cl-note" style="font-size:.82rem;margin-bottom:14px;padding:12px 14px;border-left:3px solid #a9adb1"><i class="fas fa-spinner fa-spin"></i> Memeriksa penyimpanan…</div>' +
     '<div class="rt-stat" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--rt-muted);margin-bottom:6px"><span>Pemakaian ' + esc(owner) + '</span><span id="cl-quota-txt">0 MB / 50 MB</span></div><div class="rt-xp-wrap"><i id="cl-bar" style="width:0%"></i></div></div>' +
     '<input class="rt-input" id="cl-q" placeholder="Cari nama file atau folder…" style="margin-bottom:12px">' +
     '<div id="cl-path" class="rt-chip-row" style="margin-bottom:12px"></div><div id="cl-body"><div class="rt-card" style="color:var(--rt-muted);text-align:center;padding:30px">Memuat…</div></div>';
 
-  const note = (kind, html) => { const el = $('#cl-note', sec); if (!el) return; el.style.display = html ? '' : 'none'; el.style.borderLeft = '3px solid ' + (kind === 'ok' ? '#22c55e' : '#f59e0b'); el.innerHTML = html; };
+  const note = (kind, html) => { const el = $('#cl-note', sec); if (!el) return; el.style.display = html ? '' : 'none'; el.style.borderLeft = '3px solid ' + (kind === 'ok' ? '#888c92' : '#a9adb1'); el.innerHTML = html; };
 
   /* ---------- Penyimpanan lokal (IndexedDB) ---------- */
   const local = {
@@ -6231,15 +6217,15 @@ RT.page_cloud = function (sec) {
 
   async function pick() {
     const LIM = ' Batas 8 MB per file, total 50 MB.';
-    if (!sb) { note('warn', '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Mode lokal:</b> layanan akun belum termuat, file disimpan di perangkat ini saja.' + LIM); return local; }
-    if (!uid) { note('warn', '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Mode lokal:</b> masuk ke akun agar file tersimpan di server dan bisa dibuka dari perangkat lain. Sekarang file hanya di perangkat ini.' + LIM); return local; }
+    if (!sb) { note('warn', '<i class="fas fa-triangle-exclamation" style="color:#c0c3c7"></i> <b>Mode lokal:</b> layanan akun belum termuat, file disimpan di perangkat ini saja.' + LIM); return local; }
+    if (!uid) { note('warn', '<i class="fas fa-triangle-exclamation" style="color:#c0c3c7"></i> <b>Mode lokal:</b> masuk ke akun agar file tersimpan di server dan bisa dibuka dari perangkat lain. Sekarang file hanya di perangkat ini.' + LIM); return local; }
     try {
       const s = await sb.auth.getSession(); if (!s.data || !s.data.session) throw new Error('sesi belum aktif, coba muat ulang');
       const r = await sb.from('cloud_folders').select('id').eq('owner', uid).limit(1); if (r.error) throw r.error;
       note('ok', '');
       return cloud;
     } catch (e) {
-      note('warn', '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Mode lokal:</b> server Cloud belum siap (' + esc(clErr(e)) + '). File sementara hanya di perangkat ini.' + LIM);
+      note('warn', '<i class="fas fa-triangle-exclamation" style="color:#c0c3c7"></i> <b>Mode lokal:</b> server Cloud belum siap (' + esc(clErr(e)) + '). File sementara hanya di perangkat ini.' + LIM);
       return local;
     }
   }
@@ -6259,7 +6245,7 @@ RT.page_cloud = function (sec) {
     const fl = files.filter(f => (f.folderId || 'root') === folderId && (!q || f.name.toLowerCase().includes(q)));
     $('#cl-path', sec).innerHTML = '<button class="rt-chip' + (folderId === 'root' ? ' active' : '') + '" data-f="root">Beranda</button>' + (folderId !== 'root' ? '<button class="rt-chip" data-up="1">↑ Naik</button><span class="rt-chip active" style="pointer-events:none"><i class="fas fa-folder-open"></i> ' + esc((folders.find(x => x.id === folderId) || {}).name || 'Folder') + '</span>' : '');
     $('#cl-body', sec).innerHTML = '<div class="rt-grid cols-2 cl-grid">' +
-      fs.map(f => '<div class="rt-tile" data-folder="' + f.id + '"><div class="rt-tile-icon"><i class="fas fa-folder" style="color:#fbbf24"></i></div><div><h4>' + esc(f.name) + '</h4><small>' + new Date(f.at).toLocaleDateString('id-ID') + '</small></div><div class="rt-tile-foot"><button class="rt-chip" data-ren-f="' + f.id + '">Ganti nama</button><button class="rt-chip" data-del-f="' + f.id + '">Hapus</button></div></div>').join('') +
+      fs.map(f => '<div class="rt-tile" data-folder="' + f.id + '"><div class="rt-tile-icon"><i class="fas fa-folder" style="color:#c0c3c7"></i></div><div><h4>' + esc(f.name) + '</h4><small>' + new Date(f.at).toLocaleDateString('id-ID') + '</small></div><div class="rt-tile-foot"><button class="rt-chip" data-ren-f="' + f.id + '">Ganti nama</button><button class="rt-chip" data-del-f="' + f.id + '">Hapus</button></div></div>').join('') +
       fl.map(f => '<div class="rt-tile"><div class="rt-tile-icon"><i class="fas ' + (/^image/.test(f.type) ? 'fa-file-image' : /audio/.test(f.type) ? 'fa-file-audio' : /pdf/.test(f.type) ? 'fa-file-pdf' : /video/.test(f.type) ? 'fa-file-video' : 'fa-file-lines') + '"></i></div><div style="min-width:0"><h4 style="word-break:break-all">' + esc(f.name) + '</h4><small>' + fmt(f.size) + ' · ' + new Date(f.at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) + '</small></div><div class="rt-tile-foot"><button class="rt-chip" data-prev="' + f.id + '">Pratinjau</button><button class="rt-chip" data-dl="' + f.id + '">Unduh</button><button class="rt-chip" data-ren="' + f.id + '">Nama</button><button class="rt-chip" data-del="' + f.id + '">Hapus</button></div></div>').join('') +
       (!fs.length && !fl.length ? '<div class="rt-card" style="grid-column:1/-1;color:var(--rt-muted);text-align:center;padding:30px">Folder kosong. Unggah file atau buat folder baru.</div>' : '') + '</div>';
     const used = files.reduce((a, f) => a + f.size, 0);
@@ -6438,10 +6424,10 @@ Object.assign(RT.community, {
 RT.page_community = function (sec) {
   const me = RT.auth.me(); const meName = me ? '@' + me.username : '@guest';
   sec.innerHTML =
-    '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-comments" style="color:#7dd3fc"></i> Community Center</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Diskusi, teman, dan reputasi komunitas. Moderasi dasar: filter kata kasar & batas kirim.</p></div>' +
+    '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-comments" style="color:#bfc2c6"></i> Community Center</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Diskusi, teman, dan reputasi komunitas. Moderasi dasar: filter kata kasar & batas kirim.</p></div>' +
     '<button class="rt-btn primary" id="cm-profile-open"><i class="fas fa-user"></i> ' + (me ? esc(me.displayName) : 'Masuk untuk identitas') + '</button></div>' +
-    '<div class="rt-card" style="font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid ' + (ENDPOINTS.chat ? '#22c55e' : '#f59e0b') + '">' +
-    (ENDPOINTS.chat ? '<i class="fas fa-plug-circle-check" style="color:#4ade80"></i> Channel realtime terdeteksi.' : '<i class="fas fa-triangle-exclamation" style="color:#fbbf24"></i> <b>Mode lokal:</b> ENDPOINTS.chat kosong — pesan dan postingan tidak terlihat pengguna lain. Laporkan pelanggaran; pengguna yang diblokir disembunyikan di perangkat ini.') + '</div>' +
+    '<div class="rt-card" style="font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid ' + (ENDPOINTS.chat ? '#888c92' : '#a9adb1') + '">' +
+    (ENDPOINTS.chat ? '<i class="fas fa-plug-circle-check" style="color:#a9acb1"></i> Channel realtime terdeteksi.' : '<i class="fas fa-triangle-exclamation" style="color:#c0c3c7"></i> <b>Mode lokal:</b> ENDPOINTS.chat kosong — pesan dan postingan tidak terlihat pengguna lain. Laporkan pelanggaran; pengguna yang diblokir disembunyikan di perangkat ini.') + '</div>' +
     '<div class="rt-chip-row" style="margin-bottom:14px"><button class="rt-chip active" data-tab="chat">Global Chat</button><button class="rt-chip" data-tab="friends">Teman</button><button class="rt-chip" data-tab="board">Leaderboard</button></div><div id="cm-body"></div>';
   const body = $('#cm-body', sec); let tab = 'chat';
   const blockedSet = new Set(RT.community.blocked);
@@ -6452,7 +6438,7 @@ RT.page_community = function (sec) {
     if (tab === 'friends') renderFriends();
     if (tab === 'board') renderBoard();
   }
-  const rowHtml = m => '<div class="rt-msg" style="max-width:78%;' + (m.user === meName ? 'margin-left:auto;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff' : 'background:var(--rt-surface2,rgba(255,255,255,.06))') + ';padding:9px 13px;border-radius:14px"><small style="display:block;opacity:.8;font-size:.68rem">' + esc(m.user) + ' · ' + new Date(m.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + '</small><span style="font-size:.86rem;white-space:pre-wrap">' + esc(m.text) + '</span></div>';
+  const rowHtml = m => '<div class="rt-msg" style="max-width:78%;' + (m.user === meName ? 'margin-left:auto;background:linear-gradient(135deg,#7f8388,#73777d);color:#fff' : 'background:var(--rt-surface2,rgba(255,255,255,.06))') + ';padding:9px 13px;border-radius:14px"><small style="display:block;opacity:.8;font-size:.68rem">' + esc(m.user) + ' · ' + new Date(m.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + '</small><span style="font-size:.86rem;white-space:pre-wrap">' + esc(m.text) + '</span></div>';
   function renderChat(onlyMsgs) {
     const rows = (ENDPOINTS.chat ? RT.community.remoteList() : RT.community.chat).filter(m => !blockedSet.has(m.user)).slice(-60);
     if (onlyMsgs) { const bx = $('#cm-msgs', body); if (bx) { const atEnd = bx.scrollHeight - bx.scrollTop - bx.clientHeight < 80; bx.innerHTML = rows.map(rowHtml).join(''); if (atEnd) bx.scrollTop = bx.scrollHeight; return; } }
@@ -6495,7 +6481,7 @@ RT.page_community = function (sec) {
   }
   function renderFriends() {
     const localUsers = RT.auth.users.filter(u => u.username !== (me && me.username));
-    body.innerHTML = '<div class="rt-grid cols-2">' + RT.community.friends.map(f => '<div class="rt-tile"><div class="rt-tile-icon"><i class="fas fa-user-check" style="color:#4ade80"></i></div><div><h4>' + esc(f.name) + '</h4><small><span style="color:#4ade80">●</span> Teman di perangkat ini</small></div><div class="rt-tile-foot"><button class="rt-chip" data-unfriend="' + esc(f.username) + '">Hapus teman</button></div></div>').join('') +
+    body.innerHTML = '<div class="rt-grid cols-2">' + RT.community.friends.map(f => '<div class="rt-tile"><div class="rt-tile-icon"><i class="fas fa-user-check" style="color:#a9acb1"></i></div><div><h4>' + esc(f.name) + '</h4><small><span style="color:#a9acb1">●</span> Teman di perangkat ini</small></div><div class="rt-tile-foot"><button class="rt-chip" data-unfriend="' + esc(f.username) + '">Hapus teman</button></div></div>').join('') +
       localUsers.map(u => { const pending = RT.community.pending.includes(u.username); const friend = RT.community.friends.some(f => f.username === u.username); return '<div class="rt-tile"><div class="rt-tile-icon"><i class="fas fa-user"></i></div><div><h4>' + esc(u.displayName) + '</h4><small>@' + esc(u.username) + '</small></div><div class="rt-tile-foot">' + (friend ? '<span class="rt-chip">Teman</span>' : pending ? '<button class="rt-chip" data-accept="' + u.username + '">Terima permintaan</button><button class="rt-chip" data-cancel="' + u.username + '">Batalkan</button>' : '<button class="rt-chip" data-add="' + u.username + '">Kirim Permintaan</button>') + '</div></div>'; }).join('') +
       '</div><p class="muted text-xs" style="margin-top:12px">Daftar teman hanya berisi akun lokal di browser ini. Permintaan nyata lintas pengguna memerlukan ENDPOINTS.chat/backend pengguna.</p>';
     $$('[data-add]', body).forEach(b => b.onclick = () => { RT.community.pending.push(b.dataset.add); RT.community.save('pending'); RT.notif.push('social', 'Permintaan teman dikirim', '@' + b.dataset.add); render(); });
@@ -6553,8 +6539,8 @@ RT.page_admin = function (sec) {
   $$('[data-deluser]', sec).forEach(b => b.onclick = () => { if (!confirm('Hapus akun @' + b.dataset.deluser + ' dari penyimpanan lokal?')) return; RT.auth.users = RT.auth.users.filter(x => x.username !== b.dataset.deluser); RT.auth._save(); RT.page_admin(sec); });
   $('#ad-tools', sec).innerHTML = tools.map(t => { const off = RT.admin.disabledTools.has(t.id); return '<div class="rt-row-line"><i class="fas fa-wrench" style="width:18px;color:var(--rt-blue)"></i><span style="flex:1;font-size:.83rem">' + esc(t.name) + ' <small style="color:var(--rt-faint)">· ' + esc(t.category || '') + '</small></span><label class="rt-switch"><input type="checkbox" data-tog-tool="' + t.id + '" ' + (off ? '' : 'checked') + '><span></span></label></div>'; }).join('');
   $$('[data-tog-tool]', sec).forEach(c => c.onchange = () => { c.checked ? RT.admin.disabledTools.delete(c.dataset.togTool) : RT.admin.disabledTools.add(c.dataset.togTool); RT.admin.saveTools(); });
-  $('#ad-eps', sec).innerHTML = endpoints.map(([k, label]) => { const on = !!ENDPOINTS[k]; return '<div class="rt-row-line"><span style="flex:1;font-size:.83rem">' + label + ' <code style="color:var(--rt-faint);font-size:.72rem">ENDPOINTS.' + k + '</code></span><span style="font-size:.76rem;font-weight:800;color:' + (on ? '#4ade80' : '#fbbf24') + '">' + (on ? 'TERHUBUNG' : 'KOSONG') + '</span></div>'; }).join('');
-  $('#ad-reports', sec).innerHTML = RT.community.reports.length ? RT.community.reports.slice().reverse().map(r => '<div class="rt-row-line"><i class="fas fa-flag" style="width:18px;color:#f87171"></i><div style="flex:1;font-size:.82rem"><b>@' + esc(r.target) + '</b> · ' + esc(r.reason) + '<br><small style="color:var(--rt-faint)">' + new Date(r.at).toLocaleString('id-ID') + '</small></div></div>').join('') : '<p style="color:var(--rt-muted);font-size:.84rem">Belum ada laporan.</p>';
+  $('#ad-eps', sec).innerHTML = endpoints.map(([k, label]) => { const on = !!ENDPOINTS[k]; return '<div class="rt-row-line"><span style="flex:1;font-size:.83rem">' + label + ' <code style="color:var(--rt-faint);font-size:.72rem">ENDPOINTS.' + k + '</code></span><span style="font-size:.76rem;font-weight:800;color:' + (on ? '#a9acb1' : '#c0c3c7') + '">' + (on ? 'TERHUBUNG' : 'KOSONG') + '</span></div>'; }).join('');
+  $('#ad-reports', sec).innerHTML = RT.community.reports.length ? RT.community.reports.slice().reverse().map(r => '<div class="rt-row-line"><i class="fas fa-flag" style="width:18px;color:#9b9fa4"></i><div style="flex:1;font-size:.82rem"><b>@' + esc(r.target) + '</b> · ' + esc(r.reason) + '<br><small style="color:var(--rt-faint)">' + new Date(r.at).toLocaleString('id-ID') + '</small></div></div>').join('') : '<p style="color:var(--rt-muted);font-size:.84rem">Belum ada laporan.</p>';
   $('#ad-an-go', sec).onclick = () => { const t = $('#ad-an-t', sec).value.trim(), b = $('#ad-an-b', sec).value.trim(); if (!t || !b) return; ann.unshift({ id: 'a' + Date.now().toString(36), title: t, body: b, at: Date.now() }); store.set('rtyn-announcements', ann); RT.notif.push('system', 'Pengumuman baru', t); RT.page_admin(sec); };
   $('#ad-an-list', sec).innerHTML = ann.slice(0, 6).map(a => '<div class="rt-card" style="margin-bottom:10px;display:flex;gap:12px;align-items:center"><i class="fas fa-bullhorn" style="color:var(--rt-amber)"></i><div style="flex:1"><b style="font-size:.88rem">' + esc(a.title) + '</b><p style="font-size:.8rem;color:var(--rt-muted);margin:2px 0 0">' + esc(a.body) + '</p></div><button class="rt-chip" data-delan="' + a.id + '">Hapus</button></div>').join('');
   $$('[data-delan]', sec).forEach(b => b.onclick = () => { const list = store.get('rtyn-announcements', []).filter(x => x.id !== b.dataset.delan); store.set('rtyn-announcements', list); RT.page_admin(sec); });
@@ -7237,7 +7223,7 @@ RT.authModal = function (mode) {
   const BTN = (t) => '<button class="rt-btn primary" id="am-go" type="button" style="width:100%">' + t + '</button><p id="am-err" role="alert" style="color:var(--rt-red);font-size:.82rem;margin-top:10px;min-height:1em"></p>';
   const OR = ''; // Metode Google dihapus; autentikasi hanya Gmail + OTP.
   const err = () => $('#am-err', m);
-  const note = t => { const e = err(); if (e) { e.style.color = '#34d399'; e.textContent = t; } };
+  const note = t => { const e = err(); if (e) { e.style.color = '#9fa3a8'; e.textContent = t; } };
   const run = (btn, fn) => async () => {
     const e = err(); if (e) { e.style.color = 'var(--rt-red)'; e.textContent = ''; }
     btn.disabled = true;
@@ -7255,7 +7241,7 @@ RT.authModal = function (mode) {
   const codeView = (ctx, titleText, extraFields, btnText, onSubmit, backTo) => {
     title.textContent = titleText; tabs.style.display = 'none';
     body.innerHTML = '<p style="color:var(--rt-muted);font-size:.86rem;margin-bottom:12px">Kami mengirim kode 6 digit ke <b>' + esc(ctx.email) + '</b>. Cek kotak masuk atau folder spam. Kode berlaku ' + CFG.codeTtlMin + ' menit.</p>' +
-      (ctx.dev ? '<p style="font-size:.8rem;margin-bottom:10px;color:#fbbf24">Mode uji, kode Anda: <b>' + esc(ctx.dev) + '</b></p>' : '') +
+      (ctx.dev ? '<p style="font-size:.8rem;margin-bottom:10px;color:#c0c3c7">Mode uji, kode Anda: <b>' + esc(ctx.dev) + '</b></p>' : '') +
       F('am-code', 'Kode verifikasi', '123456', 'text', 'inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="letter-spacing:.35em;text-align:center;font-size:1.2rem"') +
       (extraFields || '') + BTN(btnText) +
       '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><button class="rt-btn ghost" id="am-resend" type="button">Kirim ulang</button><button class="rt-btn ghost" id="am-back" type="button">Ubah email</button></div>';

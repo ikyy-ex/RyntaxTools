@@ -13,8 +13,8 @@
 
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* warna cincin per menu: [Dark, Light] */
-  var ACC = [['#6ee7ff', '#0891b2'], ['#7c8cff', '#4f46e5'], ['#a78bfa', '#7c3aed'],
-             ['#f472b6', '#db2777'], ['#fbbf24', '#d97706'], ['#5eead4', '#0d9488']];
+  var ACC = [['#c6c9cd', '#696d73'], ['#95999e', '#575b60'], ['#a2a6ab', '#5e6268'],
+             ['#a2a6ab', '#63676c'], ['#c0c3c7', '#878b91'], ['#bfc2c5', '#676b71']];
   var DEFS = [
     { sel: '.rx-bnav', item: 'a', on: 'active', mode: 'icon' },   /* HP / tablet: ring di ikon */
     { sel: '.rx-nav-d', item: 'button', on: 'on', mode: 'full' }  /* desktop: ring di seluruh tombol */

@@ -276,7 +276,7 @@
           if (!ok) throw new Error('Sandi saat ini salah.');
           rec.salt = RTS.newSalt(); rec.passHash = await RTS.pbkdf2(nw, rec.salt); rec.pwChangedAt = Date.now(); auth._save();
           try { window.dispatchEvent(new CustomEvent('rt:sec-pwchange', { detail: { password: nw } })); } catch (e) { /* abaikan */ }
-          msg.style.color = 'var(--rt-green, #22c55e)'; msg.textContent = 'Kata sandi berhasil diganti.';
+          msg.style.color = 'var(--rt-green, #888c92)'; msg.textContent = 'Kata sandi berhasil diganti.';
           $('#sc-old').value = $('#sc-new').value = $('#sc-new2').value = '';
         } catch (e) { msg.textContent = e.message; }
         btn.disabled = false;

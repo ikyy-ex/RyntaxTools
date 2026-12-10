@@ -87,7 +87,7 @@
         var a = Math.sin(Math.min(1, m.life / m.max) * Math.PI);
         if (m.life > m.max) { this.shoot.splice(k, 1); continue; }
         var tx = m.x - m.vx * .16, ty = m.y - m.vy * .16, g = cx.createLinearGradient(tx, ty, m.x, m.y);
-        g.addColorStop(0, 'rgba(160,210,255,0)'); g.addColorStop(1, 'rgba(235,246,255,' + a + ')');
+        g.addColorStop(0, 'rgba(201,203,207,0)'); g.addColorStop(1, 'rgba(244,244,245,' + a + ')');
         cx.strokeStyle = g; cx.lineWidth = 1.6; cx.lineCap = 'round';
         cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(m.x, m.y); cx.stroke();
       }

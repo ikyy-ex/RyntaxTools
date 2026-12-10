@@ -204,9 +204,9 @@ if (!window.RT?.auth) {
   const LOGO_SRC = 'img/logo-mark.png?v=20261205-lg1';
   /* Kolase fitur di layar sambutan (nama = menu yang benar-benar ada di RyntaxTools) */
   const WELCOME_COLS = [
-    [['fa-download', 'Downloader', '#1677ff', 150], ['fa-wand-magic-sparkles', 'Ryntax AI', '#8b5cf6', 120], ['fa-gamepad', 'Games', '#10b981', 170], ['fa-music', 'Music', '#f59e0b', 125]],
-    [['fa-toolbox', 'Tools Center', '#06b6d4', 135], ['fa-comments', 'Komunitas', '#6366f1', 165], ['fa-cloud-arrow-up', 'Ryntax Cloud', '#ec4899', 120], ['fa-store', 'Toko Koin', '#eab308', 150]],
-    [['fa-code', 'Get Code HTML', '#14b8a6', 160], ['fa-qrcode', 'QR Code', '#f97316', 120], ['fa-heart', 'Favorit', '#ef4444', 145], ['fa-clock-rotate-left', 'Riwayat', '#22c55e', 130]]
+    [['fa-download', 'Downloader', '#666a70', 150], ['fa-wand-magic-sparkles', 'Ryntax AI', '#7a7e84', 120], ['fa-gamepad', 'Games', '#7f8389', 170], ['fa-music', 'Music', '#a9adb1', 125]],
+    [['fa-toolbox', 'Tools Center', '#84888e', 135], ['fa-comments', 'Komunitas', '#73777d', 165], ['fa-cloud-arrow-up', 'Ryntax Cloud', '#82868b', 120], ['fa-store', 'Toko Koin', '#b1b5b9', 150]],
+    [['fa-code', 'Get Code HTML', '#84888e', 160], ['fa-qrcode', 'QR Code', '#91959a', 120], ['fa-heart', 'Favorit', '#75797f', 145], ['fa-clock-rotate-left', 'Riwayat', '#888c92', 130]]
   ];
   const welcomeTile = t => '<div class="rxw-tile" style="--c:' + t[2] + ';--h:' + t[3] + 'px"><span class="rxw-ic"><i class="fas ' + t[0] + '"></i></span><b>' + t[1] + '</b><u></u><u></u></div>';
   /* Layar sambutan setelah masuk / daftar (seperti layar "Beautiful UI. Ready to build." di video) */
@@ -268,10 +268,10 @@ if (!window.RT?.auth) {
     const path = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); };
     const draw = (b, a) => {
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      ctx.shadowColor = '#3b82f6'; ctx.shadowBlur = 22;
-      ctx.strokeStyle = 'rgba(96,165,250,' + (a * .55) + ')'; ctx.lineWidth = 5; path(b.pts); ctx.stroke();
-      ctx.shadowBlur = 10; ctx.strokeStyle = 'rgba(214,232,255,' + a + ')'; ctx.lineWidth = 1.9; path(b.pts); ctx.stroke();
-      ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(214,232,255,' + (a * .75) + ')';
+      ctx.shadowColor = '#787c82'; ctx.shadowBlur = 22;
+      ctx.strokeStyle = 'rgba(156,160,165,' + (a * .55) + ')'; ctx.lineWidth = 5; path(b.pts); ctx.stroke();
+      ctx.shadowBlur = 10; ctx.strokeStyle = 'rgba(229,231,233,' + a + ')'; ctx.lineWidth = 1.9; path(b.pts); ctx.stroke();
+      ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(229,231,233,' + (a * .75) + ')';
       b.branches.forEach(br => { path(br); ctx.stroke(); });
       ctx.shadowBlur = 0;
     };
@@ -284,7 +284,7 @@ if (!window.RT?.auth) {
       ctx.clearRect(0, 0, W, H);
       if (flash > .01) {
         const g = ctx.createRadialGradient(W / 2, H * .22, 0, W / 2, H * .22, Math.max(W, H) * .7);
-        g.addColorStop(0, 'rgba(120,170,255,' + (flash * .26) + ')'); g.addColorStop(1, 'rgba(120,170,255,0)');
+        g.addColorStop(0, 'rgba(166,170,175,' + (flash * .26) + ')'); g.addColorStop(1, 'rgba(166,170,175,0)');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); flash *= .9;
       }
       bolts = bolts.filter(b => t - b.born < b.life);
