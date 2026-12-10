@@ -5449,7 +5449,7 @@ const RM = (() => {
   if (!Array.isArray(PF.gains) || PF.gains.length !== 5) PF.gains = [0, 0, 0, 0, 0];
   const pfSave = () => store.set(PFK, PF);
   /* Dynamic Island luar aplikasi (APK Android): kirim pengaturan ke native */
-  const islPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.config(PF.islNative !== false, +PF.islandTime || 0).catch(() => { }); } catch (e) { /* abaikan */ } };
+  const islPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.config(PF.island !== false, +PF.islandTime || 0).catch(() => { }); } catch (e) { /* abaikan */ } };
   setTimeout(islPush, 3000);
   function qEff() {
     if (PF.saver) return 'low'; if (PF.quality !== 'auto') return PF.quality;
@@ -6186,11 +6186,11 @@ body.rm-on .rm{padding-bottom:9.5rem}
      Bentuknya digerakkan pegas (spring) sehingga mulus dan bisa dibalik di tengah animasi.
      Ketuk luar / geser ke atas pada kartu = kembali ke pil. Geser ke atas pada pil = sembunyikan. */
   const DI = { el: null, mode: 'off', t: 0, idle: 0, raf: 0, ts: 0, last: '', pl: null, dismissed: false, sp: null };
-  const DIW = 140, DIH = 36, DICH = 176; /* lebar & tinggi pil, tinggi kartu (px) */
+  const DIW = 264, DIH = 64, DICW = 702, DICH = 321; /* satuan u: lebar layar = 720 */
   const diOn = () => PF.island !== false;
-  const diCardW = () => Math.min(window.innerWidth - 10, 420);
+  const diU = () => Math.min(window.innerWidth, window.innerHeight, 520) / 720;
   const diClock = s => { s = Math.max(0, Math.floor(s || 0)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-  const diSvg = (b, s) => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>';
+  const diSvg = (b, s) => '<svg style="--s:calc(var(--u) * ' + s + ')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>';
   const DIP = {
     prev: '<path d="M19 5.5v13L8.5 12z" fill="currentColor"/><path d="M5 5.5v13" stroke-width="2.6"/>',
     next: '<path d="M5 5.5v13L15.5 12z" fill="currentColor"/><path d="M19 5.5v13" stroke-width="2.6"/>',
@@ -6205,13 +6205,14 @@ body.rm-on .rm{padding-bottom:9.5rem}
     if (DI.el) return DI.el;
     const st = document.createElement('style'); st.id = 'rm-di-css';
     st.textContent = `
-.rm-di{position:fixed;left:50%;top:max(4px,calc((env(safe-area-inset-top,0px) - 36px) / 2));z-index:2147483000;width:140px;height:36px;border-radius:18px;overflow:hidden;background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 10px 30px rgba(0,0,0,.38);transform:translateX(-50%);transform-origin:50% 0;visibility:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit;contain:layout paint;cursor:pointer}
+.rm-di{position:fixed;left:50%;top:max(calc(var(--u) * 9),calc((env(safe-area-inset-top,0px) - calc(var(--u) * 64)) / 2));z-index:2147483000;width:calc(var(--u) * 264);height:calc(var(--u) * 64);border-radius:calc(var(--u) * 32);overflow:hidden;background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 10px 30px rgba(0,0,0,.38);transform:translateX(-50%);transform-origin:50% 0;visibility:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit;contain:layout paint;cursor:pointer}
 .rm-di.card{cursor:default;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 22px 55px rgba(0,0,0,.55)}
+.rm-di *{box-sizing:border-box}
 .rm-di button{border:0;background:transparent;color:#fff;padding:0;margin:0;display:grid;place-items:center;cursor:pointer;font:inherit;min-width:0;min-height:0;box-shadow:none}
-.rm-di-min{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 11px}
-.rm-di-mcv{width:23px;height:23px;border-radius:7px;background:linear-gradient(135deg,#6366f1,#a855f7) center/cover no-repeat}
-.rm-di-wv{display:flex;align-items:center;gap:2px;height:22px}
-.rm-di-wv i{width:2px;height:20px;border-radius:2px;background:#f4555c;transform:scaleY(.15);animation:rmdiwv .9s ease-in-out infinite alternate;animation-play-state:paused}
+.rm-di-min{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--u) * 20)}
+.rm-di-mcv{width:calc(var(--u) * 40);height:calc(var(--u) * 40);border-radius:calc(var(--u) * 11);background:linear-gradient(135deg,#6366f1,#a855f7) center/cover no-repeat}
+.rm-di-wv{display:flex;align-items:center;gap:calc(var(--u) * 2.4);height:calc(var(--u) * 40)}
+.rm-di-wv i{width:calc(var(--u) * 4);height:calc(var(--u) * 38);border-radius:calc(var(--u) * 2);background:#f4555c;transform:scaleY(.15);animation:rmdiwv .9s ease-in-out infinite alternate;animation-play-state:paused}
 .rm-di.playing .rm-di-wv i{animation-play-state:running}
 .rm-di-wv i:nth-child(1){animation-duration:.62s;animation-delay:-.2s}
 .rm-di-wv i:nth-child(2){animation-duration:.48s;animation-delay:-.4s}
@@ -6220,31 +6221,34 @@ body.rm-on .rm{padding-bottom:9.5rem}
 .rm-di-wv i:nth-child(5){animation-duration:.66s;animation-delay:-.55s}
 .rm-di-wv i:nth-child(6){animation-duration:.44s;animation-delay:-.15s}
 @keyframes rmdiwv{from{transform:scaleY(.16)}to{transform:scaleY(1)}}
-.rm-di-max{position:absolute;left:50%;top:0;height:176px;box-sizing:border-box;padding:25px 24px 0;transform-origin:50% 0}
-.rm-di-top{display:flex;align-items:flex-start;gap:12px;height:54px}
-.rm-di-cvw{position:relative;flex:none;width:54px;height:54px;cursor:pointer}
-.rm-di-cv{display:block;width:100%;height:100%;border-radius:13px;background:linear-gradient(135deg,#6366f1,#a855f7) center/cover no-repeat}
-.rm-di-badge{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;border:2px solid #000;background:#000 url("img/logo-192.png") center/cover no-repeat}
-.rm-di-tt{flex:1;min-width:0;padding-top:8px;cursor:pointer;text-align:left}
+.rm-di-max{position:absolute;left:50%;top:0;width:calc(var(--u) * 702);height:calc(var(--u) * 321);transform-origin:50% 0}
+.rm-di-cvw{position:absolute;left:calc(var(--u) * 49);top:calc(var(--u) * 49);width:calc(var(--u) * 99);height:calc(var(--u) * 99);cursor:pointer}
+.rm-di-cv{display:block;width:100%;height:100%;border-radius:calc(var(--u) * 22);background:linear-gradient(135deg,#6366f1,#a855f7) center/cover no-repeat}
+.rm-di-badge{position:absolute;right:-calc(var(--u) * 5);bottom:-calc(var(--u) * 5);width:calc(var(--u) * 32);height:calc(var(--u) * 32);border-radius:50%;border:calc(var(--u) * 3) solid #000;background:#000 url("img/logo-192.png") center/cover no-repeat}
+.rm-di-tt{position:absolute;left:calc(var(--u) * 171);right:calc(var(--u) * 112);top:calc(var(--u) * 61);cursor:pointer;text-align:left}
 .rm-di-tt b,.rm-di-tt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rm-di-tt b{font-size:16px;font-weight:700;line-height:21px}
-.rm-di-tt span{font-size:13px;line-height:18px;color:rgba(255,255,255,.5)}
-.rm-di .rm-di-out{flex:none;width:30px;height:30px;color:rgba(255,255,255,.7)}
-.rm-di-pr{display:flex;align-items:center;gap:11px;margin-top:6px;height:18px;font-size:11px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
-.rm-di-bar{flex:1;height:18px;display:flex;align-items:center;cursor:pointer}
-.rm-di-bar>div{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
-.rm-di-bar i{display:block;height:100%;background:#fff;border-radius:4px;transform-origin:0 50%;transform:scaleX(0);transition:transform .25s linear}
-.rm-di-ct{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 0}
-.rm-di .rm-di-ct button{width:44px;height:44px;border-radius:50%;transition:transform .16s ease,background-color .16s ease}
+.rm-di-tt b{font-size:calc(var(--u) * 33);font-weight:700;line-height:calc(var(--u) * 42)}
+.rm-di-tt span{font-size:calc(var(--u) * 25);line-height:calc(var(--u) * 32);margin-top:calc(var(--u) * 3);color:rgba(255,255,255,.5)}
+.rm-di .rm-di-out{position:absolute;right:calc(var(--u) * 40);top:calc(var(--u) * 37);width:calc(var(--u) * 60);height:calc(var(--u) * 60);color:rgba(255,255,255,.7)}
+.rm-di-pr{position:absolute;left:calc(var(--u) * 45);right:calc(var(--u) * 45);top:calc(var(--u) * 154);height:calc(var(--u) * 44);font-size:calc(var(--u) * 21);color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
+.rm-di-pr>span{position:absolute;top:0;line-height:calc(var(--u) * 44)}
+.rm-di-pr .cu{left:0}
+.rm-di-pr .du{right:0}
+.rm-di-bar{position:absolute;left:calc(var(--u) * 76);right:calc(var(--u) * 76);top:0;height:calc(var(--u) * 44);display:flex;align-items:center;cursor:pointer}
+.rm-di-bar>div{width:100%;height:calc(var(--u) * 8);border-radius:calc(var(--u) * 4);background:rgba(255,255,255,.16);overflow:hidden}
+.rm-di-bar i{display:block;height:100%;background:#fff;border-radius:calc(var(--u) * 4);transform-origin:0 50%;transform:scaleX(0);transition:transform .25s linear}
+.rm-di-ct{position:absolute;left:calc(var(--u) * 61);right:calc(var(--u) * 61);top:calc(var(--u) * 216);display:flex;align-items:center;justify-content:space-between}
+.rm-di .rm-di-ct button{width:calc(var(--u) * 72);height:calc(var(--u) * 72);border-radius:50%;transition:transform .16s ease,background-color .16s ease}
 .rm-di .rm-di-ct button:active{transform:scale(.86);background:rgba(255,255,255,.12)}
+.rm-di button svg{width:var(--s);height:var(--s)}
 .rm-di button:focus-visible{outline:2px solid #fff;outline-offset:-2px}`;
     document.head.appendChild(st);
     const el = document.createElement('div'); el.className = 'rm-di'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Dynamic Island pemutar');
     const btn = (d, label, ic, s, cls) => '<button type="button" data-d="' + d + '" aria-label="' + label + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + (ic ? diSvg(DIP[ic], s) : '') + '</button>';
     el.innerHTML = '<div class="rm-di-min" data-d="expand" role="button" tabindex="0" aria-label="Perluas pemutar"><span class="rm-di-mcv"></span><span class="rm-di-wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>' +
-      '<div class="rm-di-max"><div class="rm-di-top"><span class="rm-di-cvw" data-d="open"><span class="rm-di-cv"></span><span class="rm-di-badge"></span></span><div class="rm-di-tt" data-d="open"><b></b><span></span></div>' + btn('open', 'Buka pemutar penuh', 'out', 24, 'rm-di-out') + '</div>' +
+      '<div class="rm-di-max"><div class="rm-di-top"><span class="rm-di-cvw" data-d="open"><span class="rm-di-cv"></span><span class="rm-di-badge"></span></span><div class="rm-di-tt" data-d="open"><b></b><span></span></div>' + btn('open', 'Buka pemutar penuh', 'out', 46, 'rm-di-out') + '</div>' +
       '<div class="rm-di-pr"><span class="cu">00:00</span><div class="rm-di-bar" data-d="seek"><div><i></i></div></div><span class="du">00:00</span></div>' +
-      '<div class="rm-di-ct">' + btn('like', 'Simpan ke Lagu Disukai') + btn('prev', 'Sebelumnya', 'prev', 27) + btn('pp', 'Putar atau jeda') + btn('next', 'Berikutnya', 'next', 27) + btn('share', 'Bagikan lagu', 'cast', 24) + '</div></div>';
+      '<div class="rm-di-ct">' + btn('like', 'Simpan ke Lagu Disukai') + btn('prev', 'Sebelumnya', 'prev', 56) + btn('pp', 'Putar atau jeda') + btn('next', 'Berikutnya', 'next', 56) + btn('share', 'Bagikan lagu', 'cast', 48) + '</div></div>';
     let y0 = null, swiped = false;
     el.addEventListener('pointerdown', e => { y0 = e.clientY; swiped = false; clearTimeout(DI.t); });
     window.addEventListener('pointermove', e => {
@@ -6267,10 +6271,11 @@ body.rm-on .rm{padding-bottom:9.5rem}
     });
     document.addEventListener('pointerdown', e => { if (DI.mode === 'card' && !el.contains(e.target)) diMode('pill'); }, true);
     window.addEventListener('resize', () => { if (DI.mode !== 'off') diKick(); });
+    el.style.setProperty('--u', diU() + 'px');
     document.body.appendChild(el); DI.el = el;
     /* x: nilai sekarang, v: kecepatan, to: tujuan */
     const s = x => ({ x, v: 0, to: x });
-    DI.sp = { w: s(48), h: s(DIH), a: s(0), m: s(0) }; /* a = tampil, m = isi kartu */
+    DI.sp = { w: s(90), h: s(DIH), a: s(0), m: s(0) }; /* a = tampil, m = isi kartu */
     return el;
   }
   /* Satu langkah pegas. resp = lama respons (detik), damp = redaman (1 = tanpa pantulan). */
@@ -6282,8 +6287,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
     const el = DI.el, S2 = DI.sp, open = DI.mode === 'card';
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let left = Math.min(.05, DI.ts ? (now - DI.ts) / 1000 : 1 / 60); DI.ts = now;
-    const W = diCardW();
-    S2.w.to = DI.mode === 'card' ? W : DI.mode === 'pill' ? DIW : 48;
+    const U = diU(); el.style.setProperty('--u', U + 'px');
+    S2.w.to = DI.mode === 'card' ? DICW : DI.mode === 'pill' ? DIW : 90;
     S2.h.to = open ? DICH : DIH;
     S2.a.to = DI.mode === 'off' ? 0 : 1;
     S2.m.to = open ? 1 : 0;
@@ -6296,17 +6301,16 @@ body.rm-on .rm{padding-bottom:9.5rem}
     }
     const done = calm || Object.values(S2).every(p => Math.abs(p.to - p.x) < .002 * (Math.abs(p.to) + 1) && Math.abs(p.v) < .05 * (Math.abs(p.to) + 1));
     if (done) Object.values(S2).forEach(p => { p.x = p.to; p.v = 0; });
-    const w = Math.max(36, S2.w.x), h = Math.max(30, S2.h.x), a = Math.min(1, Math.max(0, S2.a.x)), m = Math.min(1, Math.max(0, S2.m.x));
+    const w = Math.max(64, S2.w.x), h = Math.max(52, S2.h.x), a = Math.min(1, Math.max(0, S2.a.x)), m = Math.min(1, Math.max(0, S2.m.x));
     const grow = Math.min(1, Math.max(0, (h - DIH) / (DICH - DIH)));
-    el.style.width = w + 'px'; el.style.height = h + 'px';
-    el.style.borderRadius = Math.min(h / 2, 18 + grow * 24) + 'px';
+    el.style.width = w * U + 'px'; el.style.height = h * U + 'px';
+    el.style.borderRadius = Math.min(h / 2, 32 + grow * 38) * U + 'px';
     el.style.opacity = a; el.style.transform = 'translateX(-50%) scale(' + (.7 + .3 * a) + ')';
     el.style.visibility = done && DI.mode === 'off' ? 'hidden' : 'visible';
     /* isi kartu: mengikuti ukuran wadah, muncul dari buram ke tajam */
     const mx = el.querySelector('.rm-di-max'), mn = el.querySelector('.rm-di-min');
     const cm = Math.min(1, Math.max(0, (m - .25) / .75));
-    mx.style.width = W + 'px';
-    mx.style.transform = 'translateX(-50%) scale(' + Math.min(1, w / W) + ')';
+    mx.style.transform = 'translateX(-50%) scale(' + Math.min(1, w / DICW) + ')';
     mx.style.opacity = cm; mx.style.filter = cm < .99 ? 'blur(' + (1 - cm) * 10 + 'px)' : 'none';
     mx.style.visibility = cm > .01 ? 'visible' : 'hidden'; mx.style.pointerEvents = open ? 'auto' : 'none';
     /* isi pil: baru muncul setelah kartu hampir selesai mengecil */
@@ -6337,9 +6341,9 @@ body.rm-on .rm{padding-bottom:9.5rem}
     el.querySelector('.rm-di-cv').style.backgroundImage = u; el.querySelector('.rm-di-mcv').style.backgroundImage = u;
     el.classList.toggle('playing', !!S.playing);
     const lk = !!L.liked(t.id), lb = el.querySelector('[data-d=like]');
-    if (lb.dataset.v !== String(lk)) { lb.dataset.v = lk; lb.innerHTML = diSvg(DIP[lk ? 'added' : 'add'], 25); lb.setAttribute('aria-pressed', lk); }
+    if (lb.dataset.v !== String(lk)) { lb.dataset.v = lk; lb.innerHTML = diSvg(DIP[lk ? 'added' : 'add'], 45); lb.setAttribute('aria-pressed', lk); }
     const pp = el.querySelector('[data-d=pp]'), v = S.loading && !S.err ? 'busy' : S.playing ? 'pause' : 'play';
-    if (pp.dataset.v !== v) { pp.dataset.v = v; pp.innerHTML = v === 'busy' ? '<span class="is-busy" style="margin:0"></span>' : diSvg(DIP[v], 30); }
+    if (pp.dataset.v !== v) { pp.dataset.v = v; pp.innerHTML = v === 'busy' ? '<span class="is-busy" style="margin:0"></span>' : diSvg(DIP[v], 60); }
     diTime();
   }
   /* kartu menutup sendiri menjadi pil sesuai pengaturan (0 = tetap terbuka) */
@@ -6485,16 +6489,6 @@ body.rm-on .rm{padding-bottom:9.5rem}
         '<p class="rm-note">' + esc(SYNC.msg || (a ? (SYNC.enabled() ? 'Sinkron akun aktif.' : 'Sinkron akun dimatikan di Pengaturan.') : 'Sinkron akun aktif setelah kamu masuk.')) + '</p>' +
         (last ? '<section><h3 class="rm-h">Terakhir diputar</h3>' + list([last], 'prof-last') + '</section>' : '');
     },
-    islRows(row, sw, act) {
-      if (V.isl === undefined) { V.isl = null; try { RxNotif.island.status().then(st => { V.isl = st || false; if (inLib('settings')) render(); }).catch(() => { V.isl = false; if (inLib('settings')) render(); }); } catch (e) { V.isl = false; } }
-      const st = V.isl;
-      if (st === null) return row('Island di luar aplikasi', 'Memeriksa status...', '');
-      if (st === false) return row('Island di luar aplikasi', 'Butuh APK versi terbaru. Build ulang APK dari proyek ini agar fitur ini aktif.', '');
-      const ok = !!st.granted, on = PF.islNative !== false;
-      return row('Island di luar aplikasi', 'Pil pemutar di atas aplikasi lain (WhatsApp, TikTok, layar utama) selama lagu diputar. Ketuk untuk membuka kartu, geser ke atas untuk menutup.', sw('data-set="isl"', on && ok, 'Island di luar aplikasi')) +
-        (ok ? '' : row('Izin tampil di atas aplikasi lain', 'Belum diberikan. Aktifkan izin ini untuk Ryntax Tools di pengaturan HP, lalu kembali ke aplikasi.', act('Beri izin', 'data-set="islperm"'))) +
-        (ok ? row('Tes Island', 'Tampilkan kartu sekarang untuk melihat hasilnya.', act('Tes', 'data-set="isltest"')) : '');
-    },
     settings() {
       const on = SYNC.enabled();
       const sw = (attr, val, label) => '<button type="button" class="rm-sw' + (val ? ' on' : '') + '" role="switch" aria-checked="' + !!val + '" aria-label="' + esc(label) + '" ' + attr + '><i></i></button>';
@@ -6525,9 +6519,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
           row('Sinkron akun', 'Simpan Pustaka (disukai, playlist) ke akunmu.', sw('data-set="sync"', on, 'Sinkron akun')) +
           row('Sinkronkan sekarang', esc(SYNC.msg || 'Perbarui Pustaka dari/ke akun.'), act('Sinkron', 'data-set="syncnow"')) +
           row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi. Juga menjaga lagu tetap jalan saat layar mati.', sw('data-set="npn"', npnOn(), 'Notifikasi pemutar')) +
-          row('Dynamic Island', 'Pil kecil di bagian atas layar selama lagu diputar. Ketuk untuk membuka kartu pemutar, geser ke atas untuk menutup. Berlaku di dalam aplikasi.', tg('island', PF.island !== false, 'Dynamic Island')) +
+          row('Dynamic Island', 'Pil kecil di bagian atas layar selama lagu diputar. Ketuk untuk membuka kartu pemutar, geser ke atas untuk menutup.', tg('island', PF.island !== false, 'Dynamic Island')) +
           (PF.island !== false ? stack('Kartu menutup otomatis', 'Berapa lama kartu terbuka sebelum kembali menjadi pil.', seg('islandTime', [[3, '3 dtk'], [6, '6 dtk'], [12, '12 dtk'], [0, 'Tidak']], +PF.islandTime || 0)) : '') +
-          (window.RxNotif && RxNotif.native && RxNotif.native() ? VIEWS.islRows(row, sw, act) : '') +
           row('Tes notifikasi', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', act('Tes', 'data-set="npntest"'))) +
         sec('lib', 'Pustaka & penyimpanan',
           row('Ekspor Pustaka', 'Simpan disukai dan playlist ke file JSON.', act('Ekspor', 'data-set="export"')) +
@@ -6907,7 +6900,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     else if (k === 'bg') PF.bg = !PF.bg;
     else if (k === 'stopEnd') { PF.stopEnd = !PF.stopEnd; Util.toast(PF.stopEnd ? 'Musik akan berhenti di akhir antrean' : 'Musik tidak akan berhenti sendiri'); }
     else if (k === 'skipErr') PF.skipErr = !PF.skipErr;
-    else if (k === 'island') { PF.island = !PF.island; if (!PF.island) diMode('off'); else { DI.dismissed = false; setTimeout(diShow, 60); } }
+    else if (k === 'island') { PF.island = !PF.island; if (!PF.island) diMode('off'); else { DI.dismissed = false; setTimeout(diShow, 60); try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.permission().catch(() => { }); } catch (e) { /* abaikan */ } } setTimeout(islPush, 0); }
     else if (k === 'islandTime') { PF.islandTime = +v || 0; diKeep(); islPush(); }
     pfSave(); eqApply(); applyVol(); npnSync(); render();
   }
@@ -7014,9 +7007,6 @@ body.rm-on .rm{padding-bottom:2rem!important}
       if (se) {
         const c = se.dataset.set, saveJson = (o, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })); a.download = n; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
         if (c === 'npntest') { try { const m = await RxNotif.testMusic(); alert(m); } catch (err) { alert('Tes gagal: ' + (err && err.message || err)); } }
-        else if (c === 'isl') { PF.islNative = !(PF.islNative !== false); pfSave(); islPush(); if (PF.islNative && V.isl && !V.isl.granted) { try { RxNotif.island.permission(); } catch (er) { /* abaikan */ } } render(); }
-        else if (c === 'islperm') { try { RxNotif.island.permission(); } catch (er) { Util.toast('Butuh APK versi terbaru'); } }
-        else if (c === 'isltest') { try { await RxNotif.island.test(cur() || null); } catch (er) { Util.toast((er && er.message) || 'Tes gagal'); } }
         else if (c === 'npn') { store.set('ryntax-music-notif', !npnOn()); npnSync(); render(); }
         else if (c === 'sync') { store.set('ryntax-music-sync', !SYNC.enabled()); if (SYNC.enabled()) SYNC.pull().catch(() => { }); else SYNC.msg = 'Sinkron dimatikan.'; render(); }
         else if (c === 'syncnow') { SYNC.msg = 'Menyinkronkan...'; render(); SYNC.pull().catch(() => { SYNC.msg = 'Sinkron gagal. Periksa koneksi.'; render(); }); }
