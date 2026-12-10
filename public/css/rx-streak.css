@@ -163,3 +163,80 @@
   .rxs *,.rxs-ov,.rxs-ov *,.rxs-toast{animation:none!important; transition:none!important}
 }
 html:not(.dark) .rxs{--s-glass:rgba(0,0,0,.04); --s-glass2:rgba(0,0,0,.08)}
+
+/* =====================================================================
+   PEMBARUAN: kartu Streak rapi & profesional, panel menu samping solid,
+   wallpaper logo R (web + APK). Dimuat paling akhir.
+   ===================================================================== */
+/* ---------- Wallpaper logo R ---------- */
+.rx-moon,html.rx-lg{background:#000}
+.rx-moon::before{
+  inset:0; transform:none; filter:none; will-change:auto;
+  background:#000 url('../img/wallpaper-r.jpg') 50% 46% / min(92vmin,820px) auto no-repeat;
+}
+.rx-moon::after{
+  background:linear-gradient(180deg,rgba(0,0,0,.38) 0%,rgba(0,0,0,.5) 55%,rgba(0,0,0,.72) 100%);
+}
+/* ---------- Panel menu samping: solid, tidak tembus pandang ---------- */
+html .rt-drawer .rt-panel,
+html.rx-shell .rt-drawer .rt-panel,
+html.rx-shell.dark .rt-drawer .rt-panel,
+html.rx-shell:not(.dark) .rt-drawer .rt-panel{
+  background:#0b0b0c; -webkit-backdrop-filter:none; backdrop-filter:none; opacity:1;
+  border-right:1px solid rgba(255,255,255,.12); box-shadow:12px 0 40px rgba(0,0,0,.6);
+}
+html .rt-drawer .rt-panel *{ -webkit-backdrop-filter:none; backdrop-filter:none; }
+html .rt-drawer .rt-scrim{ background:rgba(0,0,0,.68); }
+html .rt-drawer .rt-side-item{ background:transparent; border:1px solid transparent; box-shadow:none; border-radius:14px; padding:12px 14px; color:#f1f1f2; }
+html .rt-drawer .rt-side-item.active{ background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.2); box-shadow:none; }
+html .rt-drawer .rt-side-item:hover{ background:rgba(255,255,255,.06); transform:none; }
+html .rt-drawer .rt-side-label{ margin:18px 14px 6px; color:#8d9097; }
+html:not(.dark) .rt-drawer .rt-panel{ background:#fff; }
+html:not(.dark) .rt-drawer .rt-side-item{ color:#111; }
+
+/* ---------- Kartu Streak: rapi & profesional ---------- */
+.rxs{ padding:16px 14px 14px; }
+.rxs .rx-mh{ align-items:center; }
+.rxs .rx-mh h2{ font-size:1.05rem; letter-spacing:.01em; }
+.rxs-stat{
+  margin-top:14px; padding:12px 14px; gap:12px; border-radius:18px;
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12);
+}
+.rxs-flame{ width:42px; height:42px; font-size:1.15rem; box-shadow:none; }
+.rxs-sm b{ font-size:.98rem; }
+.rxs-sm small,.rxs-bal small{ font-size:.76rem; }
+.rxs-bal{ padding-left:12px; border-left:1px solid rgba(255,255,255,.12); }
+.rxs-bal b{ font-size:1rem; }
+/* tab segmented, lebar sama */
+.rxs-tabs{
+  display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:14px; padding:4px; overflow:visible;
+  border-radius:14px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);
+}
+.rxs-tab{ justify-content:center; gap:6px; padding:9px 4px; border:0; border-radius:10px; font-size:.82rem; color:#b4b7bd; white-space:nowrap; }
+.rxs-tab i{ font-size:.8rem; }
+.rxs-tab.on{ background:#fff; color:#0b0c0d; box-shadow:0 2px 10px rgba(0,0,0,.35); }
+/* pager */
+.rxs-pager{ margin-top:14px; padding:0 2px; }
+.rxs-pager span{ font-size:.84rem; font-weight:600; letter-spacing:.02em; color:#d5d7db; }
+.rxs-pg{ width:32px; height:32px; font-size:.75rem; background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.14); }
+/* kalender: kotak seragam */
+.rxs-cal{ gap:8px; margin-top:10px; }
+.rxs-day{ min-height:78px; gap:4px; padding:8px 2px; border-radius:14px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); }
+.rxs-day small{ font-size:.62rem; letter-spacing:.06em; }
+.rxs-day i.ic{ font-size:1rem; opacity:.9; }
+.rxs-day b{ font-size:.92rem; font-weight:700; }
+.rxs-day.done{ background:linear-gradient(170deg,#fff,#c3c6cb); border-color:#fff; }
+.rxs-day.today{ animation:none; box-shadow:0 0 0 1.5px #fff inset; background:rgba(255,255,255,.12); }
+.rxs-day.big:not(.done){ border-color:rgba(255,255,255,.3); }
+/* progres milestone */
+.rxs-prog{ margin-top:14px; padding:12px 14px; border-radius:16px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); }
+.rxs-prog .row{ font-size:.82rem; }
+.rxs-bar{ height:6px; margin-top:10px; }
+/* misi & achievement */
+.rxs-list{ gap:8px; margin-top:10px; }
+.rxs-item{ padding:11px 12px; border-radius:14px; background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.1); }
+.rxs-item .ib{ width:36px; height:36px; border-radius:11px; }
+.rxs-item .rw{ padding:4px 10px; font-size:.78rem; }
+.rxs-cta{ margin-top:14px; }
+.rxs-hint{ display:none; }
+@media (max-width:420px){ .rxs-day small{ font-size:.58rem; } .rxs-tab{ font-size:.78rem; } }
