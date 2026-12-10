@@ -417,6 +417,18 @@ html.dark .arc{color:#f1f5f9}
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
       s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .2); s.stop(t + dur + .03);
     };
+    // teriakan karakter: sawtooth + dua filter formant (bunyi "HAAA!"), f = nada dasar Hz
+    const shout = (f, o) => {
+      o = o || {}; const t = ctx.currentTime + (o.d || 0), dur = o.dur || .42, v = o.v == null ? .3 : o.v, f1v = o.f1 || 750, f2v = o.f2 || 1250;
+      const os = ctx.createOscillator(), g = ctx.createGain(), a = ctx.createBiquadFilter(), b = ctx.createBiquadFilter();
+      os.type = 'sawtooth'; os.frequency.setValueAtTime(f * .85, t); os.frequency.linearRampToValueAtTime(f * (o.up || 1.25), t + dur * .35); os.frequency.linearRampToValueAtTime(f * .88, t + dur);
+      a.type = b.type = 'bandpass'; a.Q.value = 4; b.Q.value = 5;
+      a.frequency.setValueAtTime(f1v * .8, t); a.frequency.linearRampToValueAtTime(f1v * 1.2, t + dur * .4);
+      b.frequency.setValueAtTime(f2v * .85, t); b.frequency.linearRampToValueAtTime(f2v * 1.15, t + dur * .4);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .05); g.gain.setValueAtTime(v, t + dur * .55); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      os.connect(a); os.connect(b); a.connect(g); b.connect(g); g.connect(master); os.start(t); os.stop(t + dur + .03);
+      noise(dur * .7, { f: 1800, q: .7, v: v * .3, d: o.d || 0 });
+    };
     const R = {
       tap: () => tone(660, .06, { t: 'triangle', v: .14 }),
       move: () => { tone(300, .07, { t: 'triangle', v: .2, to: 220 }); noise(.04, { f: 2400, v: .12 }); },
@@ -437,6 +449,15 @@ html.dark .arc{color:#f1f5f9}
       buy: () => { tone(784, .08, { t: 'triangle', v: .16 }); tone(988, .08, { t: 'triangle', v: .16, d: .07 }); tone(1319, .2, { t: 'triangle', v: .16, d: .14 }); },
       card: () => { noise(.18, { f: 800, to: 4000, q: .8, v: .18 }); tone(700, .12, { v: .1, to: 1000, d: .1 }); },
       whoosh: () => noise(.3, { f: 500, to: 3000, q: .7, v: .2 }),
+      /* suara karakter Ludo Ninja: nrv = teriakan saat menyerang, nrh = dentuman jurus saat mengenai lawan */
+      nrv0: () => { shout(330, { dur: .45, up: 1.35, f1: 850, f2: 1400, v: .34 }); shout(440, { dur: .3, d: .34, f1: 900, f2: 1500, v: .22 }); },
+      nrv1: () => shout(180, { dur: .42, up: 1.1, f1: 600, f2: 1000, v: .32 }),
+      nrv2: () => { shout(260, { dur: .22, up: 1.3, f1: 800, f2: 1300, v: .3 }); shout(300, { dur: .3, d: .2, up: 1.3, f1: 800, f2: 1300, v: .28 }); },
+      nrv3: () => shout(140, { dur: .55, up: 1.15, f1: 550, f2: 900, v: .34 }),
+      nrh0: () => { noise(.5, { f: 400, to: 3500, q: .7, v: .3 }); tone(120, .4, { v: .38, to: 55 }); tone(900, .3, { t: 'triangle', v: .1, to: 1800 }); },
+      nrh1: () => { for (let i = 0; i < 10; i++) noise(.03, { ft: 'highpass', f: 4000, v: .24, d: i * .04 }); tone(1800, .4, { t: 'sawtooth', v: .09, to: 300 }); tone(110, .3, { v: .3, to: 55 }); },
+      nrh2: () => { tone(2200, .18, { t: 'square', v: .09, to: 300 }); noise(.15, { ft: 'highpass', f: 5000, v: .2 }); noise(.12, { f: 3500, to: 800, v: .26, d: .12 }); tone(130, .3, { v: .3, to: 60, d: .12 }); },
+      nrh3: () => { tone(80, .9, { t: 'sawtooth', v: .2, to: 45 }); noise(.8, { f: 300, to: 1200, q: .5, v: .3 }); for (let i = 0; i < 8; i++) noise(.05, { f: 1500 + Math.random() * 1500, v: .12, d: .05 + i * .08 }); },
       jail: () => { tone(110, .35, { t: 'square', v: .1 }); tone(98, .35, { t: 'square', v: .1, d: .2 }); noise(.1, { f: 600, v: .2 }); }
     };
     const play = type => {
@@ -1887,13 +1908,33 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     const rnd = (a, b) => a + Math.random() * (b - a);
     const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-    function ensure() {
-      if (cv) return;
-      cv = document.createElement('canvas'); cv.id = 'nr-fx';
-      cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:100002;display:none';
-      document.body.appendChild(cv); cx = cv.getContext('2d');
+    let cvW = innerWidth, cvH = innerHeight, hostEl = null;
+    /* Kanvas jurus harus berada DI DALAM elemen layar penuh / lapisan landscape game (.rx-land),
+       kalau ditempel di <body> ia tertutup dan jurus terlihat menghilang. */
+    function pickHost() {
+      const fe = document.fullscreenElement || document.webkitFullscreenElement, de = document.documentElement;
+      if (fe && fe !== de && fe !== document.body) return fe;
+      return document.querySelector('.rx-land') || document.body;
     }
-    const fit = () => { dpr = Math.min(window.devicePixelRatio || 1, lite() ? 1 : 1.5); const w = innerWidth * dpr | 0, h = innerHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };
+    function ensure() {
+      if (!cv) { cv = document.createElement('canvas'); cv.id = 'nr-fx'; cx = cv.getContext('2d'); }
+      const h = pickHost();
+      if (cv.parentNode !== h) h.appendChild(cv);
+      hostEl = h;
+      cv.style.cssText = (h === document.body ? 'position:fixed;' : 'position:absolute;') + 'left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:100002;display:' + (act.length ? 'block' : 'none');
+    }
+    /* koordinat layar -> koordinat lokal kanvas (memperhitungkan layar yang diputar 90° lewat CSS) */
+    function toLocal(pt) {
+      if (!hostEl || hostEl === document.body) return pt;
+      const st = hostEl.style && hostEl.style.transform || '';
+      if (/rotate\(90deg\)/.test(st)) return [pt[1], innerWidth - pt[0]];
+      const r = hostEl.getBoundingClientRect(); return [pt[0] - r.left, pt[1] - r.top];
+    }
+    const fit = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, lite() ? 1 : 1.5);
+      if (hostEl && hostEl !== document.body && hostEl.clientWidth) { cvW = hostEl.clientWidth; cvH = hostEl.clientHeight; } else { cvW = innerWidth; cvH = innerHeight; }
+      const w = cvW * dpr | 0, h = cvH * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    };
     function glow(x, y, r, c, a) { const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + c + ',' + a + ')'); g.addColorStop(1, 'rgba(' + c + ',0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
     function bolt(x1, y1, x2, y2, jit, w, c1, c2) {
       const L = Math.hypot(x2 - x1, y2 - y1) || 1, n = Math.max(3, L / 13 | 0), nx = -(y2 - y1) / L, ny = (x2 - x1) / L, pts = [[x1, y1]];
@@ -1908,7 +1949,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       for (let i = 0; i < n; i++) { const an = i / n * 6.283 + seed + Math.sin(i * 7.3) * .2, l0 = r0 + (r1 - r0) * (.3 + .7 * Math.abs(Math.sin(i * 12.9))); cx.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); cx.lineTo(x + Math.cos(an) * l0, y + Math.sin(an) * l0); }
       cx.stroke(); cx.globalAlpha = 1;
     }
-    function flash(e, t, c, a0) { const d = t - e.hitAt; if (d < 0 || d > 320) return; cx.fillStyle = 'rgba(' + c + ',' + a0 * (1 - d / 320) + ')'; cx.fillRect(0, 0, innerWidth, innerHeight); }
+    function flash(e, t, c, a0) { const d = t - e.hitAt; if (d < 0 || d > 320) return; cx.fillStyle = 'rgba(' + c + ',' + a0 * (1 - d / 320) + ')'; cx.fillRect(0, 0, cvW, cvH); }
     function kunai(x, y, ang, s) {
       cx.save(); cx.translate(x, y); cx.rotate(ang); cx.scale(s, s); cx.fillStyle = '#e5e7eb'; cx.strokeStyle = '#111'; cx.lineWidth = 1.6; cx.lineJoin = 'round';
       cx.beginPath(); cx.moveTo(19, 0); cx.lineTo(5, -5); cx.lineTo(-7, -3); cx.lineTo(-7, 3); cx.lineTo(5, 5); cx.closePath(); cx.fill(); cx.stroke();
@@ -1918,7 +1959,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     }
     function banner(e, t) {
       const C = CH[e.k], a = t < 110 ? t / 110 : t > e.dur - 330 ? Math.max(0, (e.dur - t) / 330) : 1; if (a <= 0) return;
-      const W = innerWidth, H = innerHeight, sz = Math.min(66, W * .13 | 0), s = t < 170 ? 1.7 - .7 * ease(t / 170) : 1;
+      const W = cvW, H = cvH, sz = Math.min(66, W * .13 | 0), s = t < 170 ? 1.7 - .7 * ease(t / 170) : 1;
       cx.save(); cx.globalAlpha = a; cx.translate(W / 2, Math.min(H * .2, 160)); cx.scale(s, s); cx.rotate(-.045);
       cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
       cx.font = '900 ' + sz + 'px Bangers,Impact,"Arial Black",sans-serif'; cx.lineWidth = 11; cx.strokeStyle = '#111'; cx.strokeText(C.skill, 0, 0); cx.fillStyle = C.col; cx.fillText(C.skill, 0, 0);
@@ -2009,7 +2050,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
           if (t > 300) { const m = ease((t - 300) / (e.hitAt - 300)); cx.globalCompositeOperation = 'lighter'; cx.strokeStyle = 'rgba(255,60,60,.9)'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(ax, ey); cx.lineTo(ax + (vx - ax) * m, ey + (vy - 14 * S - ey) * m); cx.stroke(); glow(ax + (vx - ax) * m, ey + (vy - 14 * S - ey) * m, 16 * S, '255,40,50', .9); cx.globalCompositeOperation = 'source-over'; }
         } else {
           const d = t - e.hitAt, fade = d > 560 ? clamp(1 - (d - 560) / 240, 0, 1) : 1;
-          cx.fillStyle = 'rgba(10,0,16,' + .32 * fade * clamp(d / 160, 0, 1) + ')'; cx.fillRect(0, 0, innerWidth, innerHeight);
+          cx.fillStyle = 'rgba(10,0,16,' + .32 * fade * clamp(d / 160, 0, 1) + ')'; cx.fillRect(0, 0, cvW, cvH);
           cx.globalCompositeOperation = 'lighter'; glow(vx, vy - 20 * S, 90 * S, '170,20,70', .5 * fade); cx.globalCompositeOperation = 'source-over';
           for (const f of e.f) {
             const a = (d - f.d) / f.l; if (a < 0 || a > 1) continue;
@@ -2024,23 +2065,36 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     function tick(now) {
       raf = 0;
       if (!act.length) { cv.style.display = 'none'; return; }
-      fit(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, innerWidth, innerHeight);
+      if (cv.parentNode !== pickHost()) ensure();
+      fit(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, cvW, cvH);
       act = act.filter(e => {
         const t = now - e.t0; if (t >= e.hitAt) e.fireHit(); if (t >= e.dur) { e.fireEnd(); return false; }
         try { draw(e, Math.max(0, t)); } catch (err) { } return true;
       });
-      if (act.length) raf = requestAnimationFrame(tick); else { cx.clearRect(0, 0, innerWidth, innerHeight); cv.style.display = 'none'; }
+      if (act.length) raf = requestAnimationFrame(tick); else { cx.clearRect(0, 0, cvW, cvH); cv.style.display = 'none'; }
     }
     // k: indeks karakter; A,V: [x,y] layar (kaki) penyerang & korban; S: skala; cb.hit / cb.end dipanggil sekali
     const HIT = [820, 820, 640, 780];
+    /* suara karakter: teriakan sintesis + pengucapan nama jurus (Web Speech, bahasa Jepang) */
+    const SAY = ['Rasengan!', 'Raikiri!', 'Hiraishin!', 'Amaterasu!'], PITCH = [1.55, .8, 1.2, .55], RATE = [1.2, .9, 1.05, .8];
+    const sfxp = t => { try { window.RyntaxSfx && window.RyntaxSfx.play(t); } catch (x) { } };
+    function speak(k) {
+      try {
+        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || !(window.RyntaxSfx && window.RyntaxSfx.isOn())) return;
+        const u = new SpeechSynthesisUtterance(SAY[k]); u.lang = 'ja-JP'; u.pitch = PITCH[k]; u.rate = RATE[k]; u.volume = 1;
+        const vs = speechSynthesis.getVoices && speechSynthesis.getVoices(); const jv = vs && vs.find(v => /^ja/i.test(v.lang)); if (jv) u.voice = jv;
+        speechSynthesis.cancel(); setTimeout(() => { try { speechSynthesis.speak(u); } catch (x) { } }, 60);
+      } catch (x) { }
+    }
     function play(k, A, V, S, cb) {
-      ensure(); fit();
+      ensure(); fit(); A = toLocal(A); V = toLocal(V);
       const e = { k, A, V, S, t0: performance.now(), hitAt: HIT[k], dur: 1550, hit: false, ended: false, sd: Math.random() * 6 };
-      e.fireHit = () => { if (!e.hit) { e.hit = true; try { cb && cb.hit && cb.hit(); } catch (x) { } } };
+      e.fireHit = () => { if (!e.hit) { e.hit = true; sfxp('nrh' + k); try { cb && cb.hit && cb.hit(); } catch (x) { } } };
       e.fireEnd = () => { if (!e.ended) { e.ended = true; try { cb && cb.end && cb.end(); } catch (x) { } } };
       e.p = Array.from({ length: lite() ? 5 : 11 }, () => ({ a: rnd(0, 6.283), d: rnd(0, 140), c: Math.random() < .5 ? '#f1f5f9' : '#cbd5e1' }));
       e.f = Array.from({ length: lite() ? 14 : 30 }, () => ({ x: rnd(-26, 26), d: rnd(0, 420), l: rnd(520, 900), h: rnd(60, 120), r: rnd(9, 20) }));
       act.push(e); cv.style.display = 'block';
+      sfxp('nrv' + k); speak(k);
       setTimeout(e.fireHit, e.hitAt + 60); setTimeout(e.fireEnd, e.dur + 80);
       if (!raf) raf = requestAnimationFrame(tick);
       return e;
