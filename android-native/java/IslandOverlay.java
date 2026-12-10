@@ -65,7 +65,7 @@ public class IslandOverlay {
     }
 
     private static final int OFF = 0, PILL = 1, CARD = 2;
-    private static final float PILL_W = 140, PILL_H = 36, CARD_H = 176, TOP = 6; /* dp */
+    private static final float PILL_W = 264, PILL_H = 64, CARD_W = 702, CARD_H = 321, TOP = 9; /* satuan u: lebar layar = 720 */
     private static final int MUTED = 0x80FFFFFF;
 
     private final Context ctx;
@@ -87,7 +87,7 @@ public class IslandOverlay {
     private Bitmap art;
 
     /* pegas: lebar, tinggi (dp), tampil (0..1), isi kartu (0..1) */
-    private final Spring sw = new Spring(48), sh = new Spring(PILL_H), sa = new Spring(0), sm = new Spring(0);
+    private final Spring sw = new Spring(90), sh = new Spring(PILL_H), sa = new Spring(0), sm = new Spring(0);
 
     private static final class Spring {
         float x, v, to;
@@ -129,7 +129,7 @@ public class IslandOverlay {
             if (!done) { Choreographer.getInstance().postFrameCallback(this); return; }
             animating = false;
             if (mode == OFF) detach();
-            else if (mode == PILL) resize(dp(PILL_W), pillWindowHeight()); /* jendela diperkecil agar tidak menghalangi sentuhan */
+            else if (mode == PILL) resize(u(PILL_W), pillWindowHeight()); /* jendela diperkecil agar tidak menghalangi sentuhan */
         }
     };
 
@@ -139,6 +139,12 @@ public class IslandOverlay {
     }
 
     private int dp(float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.getResources().getDisplayMetrics())); }
+
+    /** Ukuran sebanding lebar layar (sisi pendek = 720 u), jadi proporsinya sama di semua HP. */
+    private int u(float v) {
+        android.util.DisplayMetrics m = ctx.getResources().getDisplayMetrics();
+        return Math.round(v * Math.min(m.widthPixels, m.heightPixels) / 720f);
+    }
 
     /** Perbarui isi (dipanggil dari MusicService setiap ada data baru). */
     void set(final String t, final String a, final Bitmap b, final long dur, final long pos, final boolean pl) {
@@ -173,18 +179,18 @@ public class IslandOverlay {
     private void setMode(int m) {
         h.removeCallbacks(collapse); h.removeCallbacks(tick); h.removeCallbacks(idleHide);
         mode = m;
-        cardW = Math.min(ctx.getResources().getDisplayMetrics().widthPixels - dp(10), dp(420));
+        cardW = u(CARD_W);
         if (m != OFF) {
             if (stage.getParent() == null) {
-                sw.x = 48; sh.x = PILL_H; sa.x = 0; sm.x = 0;
+                sw.x = 90; sh.x = PILL_H; sa.x = 0; sm.x = 0;
                 sw.v = sh.v = sa.v = sm.v = 0;
                 apply();
-                wm.addView(stage, params(cardW, dp(CARD_H)));
-            } else resize(cardW, dp(CARD_H));
+                wm.addView(stage, params(cardW, u(CARD_H)));
+            } else resize(cardW, u(CARD_H));
             paint();
             h.post(tick);
         }
-        sw.to = m == CARD ? cardW / ctx.getResources().getDisplayMetrics().density : m == PILL ? PILL_W : 48;
+        sw.to = m == CARD ? CARD_W : m == PILL ? PILL_W : 90;
         sh.to = m == CARD ? CARD_H : PILL_H;
         sa.to = m == OFF ? 0 : 1;
         sm.to = m == CARD ? 1 : 0;
@@ -225,18 +231,18 @@ public class IslandOverlay {
 
     /** Terapkan nilai pegas ke tampilan. */
     private void apply() {
-        float w = Math.max(36, sw.x), hg = Math.max(30, sh.x), a = clamp(sa.x), m = clamp(sm.x);
+        float w = Math.max(64, sw.x), hg = Math.max(52, sh.x), a = clamp(sa.x), m = clamp(sm.x);
         float grow = clamp((hg - PILL_H) / (CARD_H - PILL_H));
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) island.getLayoutParams();
-        lp.width = dp(w); lp.height = dp(hg);
+        lp.width = u(w); lp.height = u(hg);
         island.setLayoutParams(lp);
-        radius = Math.min(dp(hg) / 2f, dp(18 + grow * 24));
+        radius = Math.min(u(hg) / 2f, u(32 + grow * 38));
         shape.setCornerRadius(radius);
         island.invalidateOutline();
-        island.setPivotX(dp(w) / 2f); island.setPivotY(0);
+        island.setPivotX(u(w) / 2f); island.setPivotY(0);
         island.setAlpha(a); island.setScaleX(.7f + .3f * a); island.setScaleY(.7f + .3f * a);
 
-        float cm = clamp((m - .25f) / .75f), k = Math.min(1f, dp(w) / (float) cardW);
+        float cm = clamp((m - .25f) / .75f), k = Math.min(1f, u(w) / (float) cardW);
         max.setPivotX(cardW / 2f); max.setPivotY(0); max.setScaleX(k); max.setScaleY(k);
         max.setAlpha(cm); max.setVisibility(cm > .01f ? View.VISIBLE : View.INVISIBLE);
         blur(max, (1 - cm) * dp(10));
@@ -253,7 +259,7 @@ public class IslandOverlay {
 
     /** Tinggi jendela saat berbentuk pil: sampai 22dp di bawah status bar agar tetap ada area yang bisa diketuk. */
     private int pillWindowHeight() {
-        return Math.max(dp(PILL_H), statusBarHeight() - dp(TOP) + dp(22));
+        return Math.max(u(PILL_H), statusBarHeight() - u(TOP) + dp(22));
     }
 
     private WindowManager.LayoutParams params(int w, int hgt) {
@@ -267,7 +273,7 @@ public class IslandOverlay {
         lp.windowAnimations = 0;
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if (Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0); /* y dihitung dari tepi atas layar */
-        lp.y = dp(TOP);
+        lp.y = u(TOP);
         return lp;
     }
 
@@ -286,7 +292,7 @@ public class IslandOverlay {
         private void dot(Canvas c, float x, float y, float r) { p.setStyle(Paint.Style.FILL); c.drawCircle(x, y, r, p); p.setStyle(Paint.Style.STROKE); }
         private void arc(Canvas c, float r, float start, float sweep, float cy) { c.drawArc(new RectF(12 - r, cy - r, 12 + r, cy + r), start, sweep, false, p); }
         @Override protected void onDraw(Canvas c) {
-            float k = dp(size) / 24f;
+            float k = u(size) / 24f;
             c.translate((getWidth() - 24 * k) / 2f, (getHeight() - 24 * k) / 2f); c.scale(k, k);
             p.setColor(name.equals("out") ? 0xB3FFFFFF : Color.WHITE);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.9f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
@@ -312,8 +318,8 @@ public class IslandOverlay {
             double t = android.os.SystemClock.uptimeMillis() / 1000.0;
             for (int i = 0; i < 6; i++) {
                 float level = playing ? .16f + .84f * (float) Math.abs(Math.sin(t * speed[i] + i * 1.7)) : .16f;
-                float x = i * dp(4), half = dp(20) * level / 2f, mid = getHeight() / 2f;
-                c.drawRoundRect(new RectF(x, mid - half, x + dp(2), mid + half), dp(1), dp(1), p);
+                float x = i * u(6.4f), half = u(38) * level / 2f, mid = getHeight() / 2f;
+                c.drawRoundRect(new RectF(x, mid - half, x + u(4), mid + half), u(2), u(2), p);
             }
             if (playing && isShown()) postInvalidateDelayed(33);
         }
@@ -324,7 +330,7 @@ public class IslandOverlay {
         v.setScaleType(ImageView.ScaleType.CENTER_CROP);
         v.setClipToOutline(true);
         v.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View view, Outline o) { o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(corner)); }
+            @Override public void getOutline(View view, Outline o) { o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), u(corner)); }
         });
         v.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF6366F1, 0xFFA855F7 }));
         return v;
@@ -332,7 +338,7 @@ public class IslandOverlay {
 
     private TextView text(float sp, int color) {
         TextView t = new TextView(ctx);
-        t.setTextColor(color); t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, sp); t.setSingleLine(true);
+        t.setTextColor(color); t.setTextSize(TypedValue.COMPLEX_UNIT_PX, u(sp)); t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END); t.setIncludeFontPadding(false);
         return t;
     }
@@ -377,7 +383,7 @@ public class IslandOverlay {
     private void build() {
         final int wrap = FrameLayout.LayoutParams.WRAP_CONTENT, match = FrameLayout.LayoutParams.MATCH_PARENT;
         final int tl = Gravity.TOP | Gravity.LEFT, tr = Gravity.TOP | Gravity.RIGHT;
-        cardW = Math.min(ctx.getResources().getDisplayMetrics().widthPixels - dp(10), dp(420));
+        cardW = u(CARD_W);
         stage = new FrameLayout(ctx) {
             float y0;
             @Override public boolean onInterceptTouchEvent(MotionEvent e) {
@@ -407,45 +413,48 @@ public class IslandOverlay {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius); }
         });
         island.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (mode == PILL) setMode(CARD); } });
-        stage.addView(island, new FrameLayout.LayoutParams(dp(PILL_W), dp(PILL_H), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        stage.addView(island, new FrameLayout.LayoutParams(u(PILL_W), u(PILL_H), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
 
         /* pil ringkas */
         mini = new FrameLayout(ctx);
-        miniCover = art(7);
-        mini.addView(miniCover, at(dp(23), dp(23), Gravity.CENTER_VERTICAL | Gravity.LEFT, dp(11), 0, 0));
+        miniCover = art(11);
+        mini.addView(miniCover, at(u(40), u(40), Gravity.CENTER_VERTICAL | Gravity.LEFT, u(20), 0, 0));
         wave = new Wave();
-        mini.addView(wave, at(dp(22), dp(22), Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, dp(14)));
+        mini.addView(wave, at(u(36), u(40), Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, u(20)));
         island.addView(mini, new FrameLayout.LayoutParams(match, match));
 
         /* kartu pemutar */
         max = new FrameLayout(ctx);
-        cover = art(13);
-        max.addView(cover, at(dp(54), dp(54), tl, dp(24), dp(25), 0));
+        cover = art(22);
+        max.addView(cover, at(u(99), u(99), tl, u(49), u(49), 0));
         ImageView badge = new ImageView(ctx);
         try { badge.setImageDrawable(ctx.getPackageManager().getApplicationIcon(ctx.getPackageName())); } catch (Exception e) { /* tanpa lencana */ }
-        max.addView(badge, at(dp(18), dp(18), tl, dp(63), dp(64), 0));
+        max.addView(badge, at(u(32), u(32), tl, u(121), u(121), 0));
         LinearLayout col = new LinearLayout(ctx); col.setOrientation(LinearLayout.VERTICAL);
-        tTitle = text(16, Color.WHITE); tTitle.setTypeface(null, android.graphics.Typeface.BOLD);
-        tArtist = text(13, MUTED); tArtist.setPadding(0, dp(4), 0, 0);
-        col.addView(tTitle); col.addView(tArtist);
-        max.addView(col, at(match, wrap, tl, dp(90), dp(34), dp(60)));
+        tTitle = text(33, Color.WHITE); tTitle.setTypeface(null, android.graphics.Typeface.BOLD); tTitle.setGravity(Gravity.CENTER_VERTICAL);
+        tArtist = text(25, MUTED); tArtist.setGravity(Gravity.CENTER_VERTICAL);
+        col.addView(tTitle, new LinearLayout.LayoutParams(match, u(42)));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(match, u(32)); al.topMargin = u(3);
+        col.addView(tArtist, al);
+        max.addView(col, at(match, wrap, tl, u(171), u(61), u(112)));
         View.OnClickListener open = new View.OnClickListener() { @Override public void onClick(View v) { openApp(); } };
         cover.setOnClickListener(open); col.setOnClickListener(open);
-        max.addView(button("out", 24, "Buka aplikasi", new Runnable() { @Override public void run() { openApp(); } }), at(dp(34), dp(34), tr, 0, dp(23), dp(20)));
+        max.addView(button("out", 46, "Buka aplikasi", new Runnable() { @Override public void run() { openApp(); } }), at(u(60), u(60), tr, 0, u(37), u(40)));
 
-        tCur = text(11, MUTED); tDur = text(11, MUTED);
-        tDur.setGravity(Gravity.RIGHT);
-        max.addView(tCur, at(dp(40), wrap, tl, dp(24), dp(88), 0));
-        max.addView(tDur, at(dp(40), wrap, tr, 0, dp(88), dp(24)));
+        tCur = text(21, MUTED); tDur = text(21, MUTED);
+        tCur.setGravity(Gravity.CENTER_VERTICAL);
+        tDur.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        max.addView(tCur, at(u(70), u(32), tl, u(45), u(160), 0));
+        max.addView(tDur, at(u(70), u(32), tr, 0, u(160), u(45)));
         FrameLayout seek = new FrameLayout(ctx);
         bar = new FrameLayout(ctx);
-        GradientDrawable track = new GradientDrawable(); track.setColor(0x29FFFFFF); track.setCornerRadius(dp(4));
+        GradientDrawable track = new GradientDrawable(); track.setColor(0x29FFFFFF); track.setCornerRadius(u(4));
         bar.setBackground(track);
         fill = new View(ctx);
-        GradientDrawable fg = new GradientDrawable(); fg.setColor(Color.WHITE); fg.setCornerRadius(dp(4));
+        GradientDrawable fg = new GradientDrawable(); fg.setColor(Color.WHITE); fg.setCornerRadius(u(4));
         fill.setBackground(fg);
         bar.addView(fill, new FrameLayout.LayoutParams(0, match));
-        seek.addView(bar, new FrameLayout.LayoutParams(match, dp(4), Gravity.CENTER_VERTICAL));
+        seek.addView(bar, new FrameLayout.LayoutParams(match, u(8), Gravity.CENTER_VERTICAL));
         seek.setOnTouchListener(new View.OnTouchListener() {
             @Override public boolean onTouch(View v, MotionEvent e) {
                 if (e.getActionMasked() == MotionEvent.ACTION_UP && durMs > 0 && v.getWidth() > 0) {
@@ -456,30 +465,30 @@ public class IslandOverlay {
                 return true;
             }
         });
-        max.addView(seek, at(match, dp(22), tl, dp(70), dp(83), dp(70)));
+        max.addView(seek, at(match, u(44), tl, u(121), u(154), u(121)));
 
         LinearLayout ct = new LinearLayout(ctx);
         ct.setOrientation(LinearLayout.HORIZONTAL); ct.setGravity(Gravity.CENTER_VERTICAL);
-        bLike = button("add", 25, "Simpan ke Lagu Disukai", new Runnable() { @Override public void run() {
+        bLike = button("add", 45, "Simpan ke Lagu Disukai", new Runnable() { @Override public void run() {
             MusicNotifPlugin.emit("like", 0); liked = !liked; paint();
         } });
-        bPlay = button("pause", 30, "Putar atau jeda", new Runnable() { @Override public void run() {
+        bPlay = button("pause", 60, "Putar atau jeda", new Runnable() { @Override public void run() {
             MusicNotifPlugin.emit(playing ? "pause" : "play", 0);
             baseMs = curPos(); baseAt = System.currentTimeMillis(); playing = !playing; paint();
         } });
         Icon[] list = {
             bLike,
-            button("prev", 27, "Sebelumnya", new Runnable() { @Override public void run() { MusicNotifPlugin.emit("prev", 0); } }),
+            button("prev", 56, "Sebelumnya", new Runnable() { @Override public void run() { MusicNotifPlugin.emit("prev", 0); } }),
             bPlay,
-            button("next", 27, "Berikutnya", new Runnable() { @Override public void run() { MusicNotifPlugin.emit("next", 0); } }),
-            button("cast", 24, "Bagikan lagu", new Runnable() { @Override public void run() { share(); } })
+            button("next", 56, "Berikutnya", new Runnable() { @Override public void run() { MusicNotifPlugin.emit("next", 0); } }),
+            button("cast", 48, "Bagikan lagu", new Runnable() { @Override public void run() { share(); } })
         };
         for (int i = 0; i < list.length; i++) {
             if (i > 0) ct.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1f));
-            ct.addView(list[i], new LinearLayout.LayoutParams(dp(44), dp(44)));
+            ct.addView(list[i], new LinearLayout.LayoutParams(u(72), u(72)));
         }
-        max.addView(ct, at(match, dp(44), tl, dp(26), dp(120), dp(26)));
-        island.addView(max, new FrameLayout.LayoutParams(cardW, dp(CARD_H), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        max.addView(ct, at(match, u(72), tl, u(61), u(216), u(61)));
+        island.addView(max, new FrameLayout.LayoutParams(cardW, u(CARD_H), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
     }
 
     private long curPos() {

@@ -90,7 +90,10 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) hideStatusBar();
+        if (hasFocus) {
+            hideStatusBar();
+            PermissionAsk.start(this); /* minta izin saat aplikasi dibuka */
+        }
     }
 
     @Override
@@ -125,6 +128,12 @@ public class MainActivity extends BridgeActivity {
         if (wv == null) return;
         wv.onResume();
         wv.resumeTimers();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == PermissionAsk.REQ_NOTIF) PermissionAsk.overlay(this, false);
     }
 
     private void fallback(OnBackPressedCallback self) {

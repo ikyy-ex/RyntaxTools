@@ -69,7 +69,7 @@ public class MusicNotifPlugin extends Plugin {
 
     @PluginMethod
     public void islandPermission(PluginCall call) {
-        IslandOverlay.openPermission(getContext());
+        if (getActivity() != null) getActivity().runOnUiThread(new Runnable() { @Override public void run() { PermissionAsk.overlay(getActivity(), true); } });
         call.resolve();
     }
 
