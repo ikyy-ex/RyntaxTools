@@ -30,7 +30,7 @@ import com.getcapacitor.Bridge;
 public class RxSplash extends View {
     private static final int BG = 0xFF0F1316;
     private static final long MIN_SHOW = 2900;   /* animasi minimal tampil */
-    private static final long MAX_SHOW = 9000;   /* batas paling lama menunggu halaman */
+    private static final long MAX_SHOW = 16000;  /* batas paling lama menunggu halaman (loader situs punya batas 13 dtk) */
     private static final long FADE_OUT = 450;
 
     private final long t0 = SystemClock.uptimeMillis();
@@ -167,25 +167,31 @@ public class RxSplash extends View {
                 if (closing) return;
                 long el = SystemClock.uptimeMillis() - t0;
                 if (el >= MAX_SHOW) { close(); return; }
-                if (el < MIN_SHOW) { hd.postDelayed(this, 120); return; }
                 WebView wv = null;
                 try { Bridge b = ((com.getcapacitor.BridgeActivity) act).getBridge(); wv = b == null ? null : b.getWebView(); } catch (Throwable e) { /* abaikan */ }
-                if (wv == null) { close(); return; }
+                if (wv == null) { if (el >= MIN_SHOW) close(); else hd.postDelayed(this, 150); return; }
                 try {
                     String u = wv.getUrl();
-                    if (u == null || !u.startsWith("http") || wv.getProgress() < 100) { hd.postDelayed(this, 150); return; }
+                    if (u == null || !u.startsWith("http")) { hd.postDelayed(this, 150); return; }
+                    /* Selalu sembunyikan animasi lama situs (#rt-loader) di dalam APK: hanya disembunyikan
+                       (visibility), bukan dihapus, supaya logika loader & latar langit situs tetap berjalan normal. */
                     wv.evaluateJavascript(
-                            "(function(){try{var d=document.documentElement;return d.classList.contains('rt-ready')||!document.getElementById('rt-loader')}catch(e){return true}})()",
+                            "(function(){try{var d=document.documentElement;"
+                            + "if(!document.getElementById('rx-hide-loader')){var s=document.createElement('style');s.id='rx-hide-loader';"
+                            + "s.textContent='#rt-loader{visibility:hidden!important}';d.appendChild(s);}"
+                            + "return d.classList.contains('rt-ready')||(document.readyState==='complete'&&!document.getElementById('rt-loader'))"
+                            + "}catch(e){return false}})()",
                             new ValueCallback<String>() {
                                 @Override public void onReceiveValue(String val) {
-                                    if (val != null && val.contains("true")) close();
+                                    long now = SystemClock.uptimeMillis() - t0;
+                                    if (val != null && val.contains("true") && now >= MIN_SHOW) close();
                                     else hd.postDelayed(loop[0], 150);
                                 }
                             });
-                } catch (Throwable e) { close(); }
+                } catch (Throwable e) { if (el >= MIN_SHOW) close(); else hd.postDelayed(this, 150); }
             }
         };
-        hd.postDelayed(loop[0], 200);
+        hd.postDelayed(loop[0], 100);
     }
 
     private void close() {
