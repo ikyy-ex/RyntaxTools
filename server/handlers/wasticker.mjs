@@ -1,7 +1,9 @@
 // /api/wasticker
 //   GET  -> { ok, configured, bot }  (status fitur + nomor bot untuk tombol "Buka chat bot")
-//   POST (multipart: phone, sticker=file .webp) -> mengirim file itu ke chat WhatsApp penerima SEBAGAI STIKER
-//        lewat WhatsApp Cloud API (Meta). Stiker langsung muncul di chat; ketuk > "Tambahkan ke favorit".
+//   POST (multipart: phone, sticker=file .webp, audio=file .mp3 (opsional)) -> mengirim stiker ke chat WhatsApp penerima
+//        SEBAGAI STIKER lewat WhatsApp Cloud API (Meta). Stiker langsung muncul di chat; ketuk > "Tambahkan ke favorit".
+//        Bila `audio` ikut dikirim, suaranya menyusul sebagai pesan audio tepat setelah stiker (stiker WhatsApp
+//        tidak bisa membawa suara, jadi inilah cara "stiker bersuara" yang bekerja).
 //
 // Syarat dari Meta: penerima harus mengirim pesan ke nomor bot dalam 24 jam terakhir (jendela layanan),
 // kecuali nomor itu terdaftar sebagai nomor uji. Di luar itu Meta menolak dengan kode 131047.
@@ -10,7 +12,9 @@ import { json, fail, wrap, rateLimit, tooMany, env } from '../lib/util.mjs';
 
 export const config = { path: '/api/wasticker' };
 
-const MAX_STATIC = 100 * 1024, MAX_ANIM = 500 * 1024;
+const MAX_STATIC = 100 * 1024, MAX_ANIM = 500 * 1024, MAX_AUDIO = 4 * 1024 * 1024;
+/* tipe audio yang diterima WhatsApp Cloud API */
+const AUDIO_TYPES = new Set(['audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/amr']);
 /* batas per NOMOR PENERIMA (tidak peduli IP), supaya satu nomor tidak bisa dibanjiri stiker */
 const perPhone = new Map();
 function phoneLimit(to, max = 12, windowMs = 3600000) {
@@ -45,6 +49,17 @@ export function inspectWebp(u) {
   return { animated };
 }
 
+/** Periksa audio: MP3 (ID3 / sinkron frame), MP4/M4A (ftyp), AAC ADTS, OGG, AMR. Kembalikan tipe MIME atau ''. */
+export function sniffAudio(u) {
+  if (u.length < 16) return '';
+  if (u.toString('latin1', 0, 3) === 'ID3' || (u[0] === 0xFF && (u[1] & 0xE0) === 0xE0 && (u[1] & 0x06) === 0x02)) return 'audio/mpeg';
+  if (u.toString('latin1', 4, 8) === 'ftyp') return 'audio/mp4';
+  if (u.toString('latin1', 0, 4) === 'OggS') return 'audio/ogg';
+  if (u.toString('latin1', 0, 5) === '#!AMR') return 'audio/amr';
+  if (u[0] === 0xFF && (u[1] & 0xF6) === 0xF0) return 'audio/aac';
+  return '';
+}
+
 /** Terjemahkan galat Graph API ke pesan yang bisa ditindaklanjuti pengguna. */
 export function explain(err, bot) {
   const c = err && err.code, sub = err && err.error_subcode;
@@ -60,7 +75,7 @@ export function explain(err, bot) {
 export default wrap(async req => {
   const token = env('WA_CLOUD_TOKEN'), pid = env('WA_CLOUD_PHONE_ID'), bot = env('WA_BOT_NUMBER').replace(/\D/g, '');
   const configured = !!(token && pid);
-  if (req.method === 'GET') return json({ ok: true, configured, bot });
+  if (req.method === 'GET') return json({ ok: true, configured, bot, audio: true });
   if (req.method !== 'POST') return fail('Gunakan metode GET atau POST.', 405);
   if (!configured) return fail('Pengiriman langsung belum diaktifkan di server (WA_CLOUD_TOKEN / WA_CLOUD_PHONE_ID belum diisi).', 503, { code: 'NOT_CONFIGURED' });
   const wait = rateLimit(req, 'wasticker', 6); if (wait) return tooMany(wait);
@@ -77,6 +92,17 @@ export default wrap(async req => {
   const limit = info.animated ? MAX_ANIM : MAX_STATIC;
   if (buf.length > limit) return fail(`Stiker ${info.animated ? 'animasi' : 'statis'} maksimal ${limit / 1024} KB (ini ${Math.ceil(buf.length / 1024)} KB).`, 413, { code: 'TOO_BIG' });
 
+  /* audio opsional: divalidasi SEBELUM stiker dikirim, supaya tidak terkirim setengah jalan karena berkas rusak */
+  let audio = null;
+  const af = fd.get('audio');
+  if (af && typeof af !== 'string' && af.size) {
+    if (af.size > MAX_AUDIO) return fail('Audio terlalu besar (maks ' + (MAX_AUDIO / 1048576) + ' MB).', 413, { code: 'AUDIO_TOO_BIG' });
+    const ab = Buffer.from(await af.arrayBuffer()), at = sniffAudio(ab);
+    if (!AUDIO_TYPES.has(at)) return fail('Format audio harus MP3, M4A/AAC, OGG atau AMR.', 415, { code: 'BAD_AUDIO' });
+    const wait3 = phoneLimit(to); if (wait3) return tooMany(Math.min(wait3, 3600));
+    audio = { buf: ab, type: at };
+  }
+
   const auth = { Authorization: 'Bearer ' + token };
   try {
     const up = new FormData();
@@ -92,7 +118,27 @@ export default wrap(async req => {
     });
     const d2 = await r2.json().catch(() => ({}));
     if (!r2.ok) { const e = explain(d2.error, bot); return fail(e.message, e.status, { code: e.code }); }
-    return json({ ok: true, status: 'success', message: 'Stiker terkirim. Buka WhatsApp, ketuk stikernya lalu “Tambahkan ke favorit”.', id: d2.messages && d2.messages[0] && d2.messages[0].id });
+    const id = d2.messages && d2.messages[0] && d2.messages[0].id;
+    if (!audio) return json({ ok: true, status: 'success', message: 'Stiker terkirim. Buka WhatsApp, ketuk stikernya lalu “Tambahkan ke favorit”.', id });
+
+    /* suara menyusul tepat setelah stiker (urutan pesan = urutan kirim) */
+    try {
+      const upA = new FormData();
+      upA.append('messaging_product', 'whatsapp'); upA.append('type', audio.type);
+      upA.append('file', new Blob([audio.buf], { type: audio.type }), 'suara-sticker.' + ({ 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/amr': 'amr' }[audio.type]));
+      const r3 = await fetch(`${GRAPH()}/${pid}/media`, { method: 'POST', headers: auth, body: upA, signal: AbortSignal.timeout(30000) });
+      const d3 = await r3.json().catch(() => ({}));
+      if (!r3.ok || !d3.id) { const e = explain(d3.error, bot); return json({ ok: false, status: 'partial', code: e.code, message: 'Stiker terkirim, tetapi suaranya gagal diunggah: ' + e.message, id }, 207); }
+      const r4 = await fetch(`${GRAPH()}/${pid}/messages`, {
+        method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'audio', audio: { id: d3.id } })
+      });
+      const d4 = await r4.json().catch(() => ({}));
+      if (!r4.ok) { const e = explain(d4.error, bot); return json({ ok: false, status: 'partial', code: e.code, message: 'Stiker terkirim, tetapi suaranya gagal dikirim: ' + e.message, id }, 207); }
+      return json({ ok: true, status: 'success', message: 'Stiker dan suaranya terkirim. Buka WhatsApp: ketuk stikernya lalu “Tambahkan ke favorit”, suaranya ada tepat di bawahnya.', id, audioId: d4.messages && d4.messages[0] && d4.messages[0].id });
+    } catch (e) {
+      return json({ ok: false, status: 'partial', code: 'TIMEOUT', message: 'Stiker terkirim, tetapi server WhatsApp (Meta) tidak merespons saat mengirim suara.', id }, 207);
+    }
   } catch (e) {
     return fail('Server WhatsApp (Meta) tidak merespons. Coba lagi.', 504, { code: 'TIMEOUT' });
   }
