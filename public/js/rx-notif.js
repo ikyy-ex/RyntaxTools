@@ -258,5 +258,14 @@
     });
   }
 
-  window.RxNotif = { testMusic: testMusic, TONES: TONES, native: native, prepare: prepare, schedule: schedule, cancel: cancel, sound: makeSound, nowPlaying: nowPlaying };
+  /* Dynamic Island di luar aplikasi (APK): kartu melayang native di atas aplikasi lain */
+  function isl(m, a) { var p = mnPlug(); if (!p || !p[m]) return Promise.reject(new Error('Butuh APK versi terbaru (build ulang)')); return p[m](a || {}); }
+  var island = {
+    available: function () { var p = mnPlug(); return !!(p && p.islandStatus); },
+    status: function () { return isl('islandStatus'); },
+    config: function (enabled, seconds) { return isl('islandConfig', { enabled: !!enabled, seconds: +seconds || 0 }); },
+    permission: function () { return isl('islandPermission'); },
+    test: function (t) { return isl('islandTest', { title: (t && t.title) || 'Tes Dynamic Island', artist: (t && t.artist) || 'Ryntax Music' }); }
+  };
+  window.RxNotif = { island: island, testMusic: testMusic, TONES: TONES, native: native, prepare: prepare, schedule: schedule, cancel: cancel, sound: makeSound, nowPlaying: nowPlaying };
 })();

@@ -5444,10 +5444,13 @@ const RM = (() => {
   const PFK = 'ryntax-music-prefs';
   const EQB = [[60, 'lowshelf', '60 Hz'], [230, 'peaking', '230 Hz'], [910, 'peaking', '910 Hz'], [3600, 'peaking', '3,6 kHz'], [14000, 'highshelf', '14 kHz']];
   const EQP = { flat: ['Datar', [0, 0, 0, 0, 0]], bass: ['Bass', [7, 4, 0, -1, -1]], treble: ['Treble', [-2, -1, 0, 4, 7]], vocal: ['Vokal', [-2, 0, 4, 3, -1]], rock: ['Rock', [5, 2, -2, 3, 5]], pop: ['Pop', [-1, 3, 4, 2, -1]], dance: ['Dance', [6, 4, 0, 2, 3]], klasik: ['Klasik', [4, 3, -2, 3, 4]] };
-  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, bg: true, rand: true, stopEnd: false, skipErr: true }, store.get(PFK, {}));
+  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, bg: true, rand: true, stopEnd: false, skipErr: true, island: true, islandTime: 6, islNative: true }, store.get(PFK, {}));
   if (!PF.randAll) { PF.rand = true; PF.randAll = true; try { store.set(PFK, PF); } catch (e) { /* abaikan */ } } /* acak semua lagu: aktif untuk semua pengguna */
   if (!Array.isArray(PF.gains) || PF.gains.length !== 5) PF.gains = [0, 0, 0, 0, 0];
   const pfSave = () => store.set(PFK, PF);
+  /* Dynamic Island luar aplikasi (APK Android): kirim pengaturan ke native */
+  const islPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.config(PF.islNative !== false, +PF.islandTime || 0).catch(() => { }); } catch (e) { /* abaikan */ } };
+  setTimeout(islPush, 3000);
   function qEff() {
     if (PF.saver) return 'low'; if (PF.quality !== 'auto') return PF.quality;
     try { const c = navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))) return 'low'; } catch (e) { /* abaikan */ }
@@ -5717,7 +5720,7 @@ const RM = (() => {
     } catch (e) { /* abaikan */ }
   }
   window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'play') { if (audio.paused) toggle(); } else if (a === 'pause') { if (!audio.paused) toggle(); } else if (a === 'seek') seek(+e.pos || 0); else if (a === 'next') next(false); else if (a === 'prev') prev(); });
-  document.addEventListener('visibilitychange', () => npnSync());
+  document.addEventListener('visibilitychange', () => { npnSync(); if (!document.hidden && V.isl !== undefined) { V.isl = undefined; if (typeof inLib === 'function' && inLib('settings')) render(); } });
 
   /* ===================== API musik ===================== */
   let auBase = AU_ROOT;
@@ -6177,6 +6180,86 @@ body.rm-on .rm{padding-bottom:9.5rem}
 `;
 
   subs.add(k => { if (k === 'state' || k === 'track') npnSync(); else if (k === 'time' && S.playing && Math.abs((audio.currentTime || 0) - (npLast.pos + (Date.now() - npLast.at) / 1000)) > 2.5) npnSync(); });
+  /* ===================== DYNAMIC ISLAND =====================
+     Kartu pemutar melayang di atas layar (gaya Dynamic Island): muncul saat lagu berganti / mulai diputar,
+     berisi sampul, judul, artis, progres, dan tombol kontrol. Ketuk kartu untuk membuka pemutar penuh, geser ke atas untuk menutup. */
+  const DI = { el: null, t: 0, last: '', pl: null };
+  const diOn = () => PF.island !== false;
+  function diBuild() {
+    if (DI.el) return DI.el;
+    const st = document.createElement('style'); st.id = 'rm-di-css';
+    st.textContent = `
+.rm-di{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);width:min(calc(100% - 20px),430px);z-index:2147483000;box-sizing:border-box;padding:14px 16px 10px;border-radius:32px;background:#000;color:#fff;border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.6);transform:translate(-50%,-150%) scale(.55);transform-origin:50% 0;opacity:0;pointer-events:none;transition:transform .5s cubic-bezier(.2,1.1,.3,1),opacity .25s ease;touch-action:pan-x;-webkit-tap-highlight-color:transparent;font-family:inherit}
+.rm-di.show{transform:translate(-50%,0) scale(1);opacity:1;pointer-events:auto}
+.rm-di-top{display:flex;align-items:center;gap:14px;cursor:pointer}
+.rm-di-cv{flex:none;width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#a855f7) center/cover no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.rm-di-tt{flex:1;min-width:0}
+.rm-di-tt b{display:block;font-size:1.1rem;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm-di-tt span{display:block;font-size:.92rem;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.rm-di-hp{flex:none;align-self:flex-start;color:#fff;opacity:.95}
+.rm-di-pr{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.78rem;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums}
+.rm-di-bar{flex:1;height:18px;display:flex;align-items:center;cursor:pointer}
+.rm-di-bar>div{width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+.rm-di-bar i{display:block;height:100%;width:0;border-radius:99px;background:#fff}
+.rm-di-ct{display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding:0 6px}
+.rm-di-ct button{width:46px;height:46px;border:0;border-radius:50%;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.rm-di-ct button:active{background:rgba(255,255,255,.14)}
+.rm-di-ct .pp{width:54px;height:54px}
+.rm-di-ct .on{color:#a5b4fc}
+@media (prefers-reduced-motion:reduce){.rm-di{transition:opacity .2s}}`;
+    document.head.appendChild(st);
+    const el = document.createElement('div'); el.className = 'rm-di'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Dynamic Island pemutar');
+    el.innerHTML = '<div class="rm-di-top" data-d="open"><span class="rm-di-cv"></span><div class="rm-di-tt"><b></b><span></span></div><span class="rm-di-hp"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span></div>' +
+      '<div class="rm-di-pr"><span class="cu">0:00</span><div class="rm-di-bar" data-d="seek"><div><i></i></div></div><span class="du">0:00</span></div>' +
+      '<div class="rm-di-ct"><button type="button" data-d="like" aria-label="Simpan ke Lagu Disukai"></button><button type="button" data-d="prev" aria-label="Sebelumnya">' + I('prev', 26) + '</button><button type="button" class="pp" data-d="pp" aria-label="Putar atau jeda"></button><button type="button" data-d="next" aria-label="Berikutnya">' + I('next', 26) + '</button><button type="button" data-d="open2" aria-label="Buka pemutar">' + I('expand', 22) + '</button></div>';
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-d]'); if (!b) return; const d = b.dataset.d, t = cur();
+      if (d === 'seek') { const r = b.getBoundingClientRect(), dd = dur(); if (dd && r.width) seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dd); diKeep(); return; }
+      if (d === 'open' || d === 'open2') { diHide(); openNp(); return; }
+      if (d === 'pp') toggle(); else if (d === 'next') next(false); else if (d === 'prev') prev(); else if (d === 'like' && t) L.like(t);
+      diKeep(); diPaint();
+    });
+    let y0 = null;
+    el.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; clearTimeout(DI.t); }, { passive: true });
+    el.addEventListener('touchmove', e => { if (y0 != null && e.touches[0].clientY - y0 < -34) { y0 = null; diHide(); } }, { passive: true });
+    el.addEventListener('touchend', () => { y0 = null; diKeep(); }, { passive: true });
+    document.body.appendChild(el); DI.el = el; return el;
+  }
+  function diTime() {
+    const el = DI.el; if (!el || !el.classList.contains('show')) return;
+    const d = dur(), pos = audio.getAttribute('src') ? audio.currentTime || 0 : S.resumeAt || 0;
+    el.querySelector('.cu').textContent = fmt(pos); el.querySelector('.du').textContent = fmt(d);
+    el.querySelector('.rm-di-bar i').style.width = (d ? Math.min(100, pos / d * 100) : 0) + '%';
+  }
+  function diPaint() {
+    const el = DI.el, t = cur(); if (!el || !t) return;
+    el.querySelector('.rm-di-tt b').textContent = t.title || 'Tanpa judul';
+    el.querySelector('.rm-di-tt span').textContent = t.artist || 'Ryntax Music';
+    const cv = el.querySelector('.rm-di-cv'), u = !PF.saver && okImg(t.cover) ? t.cover : '';
+    cv.style.backgroundImage = u ? 'url("' + u.replace(/"/g, '%22') + '")' : '';
+    const lk = !!L.liked(t.id), lb = el.querySelector('[data-d=like]');
+    lb.innerHTML = I(lk ? 'ccirc' : 'pcirc', 26); lb.classList.toggle('on', lk); lb.setAttribute('aria-pressed', lk);
+    el.querySelector('[data-d=pp]').innerHTML = S.loading && !S.err ? '<span class="is-busy" style="margin:0"></span>' : I(S.playing ? 'pause' : 'play', 30);
+    diTime();
+  }
+  function diHide() { clearTimeout(DI.t); if (DI.el) DI.el.classList.remove('show'); }
+  function diKeep() {
+    clearTimeout(DI.t); if (!DI.el || !DI.el.classList.contains('show')) return;
+    const sec = +PF.islandTime || 0; if (sec > 0) DI.t = setTimeout(diHide, sec * 1000);
+    else if (!S.playing) DI.t = setTimeout(diHide, 5000);
+  }
+  function diShow() {
+    if (!diOn() || !cur() || document.hidden || document.querySelector('.rm-np.open')) return;
+    const el = diBuild(); diPaint(); el.classList.add('show'); diKeep();
+  }
+  subs.add(k => {
+    if (!diOn()) { if (DI.el) diHide(); return; }
+    const t = cur(); if (!t) return;
+    if (k === 'track') { if (t.id !== DI.last) { DI.last = t.id; diShow(); } else if (DI.el) diPaint(); }
+    else if (k === 'state') { const was = DI.pl; DI.pl = S.playing; if (S.playing && was === false) diShow(); else if (DI.el && DI.el.classList.contains('show')) { diPaint(); if (!S.playing) diKeep(); } if (was == null) DI.pl = S.playing; }
+    else if (k === 'time') diTime();
+    else if (k === 'lib' && DI.el) diPaint();
+  });
   /* ===================== UI ===================== */
   const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
   const TABS = [['home', 'Beranda', 'home'], ['results', 'Cari', 'search'], ['library', 'Pustaka', 'list'], ['recent', 'Riwayat', 'clock']];
@@ -6294,6 +6377,16 @@ body.rm-on .rm{padding-bottom:9.5rem}
         '<p class="rm-note">' + esc(SYNC.msg || (a ? (SYNC.enabled() ? 'Sinkron akun aktif.' : 'Sinkron akun dimatikan di Pengaturan.') : 'Sinkron akun aktif setelah kamu masuk.')) + '</p>' +
         (last ? '<section><h3 class="rm-h">Terakhir diputar</h3>' + list([last], 'prof-last') + '</section>' : '');
     },
+    islRows(row, sw, act) {
+      if (V.isl === undefined) { V.isl = null; try { RxNotif.island.status().then(st => { V.isl = st || false; if (inLib('settings')) render(); }).catch(() => { V.isl = false; if (inLib('settings')) render(); }); } catch (e) { V.isl = false; } }
+      const st = V.isl;
+      if (st === null) return row('Island di luar aplikasi', 'Memeriksa status...', '');
+      if (st === false) return row('Island di luar aplikasi', 'Butuh APK versi terbaru. Build ulang APK dari proyek ini agar fitur ini aktif.', '');
+      const ok = !!st.granted, on = PF.islNative !== false;
+      return row('Island di luar aplikasi', 'Kartu pemutar melayang di atas aplikasi lain (WhatsApp, TikTok, layar utama) saat lagu berganti atau mulai diputar. Ketuk untuk membuka aplikasi, geser ke atas untuk menutup.', sw('data-set="isl"', on && ok, 'Island di luar aplikasi')) +
+        (ok ? '' : row('Izin tampil di atas aplikasi lain', 'Belum diberikan. Aktifkan izin ini untuk Ryntax Tools di pengaturan HP, lalu kembali ke aplikasi.', act('Beri izin', 'data-set="islperm"'))) +
+        (ok ? row('Tes Island', 'Tampilkan kartu sekarang untuk melihat hasilnya.', act('Tes', 'data-set="isltest"')) : '');
+    },
     settings() {
       const on = SYNC.enabled();
       const sw = (attr, val, label) => '<button type="button" class="rm-sw' + (val ? ' on' : '') + '" role="switch" aria-checked="' + !!val + '" aria-label="' + esc(label) + '" ' + attr + '><i></i></button>';
@@ -6324,6 +6417,9 @@ body.rm-on .rm{padding-bottom:9.5rem}
           row('Sinkron akun', 'Simpan Pustaka (disukai, playlist) ke akunmu.', sw('data-set="sync"', on, 'Sinkron akun')) +
           row('Sinkronkan sekarang', esc(SYNC.msg || 'Perbarui Pustaka dari/ke akun.'), act('Sinkron', 'data-set="syncnow"')) +
           row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi. Juga menjaga lagu tetap jalan saat layar mati.', sw('data-set="npn"', npnOn(), 'Notifikasi pemutar')) +
+          row('Dynamic Island', 'Kartu pemutar melayang di bagian atas layar saat lagu berganti atau mulai diputar. Ketuk untuk membuka pemutar penuh, geser ke atas untuk menutup. Berlaku di dalam aplikasi.', tg('island', PF.island !== false, 'Dynamic Island')) +
+          (PF.island !== false ? stack('Lama tampil', 'Berapa lama Dynamic Island terlihat sebelum menyembunyikan diri.', seg('islandTime', [[3, '3 dtk'], [6, '6 dtk'], [12, '12 dtk'], [0, 'Selalu']], +PF.islandTime || 0)) : '') +
+          (window.RxNotif && RxNotif.native && RxNotif.native() ? VIEWS.islRows(row, sw, act) : '') +
           row('Tes notifikasi', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', act('Tes', 'data-set="npntest"'))) +
         sec('lib', 'Pustaka & penyimpanan',
           row('Ekspor Pustaka', 'Simpan disukai dan playlist ke file JSON.', act('Ekspor', 'data-set="export"')) +
@@ -6703,6 +6799,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
     else if (k === 'bg') PF.bg = !PF.bg;
     else if (k === 'stopEnd') { PF.stopEnd = !PF.stopEnd; Util.toast(PF.stopEnd ? 'Musik akan berhenti di akhir antrean' : 'Musik tidak akan berhenti sendiri'); }
     else if (k === 'skipErr') PF.skipErr = !PF.skipErr;
+    else if (k === 'island') { PF.island = !PF.island; if (!PF.island) diHide(); else setTimeout(diShow, 60); }
+    else if (k === 'islandTime') { PF.islandTime = +v || 0; setTimeout(diShow, 60); islPush(); }
     pfSave(); eqApply(); applyVol(); npnSync(); render();
   }
   function sleepSheet() {
@@ -6808,6 +6906,9 @@ body.rm-on .rm{padding-bottom:2rem!important}
       if (se) {
         const c = se.dataset.set, saveJson = (o, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })); a.download = n; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
         if (c === 'npntest') { try { const m = await RxNotif.testMusic(); alert(m); } catch (err) { alert('Tes gagal: ' + (err && err.message || err)); } }
+        else if (c === 'isl') { PF.islNative = !(PF.islNative !== false); pfSave(); islPush(); if (PF.islNative && V.isl && !V.isl.granted) { try { RxNotif.island.permission(); } catch (er) { /* abaikan */ } } render(); }
+        else if (c === 'islperm') { try { RxNotif.island.permission(); } catch (er) { Util.toast('Butuh APK versi terbaru'); } }
+        else if (c === 'isltest') { try { await RxNotif.island.test(cur() || null); } catch (er) { Util.toast((er && er.message) || 'Tes gagal'); } }
         else if (c === 'npn') { store.set('ryntax-music-notif', !npnOn()); npnSync(); render(); }
         else if (c === 'sync') { store.set('ryntax-music-sync', !SYNC.enabled()); if (SYNC.enabled()) SYNC.pull().catch(() => { }); else SYNC.msg = 'Sinkron dimatikan.'; render(); }
         else if (c === 'syncnow') { SYNC.msg = 'Menyinkronkan...'; render(); SYNC.pull().catch(() => { SYNC.msg = 'Sinkron gagal. Periksa koneksi.'; render(); }); }
