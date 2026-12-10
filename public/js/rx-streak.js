@@ -174,16 +174,10 @@
     const nextDay = claimed ? eff + 1 : (st.next_day || 1);
     const ms = nextMilestone(claimed ? eff + 1 : nextDay), pm = prevMilestone(eff);
     const pct = ms > pm ? Math.max(0, Math.min(100, (eff - pm) / (ms - pm) * 100)) : 0;
-    let hint;
-    if (!S.uid) hint = 'Masuk ke akunmu untuk mulai mengumpulkan streak harian.';
-    else if (claimed) hint = 'Hadiah hari ini sudah masuk ke saldo. Kembali besok untuk hari ke-' + nextDay + ' (+' + rewardOf(nextDay) + ' Coins).';
-    else hint = 'Hadiah dikirim otomatis saat kamu login hari ini.';
-    hint += ' Streak tidak dibatasi, tapi lewat satu hari akan kembali ke hari 1.';
     return '<div class="rxs-pager"><button type="button" class="rxs-pg" data-rxs="pg:-1" aria-label="Halaman sebelumnya"' + (page <= 0 ? ' disabled' : '') + '><i class="fas fa-chevron-left"></i></button>' +
       '<span>Hari ' + from + '–' + (from + 9) + '</span><button type="button" class="rxs-pg" data-rxs="pg:1" aria-label="Halaman berikutnya"><i class="fas fa-chevron-right"></i></button></div>' +
       '<div class="rxs-cal">' + dayTiles(st) + '</div>' +
-      '<div class="rxs-prog"><div class="row"><span>Milestone hari ke-' + ms + '</span><b>+' + num(bonusOf(ms)) + ' Coins</b></div><div class="rxs-bar"><i style="width:' + pct + '%"></i></div></div>' +
-      '<p class="rxs-hint">' + esc(hint) + '</p>';
+      '<div class="rxs-prog"><div class="row"><span>Milestone hari ke-' + ms + '</span><b>+' + num(bonusOf(ms)) + ' Coins</b></div><div class="rxs-bar"><i style="width:' + pct + '%"></i></div></div>';
   }
 
   function missionBody(st) {
