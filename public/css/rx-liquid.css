@@ -1,0 +1,383 @@
+/* =====================================================================
+   RYNTAX — DARK LIQUID GLASS  (css/rx-liquid.css)
+   Lapisan visual final, dimuat PALING AKHIR setelah rx-charcoal.css.
+   Hanya tampilan & gerak: struktur HTML, fitur, API, login, dan data
+   tidak diubah. Aktif lewat kelas `rx-lg` pada <html> (diset oleh
+   js/rx-liquid.js dan skrip kecil di <head>). Hapus kelas itu = tema
+   lama kembali utuh.
+
+   Isi:
+     1. Token kaca & lapisan cahaya latar (orbs + parallax)
+     2. Permukaan kaca: bar, kartu, panel, modal, popover, toast
+     3. Navigasi bawah melayang + gelembung kaca yang meluncur
+     4. Mini player melayang
+     5. Elemen aktif (highlight lembut), tombol, chip, input
+     6. Gerak: transisi halus, modal, tekan, tilt 3D halus
+     7. Mode ringan / hemat gerak
+   ===================================================================== */
+
+@property --lo { syntax:'<number>'; inherits:false; initial-value:0; }
+
+html.rx-lg{
+  --lg-ease:cubic-bezier(.22,1,.36,1);
+  --lg-spring:cubic-bezier(.34,1.45,.5,1);
+  --lg-r:22px;                       /* radius kartu */
+  --lg-r-lg:28px;                    /* radius panel besar */
+
+  /* isi kaca: gradasi pantulan + tint gelap tembus pandang */
+  --lg-fill:
+    linear-gradient(150deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.028) 34%, rgba(255,255,255,.012) 60%, rgba(255,255,255,.05) 100%);
+  --lg-tint:rgba(18,22,25,.42);
+  --lg-tint-strong:rgba(14,18,21,.58);
+  --lg-edge:rgba(255,255,255,.13);
+  --lg-edge-hi:rgba(255,255,255,.30);
+
+  /* lapisan dalam: cahaya di tepi atas, pantulan lembut di dasar */
+  --lg-inner:
+    inset 0 1px 0 rgba(255,255,255,.26),
+    inset 0 -1px 0 rgba(255,255,255,.05),
+    inset 1px 0 0 rgba(255,255,255,.06),
+    inset -1px 0 0 rgba(255,255,255,.03),
+    inset 0 0 22px rgba(255,255,255,.035);
+  --lg-drop:0 12px 34px rgba(0,0,0,.38), 0 2px 8px rgba(0,0,0,.24);
+  --lg-drop-hi:0 22px 52px rgba(0,0,0,.46), 0 4px 14px rgba(0,0,0,.28);
+
+  /* sorot yang mengikuti jari/kursor (diset oleh JS) */
+  --lg-spec:radial-gradient(220px circle at var(--lx,50%) var(--ly,-30%),
+              rgba(255,255,255,calc(var(--lo,0) * .15)), transparent 62%);
+}
+
+/* ============ 1. Cahaya latar: orbs yang melayang + parallax ============ */
+.rx-lg-orbs{
+  position:fixed; inset:-10%; z-index:-1; pointer-events:none; overflow:hidden;
+  contain:strict; opacity:.9;
+}
+.rx-lg-orbs i{
+  position:absolute; border-radius:50%; filter:blur(46px);
+  will-change:transform; transform:translate3d(0,0,0);
+}
+.rx-lg-orbs i:nth-child(1){ width:46vmax; height:46vmax; left:-14%; top:6%;
+  background:radial-gradient(circle at 40% 40%, rgba(200,208,218,.20), rgba(120,130,145,.08) 55%, transparent 72%);
+  animation:lgFloatA 26s ease-in-out infinite alternate; }
+.rx-lg-orbs i:nth-child(2){ width:38vmax; height:38vmax; right:-12%; top:34%;
+  background:radial-gradient(circle at 55% 45%, rgba(170,185,205,.17), rgba(90,100,118,.07) 55%, transparent 72%);
+  animation:lgFloatB 32s ease-in-out infinite alternate; }
+.rx-lg-orbs i:nth-child(3){ width:30vmax; height:30vmax; left:30%; bottom:-14%;
+  background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.10), rgba(140,150,165,.05) 55%, transparent 72%);
+  animation:lgFloatC 38s ease-in-out infinite alternate; }
+@keyframes lgFloatA{ to{ transform:translate3d(9vw,5vh,0) scale(1.08); } }
+@keyframes lgFloatB{ to{ transform:translate3d(-8vw,-6vh,0) scale(1.1); } }
+@keyframes lgFloatC{ to{ transform:translate3d(6vw,-8vh,0) scale(.94); } }
+
+/* ============ 2. Permukaan kaca ============ */
+
+/* 2a. Bar & panel besar: blur kuat (jumlahnya sedikit, aman untuk performa) */
+html.rx-lg.rx-shell .rx-top,
+html.rx-lg.rx-shell.dark .rx-top{
+  background:var(--lg-fill), var(--lg-tint);
+  border-bottom:1px solid var(--lg-edge);
+  box-shadow:inset 0 -1px 0 rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.28);
+  -webkit-backdrop-filter:blur(22px) saturate(1.7)!important; backdrop-filter:blur(22px) saturate(1.7)!important;
+  transition:background-color .4s var(--lg-ease), box-shadow .4s var(--lg-ease);
+}
+html.rx-lg.lg-scrolled .rx-top{ --lg-tint:rgba(14,18,21,.62); box-shadow:inset 0 -1px 0 rgba(255,255,255,.07), 0 14px 36px rgba(0,0,0,.4); }
+
+html.rx-lg.rx-shell #rt-sidebar,
+html.rx-lg.rx-shell.dark #rt-sidebar{
+  background:var(--lg-fill), var(--lg-tint);
+  border:1px solid var(--lg-edge); border-radius:var(--lg-r-lg);
+  box-shadow:var(--lg-inner), var(--lg-drop);
+  -webkit-backdrop-filter:blur(24px) saturate(1.7); backdrop-filter:blur(24px) saturate(1.7);
+}
+
+html.rx-lg .rx-pop,
+html.rx-lg.rx-shell .rx-pop{
+  background:var(--lg-fill), var(--lg-tint-strong);
+  border:1px solid var(--lg-edge-hi); border-radius:20px;
+  box-shadow:var(--lg-inner), var(--lg-drop-hi);
+  -webkit-backdrop-filter:blur(26px) saturate(1.8)!important; backdrop-filter:blur(26px) saturate(1.8)!important;
+  transform-origin:top right; animation:lgPop .38s var(--lg-spring) both;
+}
+
+html.rx-lg .rt-modal-backdrop{
+  background:radial-gradient(80% 60% at 50% 40%, rgba(40,46,52,.42), rgba(6,8,10,.72));
+  -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2);
+}
+html.rx-lg .rt-modal{
+  background:var(--lg-fill), var(--lg-tint-strong);
+  border:1px solid var(--lg-edge-hi); border-radius:var(--lg-r-lg);
+  box-shadow:var(--lg-inner), 0 30px 90px rgba(0,0,0,.6), 0 6px 20px rgba(0,0,0,.3);
+  -webkit-backdrop-filter:blur(28px) saturate(1.8)!important; backdrop-filter:blur(28px) saturate(1.8)!important;
+  animation:lgPop .5s var(--lg-spring) both;
+}
+html.rx-lg #toast,
+html.dark.rx-lg #toast{
+  background:var(--lg-fill), var(--lg-tint-strong); color:var(--gx-text,#fff);
+  border:1px solid var(--lg-edge-hi); border-radius:999px;
+  box-shadow:var(--lg-inner), var(--lg-drop);
+  -webkit-backdrop-filter:blur(22px) saturate(1.7)!important; backdrop-filter:blur(22px) saturate(1.7)!important;
+}
+
+/* 2b. Kartu & panel: tampilan kaca tanpa blur berat di HP; blur ringan di desktop */
+html.rx-lg .tool-card,
+html.rx-lg .game-card,
+html.rx-lg .tool-panel,
+html.rx-lg .rt-card,
+html.rx-lg .neo-card,
+html.rx-lg .news-card,
+html.rx-lg .profile-card,
+html.rx-lg .info-card,
+html.rx-lg .chat-list-item,
+html.rx-lg .menu-list,
+html.rx-lg.rx-shell .rx-card,
+html.rx-lg.rx-shell .rx-q,
+html.rx-lg.rx-shell .rx-f,
+html.rx-lg.rx-shell .rx-tile{
+  background:var(--lg-spec), var(--lg-fill), var(--lg-tint);
+  border:1px solid var(--lg-edge);
+  border-radius:var(--lg-r);
+  box-shadow:var(--lg-inner), var(--lg-drop);
+  transition:
+    translate .45s var(--lg-ease), scale .3s var(--lg-ease), --lo .45s ease,
+    box-shadow .45s var(--lg-ease), border-color .35s ease,
+    background-color .35s ease, opacity .3s ease, transform .45s var(--lg-ease), color .25s ease;
+}
+html.rx-lg .hero{
+  background:var(--lg-spec), var(--lg-fill), rgba(22,27,31,.46);
+  border:1px solid var(--lg-edge-hi); border-radius:var(--lg-r-lg);
+  box-shadow:var(--lg-inner), var(--lg-drop-hi);
+  transition:--lo .5s ease, box-shadow .5s var(--lg-ease);
+}
+html.rx-lg .search-bar,
+html.rx-lg.rx-shell .rx-find,
+html.rx-lg .rt-input{
+  background:var(--lg-fill), rgba(10,13,15,.46);
+  border:1px solid var(--lg-edge); border-radius:999px;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.10);
+  transition:border-color .3s ease, box-shadow .4s var(--lg-ease), background-color .3s ease;
+}
+html.rx-lg .rt-input{ border-radius:16px; }
+html.rx-lg .search-bar:focus-within,
+html.rx-lg.rx-shell .rx-find:focus-within,
+html.rx-lg .rt-input:focus{
+  border-color:rgba(255,255,255,.42);
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.28), 0 0 0 4px rgba(255,255,255,.07), 0 0 28px rgba(255,255,255,.10);
+}
+html.rx-lg .back-btn,
+html.rx-lg .logo-btn,
+html.rx-lg .header-actions > *{
+  background:var(--lg-fill), rgba(20,24,27,.4);
+  border:1px solid var(--lg-edge); box-shadow:var(--lg-inner);
+}
+
+/* Desktop / kursor halus: kartu mendapat blur lembut + efek mengangkat */
+@media (hover:hover) and (pointer:fine) and (min-width:1024px){
+  html.rx-lg:not(.rt-lite) .tool-card,
+  html.rx-lg:not(.rt-lite) .game-card,
+  html.rx-lg:not(.rt-lite) .tool-panel,
+  html.rx-lg:not(.rt-lite) .rt-card,
+  html.rx-lg:not(.rt-lite) .news-card,
+  html.rx-lg:not(.rt-lite) .profile-card,
+  html.rx-lg:not(.rt-lite) .info-card,
+  html.rx-lg:not(.rt-lite).rx-shell .rx-card{
+    -webkit-backdrop-filter:blur(16px) saturate(1.5)!important; backdrop-filter:blur(16px) saturate(1.5)!important;
+  }
+  html.rx-lg .tool-card:hover,
+  html.rx-lg .game-card:hover,
+  html.rx-lg .news-card:hover,
+  html.rx-lg .rt-card:hover,
+  html.rx-lg.rx-shell .rx-card:hover,
+  html.rx-lg.rx-shell .rx-q:hover,
+  html.rx-lg.rx-shell .rx-f:hover,
+  html.rx-lg.rx-shell .rx-tile:hover{
+    translate:0 -4px; border-color:var(--lg-edge-hi);
+    box-shadow:var(--lg-inner), var(--lg-drop-hi), 0 0 36px rgba(255,255,255,.05);
+  }
+}
+html.rx-lg .is-stack .tool-card:hover{
+  background:var(--lg-spec), var(--lg-fill), var(--lg-tint); border:1px solid var(--lg-edge-hi);
+}
+
+/* Tekan: kartu & tombol "tenggelam" sedikit seperti kaca fisik */
+html.rx-lg .tool-card:active,
+html.rx-lg .game-card:active,
+html.rx-lg .news-card:active,
+html.rx-lg .chat-list-item:active,
+html.rx-lg.rx-shell .rx-q:active,
+html.rx-lg.rx-shell .rx-f:active,
+html.rx-lg.rx-shell .rx-tile:active{ scale:.975; }
+
+/* ============ 3. Navigasi bawah melayang (HP & tablet) ============ */
+@media (max-width:1023.98px){
+  html.rx-lg.rx-shell .rx-bnav,
+  html.rx-lg.rx-shell.dark .rx-bnav,
+  html.rx-lg.rx-shell:not(.dark) .rx-bnav{
+    left:max(14px,env(safe-area-inset-left)); right:max(14px,env(safe-area-inset-right));
+    bottom:calc(12px + env(safe-area-inset-bottom));
+    padding:6px; gap:2px; border-radius:999px;
+    border:1px solid var(--lg-edge);
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.02) 46%, rgba(255,255,255,.05)),
+      rgba(16,20,23,.46);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.34),
+      inset 0 -1px 0 rgba(255,255,255,.07),
+      inset 0 0 26px rgba(255,255,255,.04),
+      0 18px 44px rgba(0,0,0,.48), 0 3px 10px rgba(0,0,0,.3);
+    -webkit-backdrop-filter:blur(24px) saturate(1.9) brightness(1.06)!important;
+    backdrop-filter:blur(24px) saturate(1.9) brightness(1.06)!important;
+    animation:lgRise .7s var(--lg-spring) both;
+  }
+  /* lengkung cahaya tipis di sisi atas (pantulan kaca) */
+  html.rx-lg.rx-shell .rx-bnav::before{
+    content:""; position:absolute; left:14%; right:14%; top:0; height:1px; pointer-events:none;
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); opacity:.55;
+  }
+
+  /* gelembung kaca yang meluncur (memakai cincin lama dari rx-navfx.js,
+     sehingga gerak pegas "meregang seperti cairan" & seret tetap berfungsi) */
+  html.rx-lg .rx-bnav.nx-on > .nx-ring{
+    top:6px; height:calc(100% - 12px)!important;
+    border:1px solid rgba(255,255,255,.22); border-radius:999px;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.26), rgba(255,255,255,.07) 55%, rgba(255,255,255,.12) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.55),
+      inset 0 -6px 12px rgba(255,255,255,.07),
+      inset 0 0 14px rgba(255,255,255,.10),
+      0 6px 18px rgba(0,0,0,.4), 0 0 26px rgba(255,255,255,.10);
+    transition:transform .5s var(--lg-spring), opacity .25s ease;
+  }
+  html.rx-lg .rx-bnav.nx-on.nx-drag > .nx-ring{ transition:none; }
+
+  html.rx-lg .rx-bnav.nx-on > a{ border-radius:999px; padding:8px 2px 7px; color:rgba(255,255,255,.68); transition:color .3s ease, transform .3s var(--lg-ease); }
+  html.rx-lg .rx-bnav.nx-on > a i,
+  html.rx-lg .rx-bnav.nx-on > a svg{ transition:transform .45s var(--lg-spring), filter .3s ease, color .3s ease; }
+  html.rx-lg .rx-bnav.nx-on > a.active{ color:#fff; }
+  html.rx-lg .rx-bnav.nx-on > a.active i,
+  html.rx-lg .rx-bnav.nx-on > a.active svg{ transform:translateY(-1px) scale(1.1); filter:drop-shadow(0 0 8px rgba(255,255,255,.55)); }
+  html.rx-lg .rx-bnav.nx-on > a:active{ transform:scale(.92); }
+  html.rx-lg .rx-bnav.nx-on > a:active i{ transform:scale(.9); }
+
+  /* lingkaran sentuh: cahaya lembut */
+  html.rx-lg .nx-tap{ background:radial-gradient(circle, rgba(255,255,255,.34), rgba(255,255,255,.08) 70%); }
+
+  /* ============ 4. Mini player melayang ============ */
+  html.rx-lg.rx-shell .rx-mini,
+  html.rx-lg.rx-shell.dark .rx-mini,
+  html.rx-lg.rx-shell:not(.dark) .rx-mini{
+    left:max(14px,env(safe-area-inset-left)); right:max(14px,env(safe-area-inset-right));
+    bottom:calc(92px + env(safe-area-inset-bottom));
+    border-radius:999px; padding:7px 12px 7px 8px;
+    border:1px solid var(--lg-edge);
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.02) 50%, rgba(255,255,255,.05)),
+      rgba(16,20,23,.5);
+    box-shadow:var(--lg-inner), 0 16px 40px rgba(0,0,0,.44), 0 2px 8px rgba(0,0,0,.28);
+    -webkit-backdrop-filter:blur(24px) saturate(1.9)!important; backdrop-filter:blur(24px) saturate(1.9)!important;
+  }
+  html.rx-lg .rx-mini.on{ animation:lgRise .6s var(--lg-spring) both; }
+  html.rx-lg .rx-mini .cv{ border-radius:50%; box-shadow:0 4px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.2); }
+  html.rx-lg .rx-mini .bar{ left:26px; right:26px; bottom:3px; background:rgba(255,255,255,.14); }
+  html.rx-lg .rx-mini .bar i{ background:linear-gradient(90deg,rgba(255,255,255,.55),#fff); box-shadow:0 0 8px rgba(255,255,255,.6); }
+  html.rx-lg .rx-mini .rx-mc{ transition:scale .25s var(--lg-spring), background-color .25s ease; border-radius:50%; }
+  html.rx-lg .rx-mini .rx-mc:active{ scale:.86; background:rgba(255,255,255,.12); }
+}
+
+/* ============ Navigasi desktop: tombol aktif = gelembung kaca ============ */
+html.rx-lg .rx-nav-d.nx-on > .nx-ring{
+  border:1px solid rgba(255,255,255,.22); border-radius:999px;
+  background:radial-gradient(120% 120% at 50% 0%, rgba(255,255,255,.22), rgba(255,255,255,.05) 60%, rgba(255,255,255,.09));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 14px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.35), 0 0 22px rgba(255,255,255,.08);
+}
+html.rx-lg.rx-shell #rt-sidebar .rx-side{ border-radius:14px; transition:background-color .3s ease, translate .35s var(--lg-ease), box-shadow .35s ease; }
+html.rx-lg.rx-shell #rt-sidebar .rx-side:hover{ background:rgba(255,255,255,.07); translate:3px 0; }
+html.rx-lg.rx-shell #rt-sidebar .rx-side.active{
+  background:linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.05));
+  border-left:0; box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 0 22px rgba(255,255,255,.07);
+}
+
+/* ============ 5. Elemen aktif, tombol, chip ============ */
+html.rx-lg.dark .cat-btn,
+html.rx-lg .rt-chip,
+html.rx-lg .rxa-tabs button,
+html.rx-lg .rxa-seg button{
+  border-radius:999px; border:1px solid var(--lg-edge);
+  background:var(--lg-fill), rgba(20,24,27,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  transition:background-color .35s ease, color .3s ease, box-shadow .4s var(--lg-ease), scale .25s var(--lg-spring), border-color .3s ease;
+}
+/* aktif tetap putih (warisan tema), ditambah sorot lembut */
+html.dark.rx-lg .cat-btn.active,
+html.dark.rx-lg .nav-item.active,
+html.dark.rx-lg .rxa-tabs button.on,
+html.dark.rx-lg .rxa-seg button.on{
+  background:linear-gradient(180deg,#fff,#dfe2e6)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 6px 20px rgba(0,0,0,.35), 0 0 26px rgba(255,255,255,.22)!important;
+}
+html.dark.rx-lg .rt-btn.primary,
+html.dark.rx-lg .game-play-btn,
+html.dark.rx-lg .rxa-go{
+  background:linear-gradient(180deg,#fff,#dcdfe3)!important;
+  border-radius:999px;
+  box-shadow:inset 0 1px 0 #fff, 0 8px 22px rgba(0,0,0,.38), 0 0 24px rgba(255,255,255,.14)!important;
+  transition:scale .25s var(--lg-spring), box-shadow .4s var(--lg-ease), translate .35s var(--lg-ease);
+}
+html.dark.rx-lg .rt-btn.primary:active,
+html.dark.rx-lg .game-play-btn:active,
+html.dark.rx-lg .rxa-go:active,
+html.rx-lg .cat-btn:active,
+html.rx-lg .rt-chip:active{ scale:.94; }
+@media (hover:hover){
+  html.dark.rx-lg .rt-btn.primary:hover,
+  html.dark.rx-lg .game-play-btn:hover,
+  html.dark.rx-lg .rxa-go:hover{ translate:0 -2px; }
+}
+
+/* ============ 6. Gerak ============ */
+@keyframes lgPop{
+  from{ opacity:0; transform:translate3d(0,14px,0) scale(.94); filter:blur(6px); }
+  to  { opacity:1; transform:none; filter:blur(0); }
+}
+@keyframes lgRise{
+  from{ opacity:0; transform:translate3d(0,26px,0) scale(.96); }
+  to  { opacity:1; transform:none; }
+}
+/* transisi halaman: naik halus + sedikit skala (menimpa nxPage tanpa filter blur) */
+@keyframes lgPage{
+  from{ opacity:0; transform:translate3d(0,16px,0) scale(.992); }
+  to  { opacity:1; transform:none; }
+}
+html.rx-lg:not(.rt-lite) .page.active{ animation:lgPage .5s var(--lg-ease) backwards; }
+
+/* kartu muncul berurutan di beranda & daftar */
+@keyframes lgIn{ from{ opacity:0; transform:translate3d(0,12px,0); } to{ opacity:1; transform:none; } }
+html.rx-lg:not(.rt-lite) .page.active .tool-card,
+html.rx-lg:not(.rt-lite) .page.active .game-card,
+html.rx-lg:not(.rt-lite) .page.active .news-card{ animation:lgIn .55s var(--lg-ease) backwards; }
+html.rx-lg:not(.rt-lite) .page.active :is(.tool-card,.game-card,.news-card):nth-child(2){ animation-delay:.04s; }
+html.rx-lg:not(.rt-lite) .page.active :is(.tool-card,.game-card,.news-card):nth-child(3){ animation-delay:.08s; }
+html.rx-lg:not(.rt-lite) .page.active :is(.tool-card,.game-card,.news-card):nth-child(4){ animation-delay:.12s; }
+html.rx-lg:not(.rt-lite) .page.active :is(.tool-card,.game-card,.news-card):nth-child(n+5){ animation-delay:.16s; }
+
+/* tilt 3D halus (diatur JS lewat variabel) */
+html.rx-lg .hero, html.rx-lg .profile-card{ transform-style:preserve-3d; }
+html.rx-lg .lg-tilt{ transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition:transform .25s ease-out, --lo .5s ease, box-shadow .5s var(--lg-ease); }
+html.rx-lg .lg-tilt.lg-rest{ transition:transform .7s var(--lg-spring), --lo .5s ease, box-shadow .5s var(--lg-ease); }
+
+/* ============ 7. Mode ringan & hemat gerak ============ */
+html.rx-lg.rt-lite .rx-lg-orbs i{ animation:none; filter:blur(30px); }
+html.rx-lg.rt-lite .rx-bnav,
+html.rx-lg.rt-lite .rx-mini{ -webkit-backdrop-filter:blur(10px)!important; backdrop-filter:blur(10px)!important; }
+@media (prefers-reduced-motion:reduce){
+  .rx-lg-orbs i{ animation:none!important; }
+  html.rx-lg .page.active,
+  html.rx-lg .page.active :is(.tool-card,.game-card,.news-card),
+  html.rx-lg .rx-bnav, html.rx-lg .rx-mini.on, html.rx-lg .rt-modal, html.rx-lg .rx-pop{ animation:none!important; }
+  html.rx-lg .rx-bnav.nx-on > .nx-ring{ transition:none; }
+}
+/* tanpa dukungan backdrop-filter: tint dibuat lebih pekat agar teks tetap terbaca */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html.rx-lg{ --lg-tint:rgba(18,22,25,.86); --lg-tint-strong:rgba(14,18,21,.94); }
+  html.rx-lg .rx-bnav, html.rx-lg .rx-mini{ background:rgba(16,20,23,.92)!important; }
+}
