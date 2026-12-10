@@ -184,8 +184,13 @@
                 var el = document.getElementById('rt-loader'), cv = el.querySelector('canvas');
                 var bar = el.querySelector('.rtl-line i'), pct = el.querySelector('.rtl-pct');
                 var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                /* Di aplikasi Android (APK) animasi masuk sudah ditangani native (RxSplash): animasi situs ini tidak
+                   ditampilkan dan tidak ditunggu. Fungsi pentingnya (latar langit, kelas rt-ready, event rt-loaded) tetap jalan. */
+                var isApp = false;
+                try { var C = window.Capacitor; isApp = !!(C && (C.isNativePlatform ? C.isNativePlatform() : (C.getPlatform && C.getPlatform() !== 'web'))); } catch (e) { isApp = false; }
+                if (isApp) el.style.visibility = 'hidden';
                 /* Urutan: garis logo digambar -> terisi -> nama muncul -> tahan sebentar -> zoom masuk ke aplikasi */
-                var MIN = reduce ? 1200 : 3600, HOLD = reduce ? 500 : 450, ZOOM = reduce ? 200 : 600;
+                var MIN = isApp ? 1 : (reduce ? 1200 : 3600), HOLD = isApp ? 0 : (reduce ? 500 : 450), ZOOM = isApp ? 0 : (reduce ? 200 : 600);
                 var start = Date.now(), loaded = false, finished = false, shown = false;
                 var sky = RtSky.create(cv); sky.start();
                 function tick() {
@@ -200,7 +205,7 @@
                 function finish() {
                     if (finished) return; finished = true;
                     RtSky.mountPage(sky); sky.stop();
-                    el.classList.add('zoom');
+                    if (!isApp) el.classList.add('zoom');
                     setTimeout(function () {
                         el.classList.add('done'); document.documentElement.classList.add('rt-ready'); dispatchEvent(new Event('rt-loaded'));
                         setTimeout(function () { el.remove(); }, 700);
