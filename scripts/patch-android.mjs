@@ -53,6 +53,25 @@ if (!xml.includes('.MusicService')) xml = xml.replace(/<\/application>/, `
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
     </application>`);
+/* layanan aksesibilitas opsional: Dynamic Island sejajar kamera */
+if (!xml.includes('.IslandTopService')) xml = xml.replace(/<\/application>/, `
+        <service
+            android:name="${appId}.IslandTopService"
+            android:label="Dynamic Island Ryntax"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/rx_island_service" />
+        </service>
+    </application>`);
+const accDir = path.join(root, 'android/app/src/main/res/xml'); fs.mkdirSync(accDir, { recursive: true });
+fs.writeFileSync(path.join(accDir, 'rx_island_service.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="false" />
+`);
 if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
