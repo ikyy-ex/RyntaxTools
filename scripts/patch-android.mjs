@@ -130,3 +130,23 @@ function wav(kind) {
 }
 fs.mkdirSync(path.join(res, 'raw'), { recursive: true });
 for (const k of ['alarm', 'bel', 'melodi', 'sirine']) { fs.writeFileSync(path.join(res, 'raw', `rx_${k}.wav`), wav(k)); console.log('✓ nada notifikasi rx_' + k + '.wav'); }
+
+/* 5. Wallpaper APK: latar jendela native (tampil saat memuat) = logo R hitam-putih */
+fs.mkdirSync(path.join(res, 'drawable-nodpi'), { recursive: true });
+fs.copyFileSync(path.join(root, 'public/img/wallpaper-r.jpg'), path.join(res, 'drawable-nodpi/rx_wallpaper.jpg'));
+fs.writeFileSync(path.join(res, 'drawable/rx_window_bg.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><solid android:color="#FF000000" /></shape></item>
+    <item><bitmap android:src="@drawable/rx_wallpaper" android:gravity="center" /></item>
+</layer-list>
+`);
+const stylesFile = path.join(res, 'values/styles.xml');
+if (fs.existsSync(stylesFile)) {
+  let st = fs.readFileSync(stylesFile, 'utf8');
+  if (!st.includes('rx_window_bg')) {
+    st = st.replace(/(<style name="AppTheme\.NoActionBar(?:Launch)?"[^>]*>)/g, '$1\n        <item name="android:windowBackground">@drawable/rx_window_bg</item>');
+    st = st.replace(/(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)/g, '$1');
+    fs.writeFileSync(stylesFile, st);
+  }
+}
+console.log('✓ wallpaper APK (logo R)');
