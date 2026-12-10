@@ -131,25 +131,32 @@ function wav(kind) {
 fs.mkdirSync(path.join(res, 'raw'), { recursive: true });
 for (const k of ['alarm', 'bel', 'melodi', 'sirine']) { fs.writeFileSync(path.join(res, 'raw', `rx_${k}.wav`), wav(k)); console.log('✓ nada notifikasi rx_' + k + '.wav'); }
 
-/* 5. Wallpaper APK: latar jendela native (tampil saat memuat) = logo R hitam-putih */
-fs.mkdirSync(path.join(res, 'drawable-nodpi'), { recursive: true });
-fs.copyFileSync(path.join(root, 'public/img/wallpaper-r.jpg'), path.join(res, 'drawable-nodpi/rx_wallpaper.jpg'));
+/* 5. Layar awal APK: tanpa logo besar bawaan. Latar jendela = warna polos gelap yang sama dengan
+   animasi masuk RxSplash, supaya peralihan dari ikon -> animasi -> aplikasi mulus. */
+fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
 fs.writeFileSync(path.join(res, 'drawable/rx_window_bg.xml'), `<?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape android:shape="rectangle"><solid android:color="#FF000000" /></shape></item>
-    <item><bitmap android:src="@drawable/rx_wallpaper" android:gravity="center" /></item>
-</layer-list>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF0F1316" />
+</shape>
 `);
 const stylesFile = path.join(res, 'values/styles.xml');
 if (fs.existsSync(stylesFile)) {
   let st = fs.readFileSync(stylesFile, 'utf8');
   if (!st.includes('rx_window_bg')) {
-    st = st.replace(/(<style name="AppTheme\.NoActionBar(?:Launch)?"[^>]*>)/g, '$1\n        <item name="android:windowBackground">@drawable/rx_window_bg</item>');
-    st = st.replace(/(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)/g, '$1');
+    /* tema utama: latar jendela polos */
+    st = st.replace(/(<style name="AppTheme\.NoActionBar"[^>]*>)/g, '$1\n        <item name="android:windowBackground">@drawable/rx_window_bg</item>');
+    /* tema peluncur: ganti gambar splash bawaan Capacitor; di Android 12+ kosongkan ikon splash sistem */
+    st = st.replace(/<style name="AppTheme\.NoActionBarLaunch"([^>]*)>([\s\S]*?)<\/style>/, (m, attrs, body) => {
+      body = body.replace(/<item name="android:background">[^<]*<\/item>/g, '').replace(/<item name="android:windowBackground">[^<]*<\/item>/g, '');
+      let extra = '\n        <item name="android:windowBackground">@drawable/rx_window_bg</item>\n        <item name="android:background">@drawable/rx_window_bg</item>';
+      if (/SplashScreen/.test(attrs) && !body.includes('windowSplashScreenBackground'))
+        extra += '\n        <item name="windowSplashScreenBackground">@color/rx_splash_bg</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/rx_splash_empty</item>';
+      return `<style name="AppTheme.NoActionBarLaunch"${attrs}>${body.replace(/\s+$/, '')}${extra}\n    </style>`;
+    });
     fs.writeFileSync(stylesFile, st);
   }
 }
-console.log('✓ wallpaper APK (logo R)');
+console.log('✓ layar awal APK polos (tanpa logo besar)');
 
 /* 6. Ikon aplikasi (launcher): ganti ikon bawaan Capacitor dengan logo R.
    File siap pakai ada di android-native/res (dibuat dari public/img/logo.png). */
