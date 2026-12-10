@@ -6,7 +6,7 @@
 
 /* ---------- Cincin cahaya ---------- */
 .nx-ring{
-  --c:var(--nx-cd,#6ee7ff);
+  --c:var(--nx-cd,#c6c9cd);
   position:absolute; left:0; top:0; z-index:0; pointer-events:none; box-sizing:border-box;
   border-radius:999px; border:calc(1.6px + var(--nx-sp,0) * 1.4px) solid var(--c);
   box-shadow:0 0 12px var(--c), inset 0 0 10px var(--c);
@@ -17,7 +17,7 @@
   transition:border-color .35s ease, background-color .35s ease, opacity .25s ease;
   will-change:transform,width;
 }
-html:not(.dark) .nx-ring{ --c:var(--nx-cl,#4f46e5); }
+html:not(.dark) .nx-ring{ --c:var(--nx-cl,#575b60); }
 .nx-ring.nx-hide{ opacity:0; }
 .nx-on{ touch-action:pan-y; }
 .rx-nav-d.nx-on{ position:relative; }
@@ -51,11 +51,11 @@ html:not(.dark) .rx-bnav.nx-on a.active svg{ stroke:var(--nx-l); }
     left:max(10px,env(safe-area-inset-left)); right:max(10px,env(safe-area-inset-right));
     bottom:calc(10px + env(safe-area-inset-bottom));
     padding:8px 6px; border:1px solid var(--gx-line-hi,rgba(255,255,255,.3)); border-radius:26px;
-    background:var(--gx-glass-strong,rgba(8,8,14,.9));
+    background:var(--gx-glass-strong,rgba(17,21,24,.9));
     -webkit-backdrop-filter:blur(18px) saturate(1.2); backdrop-filter:blur(18px) saturate(1.2);
     box-shadow:0 16px 40px rgba(0,0,0,.4);
   }
-  html.rx-shell:not(.dark) .rx-bnav{ box-shadow:0 14px 34px rgba(60,50,150,.2); }
+  html.rx-shell:not(.dark) .rx-bnav{ box-shadow:0 14px 34px rgba(62,64,68,.2); }
   html.rx-shell.dark .rx-mini,
   html.rx-shell:not(.dark) .rx-mini{ bottom:calc(90px + env(safe-area-inset-bottom)); }
 }
@@ -93,7 +93,7 @@ html:not(.dark) .rx-bnav.nx-on a.active svg{ stroke:var(--gx-text,#fff); }
 .rx-bnav.nx-on.nx-drag > .nx-ring{ transition:none; }
 .nx-tap{
   position:absolute; width:38px; height:38px; margin:-19px 0 0 -19px; border-radius:50%;
-  background:rgba(150,150,165,.55); pointer-events:none; z-index:-1;
+  background:rgba(153,157,162,.55); pointer-events:none; z-index:-1;
   animation:nxTapIn .18s ease-out both;
 }
 .nx-tap.out{ opacity:0; transition:opacity .3s ease; }

@@ -1,40 +1,39 @@
 /* =====================================================================
    RYNTAX GALAXY FUTURISTIC — css/rx-galaxy.css
    Dua mode: Dark Galaxy (html.dark) dan Light Galaxy (tanpa kelas dark).
-   Tombol toggle memakai #rx-theme bawaan (RT.theme.toggle) — tidak ada JS baru.
    Lapisan ini dimuat paling akhir dan hanya mengatur tampilan: struktur HTML,
    fitur, API, Supabase, dan login tidak diubah.
-   Aksen:  biru #2f6df0  →  ungu #7c3aed
+   Aksen:  biru #666a70  →  ungu #5e6268
    ===================================================================== */
 
 /* ---------- Token ---------- */
-html{ --gx-a1:#2f6df0; --gx-a2:#7c3aed; --gx-a3:#a78bfa; --gx-grad:linear-gradient(135deg,#2f6df0 0%,#7c3aed 100%); --gx-ease:cubic-bezier(.22,.9,.3,1); }
+html{ --gx-a1:#666a70; --gx-a2:#5e6268; --gx-a3:#a2a6ab; --gx-grad:linear-gradient(135deg,#666a70 0%,#5e6268 100%); --gx-ease:cubic-bezier(.22,.9,.3,1); }
 
 html.dark{
   color-scheme:dark;
-  --gx-bg:#05030f; --gx-glass:rgba(20,15,48,.55); --gx-glass-strong:rgba(12,9,32,.86);
-  --gx-card:rgba(26,20,60,.62); --gx-card-hi:rgba(40,31,88,.78); --gx-input:rgba(8,6,24,.72);
-  --gx-line:rgba(150,130,255,.22); --gx-line-hi:rgba(167,139,250,.55);
-  --gx-text:#f3f1ff; --gx-mut:#bdb7e0; --gx-faint:#8e88b8; --gx-glow:rgba(124,58,237,.38);
-  --gx-shadow:0 10px 30px rgba(2,0,18,.5);
+  --gx-bg:#0f1316; --gx-glass:rgba(23,27,30,.55); --gx-glass-strong:rgba(19,23,26,.86);
+  --gx-card:rgba(27,31,34,.62); --gx-card-hi:rgba(38,42,45,.78); --gx-input:rgba(17,21,24,.72);
+  --gx-line:rgba(151,155,161,.22); --gx-line-hi:rgba(162,166,171,.55);
+  --gx-text:#f3f4f5; --gx-mut:#bec1c5; --gx-faint:#909499; --gx-glow:rgba(94,98,104,.38);
+  --gx-shadow:0 10px 30px rgba(14,18,21,.5);
 }
 html:not(.dark){
   color-scheme:light;
-  --gx-bg:#f6f5ff; --gx-glass:rgba(255,255,255,.62); --gx-glass-strong:rgba(255,255,255,.9);
+  --gx-bg:#f6f7f8; --gx-glass:rgba(255,255,255,.62); --gx-glass-strong:rgba(255,255,255,.9);
   --gx-card:rgba(255,255,255,.72); --gx-card-hi:rgba(255,255,255,.95); --gx-input:rgba(255,255,255,.88);
-  --gx-line:rgba(99,102,241,.2); --gx-line-hi:rgba(99,102,241,.5);
-  --gx-text:#17143a; --gx-mut:#55527a; --gx-faint:#7a77a0; --gx-glow:rgba(99,102,241,.25);
-  --gx-shadow:0 10px 30px rgba(76,60,170,.12);
-  --lime:#e4e8ff; --cyan:#dbeafe; --purple:#ede9fe; --yellow:#f1f3ff; --pink:#f3e8ff;
-  --border-thick:1px solid rgba(99,102,241,.2); --border-thin:1px solid rgba(99,102,241,.2);
-  --shadow-solid:0 8px 22px rgba(76,60,170,.12); --shadow-solid-sm:0 2px 8px rgba(76,60,170,.12);
+  --gx-line:rgba(115,119,125,.2); --gx-line-hi:rgba(115,119,125,.5);
+  --gx-text:#1a1e21; --gx-mut:#54575d; --gx-faint:#7b7f85; --gx-glow:rgba(115,119,125,.25);
+  --gx-shadow:0 10px 30px rgba(75,77,82,.12);
+  --lime:#eaebec; --cyan:#e8e9eb; --purple:#edeeef; --yellow:#f4f4f5; --pink:#eeeff0;
+  --border-thick:1px solid rgba(115,119,125,.2); --border-thin:1px solid rgba(115,119,125,.2);
+  --shadow-solid:0 8px 22px rgba(75,77,82,.12); --shadow-solid-sm:0 2px 8px rgba(75,77,82,.12);
 }
 /* token tema lama diarahkan ke palet galaksi */
 html.dark, html:not(.dark){
   --rt-bg:var(--gx-bg); --rt-bg2:var(--gx-bg); --rt-panel:var(--gx-card); --rt-panel2:var(--gx-card-hi); --rt-surface:var(--gx-card);
   --rt-line:var(--gx-line); --rt-line2:var(--gx-line-hi);
   --rt-text:var(--gx-text); --rt-muted:var(--gx-mut); --rt-faint:var(--gx-faint);
-  --rt-blue:#60a5fa; --rt-cyan:#93c5fd; --rt-purple:#a78bfa; --rt-violet:#7c3aed; --rt-grad:var(--gx-grad);
+  --rt-blue:#9ca0a5; --rt-cyan:#bdc0c4; --rt-purple:#a2a6ab; --rt-violet:#5e6268; --rt-grad:var(--gx-grad);
 }
 html.rx-shell.dark, html.rx-shell:not(.dark){
   --rx-bg:var(--gx-bg); --rx-card:var(--gx-card); --rx-card2:var(--gx-card-hi);
@@ -50,8 +49,8 @@ html.dark body,
 html:not(.dark) body{ background:transparent; background-image:none; color:var(--gx-text); }
 html.dark body::before,
 html:not(.dark) body::before{ content:none; }
-html{ scrollbar-color:#6d5bd0 transparent; }
-::selection{ background:#7c3aed; color:#fff; }
+html{ scrollbar-color:#6b6f75 transparent; }
+::selection{ background:#5e6268; color:#fff; }
 
 /* nebula (lapisan jauh, bergerak sangat pelan) */
 html::before{
@@ -63,8 +62,8 @@ html::before{
     radial-gradient(30% 24% at 38% 52%, var(--gx-n4), transparent 72%);
   animation:gxDrift 60s ease-in-out infinite alternate; will-change:transform;
 }
-html.dark{ --gx-n1:rgba(124,58,237,.52); --gx-n2:rgba(47,109,240,.40); --gx-n3:rgba(99,52,200,.44); --gx-n4:rgba(236,72,153,.14); }
-html:not(.dark){ --gx-n1:rgba(167,139,250,.42); --gx-n2:rgba(125,180,255,.40); --gx-n3:rgba(196,181,253,.46); --gx-n4:rgba(244,114,182,.12); }
+html.dark{ --gx-n1:rgba(94,98,104,.52); --gx-n2:rgba(102,106,112,.40); --gx-n3:rgba(80,83,88,.44); --gx-n4:rgba(130,134,139,.14); }
+html:not(.dark){ --gx-n1:rgba(162,166,171,.42); --gx-n2:rgba(174,177,182,.40); --gx-n3:rgba(195,197,201,.46); --gx-n4:rgba(162,166,171,.12); }
 /* bintang (dua lapisan berkedip bergantian) */
 html::after{
   content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
@@ -77,8 +76,8 @@ html::after{
   background-size:211px 197px;
   animation:gxTwinkle 5s ease-in-out infinite alternate;
 }
-html.dark{ --gx-s1:#ffffff; --gx-s2:#c4b5fd; --gx-s3:#93c5fd; }
-html:not(.dark){ --gx-s1:rgba(99,102,241,.55); --gx-s2:rgba(124,58,237,.5); --gx-s3:rgba(47,109,240,.5); }
+html.dark{ --gx-s1:#ffffff; --gx-s2:#c3c5c9; --gx-s3:#bdc0c4; }
+html:not(.dark){ --gx-s1:rgba(115,119,125,.55); --gx-s2:rgba(94,98,104,.5); --gx-s3:rgba(102,106,112,.5); }
 html:not(.dark)::after{ opacity:.7; }
 @keyframes gxDrift{ from{ transform:translate3d(-1.5%,0,0) scale(1); } to{ transform:translate3d(1.5%,-1.5%,0) scale(1.06); } }
 @keyframes gxTwinkle{ from{ opacity:.45; } to{ opacity:1; } }
@@ -93,7 +92,7 @@ html:not(.dark) ::-webkit-scrollbar{ width:10px; height:10px; }
 html.dark ::-webkit-scrollbar-track,
 html:not(.dark) ::-webkit-scrollbar-track{ background:transparent; }
 html.dark ::-webkit-scrollbar-thumb,
-html:not(.dark) ::-webkit-scrollbar-thumb{ background:linear-gradient(#2f6df0,#7c3aed); border-radius:10px; border:2px solid transparent; background-clip:padding-box; }
+html:not(.dark) ::-webkit-scrollbar-thumb{ background:linear-gradient(#666a70,#5e6268); border-radius:10px; border:2px solid transparent; background-clip:padding-box; }
 html.dark :is(button,
 html:not(.dark) :is(button,
 html.dark a,
@@ -105,19 +104,19 @@ html:not(.dark) textarea,
 html.dark select,
 html:not(.dark) select,
 html.dark [tabindex]):focus-visible,
-html:not(.dark) [tabindex]):focus-visible{ outline:2px solid #a78bfa; outline-offset:2px; }
+html:not(.dark) [tabindex]):focus-visible{ outline:2px solid #a2a6ab; outline-offset:2px; }
 
 /* =====================================================================
    NAVBAR MODERN (kaca)
    ===================================================================== */
 html.rx-shell.dark .rx-top,
-html.rx-shell:not(.dark) .rx-top{ background:var(--gx-glass); border-bottom:1px solid var(--gx-line); -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); box-shadow:0 1px 0 rgba(124,58,237,.12); }
+html.rx-shell:not(.dark) .rx-top{ background:var(--gx-glass); border-bottom:1px solid var(--gx-line); -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); box-shadow:0 1px 0 rgba(94,98,104,.12); }
 html.rx-shell.dark .rx-bnav,
 html.rx-shell:not(.dark) .rx-bnav,
 html.rx-shell.dark .rx-foot,
 html.rx-shell:not(.dark) .rx-foot{ background:var(--gx-glass-strong); border-top:1px solid var(--gx-line); -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); }
 html.rx-shell.dark .rx-bnav,
-html.rx-shell:not(.dark) .rx-bnav{ box-shadow:0 -8px 30px rgba(124,58,237,.1); }
+html.rx-shell:not(.dark) .rx-bnav{ box-shadow:0 -8px 30px rgba(94,98,104,.1); }
 html.rx-shell.dark .rx-bnav a,
 html.rx-shell:not(.dark) .rx-bnav a{ color:var(--gx-mut); transition:color .25s var(--gx-ease); }
 html.rx-shell.dark .rx-bnav a:hover,
@@ -135,7 +134,7 @@ html.rx-shell:not(.dark) .rx-ibtn{ color:var(--gx-text); transition:background-c
 html.rx-shell.dark .rx-ibtn:hover,
 html.rx-shell:not(.dark) .rx-ibtn:hover,
 html.rx-shell.dark .rx-ibtn:focus-visible,
-html.rx-shell:not(.dark) .rx-ibtn:focus-visible{ background:rgba(124,58,237,.16); }
+html.rx-shell:not(.dark) .rx-ibtn:focus-visible{ background:rgba(94,98,104,.16); }
 html.rx-shell.dark .rx-ibtn:active,
 html.rx-shell:not(.dark) .rx-ibtn:active{ transform:scale(.92); }
 html.rx-shell.dark .rx-badge,
@@ -143,7 +142,7 @@ html.rx-shell:not(.dark) .rx-badge{ background:var(--gx-grad); color:#fff; }
 html.rx-shell.dark .rx-brand b,
 html.rx-shell:not(.dark) .rx-brand b,
 html.rx-shell.dark .rx-sb-brand b,
-html.rx-shell:not(.dark) .rx-sb-brand b{ background:linear-gradient(90deg,var(--gx-text),#a78bfa); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+html.rx-shell:not(.dark) .rx-sb-brand b{ background:linear-gradient(90deg,var(--gx-text),#a2a6ab); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
 html.rx-shell.dark .rx-brand small,
 html.rx-shell:not(.dark) .rx-brand small,
 html.rx-shell.dark .rx-sb-brand small,
@@ -158,7 +157,7 @@ html.rx-shell:not(.dark) .rx-mini .cv img.rx-logo{ filter:none; }
 html.rx-shell.dark .rx-nav-d button,
 html.rx-shell:not(.dark) .rx-nav-d button{ color:var(--gx-mut); transition:background-color .25s var(--gx-ease),color .25s var(--gx-ease); }
 html.rx-shell.dark .rx-nav-d button:hover,
-html.rx-shell:not(.dark) .rx-nav-d button:hover{ background:rgba(124,58,237,.14); color:var(--gx-text); }
+html.rx-shell:not(.dark) .rx-nav-d button:hover{ background:rgba(94,98,104,.14); color:var(--gx-text); }
 html.rx-shell.dark .rx-nav-d button.on,
 html.rx-shell:not(.dark) .rx-nav-d button.on{ background:var(--gx-grad); color:#fff; box-shadow:0 4px 18px var(--gx-glow); }
 html.rx-shell.dark .rx-nav-d button.ul::after,
@@ -170,7 +169,7 @@ html.rx-shell:not(.dark) .rx-find{ background:var(--gx-input); border:1px solid 
 html.rx-shell.dark .rx-search-d:focus-within,
 html.rx-shell:not(.dark) .rx-search-d:focus-within,
 html.rx-shell.dark .rx-find:focus-within,
-html.rx-shell:not(.dark) .rx-find:focus-within{ border-color:var(--gx-a3); box-shadow:0 0 0 3px rgba(124,58,237,.22),0 0 22px var(--gx-glow); }
+html.rx-shell:not(.dark) .rx-find:focus-within{ border-color:var(--gx-a3); box-shadow:0 0 0 3px rgba(94,98,104,.22),0 0 22px var(--gx-glow); }
 html.rx-shell.dark .rx-search-d input,
 html.rx-shell:not(.dark) .rx-search-d input,
 html.rx-shell.dark .rx-find input,
@@ -186,17 +185,6 @@ html.rx-shell:not(.dark) .rx-find i{ color:var(--gx-mut); }
 html.rx-shell.dark .rx-avatar,
 html.rx-shell:not(.dark) .rx-avatar{ background:var(--gx-card); border:1px solid var(--gx-line-hi); color:var(--gx-text); }
 
-/* ---- Tombol toggle Dark/Light (memakai #rx-theme bawaan) ---- */
-html.rx-shell.dark #rx-theme,
-html.rx-shell:not(.dark) #rx-theme{ position:relative; width:64px; height:34px; border-radius:999px; background:var(--gx-glass-strong); border:1px solid var(--gx-line-hi); padding:0; flex:none; transition:background-color .35s var(--gx-ease),border-color .35s var(--gx-ease),box-shadow .35s var(--gx-ease); }
-html.rx-shell.dark #rx-theme:hover,
-html.rx-shell:not(.dark) #rx-theme:hover{ box-shadow:0 0 18px var(--gx-glow); background:var(--gx-glass-strong); }
-html.rx-shell.dark #rx-theme::before,
-html.rx-shell:not(.dark) #rx-theme::before{ content:""; position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%; background:var(--gx-grad); box-shadow:0 0 14px var(--gx-glow); transition:transform .4s var(--gx-ease); }
-html.rx-shell:not(.dark) #rx-theme::before{ transform:translateX(30px); background:linear-gradient(135deg,#fbbf24,#f472b6 60%,#a78bfa); }
-html.rx-shell.dark #rx-theme i,
-html.rx-shell:not(.dark) #rx-theme i{ position:absolute; top:50%; left:16px; transform:translate(-50%,-50%); font-size:.82rem; color:#fff; z-index:1; transition:left .4s var(--gx-ease),transform .5s var(--gx-ease); }
-html.rx-shell:not(.dark) #rx-theme i{ left:46px; transform:translate(-50%,-50%) rotate(180deg); }
 
 /* sidebar desktop */
 html.rx-shell.dark #rt-sidebar,
@@ -204,15 +192,15 @@ html.rx-shell:not(.dark) #rt-sidebar{ background:var(--gx-glass); border:1px sol
 html.rx-shell.dark #rt-sidebar .rx-side,
 html.rx-shell:not(.dark) #rt-sidebar .rx-side{ color:var(--gx-mut); transition:background-color .25s var(--gx-ease),color .25s var(--gx-ease),transform .25s var(--gx-ease); }
 html.rx-shell.dark #rt-sidebar .rx-side:hover,
-html.rx-shell:not(.dark) #rt-sidebar .rx-side:hover{ background:rgba(124,58,237,.12); color:var(--gx-text); transform:translateX(3px); }
+html.rx-shell:not(.dark) #rt-sidebar .rx-side:hover{ background:rgba(94,98,104,.12); color:var(--gx-text); transform:translateX(3px); }
 html.rx-shell.dark #rt-sidebar .rx-side.active,
-html.rx-shell:not(.dark) #rt-sidebar .rx-side.active{ background:linear-gradient(90deg,rgba(124,58,237,.28),rgba(47,109,240,.06)); color:var(--gx-text); border-left:3px solid var(--gx-a3); }
+html.rx-shell:not(.dark) #rt-sidebar .rx-side.active{ background:linear-gradient(90deg,rgba(94,98,104,.28),rgba(102,106,112,.06)); color:var(--gx-text); border-left:3px solid var(--gx-a3); }
 html.rx-shell.dark .rx-pop,
-html.rx-shell:not(.dark) .rx-pop{ background:var(--gx-glass-strong); border:1px solid var(--gx-line-hi); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); box-shadow:0 20px 50px rgba(20,10,60,.4); }
+html.rx-shell:not(.dark) .rx-pop{ background:var(--gx-glass-strong); border:1px solid var(--gx-line-hi); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); box-shadow:0 20px 50px rgba(22,26,29,.4); }
 html.rx-shell.dark .rx-pop button,
 html.rx-shell:not(.dark) .rx-pop button{ color:var(--gx-text); transition:background-color .2s var(--gx-ease); }
 html.rx-shell.dark .rx-pop button:hover,
-html.rx-shell:not(.dark) .rx-pop button:hover{ background:rgba(124,58,237,.16); }
+html.rx-shell:not(.dark) .rx-pop button:hover{ background:rgba(94,98,104,.16); }
 html.rx-shell.dark .drawer-brand,
 html.rx-shell:not(.dark) .drawer-brand,
 html.rx-shell.dark .rt-panel,
@@ -220,7 +208,7 @@ html.rx-shell:not(.dark) .rt-panel{ background:var(--gx-glass-strong); color:var
 html.rx-shell.dark .rt-side-item.active,
 html.rx-shell:not(.dark) .rt-side-item.active,
 html.rx-shell.dark .rt-drawer-item.active,
-html.rx-shell:not(.dark) .rt-drawer-item.active{ background:rgba(124,58,237,.2); color:var(--gx-text); }
+html.rx-shell:not(.dark) .rt-drawer-item.active{ background:rgba(94,98,104,.2); color:var(--gx-text); }
 
 /* kerangka lama (cadangan bila shell baru tidak aktif) */
 html.dark header,
@@ -242,19 +230,19 @@ html:not(.dark) .nav-item{ color:var(--gx-mut); }
    BERANDA: banner, menu cepat, kartu fitur futuristik
    ===================================================================== */
 html.rx-shell.dark .rx-hero,
-html.rx-shell:not(.dark) .rx-hero{ border:1px solid var(--gx-line-hi); background-color:#0b0724; box-shadow:0 18px 50px var(--gx-glow); }
+html.rx-shell:not(.dark) .rx-hero{ border:1px solid var(--gx-line-hi); background-color:#13171a; box-shadow:0 18px 50px var(--gx-glow); }
 html.rx-shell.dark .rx-slide{ background:
-    linear-gradient(105deg,rgba(8,5,26,.92) 0%,rgba(30,16,76,.62) 55%,rgba(47,109,240,.12) 100%),
-    radial-gradient(ellipse at 85% 20%,rgba(167,139,250,.35),transparent 55%); }
+    linear-gradient(105deg,rgba(17,21,24,.92) 0%,rgba(27,31,34,.62) 55%,rgba(102,106,112,.12) 100%),
+    radial-gradient(ellipse at 85% 20%,rgba(162,166,171,.35),transparent 55%); }
 html.rx-shell:not(.dark) .rx-slide{ background:
-    linear-gradient(105deg,rgba(47,109,240,.92) 0%,rgba(124,58,237,.78) 58%,rgba(167,139,250,.25) 100%),
+    linear-gradient(105deg,rgba(102,106,112,.92) 0%,rgba(94,98,104,.78) 58%,rgba(162,166,171,.25) 100%),
     radial-gradient(ellipse at 85% 20%,rgba(255,255,255,.4),transparent 55%); }
 html.rx-shell:not(.dark) .rx-hero,
 html.rx-shell:not(.dark) .rx-hero h2,
 html.rx-shell:not(.dark) .rx-hero h3,
 html.rx-shell:not(.dark) .rx-hero p{ color:#fff; }
 html.rx-shell:not(.dark) .rx-hero p{ color:rgba(255,255,255,.9); }
-html.rx-shell:not(.dark) .rx-hero .rx-cta{ background:#fff; color:#2b2488; }
+html.rx-shell:not(.dark) .rx-hero .rx-cta{ background:#fff; color:#303236; }
 html.rx-shell.dark .rx-slide p{ color:var(--gx-mut); }
 html.rx-shell:not(.dark) .rx-slide p{ color:rgba(255,255,255,.92); }
 html.rx-shell.dark .rx-dots button,
@@ -273,7 +261,7 @@ html.rx-shell.dark .rx-coin,
 html.rx-shell:not(.dark) .rx-coin{
   border:1px solid transparent; color:var(--gx-text); box-shadow:var(--gx-shadow);
   background:linear-gradient(var(--gx-card),var(--gx-card)) padding-box,
-             linear-gradient(135deg,rgba(96,165,250,.5),rgba(167,139,250,.14) 45%,rgba(124,58,237,.5)) border-box;
+             linear-gradient(135deg,rgba(156,160,165,.5),rgba(162,166,171,.14) 45%,rgba(94,98,104,.5)) border-box;
   -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3);
 }
 html.rx-shell.dark .rx-q,
@@ -294,7 +282,7 @@ html.rx-shell.dark .rx-f:hover,
 html.rx-shell:not(.dark) .rx-f:hover{
   transform:translateY(-3px); box-shadow:0 14px 34px var(--gx-glow);
   background:linear-gradient(var(--gx-card-hi),var(--gx-card-hi)) padding-box,
-             linear-gradient(135deg,#60a5fa,#a78bfa 50%,#7c3aed) border-box;
+             linear-gradient(135deg,#9ca0a5,#a2a6ab 50%,#5e6268) border-box;
 }
 html.rx-shell.dark .rx-q:active,
 html.rx-shell:not(.dark) .rx-q:active{ transform:scale(.96); }
@@ -323,18 +311,18 @@ html.rx-shell:not(.dark) .rx-ph{ color:var(--gx-text); }
 html.rx-shell.dark .rx-ph,
 html.rx-shell:not(.dark) .rx-ph{ border-bottom-color:var(--gx-line); }
 html.rx-shell.dark .rx-ph button,
-html.rx-shell:not(.dark) .rx-ph button{ background:rgba(124,58,237,.2); color:var(--gx-text); }
+html.rx-shell:not(.dark) .rx-ph button{ background:rgba(94,98,104,.2); color:var(--gx-text); }
 
 /* kartu Premium & Koin: galaksi berwarna */
 html.rx-shell.dark .rx-pc,
 html.rx-shell:not(.dark) .rx-pc,
 html.rx-shell.dark .rx-sb-prem,
 html.rx-shell:not(.dark) .rx-sb-prem{ border:1px solid var(--gx-line-hi); color:#fff; box-shadow:0 12px 34px var(--gx-glow);
-  background:radial-gradient(120% 140% at 100% 0%,rgba(167,139,250,.5),transparent 60%),linear-gradient(135deg,#2a1f7a,#1a1250 60%,#0f0a36); }
+  background:radial-gradient(120% 140% at 100% 0%,rgba(162,166,171,.5),transparent 60%),linear-gradient(135deg,#2b2e31,#1c2023 60%,#15191c); }
 html.rx-shell.dark .rx-pc p,
 html.rx-shell:not(.dark) .rx-pc p,
 html.rx-shell.dark .rx-sb-prem p,
-html.rx-shell:not(.dark) .rx-sb-prem p{ color:#ddd8ff; }
+html.rx-shell:not(.dark) .rx-sb-prem p{ color:#dee0e2; }
 html.rx-shell.dark .rx-sb-prem i,
 html.rx-shell:not(.dark) .rx-sb-prem i,
 html.rx-shell.dark .rx-pc h3,
@@ -354,7 +342,7 @@ html.rx-shell:not(.dark) .rx-mc.big:active{ transform:scale(.96); }
 html.rx-shell.dark .rx-pc .rx-cta,
 html.rx-shell:not(.dark) .rx-pc .rx-cta,
 html.rx-shell.dark .rx-sb-prem .rx-cta,
-html.rx-shell:not(.dark) .rx-sb-prem .rx-cta{ background:#fff; color:#2b2488; box-shadow:none; }
+html.rx-shell:not(.dark) .rx-sb-prem .rx-cta{ background:#fff; color:#303236; box-shadow:none; }
 html.rx-shell.dark .rx-coins .rx-cta,
 html.rx-shell:not(.dark) .rx-coins .rx-cta{ background:transparent; color:var(--gx-text); border:1px solid var(--gx-line-hi); box-shadow:none; }
 html.rx-shell.dark .rx-coins .rx-cta:hover,
@@ -368,25 +356,25 @@ html.rx-shell:not(.dark) .rx-chip.on{ background:var(--gx-grad); color:#fff; bor
 html.rx-shell.dark .rx-pill,
 html.rx-shell:not(.dark) .rx-pill{ background:var(--gx-glass); border:1px solid var(--gx-line-hi); color:var(--gx-text); }
 html.rx-shell.dark .rx-pill:hover,
-html.rx-shell:not(.dark) .rx-pill:hover{ background:rgba(124,58,237,.2); }
+html.rx-shell:not(.dark) .rx-pill:hover{ background:rgba(94,98,104,.2); }
 
 /* ubin musik: planet berwarna bergantian */
 html.rx-shell.dark .rx-tile,
-html.rx-shell:not(.dark) .rx-tile{ border:1px solid var(--gx-line-hi); background:linear-gradient(160deg,#3a2c9a,#150f45); }
+html.rx-shell:not(.dark) .rx-tile{ border:1px solid var(--gx-line-hi); background:linear-gradient(160deg,#3b3c40,#181c1f); }
 html.rx-shell.dark .rx-tile:nth-child(4n+2),
-html.rx-shell:not(.dark) .rx-tile:nth-child(4n+2){ background:linear-gradient(160deg,#2f6df0,#12256b); }
+html.rx-shell:not(.dark) .rx-tile:nth-child(4n+2){ background:linear-gradient(160deg,#666a70,#26292c); }
 html.rx-shell.dark .rx-tile:nth-child(4n+3),
-html.rx-shell:not(.dark) .rx-tile:nth-child(4n+3){ background:linear-gradient(160deg,#7c3aed,#2a0f6b); }
+html.rx-shell:not(.dark) .rx-tile:nth-child(4n+3){ background:linear-gradient(160deg,#5e6268,#202427); }
 html.rx-shell.dark .rx-tile:nth-child(4n+4),
-html.rx-shell:not(.dark) .rx-tile:nth-child(4n+4){ background:linear-gradient(160deg,#5b3df0,#1a1070); }
+html.rx-shell:not(.dark) .rx-tile:nth-child(4n+4){ background:linear-gradient(160deg,#575a60,#1d2124); }
 html.rx-shell.dark .rx-tile::before,
 html.rx-shell:not(.dark) .rx-tile::before{ background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.3),transparent 58%); }
 html.rx-shell.dark .rx-tile:hover,
 html.rx-shell:not(.dark) .rx-tile:hover{ transform:translateY(-4px) scale(1.02); box-shadow:0 14px 32px var(--gx-glow); }
 html.rx-shell.dark .rx-tile .pl,
-html.rx-shell:not(.dark) .rx-tile .pl{ background:rgba(10,6,34,.7); border-color:rgba(255,255,255,.7); color:#fff; }
+html.rx-shell:not(.dark) .rx-tile .pl{ background:rgba(18,22,25,.7); border-color:rgba(255,255,255,.7); color:#fff; }
 html.rx-shell.dark .rx-tile:hover .pl,
-html.rx-shell:not(.dark) .rx-tile:hover .pl{ background:#fff; color:#2b2488; }
+html.rx-shell:not(.dark) .rx-tile:hover .pl{ background:#fff; color:#303236; }
 
 /* pemutar mini & daftar putar */
 html.rx-shell.dark .rx-mini,
@@ -396,7 +384,7 @@ html.rx-shell:not(.dark) .rx-mini .cv,
 html.rx-shell.dark .rx-np .cv,
 html.rx-shell:not(.dark) .rx-np .cv,
 html.rx-shell.dark .rx-qi .th,
-html.rx-shell:not(.dark) .rx-qi .th{ background-color:#120c36; border-color:var(--gx-line); }
+html.rx-shell:not(.dark) .rx-qi .th{ background-color:#161a1d; border-color:var(--gx-line); }
 html.rx-shell.dark .rx-mini .nm b,
 html.rx-shell:not(.dark) .rx-mini .nm b,
 html.rx-shell.dark .rx-np b,
@@ -406,9 +394,9 @@ html.rx-shell:not(.dark) .rx-qi,
 html.rx-shell.dark .rx-mc,
 html.rx-shell:not(.dark) .rx-mc{ color:var(--gx-text); }
 html.rx-shell.dark .rx-qi:hover,
-html.rx-shell:not(.dark) .rx-qi:hover{ background:rgba(124,58,237,.14); }
+html.rx-shell:not(.dark) .rx-qi:hover{ background:rgba(94,98,104,.14); }
 html.rx-shell.dark .rx-qi.cur,
-html.rx-shell:not(.dark) .rx-qi.cur{ background:rgba(124,58,237,.24); }
+html.rx-shell:not(.dark) .rx-qi.cur{ background:rgba(94,98,104,.24); }
 html.rx-shell.dark .rx-seek,
 html.rx-shell:not(.dark) .rx-seek{ color:var(--gx-mut); }
 html.rx-shell.dark .rx-seek .tr,
@@ -443,38 +431,38 @@ html.dark .rt-card,
 html:not(.dark) .rt-card{
   border:1px solid transparent; color:var(--gx-text); box-shadow:var(--gx-shadow);
   background:linear-gradient(var(--gx-card),var(--gx-card)) padding-box,
-             linear-gradient(135deg,rgba(96,165,250,.45),rgba(167,139,250,.12) 45%,rgba(124,58,237,.45)) border-box;
+             linear-gradient(135deg,rgba(156,160,165,.45),rgba(162,166,171,.12) 45%,rgba(94,98,104,.45)) border-box;
   -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3);
 }
 html.dark .neo-card.pastel-purple,
 html:not(.dark) .neo-card.pastel-purple,
 html.dark .neo-card.pastel-yellow,
-html:not(.dark) .neo-card.pastel-yellow{ background:linear-gradient(var(--gx-card),var(--gx-card)) padding-box,linear-gradient(135deg,rgba(96,165,250,.45),rgba(124,58,237,.45)) border-box; }
+html:not(.dark) .neo-card.pastel-yellow{ background:linear-gradient(var(--gx-card),var(--gx-card)) padding-box,linear-gradient(135deg,rgba(156,160,165,.45),rgba(94,98,104,.45)) border-box; }
 html.dark .tool-card,
 html:not(.dark) .tool-card{ transition:transform .3s var(--gx-ease),box-shadow .3s var(--gx-ease),background .3s var(--gx-ease); }
 html.dark .tool-card:hover,
 html:not(.dark) .tool-card:hover{ transform:translateY(-4px); box-shadow:0 16px 36px var(--gx-glow);
-  background:linear-gradient(var(--gx-card-hi),var(--gx-card-hi)) padding-box,linear-gradient(135deg,#60a5fa,#a78bfa 50%,#7c3aed) border-box; border-color:transparent; }
+  background:linear-gradient(var(--gx-card-hi),var(--gx-card-hi)) padding-box,linear-gradient(135deg,#9ca0a5,#a2a6ab 50%,#5e6268) border-box; border-color:transparent; }
 html.dark .tool-card-wrapper::before,
 html:not(.dark) .tool-card-wrapper::before{ background:var(--gx-a2); opacity:.22; filter:blur(3px); }
 html.dark .is-stack .tool-card,
 html:not(.dark) .is-stack .tool-card,
 html.dark .chat-list-item.global,
-html:not(.dark) .chat-list-item.global{ background:linear-gradient(135deg,rgba(47,109,240,.2),rgba(124,58,237,.22)) padding-box,linear-gradient(135deg,rgba(96,165,250,.5),rgba(124,58,237,.5)) border-box; }
+html:not(.dark) .chat-list-item.global{ background:linear-gradient(135deg,rgba(102,106,112,.2),rgba(94,98,104,.22)) padding-box,linear-gradient(135deg,rgba(156,160,165,.5),rgba(94,98,104,.5)) border-box; }
 html.dark .tool-icon,
 html:not(.dark) .tool-icon{ background:var(--gx-grad); border:0; color:#fff; box-shadow:0 6px 18px var(--gx-glow); }
 html.dark .tool-decor,
 html:not(.dark) .tool-decor{ color:var(--gx-a3); opacity:.5; }
 
 /* kartu tumpukan (halaman Tools): lapisan kaca biru-ungu */
-html.dark .tool-card-wrapper.is-stack::before{ background:rgba(124,58,237,.34); border:1px solid var(--gx-line); opacity:1; filter:none; }
-html.dark .tool-card-wrapper.is-stack::after{ background:linear-gradient(135deg,rgba(47,109,240,.30),rgba(124,58,237,.34)); border:1px solid var(--gx-line-hi); }
-html:not(.dark) .tool-card-wrapper.is-stack::before{ background:rgba(167,139,250,.30); border:1px solid var(--gx-line); opacity:1; filter:none; }
-html:not(.dark) .tool-card-wrapper.is-stack::after{ background:linear-gradient(135deg,rgba(125,180,255,.34),rgba(167,139,250,.38)); border:1px solid var(--gx-line-hi); }
+html.dark .tool-card-wrapper.is-stack::before{ background:rgba(94,98,104,.34); border:1px solid var(--gx-line); opacity:1; filter:none; }
+html.dark .tool-card-wrapper.is-stack::after{ background:linear-gradient(135deg,rgba(102,106,112,.30),rgba(94,98,104,.34)); border:1px solid var(--gx-line-hi); }
+html:not(.dark) .tool-card-wrapper.is-stack::before{ background:rgba(162,166,171,.30); border:1px solid var(--gx-line); opacity:1; filter:none; }
+html:not(.dark) .tool-card-wrapper.is-stack::after{ background:linear-gradient(135deg,rgba(174,177,182,.34),rgba(162,166,171,.38)); border:1px solid var(--gx-line-hi); }
 html.dark .is-stack .tool-card,
-html.dark .is-stack .tool-card:hover{ background:linear-gradient(135deg,#1c1550,#2b1c70) padding-box,linear-gradient(135deg,#60a5fa,#a78bfa 50%,#7c3aed) border-box; -webkit-backdrop-filter:none; backdrop-filter:none; }
+html.dark .is-stack .tool-card:hover{ background:linear-gradient(135deg,#1d2124,#282c2f) padding-box,linear-gradient(135deg,#9ca0a5,#a2a6ab 50%,#5e6268) border-box; -webkit-backdrop-filter:none; backdrop-filter:none; }
 html:not(.dark) .is-stack .tool-card,
-html:not(.dark) .is-stack .tool-card:hover{ background:linear-gradient(135deg,#f4f1ff,#e7e1ff) padding-box,linear-gradient(135deg,#60a5fa,#a78bfa 50%,#7c3aed) border-box; -webkit-backdrop-filter:none; backdrop-filter:none; }
+html:not(.dark) .is-stack .tool-card:hover{ background:linear-gradient(135deg,#f4f4f5,#e6e8ea) padding-box,linear-gradient(135deg,#9ca0a5,#a2a6ab 50%,#5e6268) border-box; -webkit-backdrop-filter:none; backdrop-filter:none; }
 html.dark .is-stack .tool-icon,
 html:not(.dark) .is-stack .tool-icon{ background:var(--gx-grad); color:#fff; }
 html.dark .stack-count,
@@ -505,7 +493,7 @@ html:not(.dark) .hot-badge{ background:var(--gx-grad); color:#fff; border-color:
 html.dark .label-badge,
 html:not(.dark) .label-badge,
 html.dark .label-badge.purple,
-html:not(.dark) .label-badge.purple{ background:rgba(124,58,237,.16); color:var(--gx-text); border:1px solid var(--gx-line-hi); }
+html:not(.dark) .label-badge.purple{ background:rgba(94,98,104,.16); color:var(--gx-text); border:1px solid var(--gx-line-hi); }
 html.dark .news-card .news-badge,
 html:not(.dark) .news-card .news-badge{ background:var(--gx-grad); color:#fff; }
 html.dark .game-card,
@@ -515,9 +503,9 @@ html:not(.dark) .game-card:hover,
 html.dark .rxa .game-card:hover,
 html:not(.dark) .rxa .game-card:hover{ transform:translateY(-4px); box-shadow:0 16px 36px var(--gx-glow); }
 html.dark .hero,
-html:not(.dark) .hero{ background:linear-gradient(160deg,rgba(47,109,240,.22),rgba(124,58,237,.26)); border:1px solid var(--gx-line-hi); box-shadow:0 18px 50px var(--gx-glow); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+html:not(.dark) .hero{ background:linear-gradient(160deg,rgba(102,106,112,.22),rgba(94,98,104,.26)); border:1px solid var(--gx-line-hi); box-shadow:0 18px 50px var(--gx-glow); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
 html.dark .hero::before,
-html:not(.dark) .hero::before{ background:linear-gradient(90deg,transparent,#a78bfa,transparent)!important; opacity:.6; }
+html:not(.dark) .hero::before{ background:linear-gradient(90deg,transparent,#a2a6ab,transparent)!important; opacity:.6; }
 html.dark .hero::after,
 html:not(.dark) .hero::after{ background:none; }
 html.dark .hero h1,
@@ -527,7 +515,7 @@ html:not(.dark) .hero .hero-sub{ color:var(--gx-mut); }
 html.dark .back-btn,
 html:not(.dark) .back-btn{ background:var(--gx-glass); border:1px solid var(--gx-line-hi); color:var(--gx-text); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
 html.dark .back-btn:hover,
-html:not(.dark) .back-btn:hover{ background:rgba(124,58,237,.2); }
+html:not(.dark) .back-btn:hover{ background:rgba(94,98,104,.2); }
 html.dark .chat-header,
 html:not(.dark) .chat-header{ background:var(--gx-glass-strong); border-bottom:1px solid var(--gx-line); color:var(--gx-text); }
 html.dark .profile-avatar,
@@ -537,18 +525,18 @@ html:not(.dark) .profile-card h2{ color:var(--gx-text); }
 html.dark .menu-item,
 html:not(.dark) .menu-item{ border-bottom:1px solid var(--gx-line); color:var(--gx-text); }
 html.dark .menu-item:hover,
-html:not(.dark) .menu-item:hover{ background:rgba(124,58,237,.1); }
+html:not(.dark) .menu-item:hover{ background:rgba(94,98,104,.1); }
 html.dark #toast,
 html:not(.dark) #toast{ background:var(--gx-glass-strong); color:var(--gx-text); border:1px solid var(--gx-line-hi); box-shadow:0 14px 34px var(--gx-glow); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); }
 html.dark #toast.rt-toast-warning,
-html:not(.dark) #toast.rt-toast-warning{ border-color:#fbbf24; box-shadow:0 14px 34px var(--gx-glow), inset 3px 0 #fbbf24; }
-html.dark .fx-skel i{ background:linear-gradient(100deg,#1a1440 30%,#2c2370 50%,#1a1440 70%) 0 0/200% 100%; }
-html:not(.dark) .fx-skel i{ background:linear-gradient(100deg,#e8e6ff 30%,#f6f4ff 50%,#e8e6ff 70%) 0 0/200% 100%; }
+html:not(.dark) #toast.rt-toast-warning{ border-color:#c0c3c7; box-shadow:0 14px 34px var(--gx-glow), inset 3px 0 #c0c3c7; }
+html.dark .fx-skel i{ background:linear-gradient(100deg,#1b1f22 30%,#2d2f33 50%,#1b1f22 70%) 0 0/200% 100%; }
+html:not(.dark) .fx-skel i{ background:linear-gradient(100deg,#eaebec 30%,#f6f6f7 50%,#eaebec 70%) 0 0/200% 100%; }
 
 /* modal & form (termasuk Masuk/Daftar) */
-.rt-modal-backdrop{ background:rgba(8,4,28,.62); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+.rt-modal-backdrop{ background:rgba(17,21,24,.62); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
 html.dark .rt-modal,
-html:not(.dark) .rt-modal{ background:var(--gx-glass-strong); border:1px solid var(--gx-line-hi); color:var(--gx-text); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); box-shadow:0 30px 80px rgba(20,8,70,.55); }
+html:not(.dark) .rt-modal{ background:var(--gx-glass-strong); border:1px solid var(--gx-line-hi); color:var(--gx-text); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); box-shadow:0 30px 80px rgba(22,26,29,.55); }
 html.dark .search-bar,
 html:not(.dark) .search-bar,
 html.dark .rt-input,
@@ -564,7 +552,7 @@ html:not(.dark) .rt-input::placeholder{ color:var(--gx-faint); }
 html.dark .search-bar:focus-within,
 html:not(.dark) .search-bar:focus-within,
 html.dark .rt-input:focus,
-html:not(.dark) .rt-input:focus{ border-color:var(--gx-a3); box-shadow:0 0 0 3px rgba(124,58,237,.22),0 0 20px var(--gx-glow); outline:0; }
+html:not(.dark) .rt-input:focus{ border-color:var(--gx-a3); box-shadow:0 0 0 3px rgba(94,98,104,.22),0 0 20px var(--gx-glow); outline:0; }
 
 /* tombol & chip kategori */
 html.dark .cat-btn,
@@ -574,7 +562,7 @@ html:not(.dark) .cat-btn:hover,
 html.dark .rt-chip:hover,
 html:not(.dark) .rt-chip:hover{ border-color:var(--gx-line-hi); color:var(--gx-text); }
 html.dark .cat-btn span,
-html:not(.dark) .cat-btn span{ background:rgba(124,58,237,.22); color:var(--gx-text); }
+html:not(.dark) .cat-btn span{ background:rgba(94,98,104,.22); color:var(--gx-text); }
 html.dark .cat-btn.active,
 html:not(.dark) .cat-btn.active,
 html.dark .nav-item.active,
@@ -608,21 +596,21 @@ html:not(.dark) .rt-btn.primary:active{ transform:scale(.97); }
 html.dark .rt-btn,
 html:not(.dark) .rt-btn{ transition:transform .2s var(--gx-ease),filter .2s var(--gx-ease),box-shadow .2s var(--gx-ease); }
 html.dark .rt-side-item.active,
-html:not(.dark) .rt-side-item.active{ background:rgba(124,58,237,.2); border-color:var(--gx-line-hi); box-shadow:inset 3px 0 0 var(--gx-a3); }
+html:not(.dark) .rt-side-item.active{ background:rgba(94,98,104,.2); border-color:var(--gx-line-hi); box-shadow:inset 3px 0 0 var(--gx-a3); }
 html.dark .rt-switch input:checked + i,
 html:not(.dark) .rt-switch input:checked + i,
 html.dark .rt-switch input:checked + span,
 html:not(.dark) .rt-switch input:checked + span{ background:var(--gx-grad); }
 html.dark .rt-notif-item.unread,
-html:not(.dark) .rt-notif-item.unread{ background:rgba(124,58,237,.1); }
+html:not(.dark) .rt-notif-item.unread{ background:rgba(94,98,104,.1); }
 html.dark .rt-file-row i.rt-fi,
-html:not(.dark) .rt-file-row i.rt-fi{ background:rgba(124,58,237,.18); color:var(--gx-a3); }
+html:not(.dark) .rt-file-row i.rt-fi{ background:rgba(94,98,104,.18); color:var(--gx-a3); }
 html.dark input[type=range],
 html:not(.dark) input[type=range],
 html.dark input[type=checkbox],
 html:not(.dark) input[type=checkbox],
 html.dark input[type=radio],
-html:not(.dark) input[type=radio]{ accent-color:#7c3aed; }
+html:not(.dark) input[type=radio]{ accent-color:#5e6268; }
 html.dark .rxai-eyebrow,
 html:not(.dark) .rxai-eyebrow{ color:var(--gx-a3); }
 html.dark .rxai-top,
@@ -631,10 +619,10 @@ html:not(.dark) .rxai-top{ background:var(--gx-card); border-color:var(--gx-line
 /* workspace tool (#tool-dynamic-content) */
 html.dark #tool-dynamic-content .btn,
 html.dark #tool-dynamic-content .chip,
-html.dark #tool-dynamic-content .icon-btn{ background:rgba(30,23,70,.85); color:#f3f1ff; border-color:var(--gx-line-hi); -webkit-text-fill-color:#f3f1ff; box-shadow:none; }
+html.dark #tool-dynamic-content .icon-btn{ background:rgba(30,34,37,.85); color:#f3f4f5; border-color:var(--gx-line-hi); -webkit-text-fill-color:#f3f4f5; box-shadow:none; }
 html.dark #tool-dynamic-content .btn:hover,
 html.dark #tool-dynamic-content .chip:hover,
-html.dark #tool-dynamic-content .icon-btn:hover{ background:rgba(48,37,104,.95); border-color:#a78bfa; -webkit-text-fill-color:#fff; }
+html.dark #tool-dynamic-content .icon-btn:hover{ background:rgba(46,49,52,.95); border-color:#a2a6ab; -webkit-text-fill-color:#fff; }
 html.dark #tool-dynamic-content .btn.active,
 html:not(.dark) #tool-dynamic-content .btn.active,
 html.dark #tool-dynamic-content .chip.active,
@@ -656,12 +644,6 @@ html.rx-shell .rx-pill{ min-height:44px; }
 @media (max-width:359.98px){
   html.rx-shell .rx-quick{ gap:6px; margin-left:10px; margin-right:10px; }
   html.rx-shell .rx-tiles{ grid-template-columns:repeat(3,minmax(0,1fr)); }
-  html.rx-shell.dark #rx-theme,
-html.rx-shell:not(.dark) #rx-theme{ width:56px; }
-  html.rx-shell:not(.dark) #rx-theme::before{ transform:translateX(22px); }
-  html.rx-shell.dark #rx-theme i,
-html.rx-shell:not(.dark) #rx-theme i{ left:14px; }
-  html.rx-shell:not(.dark) #rx-theme i{ left:42px; }
 }
 @media (min-width:760px) and (max-width:1023.98px){
   html.rx-shell .rx-quick{ grid-template-columns:repeat(8,minmax(0,1fr)); gap:8px; }
@@ -714,10 +696,6 @@ html.rx-shell.dark .rx-tile,
 html.rx-shell:not(.dark) .rx-tile,
 html.rx-shell.dark .rx-cta,
 html.rx-shell:not(.dark) .rx-cta,
-html.rx-shell.dark #rx-theme::before,
-html.rx-shell:not(.dark) #rx-theme::before,
-html.rx-shell.dark #rx-theme i,
-html.rx-shell:not(.dark) #rx-theme i,
 html.dark .tool-card,
 html:not(.dark) .tool-card,
 html.dark .game-card,
@@ -738,18 +716,18 @@ html:not(.dark) .game-card{ transition:none; }
 
 /* ---------- Token: hitam/putih netral, galaksi hanya di gambar ---------- */
 html.dark{
-  --gx-bg:#02030a; --gx-glass:rgba(10,10,16,.55); --gx-glass-strong:rgba(4,4,8,.9);
-  --gx-card:rgba(12,12,20,.64); --gx-card-hi:rgba(28,28,44,.82); --gx-input:rgba(6,6,12,.72);
+  --gx-bg:#0f1316; --gx-glass:rgba(18,22,25,.55); --gx-glass-strong:rgba(4,4,8,.9);
+  --gx-card:rgba(19,23,26,.64); --gx-card-hi:rgba(29,33,36,.82); --gx-input:rgba(16,20,23,.72);
   --gx-line:rgba(255,255,255,.16); --gx-line-hi:rgba(255,255,255,.34);
-  --gx-text:#ffffff; --gx-mut:#c3c3d4; --gx-faint:#8e8ea6; --gx-glow:rgba(110,100,255,.28);
-  --gx-btn-bg:#ffffff; --gx-btn-tx:#07070d; --gx-img:url('../img/galaxy-dark.jpg');
+  --gx-text:#ffffff; --gx-mut:#c6c8cc; --gx-faint:#91959b; --gx-glow:rgba(119,123,129,.28);
+  --gx-btn-bg:#ffffff; --gx-btn-tx:#111518; --gx-img:url('../img/galaxy-dark.jpg');
 }
 html:not(.dark){
-  --gx-bg:#f4f3ff; --gx-glass:rgba(255,255,255,.66); --gx-glass-strong:rgba(255,255,255,.92);
+  --gx-bg:#f5f5f6; --gx-glass:rgba(255,255,255,.66); --gx-glass-strong:rgba(255,255,255,.92);
   --gx-card:rgba(255,255,255,.74); --gx-card-hi:rgba(255,255,255,.96); --gx-input:rgba(255,255,255,.92);
-  --gx-line:rgba(30,24,100,.14); --gx-line-hi:rgba(30,24,100,.32);
-  --gx-text:#0b0a22; --gx-mut:#4d4b72; --gx-faint:#76749a; --gx-glow:rgba(99,102,241,.22);
-  --gx-btn-bg:#0b0a14; --gx-btn-tx:#ffffff; --gx-img:url('../img/galaxy-light.jpg');
+  --gx-line:rgba(33,37,40,.14); --gx-line-hi:rgba(33,37,40,.32);
+  --gx-text:#13171a; --gx-mut:#4d5055; --gx-faint:#777b81; --gx-glow:rgba(115,119,125,.22);
+  --gx-btn-bg:#121619; --gx-btn-tx:#ffffff; --gx-img:url('../img/galaxy-dark.jpg');
 }
 /* nebula latar lebih halus agar foto galaksi jadi pusat perhatian */
 html.dark::before{ opacity:.4; }
@@ -760,7 +738,7 @@ html :is(button,a,input,textarea,select,[tabindex]):focus-visible{ outline:2px s
 
 /* ---------- Navbar ---------- */
 html.rx-shell.dark .rx-top{ background:rgba(0,0,0,.84); border-bottom:1px solid rgba(255,255,255,.14); }
-html.rx-shell:not(.dark) .rx-top{ background:rgba(255,255,255,.9); border-bottom:1px solid rgba(20,16,80,.1); }
+html.rx-shell:not(.dark) .rx-top{ background:rgba(255,255,255,.9); border-bottom:1px solid rgba(25,29,32,.1); }
 html.rx-shell.dark .rx-nav-d button.on,
 html.rx-shell:not(.dark) .rx-nav-d button.on{ background:var(--gx-card-hi); color:var(--gx-text); font-weight:800; box-shadow:inset 0 0 0 1px var(--gx-line-hi); }
 html.rx-shell.dark .rx-nav-d button:hover,
@@ -775,7 +753,7 @@ html.rx-shell:not(.dark) .rx-brand b{ background:none; -webkit-text-fill-color:v
 /* ---------- Banner: foto galaksi + planet ---------- */
 html.rx-shell.dark .rx-hero,
 html.rx-shell:not(.dark) .rx-hero{
-  background-color:#02030a;
+  background-color:#0f1316;
   background-image:var(--gx-hero-ov), var(--gx-img);
   background-size:cover, cover; background-repeat:no-repeat;
   background-position:center, 26% 34%;
@@ -789,16 +767,16 @@ html.rx-shell:not(.dark) .rx-slide{ background:none; }
 html.rx-shell.dark .rx-hero h2,
 html.rx-shell.dark .rx-hero h3{ color:#fff; text-shadow:0 2px 18px rgba(0,0,0,.6); }
 html.rx-shell:not(.dark) .rx-hero h2,
-html.rx-shell:not(.dark) .rx-hero h3{ color:#0b0a22; text-shadow:none; }
-html.rx-shell.dark .rx-hero p{ color:#dcdcea; }
-html.rx-shell:not(.dark) .rx-hero p{ color:#2f2d57; }
+html.rx-shell:not(.dark) .rx-hero h3{ color:#13171a; text-shadow:none; }
+html.rx-shell.dark .rx-hero p{ color:#dee0e2; }
+html.rx-shell:not(.dark) .rx-hero p{ color:#313336; }
 html.rx-shell:not(.dark) .rx-hero img.rx-logo{ filter:invert(1); }
 html.rx-shell.dark .rx-slide>div,
 html.rx-shell:not(.dark) .rx-slide>div{ border-left-color:var(--gx-line-hi); }
 html.rx-shell.dark .rx-dots button{ border-color:rgba(255,255,255,.6); }
-html.rx-shell:not(.dark) .rx-dots button{ border-color:rgba(11,10,34,.55); }
+html.rx-shell:not(.dark) .rx-dots button{ border-color:rgba(19,23,26,.55); }
 html.rx-shell.dark .rx-dots button.on{ background:#fff; border-color:#fff; }
-html.rx-shell:not(.dark) .rx-dots button.on{ background:#0b0a22; border-color:#0b0a22; }
+html.rx-shell:not(.dark) .rx-dots button.on{ background:#13171a; border-color:#13171a; }
 
 /* ---------- Tombol utama: putih (Dark) / hitam (Light) ---------- */
 html.rx-shell.dark .rx-cta,
@@ -840,31 +818,31 @@ html.rx-shell:not(.dark) .rx-coins .rx-cta:hover{ background:var(--gx-btn-bg)!im
 
 /* ---------- Kartu fitur: kaca tipis berbingkai ---------- */
 html.rx-shell.dark .rx-q,
-html.rx-shell.dark .rx-f{ background:rgba(6,6,12,.74); border:1px solid rgba(255,255,255,.28); box-shadow:none; }
+html.rx-shell.dark .rx-f{ background:rgba(16,20,23,.74); border:1px solid rgba(255,255,255,.28); box-shadow:none; }
 html.rx-shell:not(.dark) .rx-q,
-html.rx-shell:not(.dark) .rx-f{ background:rgba(255,255,255,.8); border:1px solid rgba(255,255,255,.95); box-shadow:0 8px 24px rgba(60,50,150,.12); }
+html.rx-shell:not(.dark) .rx-f{ background:rgba(255,255,255,.8); border:1px solid rgba(255,255,255,.95); box-shadow:0 8px 24px rgba(62,64,68,.12); }
 html.rx-shell.dark .rx-q i,
 html.rx-shell:not(.dark) .rx-q i,
 html.rx-shell.dark .rx-f>i,
 html.rx-shell:not(.dark) .rx-f>i{ background:none; -webkit-background-clip:border-box; background-clip:border-box; -webkit-text-fill-color:currentColor; color:var(--gx-text); }
 html.rx-shell.dark .rx-q:hover,
-html.rx-shell.dark .rx-f:hover{ background:rgba(22,22,36,.86); border-color:rgba(255,255,255,.5); box-shadow:0 12px 28px rgba(0,0,0,.5); }
+html.rx-shell.dark .rx-f:hover{ background:rgba(25,29,32,.86); border-color:rgba(255,255,255,.5); box-shadow:0 12px 28px rgba(0,0,0,.5); }
 html.rx-shell:not(.dark) .rx-q:hover,
-html.rx-shell:not(.dark) .rx-f:hover{ background:#fff; border-color:#fff; box-shadow:0 14px 30px rgba(60,50,150,.2); }
+html.rx-shell:not(.dark) .rx-f:hover{ background:#fff; border-color:#fff; box-shadow:0 14px 30px rgba(62,64,68,.2); }
 html.rx-shell.dark .rx-q.on,
 html.rx-shell:not(.dark) .rx-q.on{ box-shadow:0 0 0 1px var(--gx-text); }
 
 /* kartu unggulan (PC): warna lembut per kartu seperti referensi */
-html.rx-shell.dark .rx-fgrid .rx-f:nth-child(5n+1){ background:linear-gradient(150deg,rgba(70,70,220,.42),rgba(6,6,14,.82)); }
-html.rx-shell.dark .rx-fgrid .rx-f:nth-child(5n+2){ background:linear-gradient(150deg,rgba(30,120,200,.42),rgba(6,6,14,.82)); }
-html.rx-shell.dark .rx-fgrid .rx-f:nth-child(5n+3){ background:linear-gradient(150deg,rgba(200,50,130,.38),rgba(6,6,14,.82)); }
-html.rx-shell.dark .rx-fgrid .rx-f:nth-child(5n+4){ background:linear-gradient(150deg,rgba(120,120,140,.36),rgba(6,6,14,.82)); }
-html.rx-shell.dark .rx-fgrid .rx-f:nth-child(5n){ background:linear-gradient(150deg,rgba(130,70,230,.4),rgba(6,6,14,.82)); }
-html.rx-shell:not(.dark) .rx-fgrid .rx-f:nth-child(5n+1){ background:linear-gradient(150deg,#dfe8ff,#ffffff); }
-html.rx-shell:not(.dark) .rx-fgrid .rx-f:nth-child(5n+2){ background:linear-gradient(150deg,#e6defc,#ffffff); }
-html.rx-shell:not(.dark) .rx-fgrid .rx-f:nth-child(5n+3){ background:linear-gradient(150deg,#fde1ee,#ffffff); }
-html.rx-shell:not(.dark) .rx-fgrid .rx-f:nth-child(5n+4){ background:linear-gradient(150deg,#e4e4ee,#ffffff); }
-html.rx-shell:not(.dark) .rx-fgrid .rx-f:nth-child(5n){ background:linear-gradient(150deg,#e9e0ff,#ffffff); }
+html.rx-shell.dark .rx-fgrid .rx-f:nth-child(5n+1){ background:linear-gradient(150deg,rgba(84,87,92,.42),rgba(16,20,23,.82)); }
+html.rx-shell.dark .rx-fgrid .rx-f:nth-child(5n+2){ background:linear-gradient(150deg,rgba(99,103,109,.42),rgba(16,20,23,.82)); }
+html.rx-shell.dark .rx-fgrid .rx-f:nth-child(5n+3){ background:linear-gradient(150deg,rgba(101,105,111,.38),rgba(16,20,23,.82)); }
+html.rx-shell.dark .rx-fgrid .rx-f:nth-child(5n+4){ background:linear-gradient(150deg,rgba(121,125,130,.36),rgba(16,20,23,.82)); }
+html.rx-shell.dark .rx-fgrid .rx-f:nth-child(5n){ background:linear-gradient(150deg,rgba(103,107,113,.4),rgba(16,20,23,.82)); }
+html.rx-shell:not(.dark) .rx-fgrid .rx-f:nth-child(5n+1){ background:linear-gradient(150deg,#e8e9eb,#ffffff); }
+html.rx-shell:not(.dark) .rx-fgrid .rx-f:nth-child(5n+2){ background:linear-gradient(150deg,#e4e5e8,#ffffff); }
+html.rx-shell:not(.dark) .rx-fgrid .rx-f:nth-child(5n+3){ background:linear-gradient(150deg,#ebecee,#ffffff); }
+html.rx-shell:not(.dark) .rx-fgrid .rx-f:nth-child(5n+4){ background:linear-gradient(150deg,#e5e7e9,#ffffff); }
+html.rx-shell:not(.dark) .rx-fgrid .rx-f:nth-child(5n){ background:linear-gradient(150deg,#e6e8ea,#ffffff); }
 
 /* ---------- Premium: cakrawala planet di sisi kanan ---------- */
 html.rx-shell.dark .rx-pc,
@@ -872,16 +850,11 @@ html.rx-shell.dark .rx-sb-prem{
   background:linear-gradient(90deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.45) 55%,rgba(0,0,0,.1) 100%), url('../img/galaxy-dark.jpg') 100% 100%/cover;
   border:1px solid rgba(255,255,255,.26);
 }
-html.rx-shell:not(.dark) .rx-pc,
-html.rx-shell:not(.dark) .rx-sb-prem{
-  background:linear-gradient(90deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.5) 55%,rgba(255,255,255,.1) 100%), url('../img/galaxy-light.jpg') 100% 100%/cover;
-  border:1px solid rgba(255,255,255,.95); box-shadow:0 8px 24px rgba(60,50,150,.14);
-}
 html.rx-shell:not(.dark) .rx-pc h3,
 html.rx-shell:not(.dark) .rx-sb-prem b,
-html.rx-shell:not(.dark) .rx-sb-prem i{ color:#0b0a22; }
+html.rx-shell:not(.dark) .rx-sb-prem i{ color:#13171a; }
 html.rx-shell:not(.dark) .rx-pc p,
-html.rx-shell:not(.dark) .rx-sb-prem p{ color:#2f2d57; }
+html.rx-shell:not(.dark) .rx-sb-prem p{ color:#313336; }
 html.rx-shell.dark .rx-pc .deco,
 html.rx-shell:not(.dark) .rx-pc .deco{ opacity:.18; }
 
@@ -896,7 +869,7 @@ html.dark .game-card{ border-color:rgba(255,255,255,.2); }
 html:not(.dark) .rx-card,
 html:not(.dark) .tool-card,
 html:not(.dark) .neo-card,
-html:not(.dark) .tool-panel{ border-color:rgba(255,255,255,.95); box-shadow:0 8px 24px rgba(60,50,150,.1); }
+html:not(.dark) .tool-panel{ border-color:rgba(255,255,255,.95); box-shadow:0 8px 24px rgba(62,64,68,.1); }
 
 /* judul ubin musik tidak terpotong per huruf */
 .rx-tile .tt{ overflow-wrap:break-word; word-break:normal; hyphens:manual; }
@@ -916,3 +889,15 @@ html #tool-dynamic-content{ color:var(--gx-text); }
 html #tool-dynamic-content #sw-d{ color:var(--gx-text); -webkit-text-fill-color:var(--gx-text); text-shadow:0 0 18px var(--gx-glow); letter-spacing:.02em; }
 html #tool-dynamic-content .stat{ background:var(--gx-card); border-color:var(--gx-line-hi); color:var(--gx-text); box-shadow:none; }
 html #tool-dynamic-content .stat .muted{ color:var(--gx-mut); }
+
+/* ---------- Ryntax Cloud: tombol & tile terbaca jelas ---------- */
+html #cl-up.rt-btn.primary{
+  background:var(--gx-grad,linear-gradient(135deg,#73777d,#7a7e84))!important;
+  color:#fff!important; -webkit-text-fill-color:#fff!important; border-color:transparent;
+  box-shadow:0 6px 20px var(--gx-glow,rgba(115,119,125,.35));
+}
+html #cl-up.rt-btn.primary i{ color:#fff!important; -webkit-text-fill-color:#fff!important; }
+html #cl-folder.rt-btn{ color:var(--gx-text); -webkit-text-fill-color:var(--gx-text); }
+html .cl-grid .rt-tile h4{ color:var(--gx-text); }
+html .cl-grid .rt-tile small{ color:var(--gx-mut); }
+html .cl-grid .rt-tile-foot .rt-chip{ min-height:34px; }

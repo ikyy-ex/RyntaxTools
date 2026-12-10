@@ -1,6 +1,6 @@
 /* Edit Profil - tampilan profesional (mengikuti tema Galaxy/Monochrome lewat variabel --gx-*) */
 .rt-modal:has(.ep){padding:0!important;width:min(440px,94vw);max-height:92dvh;border-radius:24px;overflow-y:auto;overscroll-behavior:contain}
-.ep{position:relative;padding:26px 22px 22px;--epa:var(--gx-a2,#7c3aed);--epb:var(--gx-a1,#2f6df0);--ept:var(--gx-text,#f3f1ff);--epm:var(--gx-mut,#bdb7e0);--epl:var(--gx-line,rgba(150,130,255,.25));--epi:var(--gx-input,rgba(8,6,24,.72));color:var(--ept)}
+.ep{position:relative;padding:26px 22px 22px;--epa:var(--gx-a2,#5e6268);--epb:var(--gx-a1,#666a70);--ept:var(--gx-text,#f3f4f5);--epm:var(--gx-mut,#bec1c5);--epl:var(--gx-line,rgba(151,155,161,.25));--epi:var(--gx-input,rgba(17,21,24,.72));color:var(--ept)}
 .ep::before{content:"";position:absolute;left:0;right:0;top:0;height:96px;border-radius:24px 24px 0 0;background:linear-gradient(135deg,var(--epb),var(--epa));opacity:.22;pointer-events:none;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
 .ep-x{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;border:1px solid var(--epl);background:var(--epi);color:var(--epm);display:grid;place-items:center;cursor:pointer;font-size:.95rem;transition:transform .2s,color .2s}
 .ep-x:active{transform:scale(.9)}.ep-x:hover{color:var(--ept)}
@@ -28,7 +28,7 @@
 .ep .ep-in textarea{resize:none;line-height:1.5;min-height:84px}
 .ep-in.ep-ta{align-items:flex-start}.ep-in.ep-ta>i{margin-top:16px}
 .ep .ep-in input::placeholder,.ep .ep-in textarea::placeholder{color:var(--epm);opacity:.6}
-.ep-err{min-height:18px;margin:-4px 2px 8px;font-size:.8rem;color:#f87171}
+.ep-err{min-height:18px;margin:-4px 2px 8px;font-size:.8rem;color:#9b9fa4}
 .ep-act{display:flex;gap:10px}
 .ep-btn{height:50px;border-radius:14px;border:0;font:inherit;font-weight:700;font-size:.95rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,filter .2s}
 .ep-btn:active{transform:scale(.97)}

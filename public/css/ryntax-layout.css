@@ -5,7 +5,7 @@
    ===================================================================== */
 html.rx-shell{
   --rx-bg:#000; --rx-card:#0b0b0c; --rx-card2:#141416; --rx-line:rgba(255,255,255,.16); --rx-line2:rgba(255,255,255,.34);
-  --rx-text:#f6f6f7; --rx-mut:#a6a6ad; --rx-white:#fff; --rx-top:64px; --rx-side:262px;
+  --rx-text:#f6f6f7; --rx-mut:#a8acb1; --rx-white:#fff; --rx-top:64px; --rx-side:262px;
   background:var(--rx-bg);
 }
 html.rx-shell body{background:var(--rx-bg); color:var(--rx-text); font-family:Outfit,'Space Grotesk',system-ui,sans-serif; padding-bottom:0}
@@ -26,7 +26,7 @@ html.rx-shell button{font-family:inherit}
 .rx-brand b{display:block; font-style:italic; font-weight:800; font-size:1.18rem; line-height:1.1; letter-spacing:.2px; white-space:nowrap}
 .rx-brand small{display:block; color:var(--rx-mut); font-size:.78rem; white-space:nowrap}
 .rx-grow{flex:1}
-.rx-badge{position:absolute; top:3px; right:2px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#e5253d; color:#fff; font:700 .68rem/18px Outfit,sans-serif; text-align:center}
+.rx-badge{position:absolute; top:3px; right:2px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#5d6167; color:#fff; font:700 .68rem/18px Outfit,sans-serif; text-align:center}
 .rx-nav-d,.rx-search-d,.rx-avatar,.rx-sep{display:none}
 
 /* ---------- Banner ---------- */
@@ -67,13 +67,13 @@ html.rx-shell button{font-family:inherit}
 .rx-find{display:flex; align-items:center; gap:10px; margin-top:12px; padding:0 14px; height:46px; border-radius:999px; border:1px solid var(--rx-line); background:rgba(255,255,255,.05)}
 .rx-find i{color:var(--rx-mut)}
 .rx-find input{flex:1; min-width:0; height:100%; border:0; outline:0; background:transparent; color:var(--rx-text); font:inherit; font-size:.95rem}
-.rx-find input::placeholder{color:#7d7d85}
+.rx-find input::placeholder{color:#7d8186}
 .rx-chips{display:flex; gap:8px; margin-top:12px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none}
 .rx-chips::-webkit-scrollbar{display:none}
 .rx-chip{flex:none; display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:999px; border:1px solid var(--rx-line); background:transparent; color:var(--rx-text); font-weight:600; font-size:.88rem; cursor:pointer}
 .rx-chip.on{background:#fff; color:#000; border-color:#fff}
-.rx-chip .rx-flag{width:20px; height:20px; border-radius:50%; background:linear-gradient(#e5253d 50%,#fff 50%); border:1px solid #444}
-.rx-chip .rx-globe{width:20px; height:20px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#8ec5ff,#1c4fa8 70%)}
+.rx-chip .rx-flag{width:20px; height:20px; border-radius:50%; background:linear-gradient(#5d6167 50%,#fff 50%); border:1px solid #444}
+.rx-chip .rx-globe{width:20px; height:20px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#bcbfc3,#474a4e 70%)}
 .rx-chip.d-only{display:none}
 .rx-tiles{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:12px}
 .rx-tile{position:relative; width:100%; min-width:0; height:auto; aspect-ratio:1/1.2; padding:0; overflow:hidden; border-radius:14px; border:1px solid var(--rx-line); color:#fff; text-align:left; cursor:pointer; background:var(--g,#222)}
@@ -81,7 +81,7 @@ html.rx-shell button{font-family:inherit}
 .rx-tile::after{content:''; position:absolute; inset:0; background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.82))}
 .rx-tile .ic{position:absolute; left:0; right:0; top:22%; text-align:center; font-size:2.2rem; opacity:.92; z-index:1}
 .rx-tile .tt{position:absolute; left:7px; bottom:8px; right:7px; z-index:2; font-weight:700; font-size:.72rem; line-height:1.15; overflow-wrap:break-word; padding-bottom:30px}
-.rx-tile .tt small{display:block; margin-top:2px; font-weight:400; font-size:.7rem; color:#d0d0d6}
+.rx-tile .tt small{display:block; margin-top:2px; font-weight:400; font-size:.7rem; color:#d1d3d7}
 .rx-tile .pl{position:absolute; right:7px; bottom:7px; z-index:2; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,.75); border:1px solid rgba(255,255,255,.6); font-size:.8rem}
 .rx-tile.d-only{display:none}
 .rx-tile:hover .pl{background:#fff; color:#000}
@@ -308,7 +308,7 @@ html.rx-shell.dark{color-scheme:dark}
    ===================================================================== */
 html.rx-shell:not(.dark){
   --rx-bg:#fff; --rx-card:#f6f6f7; --rx-card2:#ececee; --rx-line:rgba(0,0,0,.14); --rx-line2:rgba(0,0,0,.3);
-  --rx-text:#0b0b0c; --rx-mut:#5b5b64; --rx-white:#0b0b0c;
+  --rx-text:#0b0b0c; --rx-mut:#585c62; --rx-white:#0b0b0c;
 }
 html.rx-shell:not(.dark) .rx-top{background:rgba(255,255,255,.94)}
 html.rx-shell:not(.dark) .rx-ibtn:hover,html.rx-shell:not(.dark) .rx-ibtn:focus-visible{background:rgba(0,0,0,.07)}
@@ -319,7 +319,7 @@ html.rx-shell:not(.dark) .rx-hero img.rx-logo,html.rx-shell:not(.dark) .rx-pc im
 /* kartu gelap yang dipertahankan */
 html.rx-shell:not(.dark) .rx-hero,html.rx-shell:not(.dark) .rx-pc,html.rx-shell:not(.dark) .rx-tile,html.rx-shell:not(.dark) .rx-sb-prem{color:#f6f6f7}
 html.rx-shell:not(.dark) .rx-hero .rx-cta,html.rx-shell:not(.dark) .rx-pc .rx-cta,html.rx-shell:not(.dark) .rx-sb-prem .rx-cta{background:#fff; color:#000}
-html.rx-shell:not(.dark) .rx-hero p,html.rx-shell:not(.dark) .rx-hero .rx-mut{color:#b8b8c0}
+html.rx-shell:not(.dark) .rx-hero p,html.rx-shell:not(.dark) .rx-hero .rx-mut{color:#babdc1}
 html.rx-shell:not(.dark) .rx-dots button{border-color:rgba(255,255,255,.6)}
 html.rx-shell:not(.dark) .rx-dots button.on{background:#fff; border-color:#fff}
 html.rx-shell:not(.dark) .rx-cta{background:var(--rx-white); color:#fff}
@@ -331,7 +331,7 @@ html.rx-shell:not(.dark) .rx-card{background:linear-gradient(180deg,#fff,#f4f4f6
 html.rx-shell:not(.dark) .rx-pill{background:rgba(0,0,0,.06)}
 html.rx-shell:not(.dark) .rx-pill:hover{background:rgba(0,0,0,.12)}
 html.rx-shell:not(.dark) .rx-find,html.rx-shell:not(.dark) .rx-search-d{background:rgba(0,0,0,.04)}
-html.rx-shell:not(.dark) .rx-find input::placeholder{color:#8a8a92}
+html.rx-shell:not(.dark) .rx-find input::placeholder{color:#8b8f94}
 html.rx-shell:not(.dark) .rx-chip.on{background:#000; color:#fff; border-color:#000}
 /* mini player & navigasi bawah */
 html.rx-shell:not(.dark) .rx-mini{background:rgba(255,255,255,.97); box-shadow:0 8px 28px rgba(0,0,0,.14)}
@@ -340,7 +340,7 @@ html.rx-shell:not(.dark) .rx-mini .bar i{background:#000}
 html.rx-shell:not(.dark) .rx-mc{color:#0b0b0c}
 html.rx-shell:not(.dark) .rx-mc.big{background:#000; color:#fff}
 html.rx-shell:not(.dark) .rx-bnav{background:rgba(255,255,255,.97)}
-html.rx-shell:not(.dark) .rx-bnav a{color:#52525b}
+html.rx-shell:not(.dark) .rx-bnav a{color:#505358}
 html.rx-shell:not(.dark) .rx-bnav a.active{color:#000}
 html.rx-shell:not(.dark) .rx-bnav a.active::before{background:#000}
 html.rx-shell:not(.dark) #rx-mnav a.active svg{stroke:#000}
@@ -362,7 +362,7 @@ html.rx-shell:not(.dark) .rt-side-item.active,html.rx-shell:not(.dark) .rt-drawe
   html.rx-shell:not(.dark) .rx-f:hover{background:rgba(0,0,0,.07)}
   html.rx-shell:not(.dark) .rx-ph button{background:rgba(0,0,0,.08); color:#000}
   html.rx-shell:not(.dark) .rx-np .cv{background:#111}
-  html.rx-shell:not(.dark) .rx-seek{color:#52525b}
+  html.rx-shell:not(.dark) .rx-seek{color:#505358}
   html.rx-shell:not(.dark) .rx-seek .tr{background:rgba(0,0,0,.15)}
   html.rx-shell:not(.dark) .rx-seek .tr i,html.rx-shell:not(.dark) .rx-seek .tr i::after{background:#000}
   html.rx-shell:not(.dark) .rx-ctl .rx-mc.on{color:#000; text-shadow:none}
@@ -373,7 +373,7 @@ html.rx-shell:not(.dark) .rt-side-item.active,html.rx-shell:not(.dark) .rt-drawe
   html.rx-shell:not(.dark) .rx-coins .rx-cta:hover{background:#000; color:#fff}
   html.rx-shell:not(.dark) .rx-foot{background:rgba(255,255,255,.97)}
   html.rx-shell:not(.dark) .rx-foot .soc a{color:#000}
-  html.rx-shell:not(.dark) .rx-foot .cp{color:#52525b}
+  html.rx-shell:not(.dark) .rx-foot .cp{color:#505358}
 }
 
 
