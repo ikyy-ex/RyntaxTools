@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#05030f">
+    <meta name="theme-color" content="#181C1F">
     <title>Ryntax Tools - Platform Utilitas Modern</title>
     <!-- ===== RYNTAX TOOLS: SEO & IDENTITAS SITUS ===== -->
     <meta name="description" content="Ryntax Tools adalah platform utilitas digital modern yang menyediakan berbagai tools online, AI, produktivitas, hiburan, dan game dalam satu tempat.">
@@ -71,12 +71,8 @@
 
     <!-- ===== RYNTAX UPGRADE: libraries & early theme ===== -->
     <script>
-      // Tema default gelap (dark) sejak awal untuk menghindari flash; simpan pilihan pengguna.
-      try {
-        var __th = localStorage.getItem('rtyn-theme');
-        if (__th === 'light') document.documentElement.classList.remove('dark');
-        else document.documentElement.classList.add('dark');
-      } catch (e) { document.documentElement.classList.add('dark'); }
+      // Tema Dark Charcoal Monochrome selalu aktif (tidak ada lagi pilihan terang/gelap).
+      document.documentElement.classList.add('dark');
     </script>
 
     <script>
@@ -97,24 +93,25 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.1/beautify-css.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 
-    <link rel="stylesheet" href="css/style.css?v=20261206-au4">
-    <link rel="stylesheet" href="css/ryntax-layout.css?v=20261208-fg3">
-    <link rel="stylesheet" href="css/rx-galaxy.css?v=20261206-gx4">
-    <link rel="stylesheet" href="css/rx-navfx.css?v=20261206-nx3">
+    <link rel="stylesheet" href="css/style.css?v=20261206-au4-cc1">
+    <link rel="stylesheet" href="css/ryntax-layout.css?v=20261208-fg3-cc1">
+    <link rel="stylesheet" href="css/rx-galaxy.css?v=20261206-gx4-cc1">
+    <link rel="stylesheet" href="css/rx-navfx.css?v=20261206-nx3-cc1">
     <link rel="stylesheet" href="css/rx-smooth.css?v=20261206-sm2">
-    <link rel="stylesheet" href="css/rx-profile.css?v=20261209-ep1">
+    <link rel="stylesheet" href="css/rx-profile.css?v=20261209-ep1-cc1">
     <link rel="stylesheet" href="css/rx-shop-fx.css?v=20261209-dice1">
+    <link rel="stylesheet" href="css/rx-charcoal.css?v=20261210-cc1">
 
 </head>
 <body>
 
     <!-- Animasi pembuka: Loading (langit bintang + warp) -> Sambutan -> Web (langit bintang yang sama) -->
-    <script src="js/rx-notif.js?v=20261210-nt13"></script>
+    <script src="js/rx-notif.js?v=20261210-nt14-cc1"></script>
     <script src="js/rx-shop-fx.js?v=20261209-dice1"></script>
-    <script src="js/sky.js?v=20261203-sky1"></script>
+    <script src="js/sky.js?v=20261203-sky1-cc1"></script>
     <div id="rt-loader" role="status" aria-label="Memuat RyntaxTools">
         <style>
-            #rt-loader{position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 42%,#1a1250 0%,#0a0624 62%,#03010c 100%);overflow:hidden;transition:opacity .55s ease,visibility .55s;animation:rtl-failsafe 0s 14s forwards;cursor:pointer}
+            #rt-loader{position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 42%,#1c2023 0%,#121619 62%,#0e1215 100%);overflow:hidden;transition:opacity .55s ease,visibility .55s;animation:rtl-failsafe 0s 14s forwards;cursor:pointer}
             #rt-loader.done{opacity:0;visibility:hidden}
             #rt-loader canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:.5}
             #rt-loader .rtl-grid{position:absolute;inset:0;pointer-events:none;opacity:0;animation:rtlFadeIn .9s .05s ease forwards;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:38px 38px;-webkit-mask-image:radial-gradient(ellipse at 50% 42%,#000 0%,transparent 70%);mask-image:radial-gradient(ellipse at 50% 42%,#000 0%,transparent 70%)}
@@ -130,14 +127,14 @@
             #rt-loader .rtl-comet{filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 14px rgba(255,255,255,.7));animation:rtlOut .25s 1.8s ease forwards}
             #rt-loader .rtl-comet path{fill:none;stroke:#fff;stroke-width:11;stroke-linecap:round;stroke-dasharray:.05 1;stroke-dashoffset:.05;animation:rtlComet 1.5s .25s cubic-bezier(.5,0,.3,1) forwards}
             #rt-loader .rtl-anchors{animation:rtlGuide 2.3s .3s ease forwards;opacity:0}
-            #rt-loader .rtl-anc{fill:#0a0624;stroke:#fff;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:rtlPop .35s backwards}
+            #rt-loader .rtl-anc{fill:#121619;stroke:#fff;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:rtlPop .35s backwards}
             #rt-loader .rtl-fill{fill:#fff;opacity:0;transform-box:fill-box;transform-origin:center;animation:rtlFill .8s 1.6s ease forwards;filter:drop-shadow(0 0 16px rgba(255,255,255,.25))}
             #rt-loader .rtl-name{margin-top:clamp(14px,3vh,26px);font-weight:800;font-size:clamp(1.7rem,7.4vw,2.5rem);letter-spacing:.06em;color:#fff;opacity:0;animation:rtlUp .8s 2.55s cubic-bezier(.22,1,.36,1) forwards}
-            #rt-loader .rtl-name i{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:0;color:#cfd2d8;margin-left:.15em}
+            #rt-loader .rtl-name i{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:0;color:#d2d4d8;margin-left:.15em}
             #rt-loader .rtl-uline{width:64px;height:2px;margin:12px auto 10px;background:linear-gradient(90deg,transparent,#fff,transparent);transform:scaleX(0);opacity:0;animation:rtlLine .7s 3s ease forwards}
-            #rt-loader .rtl-tag{font:600 .72rem 'Space Grotesk',system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#9ca0aa;opacity:0;animation:rtlUp .8s 3.2s cubic-bezier(.22,1,.36,1) forwards}
+            #rt-loader .rtl-tag{font:600 .72rem 'Space Grotesk',system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#a2a6ab;opacity:0;animation:rtlUp .8s 3.2s cubic-bezier(.22,1,.36,1) forwards}
             #rt-loader.zoom .rtl-name,#rt-loader.zoom .rtl-uline,#rt-loader.zoom .rtl-tag{animation:none;opacity:0;transition:opacity .2s}
-            #rt-loader .rtl-load{position:absolute;left:0;right:0;bottom:9%;display:flex;flex-direction:column;align-items:center;gap:8px;color:#8b8f99;font:600 .66rem 'Space Grotesk',system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;transition:opacity .5s}
+            #rt-loader .rtl-load{position:absolute;left:0;right:0;bottom:9%;display:flex;flex-direction:column;align-items:center;gap:8px;color:#8f9399;font:600 .66rem 'Space Grotesk',system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;transition:opacity .5s}
             #rt-loader.show .rtl-load,#rt-loader.zoom .rtl-load{opacity:0}
             #rt-loader .rtl-line{width:min(180px,50vw);height:2px;background:rgba(255,255,255,.12);overflow:hidden;border-radius:2px}
             #rt-loader .rtl-line i{display:block;height:100%;width:0;background:#fff}
@@ -222,7 +219,6 @@
     <header>
         <div class="logo-btn">RyntaxTools</div>
         <div class="header-actions">
-            <button class="icon-btn" onclick="window.RT&&RT.theme.toggle()"><i class="fas fa-moon"></i></button>
             <button class="icon-btn has-badge" onclick="alert('Tidak ada notifikasi baru')">
                 <i class="fas fa-bell"></i>
                 <span class="badge">9+</span>
@@ -278,7 +274,7 @@
                 <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px;">
                     <div class="avatar" style="background: var(--black);"><i class="fas fa-cog"></i></div>
                     <div>
-                        <h3 style="font-family: var(--font-head);">RyntaxTools <i class="fas fa-check-circle" style="color: #3b82f6; font-size: 0.9rem;"></i></h3>
+                        <h3 style="font-family: var(--font-head);">RyntaxTools <i class="fas fa-check-circle" style="color: #787c82; font-size: 0.9rem;"></i></h3>
                         <p style="font-size: 0.8rem; background: var(--yellow); border: var(--border-thin); padding: 5px 10px; border-radius: var(--radius-md); margin-top: 5px;">Suatu hari, kamu akan berterima kasih pada dirimu sendiri.</p>
                     </div>
                 </div>
@@ -289,7 +285,7 @@
                         <div class="info-value" style="font-size: 1rem;">1,248</div>
                     </div>
                     <div class="info-card" style="padding: 10px;">
-                        <div class="info-header"><i class="fas fa-circle" style="color: #22c55e; font-size: 0.6rem;"></i> ONLINE</div>
+                        <div class="info-header"><i class="fas fa-circle" style="color: #888c92; font-size: 0.6rem;"></i> ONLINE</div>
                         <div class="info-value" style="font-size: 1rem;">12</div>
                     </div>
                 </div>
@@ -371,7 +367,7 @@
                     
                     <div style="margin-top: 20px; border-top: var(--border-thin); padding-top: 20px;">
                         <label>Hasil</label>
-                        <div style="background: #f1f5f9; border: var(--border-thin); border-radius: var(--radius-md); padding: 15px; min-height: 80px; font-family: monospace;">
+                        <div style="background: #f4f5f6; border: var(--border-thin); border-radius: var(--radius-md); padding: 15px; min-height: 80px; font-family: monospace;">
                             Menunggu input...
                         </div>
                     </div>
@@ -406,7 +402,6 @@
             <div class="chat-header">
                 <h2>Chat</h2>
                 <div style="display: flex; gap: 10px;">
-                    <button class="icon-btn" style="background: var(--white); border: var(--border-thin);"><i class="fas fa-sun"></i></button>
                     <button class="icon-btn" style="background: var(--white); border: var(--border-thin);"><i class="fas fa-search"></i></button>
                 </div>
             </div>
@@ -428,7 +423,7 @@
                         <img src="https://ui-avatars.com/api/?name=Admin&background=000&color=fff" alt="Admin">
                     </div>
                     <div>
-                        <h3 style="font-family: var(--font-head); font-size: 1.1rem;">Admin <i class="fas fa-check-circle" style="color: #3b82f6; font-size: 0.8rem;"></i></h3>
+                        <h3 style="font-family: var(--font-head); font-size: 1.1rem;">Admin <i class="fas fa-check-circle" style="color: #787c82; font-size: 0.8rem;"></i></h3>
                         <p style="font-size: 0.8rem;">Admin • login untuk chat</p>
                     </div>
                 </div>
@@ -464,10 +459,6 @@
             <div class="menu-list">
                 <div class="menu-item" onclick="alert('Pengaturan akan dibuka')">
                     <div class="left"><i class="fas fa-cog"></i> Pengaturan Akun</div>
-                    <i class="fas fa-chevron-right"></i>
-                </div>
-                <div class="menu-item" onclick="window.RT&&RT.theme.toggle()">
-                    <div class="left"><i class="fas fa-palette"></i> Tema Tampilan</div>
                     <i class="fas fa-chevron-right"></i>
                 </div>
                 <div class="menu-item" onclick="alert('Riwayat kosong')">
@@ -519,15 +510,15 @@
 <script src="js/games-baru.js?v=20261208-bil6"></script>
 <script src="js/landscape.js?v=20261208-land2"></script>
 <script src="js/game-uno.js?v=20261208-uno5"></script>
-<script src="js/fitur.js?v=20261210-ludofx1"></script>
-<script src="js/game-invite.js?v=20261209-inv6"></script>
-<script src="js/keamanan.js?v=20261202-ux2"></script>
+<script src="js/fitur.js?v=20261210-ludofx1-cc1"></script>
+<script src="js/game-invite.js?v=20261209-inv6-cc1"></script>
+<script src="js/keamanan.js?v=20261202-ux2-cc1"></script>
 <script src="js/native-feel.js?v=20261206-nf5"></script>
-<script src="js/rx-save.js?v=20261206-sv2"></script>
-<script src="js/ryntax-layout.js?v=20261208-nav4"></script>
-<script src="js/rx-navfx.js?v=20261206-nx3"></script>
+<script src="js/rx-save.js?v=20261206-sv2-cc1"></script>
+<script src="js/ryntax-layout.js?v=20261208-nav4-cc1"></script>
+<script src="js/rx-navfx.js?v=20261206-nx3-cc1"></script>
 <script src="js/rx-mono.js?v=20261205-mono1"></script>
-<script src="js/rx-gate.js?v=20261206-gate2"></script>
+<script src="js/rx-gate.js?v=20261210-gate3-cc1"></script>
 <script src="js/rx-immersive.js?v=20261208-im1"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
@@ -541,7 +532,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   });
 }
 </script>
-<script type="module" src="js/voice-chat.js?v=20261202-mickiri"></script>
+<script type="module" src="js/voice-chat.js?v=20261202-mickiri-cc1"></script>
 
 
 
@@ -583,7 +574,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 
 
 <!-- RYNTAX AUTH — Supabase (daftar/masuk dengan kode OTP email) -->
-<script type="module" src="js/supabase-auth.js?v=20261206-au4"></script>
+<script type="module" src="js/supabase-auth.js?v=20261206-au4-cc1"></script>
 <!-- RYNTAX COMMUNITY CENTER — SUPABASE INTEGRATION -->
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -662,16 +653,16 @@ async function loadBlocked() {
 (function(){
   const st=document.createElement("style");
   st.textContent=`
-  .sbd-back{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,14,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:sbdFade .18s ease}
-  .sbd-card{width:100%;max-width:360px;border-radius:22px;padding:26px 22px 20px;text-align:center;color:var(--rt-text,#fff);background:linear-gradient(180deg,rgba(30,38,62,.98),rgba(15,20,36,.98));border:1px solid var(--rt-line2,rgba(148,163,255,.28));box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03) inset;animation:sbdPop .22s cubic-bezier(.2,.9,.3,1.2)}
+  .sbd-back{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,20,23,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:sbdFade .18s ease}
+  .sbd-card{width:100%;max-width:360px;border-radius:22px;padding:26px 22px 20px;text-align:center;color:var(--rt-text,#fff);background:linear-gradient(180deg,rgba(37,40,43,.98),rgba(23,27,30,.98));border:1px solid var(--rt-line2,rgba(171,174,179,.28));box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03) inset;animation:sbdPop .22s cubic-bezier(.2,.9,.3,1.2)}
   .sbd-ico{width:58px;height:58px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem}
-  .sbd-ico.ok{background:rgba(34,197,94,.15);color:#4ade80;box-shadow:0 0 0 6px rgba(34,197,94,.08)}
-  .sbd-ico.err{background:rgba(239,68,68,.15);color:#f87171;box-shadow:0 0 0 6px rgba(239,68,68,.08)}
-  .sbd-ico.info{background:rgba(56,189,248,.15);color:#38bdf8;box-shadow:0 0 0 6px rgba(56,189,248,.08)}
+  .sbd-ico.ok{background:rgba(136,140,146,.15);color:#a9acb1;box-shadow:0 0 0 6px rgba(136,140,146,.08)}
+  .sbd-ico.err{background:rgba(117,121,127,.15);color:#9b9fa4;box-shadow:0 0 0 6px rgba(117,121,127,.08)}
+  .sbd-ico.info{background:rgba(158,162,167,.15);color:#9ea2a7;box-shadow:0 0 0 6px rgba(158,162,167,.08)}
   .sbd-title{font-size:1.05rem;font-weight:700;margin:0 0 6px}
-  .sbd-msg{font-size:.88rem;line-height:1.5;color:var(--rt-muted,#a1a1aa);margin:0;white-space:pre-wrap;word-break:break-word}
-  .sbd-detail{margin-top:12px;text-align:left;font-size:.72rem;color:var(--rt-faint,#71717a);background:rgba(0,0,0,.28);border-radius:10px;padding:8px 10px;word-break:break-word}
-  .sbd-btn{margin-top:18px;width:100%;border:0;border-radius:14px;padding:12px;font-weight:700;font-size:.92rem;color:#fff;cursor:pointer;background:linear-gradient(135deg,#0ea5e9,#6366f1);box-shadow:0 8px 20px rgba(99,102,241,.35)}
+  .sbd-msg{font-size:.88rem;line-height:1.5;color:var(--rt-muted,#a4a8ad);margin:0;white-space:pre-wrap;word-break:break-word}
+  .sbd-detail{margin-top:12px;text-align:left;font-size:.72rem;color:var(--rt-faint,#707479);background:rgba(0,0,0,.28);border-radius:10px;padding:8px 10px;word-break:break-word}
+  .sbd-btn{margin-top:18px;width:100%;border:0;border-radius:14px;padding:12px;font-weight:700;font-size:.92rem;color:#fff;cursor:pointer;background:linear-gradient(135deg,#7f8388,#73777d);box-shadow:0 8px 20px rgba(115,119,125,.35)}
   .sbd-btn:active{transform:scale(.98)}
   @keyframes sbdFade{from{opacity:0}to{opacity:1}}
   @keyframes sbdPop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}`;
@@ -713,12 +704,12 @@ function notice(msg) {
 function shell(sec) {
   sec.innerHTML = `
     <div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
-      <div><h2><i class="fas fa-comments" style="color:#7dd3fc"></i> Community Center</h2>
+      <div><h2><i class="fas fa-comments" style="color:#bfc2c6"></i> Community Center</h2>
       <p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Diskusi, teman, dan reputasi komunitas</p></div>
       <div id="sb-account"></div>
     </div>
-    <div class="rt-card" id="sb-status" style="display:none;font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid #22c55e">
-      <i class="fas fa-plug-circle-check" style="color:#4ade80"></i> Menghubungkan ke Supabase…
+    <div class="rt-card" id="sb-status" style="display:none;font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid #888c92">
+      <i class="fas fa-plug-circle-check" style="color:#a9acb1"></i> Menghubungkan ke Supabase…
     </div>
     <div class="rt-chip-row" style="margin-bottom:14px">
       <button class="rt-chip active" data-sb-tab="chat">Global Chat</button>
@@ -834,7 +825,7 @@ async function renderChat(sec) {
     .gc-av button{border:0;background:none;padding:0;cursor:pointer;display:block}
     .gc-bub{position:relative;max-width:min(78%,300px);min-width:64px;padding:5px 8px 4px;border-radius:4px 14px 14px 14px;background:var(--rt-surface2,rgba(255,255,255,.08));border:1px solid var(--rt-line,rgba(255,255,255,.08));font-size:.88rem;line-height:1.4;word-break:break-word;overflow-wrap:anywhere}
     .gc-row.cont:not(.mine) .gc-bub{border-radius:14px}
-    .gc-row.mine .gc-bub{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border-color:transparent;border-radius:14px 4px 14px 14px}
+    .gc-row.mine .gc-bub{background:linear-gradient(135deg,#7f8388,#73777d);color:#fff;border-color:transparent;border-radius:14px 4px 14px 14px}
     .gc-row.mine.cont .gc-bub{border-radius:14px}
     .gc-name{display:block;font-size:.76rem;font-weight:700;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .gc-txt{white-space:pre-wrap}
@@ -855,7 +846,7 @@ async function renderChat(sec) {
     .gc-prev button{border:0;background:none;color:inherit;cursor:pointer;font-size:1rem;padding:4px 6px}
     .gc-in{display:flex;gap:8px;align-items:center}
     .gc-attach{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;cursor:pointer;border:1px solid var(--rt-line,rgba(255,255,255,.14));background:rgba(127,127,127,.12)}
-    .gc-send{width:42px;height:42px;border-radius:50%;border:0;flex-shrink:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:grid;place-items:center;font-size:1rem}
+    .gc-send{width:42px;height:42px;border-radius:50%;border:0;flex-shrink:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#7f8388,#73777d);display:grid;place-items:center;font-size:1rem}
     .gc-send:disabled{opacity:.55}
     .gc-lb{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);overflow:hidden}
     .gc-lb img{width:100%;height:100%;object-fit:contain;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .12s ease-out;cursor:zoom-in}
@@ -867,8 +858,8 @@ async function renderChat(sec) {
     .gc-row.mine .gc-bub.press{transform:scale(.96);filter:brightness(.85)}
     .sbd-row{display:flex;gap:10px;margin-top:18px}
     .sbd-row .sbd-btn{margin-top:0;flex:1}
-    .sbd-btn.ghost{background:rgba(148,163,255,.12);box-shadow:none;border:1px solid var(--rt-line2,rgba(148,163,255,.28))}
-    .sbd-btn.danger{background:linear-gradient(135deg,#f43f5e,#dc2626);box-shadow:0 8px 20px rgba(220,38,38,.35)}
+    .sbd-btn.ghost{background:rgba(171,174,179,.12);box-shadow:none;border:1px solid var(--rt-line2,rgba(171,174,179,.28))}
+    .sbd-btn.danger{background:linear-gradient(135deg,#777b81,#595c62);box-shadow:0 8px 20px rgba(89,92,98,.35)}
   </style>
   <div class="rt-card gc-wrap">
       <div id="sb-messages" class="gc-list"></div>
@@ -1071,23 +1062,23 @@ async function renderFriends(sec) {
   const PROF="username,display_name";
   body.innerHTML=`<style>
     .fr-dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex-shrink:0;border:2px solid rgba(255,255,255,.18)}
-    .fr-dot.on{background:#22c55e;border-color:#0b3d1f;box-shadow:0 0 0 3px rgba(34,197,94,.22),0 0 10px #22c55e;animation:frPulse 1.8s ease-in-out infinite}
-    .fr-dot.off{background:#6b7280}
-    @keyframes frPulse{50%{box-shadow:0 0 0 5px rgba(34,197,94,.08),0 0 14px #22c55e}}
+    .fr-dot.on{background:#888c92;border-color:#292c2f;box-shadow:0 0 0 3px rgba(136,140,146,.22),0 0 10px #888c92;animation:frPulse 1.8s ease-in-out infinite}
+    .fr-dot.off{background:#6f7379}
+    @keyframes frPulse{50%{box-shadow:0 0 0 5px rgba(136,140,146,.08),0 0 14px #888c92}}
     .fr-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rt-line,rgba(255,255,255,.1))}
     .fr-row:last-child{border-bottom:0}
     .fr-av{position:relative;flex-shrink:0}
     .fr-av .fr-dot{position:absolute;right:-2px;bottom:-2px}
     .fr-name{font-weight:600;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .fr-sub{font-size:.72rem;display:flex;align-items:center;gap:6px;margin-top:2px}
-    .fr-tag.on{color:#4ade80;font-weight:700}.fr-tag.off{color:var(--rt-muted,#9ca3af)}
+    .fr-tag.on{color:#a9acb1;font-weight:700}.fr-tag.off{color:var(--rt-muted,#a4a8ad)}
     .fr-btn{border:1px solid var(--rt-line,rgba(255,255,255,.18));background:rgba(255,255,255,.05);color:inherit;border-radius:999px;padding:6px 12px;font-size:.76rem;font-weight:600;cursor:pointer;flex-shrink:0}
-    .fr-btn.ok{background:linear-gradient(135deg,#22c55e,#16a34a);border-color:transparent;color:#fff}
-    .fr-btn.no{color:#f87171;border-color:rgba(248,113,113,.4)}
+    .fr-btn.ok{background:linear-gradient(135deg,#888c92,#6c7076);border-color:transparent;color:#fff}
+    .fr-btn.no{color:#9b9fa4;border-color:rgba(155,159,164,.4)}
     .fr-btn:disabled{opacity:.5}
-    .fr-count{font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:999px;background:rgba(34,197,94,.14);color:#4ade80;margin-left:8px}
-    .fr-badge{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#ef4444;color:#fff;margin-left:8px}
-    .fr-empty{color:var(--rt-muted,#9ca3af);font-size:.86rem}
+    .fr-count{font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:999px;background:rgba(136,140,146,.14);color:#a9acb1;margin-left:8px}
+    .fr-badge{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#75797f;color:#fff;margin-left:8px}
+    .fr-empty{color:var(--rt-muted,#a4a8ad);font-size:.86rem}
   </style>
   <div class="rt-card" style="margin-bottom:12px">
     <label class="block text-sm mb-1" for="sb-friend-name">Username teman</label>
@@ -1269,29 +1260,29 @@ function styledName(id, name) {
   .shp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
   .shp-bar h3{font-size:1.1rem;font-weight:800;display:flex;align-items:center;gap:8px;margin:0}
   .shp-bal{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-weight:800;font-size:.95rem}
-  .shp-bal i{color:#fbbf24}
+  .shp-bal i{color:#c0c3c7}
   .shp-note{color:var(--rt-muted);font-size:.78rem;margin:0 0 12px}
   .shp-tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;scrollbar-width:none}
   .shp-tabs::-webkit-scrollbar{display:none}
-  .shp-tabs button{flex:0 0 auto;border:0;cursor:pointer;padding:8px 16px;border-radius:999px;font-weight:700;font-size:.82rem;color:var(--rt-muted,#a1a1aa);background:rgba(255,255,255,.07)}
-  .shp-tabs button.on{color:#fff;background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+  .shp-tabs button{flex:0 0 auto;border:0;cursor:pointer;padding:8px 16px;border-radius:999px;font-weight:700;font-size:.82rem;color:var(--rt-muted,#a4a8ad);background:rgba(255,255,255,.07)}
+  .shp-tabs button.on{color:#fff;background:linear-gradient(135deg,#7f8388,#73777d)}
   .shp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   @media(min-width:760px){.shp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
   .shp-card{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);transition:transform .15s,border-color .15s}
   .shp-card:active{transform:scale(.98)}
-  .shp-card.on{border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf8 inset}
-  .shp-prev{height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 35%,rgba(99,102,241,.22),rgba(15,20,36,.9) 70%);position:relative}
+  .shp-card.on{border-color:#9ea2a7;box-shadow:0 0 0 1px #9ea2a7 inset}
+  .shp-prev{height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 35%,rgba(115,119,125,.22),rgba(23,27,30,.9) 70%);position:relative}
   .shp-av{border-radius:50%;display:block}
   .shp-pn{font-size:.82rem;font-weight:700;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .shp-badge{position:absolute;top:8px;left:8px;font-size:.62rem;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff}
-  .shp-badge.own{background:rgba(34,197,94,.25);color:#4ade80}
+  .shp-badge.own{background:rgba(136,140,146,.25);color:#a9acb1}
   .shp-info{padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px;flex:1}
   .shp-name{font-weight:800;font-size:.9rem;line-height:1.25}
   .shp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
   .shp-price{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:.84rem}
-  .shp-price i{color:#fbbf24;font-size:.8rem}
-  .shp-own{font-size:.76rem;color:#4ade80;font-weight:700}
-  .shp-btn{border:0;cursor:pointer;border-radius:10px;padding:7px 14px;font-weight:800;font-size:.8rem;color:#fff;background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+  .shp-price i{color:#c0c3c7;font-size:.8rem}
+  .shp-own{font-size:.76rem;color:#a9acb1;font-weight:700}
+  .shp-btn{border:0;cursor:pointer;border-radius:10px;padding:7px 14px;font-weight:800;font-size:.8rem;color:#fff;background:linear-gradient(135deg,#7f8388,#73777d)}
   .shp-btn.ghost{background:rgba(255,255,255,.1)}
   .shp-btn:disabled{opacity:.5}
   .shp-empty{grid-column:1/-1;text-align:center;color:var(--rt-muted);padding:24px 0;font-size:.85rem}`;
@@ -1335,7 +1326,7 @@ async function renderShop(sec) {
     const kinds = [...new Set((items.data || []).map(i => i.kind))].sort((a, b) => kindRank(a) - kindRank(b));
     const list = (items.data || []).filter(i => shopFilter === "all" || i.kind === shopFilter)
       .sort((a, b) => kindRank(a.kind) - kindRank(b.kind) || Number(a.price) - Number(b.price) || String(a.id).localeCompare(String(b.id)));
-    body.innerHTML = `<div class="shp-bar"><h3><i class="fas fa-store" style="color:#38bdf8"></i> Toko Koin</h3>
+    body.innerHTML = `<div class="shp-bar"><h3><i class="fas fa-store" style="color:#9ea2a7"></i> Toko Koin</h3>
         <span class="shp-bal"><i class="fas fa-coins"></i><span data-rt-coins>${Number(w.coins)}</span></span></div>
       <p class="shp-note">Koin bertambah hanya saat kamu bermain game.</p>
       <div class="shp-tabs"><button type="button" data-f="all" class="${shopFilter === "all" ? "on" : ""}">Semua</button>${kinds.map(k => `<button type="button" data-f="${esc(k)}" class="${shopFilter === k ? "on" : ""}">${esc(KIND[k] || k)}</button>`).join("")}</div>
@@ -1448,7 +1439,7 @@ function avatarImg(id, name, size) {
   const src = avatarOf(id);
   const box = `width:${size}px;height:${size}px;border-radius:50%;flex-shrink:0;`;
   return src ? `<img src="${src}" alt="" style="${box}object-fit:cover">`
-    : `<span style="${box}display:grid;place-items:center;background:linear-gradient(145deg,#38bdf8,#8b5cf6);color:#fff;font-weight:700;font-size:${Math.round(size * .42)}px">${esc(String(name || "?").trim().charAt(0).toUpperCase())}</span>`;
+    : `<span style="${box}display:grid;place-items:center;background:linear-gradient(145deg,#9ea2a7,#7a7e84);color:#fff;font-weight:700;font-size:${Math.round(size * .42)}px">${esc(String(name || "?").trim().charAt(0).toUpperCase())}</span>`;
 }
 function showProfile(id, name, username) {
   const src = avatarOf(id), bio = avatars[id]?.bio;
@@ -1484,8 +1475,8 @@ async function renderTab(sec) {
   status.innerHTML=currentUser
     ? ""
     : localMe()
-      ? `<i class="fas fa-link" style="color:#fbbf24"></i> Akun Profil terdeteksi. Sambungkan sekali ke komunitas.`
-      : `<i class="fas fa-info-circle" style="color:#fbbf24"></i> Masuk lewat Profil untuk menggunakan komunitas.`;
+      ? `<i class="fas fa-link" style="color:#c0c3c7"></i> Akun Profil terdeteksi. Sambungkan sekali ke komunitas.`
+      : `<i class="fas fa-info-circle" style="color:#c0c3c7"></i> Masuk lewat Profil untuk menggunakan komunitas.`;
   if(activeChannel){await sb.removeChannel(activeChannel);activeChannel=null;}
   if(currentTab==="chat")return renderChat(sec);
   if(currentTab==="friends")return renderFriends(sec);
@@ -1536,11 +1527,11 @@ sb.auth.onAuthStateChange((_event,session)=>{
  'use strict';
  let micStream=null, micOn=false, noticeTimer=null;
  const css=document.createElement('style');css.textContent=`
- #rt-game-fullscreen{position:fixed;left:16px;bottom:18px;z-index:100000;display:none;align-items:center;gap:8px;padding:12px 15px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:#151a26;color:#fff;font-weight:800;box-shadow:0 5px 24px #0006;cursor:pointer}
+ #rt-game-fullscreen{position:fixed;left:16px;bottom:18px;z-index:100000;display:none;align-items:center;gap:8px;padding:12px 15px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:#1a1e21;color:#fff;font-weight:800;box-shadow:0 5px 24px #0006;cursor:pointer}
  #rt-game-fullscreen.show{display:flex}
- :fullscreen{background:#070b14!important}
+ :fullscreen{background:#121619!important}
  :fullscreen .g3,:fullscreen [data-game-root],:fullscreen .game-container{width:100%!important;height:100%!important;max-height:none!important}
- .rt-game-fallback-full{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:99999!important;background:#070b14!important;overflow:auto!important;border-radius:0!important}
+ .rt-game-fallback-full{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:99999!important;background:#121619!important;overflow:auto!important;border-radius:0!important}
  @media(max-width:600px){#rt-game-fullscreen{left:10px;bottom:12px;padding:11px 13px;font-size:12px}}
  `;document.head.appendChild(css);
 
