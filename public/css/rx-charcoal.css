@@ -1,0 +1,111 @@
+/* =====================================================================
+   RYNTAX — DARK CHARCOAL MONOCHROME  (css/rx-charcoal.css)
+   Lapisan tema final, dimuat paling akhir. Hanya warna: struktur HTML,
+   fitur, API, Supabase, dan login tidak diubah.
+
+   Palet:
+     Background utama  #181C1F
+     Deep Black        #0D1114
+     Dark Gray         #222629
+     Graphite Gray     #393A3E
+     Soft Gray         #5D6167
+     Pure White        #FFFFFF
+   Tema ini bersifat tetap (tanpa pilihan terang/gelap).
+   ===================================================================== */
+
+html, html.dark{
+  color-scheme:dark;
+  --cc-bg:#181C1F; --cc-black:#0D1114; --cc-dark:#222629; --cc-graphite:#393A3E; --cc-soft:#5D6167; --cc-white:#FFFFFF;
+
+  /* aksen & gradasi lembut */
+  --gx-a1:#5D6167; --gx-a2:#393A3E; --gx-a3:#A3A7AC;
+  --gx-grad:linear-gradient(135deg,#5D6167 0%,#393A3E 100%);
+
+  /* permukaan */
+  --gx-bg:#181C1F;
+  --gx-glass:rgba(13,17,20,.62);  --gx-glass-strong:rgba(13,17,20,.92);
+  --gx-card:rgba(34,38,41,.74);   --gx-card-hi:rgba(57,58,62,.80);
+  --gx-input:rgba(13,17,20,.72);
+  --gx-line:rgba(255,255,255,.10); --gx-line-hi:rgba(255,255,255,.26);
+
+  /* teks */
+  --gx-text:#FFFFFF; --gx-mut:#B3B7BC; --gx-faint:#838890;
+  --gx-glow:rgba(255,255,255,.08);
+  --gx-shadow:0 10px 30px rgba(0,0,0,.45);
+  --gx-btn-bg:#FFFFFF; --gx-btn-tx:#0D1114;
+
+  /* latar halus (pengganti nebula) & bintang */
+  --gx-n1:rgba(93,97,103,.20); --gx-n2:rgba(57,58,62,.28); --gx-n3:rgba(34,38,41,.40); --gx-n4:rgba(255,255,255,.025);
+  --gx-s1:#FFFFFF; --gx-s2:#C9CDD1; --gx-s3:#8A8F96;
+  --gx-hero-ov:linear-gradient(90deg,rgba(13,17,20,.72) 0%,rgba(13,17,20,.30) 52%,rgba(13,17,20,0) 100%);
+
+  /* token tema lama (--rt-*) */
+  --rt-bg:#181C1F; --rt-bg2:#0D1114; --rt-panel:rgba(34,38,41,.78); --rt-panel2:#222629; --rt-surface:rgba(34,38,41,.74);
+  --rt-line:rgba(255,255,255,.10); --rt-line2:rgba(255,255,255,.24);
+  --rt-text:#FFFFFF; --rt-muted:#B3B7BC; --rt-faint:#838890;
+  --rt-blue:#C9CDD1; --rt-cyan:#B3B7BC; --rt-purple:#A3A7AC; --rt-violet:#8A8F96;
+  --rt-green:#C9CDD1; --rt-amber:#D9DBDE; --rt-pink:#A3A7AC; --rt-red:#A3A7AC;
+  --rt-grad:linear-gradient(135deg,#5D6167 0%,#393A3E 100%);
+
+  /* token gaya lama (--lime, --cyan, ...) */
+  --lime:#D9DBDE; --cyan:#C4C8CC; --purple:#B3B7BC; --purple-dark:#5D6167; --yellow:#E6E8EA; --pink:#B3B7BC;
+  --bg-base:#181C1F;
+}
+
+/* token tata letak baru (--rx-*) */
+html.rx-shell, html.rx-shell.dark{
+  --rx-bg:#181C1F; --rx-card:#222629; --rx-card2:#393A3E;
+  --rx-line:rgba(255,255,255,.10); --rx-line2:rgba(255,255,255,.26);
+  --rx-text:#FFFFFF; --rx-mut:#B3B7BC; --rx-white:#FFFFFF;
+}
+
+/* ---------- Latar ---------- */
+html{ background:#181C1F; }
+html.dark body{ background:transparent; color:#FFFFFF; }
+html.dark::before{ opacity:1; }
+/* kanvas bintang tetap hidup, hanya lebih redup agar tenang */
+html.dark #rt-sky{ opacity:.45; }
+html::before{
+  background:
+    radial-gradient(60% 46% at 82% 0%,   rgba(93,97,103,.16), transparent 70%),
+    radial-gradient(50% 42% at 6% 30%,   rgba(57,58,62,.30),  transparent 70%),
+    radial-gradient(70% 50% at 60% 105%, rgba(13,17,20,.70),  transparent 70%);
+}
+html::after{ opacity:.55; }
+
+/* ---------- Seleksi, scrollbar, fokus ---------- */
+::selection{ background:#FFFFFF; color:#0D1114; }
+html{ scrollbar-color:#393A3E #0D1114; }
+html.dark ::-webkit-scrollbar-thumb{ background:#393A3E; border:2px solid transparent; background-clip:padding-box; border-radius:10px; }
+html.dark ::-webkit-scrollbar-thumb:hover{ background:#5D6167; background-clip:padding-box; }
+html.dark ::-webkit-scrollbar-track{ background:transparent; }
+html :is(button,a,input,textarea,select,[tabindex]):focus-visible{ outline:2px solid #FFFFFF; outline-offset:2px; }
+
+/* ---------- Bilah atas & bawah ---------- */
+html.rx-shell.dark .rx-top{ background:rgba(13,17,20,.86); border-bottom:1px solid rgba(255,255,255,.10); box-shadow:0 1px 0 rgba(255,255,255,.03); }
+html.rx-shell.dark .rx-bnav{ background:rgba(13,17,20,.92); box-shadow:0 -8px 30px rgba(0,0,0,.35); }
+html.rx-shell.dark .rx-bnav a.active::before{ background:#FFFFFF; box-shadow:none; }
+
+/* ---------- Tombol utama: putih minimalis ---------- */
+html.dark .rt-btn.primary,
+html.dark .game-play-btn,
+html.dark .rxa-go{ background:#FFFFFF!important; color:#0D1114!important; border-color:#FFFFFF!important; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+html.dark .cat-btn.active,
+html.dark .nav-item.active,
+html.dark .rxa-tabs button.on,
+html.dark .rxa-seg button.on{ background:#FFFFFF!important; color:#0D1114!important; border-color:#FFFFFF!important; }
+
+/* ---------- Kartu & panel ---------- */
+html.dark .tool-card,
+html.dark .game-card,
+html.dark .tool-panel{ border-color:rgba(255,255,255,.10); }
+html.dark .rt-card,
+html.dark .rt-modal{ background:#222629; border-color:rgba(255,255,255,.10); }
+
+/* ---------- Switch / toggle pengaturan (bukan tombol tema) ---------- */
+html.dark .rt-switch i,
+html.dark .rt-switch span{ background:#393A3E; }
+html.dark .rt-switch input:checked + i,
+html.dark .rt-switch input:checked + span{ background:#FFFFFF; }
+html.dark .rt-switch input:checked + i::after,
+html.dark .rt-switch input:checked + span::after{ background:#0D1114; }
