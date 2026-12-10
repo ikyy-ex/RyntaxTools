@@ -90,13 +90,14 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) hideStatusBar();
+        if (hasFocus) { hideStatusBar(); IslandOverlay.rememberCutout(this); }
     }
 
     @Override
     public void onResume() {
         super.onResume();
         MusicService.appVisible = true;
+        IslandOverlay.rememberCutout(this);
         IslandOverlay.get(this).hide(); /* di dalam aplikasi, Dynamic Island versi web yang dipakai */
         hideStatusBar();
     }
@@ -109,7 +110,9 @@ public class MainActivity extends BridgeActivity {
     public void onPause() {
         super.onPause();
         MusicService.appVisible = false;
-        if (MusicService.active) IslandOverlay.get(this).show(false); /* keluar aplikasi saat lagu diputar: pil muncul */
+        IslandOverlay.rememberCutout(this); /* posisi kamera, supaya pil pas di tengah kamera */
+        /* keluar aplikasi saat ada lagu (diputar / dijeda): pil muncul */
+        if (MusicService.active || MusicService.hasTrack) IslandOverlay.get(this).show(false);
         keepWebViewAlive();
     }
 

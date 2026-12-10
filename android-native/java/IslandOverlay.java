@@ -1,5 +1,6 @@
 package id.my.ryntaxtools.app;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -7,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
@@ -21,10 +23,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.TypedValue;
+import android.view.DisplayCutout;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewOutlineProvider;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -37,8 +41,9 @@ import java.util.Locale;
  * "Dynamic Island" pemutar musik di LUAR aplikasi, digambar lewat WindowManager (butuh izin
  * "Tampil di atas aplikasi lain"). Pil ringkas (sampul + gelombang) selama lagu diputar; ketuk untuk mekar
  * menjadi kartu pemutar. Ketuk di luar / geser ke atas = kembali ke pil; geser pil ke atas = tutup.
- * Posisi: sedikit menumpang di status bar. Sentuhan di area status bar diambil sistem (tidak sampai ke overlay),
- * jadi sebagian besar pil harus berada di bawahnya agar bisa diketuk.
+ * Posisi: tepat di tengah lubang kamera (sama seperti Dynamic Island versi web di dalam aplikasi), dibaca dari
+ * DisplayCutout. Posisinya mutlak dari tepi atas layar (FLAG_LAYOUT_NO_LIMITS) supaya tidak bergeser-geser ketika
+ * aplikasi di depan mengubah status bar / mode layar penuh.
  */
 public class IslandOverlay {
     private static final String PREF = "rx_island";
@@ -64,8 +69,42 @@ public class IslandOverlay {
         } catch (Exception e) { /* abaikan */ }
     }
 
+    /**
+     * Simpan posisi lubang kamera (potret) dari jendela aplikasi, supaya overlay bisa menempatkan pil tepat
+     * di tengah kamera, juga di Android 9-10 yang tidak bisa membaca cutout dari WindowManager.
+     */
+    static void rememberCutout(Activity a) {
+        if (Build.VERSION.SDK_INT < 28 || a == null) return;
+        try {
+            android.util.DisplayMetrics m = a.getResources().getDisplayMetrics();
+            if (m.heightPixels < m.widthPixels) return; /* hanya potret */
+            WindowInsets wi = a.getWindow().getDecorView().getRootWindowInsets();
+            if (wi == null) return;
+            DisplayCutout dc = wi.getDisplayCutout();
+            int cy = -1, inset = 0;
+            if (dc != null) {
+                inset = dc.getSafeInsetTop();
+                cy = cameraCenter(dc, m.widthPixels, m.heightPixels);
+            }
+            a.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+                    .putInt("cutCy", cy).putInt("cutInset", inset).putInt("cutW", m.widthPixels).apply();
+        } catch (Exception e) { /* abaikan */ }
+    }
+
+    /** Titik tengah (y) lubang kamera di tepi atas, atau -1 bila tidak ada. */
+    private static int cameraCenter(DisplayCutout dc, int sw, int sh) {
+        if (dc == null) return -1;
+        int best = -1; float bestDx = Float.MAX_VALUE;
+        for (Rect r : dc.getBoundingRects()) {
+            if (r.isEmpty() || r.top > sh / 6) continue; /* hanya yang menempel di atas layar */
+            float dx = Math.abs((r.left + r.right) / 2f - sw / 2f);
+            if (dx < bestDx) { bestDx = dx; best = (r.top + r.bottom) / 2; }
+        }
+        return best;
+    }
+
     private static final int OFF = 0, PILL = 1, CARD = 2;
-    private static final float PILL_W = 264, PILL_H = 64, CARD_W = 702, CARD_H = 321, OVERLAP = 24; /* satuan u: lebar layar = 720 */
+    private static final float PILL_W = 264, PILL_H = 64, CARD_W = 702, CARD_H = 321, TOP_MIN = 9; /* satuan u: lebar layar = 720 */
     private static final int MUTED = 0x80FFFFFF;
 
     private final Context ctx;
@@ -129,7 +168,7 @@ public class IslandOverlay {
             if (!done) { Choreographer.getInstance().postFrameCallback(this); return; }
             animating = false;
             if (mode == OFF) detach();
-            else if (mode == PILL) resize(u(PILL_W), u(PILL_H)); /* jendela diperkecil agar tidak menghalangi sentuhan */
+            else if (mode == PILL) resize(ue(PILL_W), u(PILL_H)); /* jendela diperkecil agar tidak menghalangi sentuhan */
         }
     };
 
@@ -139,6 +178,9 @@ public class IslandOverlay {
     }
 
     private int dp(float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.getResources().getDisplayMetrics())); }
+
+    /** Seperti u(), tapi dibulatkan ke angka genap: pusat jendela dan pusat pil jatuh di piksel yang sama (tanpa goyang 0,5 px). */
+    private int ue(float v) { return u(v) & ~1; }
 
     /** Ukuran sebanding lebar layar (sisi pendek = 720 u), jadi proporsinya sama di semua HP. */
     private int u(float v) {
@@ -179,7 +221,7 @@ public class IslandOverlay {
     private void setMode(int m) {
         h.removeCallbacks(collapse); h.removeCallbacks(tick); h.removeCallbacks(idleHide);
         mode = m;
-        cardW = u(CARD_W);
+        cardW = ue(CARD_W);
         if (m != OFF) {
             if (stage.getParent() == null) {
                 sw.x = 90; sh.x = PILL_H; sa.x = 0; sm.x = 0;
@@ -218,8 +260,9 @@ public class IslandOverlay {
     private void resize(int w, int hgt) {
         if (stage.getParent() == null) return;
         WindowManager.LayoutParams lp = (WindowManager.LayoutParams) stage.getLayoutParams();
-        if (lp.width == w && lp.height == hgt) return;
-        lp.width = w; lp.height = hgt;
+        int y = topY();
+        if (lp.width == w && lp.height == hgt && lp.y == y) return;
+        lp.width = w; lp.height = hgt; lp.y = y; /* y ikut dihitung ulang: layar diputar / kamera berubah */
         wm.updateViewLayout(stage, lp);
     }
 
@@ -234,15 +277,15 @@ public class IslandOverlay {
         float w = Math.max(64, sw.x), hg = Math.max(52, sh.x), a = clamp(sa.x), m = clamp(sm.x);
         float grow = clamp((hg - PILL_H) / (CARD_H - PILL_H));
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) island.getLayoutParams();
-        lp.width = u(w); lp.height = u(hg);
-        island.setLayoutParams(lp);
-        radius = Math.min(u(hg) / 2f, u(32 + grow * 38));
+        int iw = ue(w), ih = u(hg);
+        if (lp.width != iw || lp.height != ih) { lp.width = iw; lp.height = ih; island.setLayoutParams(lp); }
+        radius = Math.min(ih / 2f, u(32 + grow * 38));
         shape.setCornerRadius(radius);
         island.invalidateOutline();
-        island.setPivotX(u(w) / 2f); island.setPivotY(0);
+        island.setPivotX(iw / 2f); island.setPivotY(0);
         island.setAlpha(a); island.setScaleX(.7f + .3f * a); island.setScaleY(.7f + .3f * a);
 
-        float cm = clamp((m - .25f) / .75f), k = Math.min(1f, u(w) / (float) cardW);
+        float cm = clamp((m - .25f) / .75f), k = Math.min(1f, iw / (float) cardW);
         max.setPivotX(cardW / 2f); max.setPivotY(0); max.setScaleX(k); max.setScaleY(k);
         max.setAlpha(cm); max.setVisibility(cm > .01f ? View.VISIBLE : View.INVISIBLE);
         blur(max, (1 - cm) * dp(10));
@@ -252,17 +295,35 @@ public class IslandOverlay {
         blur(mini, (1 - pm) * dp(6));
     }
 
-    /** Tinggi status bar yang sebenarnya (pada HP berponi bisa lebih tinggi daripada nilai bawaan sistem). */
-    private int statusBarHeight() {
-        int id = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
-        int h0 = Math.max(id > 0 ? ctx.getResources().getDimensionPixelSize(id) : 0, dp(24));
-        if (Build.VERSION.SDK_INT >= 30) {
-            try {
-                h0 = Math.max(h0, wm.getCurrentWindowMetrics().getWindowInsets()
-                        .getInsetsIgnoringVisibility(android.view.WindowInsets.Type.statusBars()).top);
-            } catch (Exception e) { /* pakai nilai bawaan */ }
+    /** Potret = sisi tinggi lebih besar. Di mode lanskap kamera ada di sisi, jadi pil memakai posisi bawaan. */
+    private boolean portrait() {
+        android.util.DisplayMetrics m = ctx.getResources().getDisplayMetrics();
+        return m.heightPixels >= m.widthPixels;
+    }
+
+    /**
+     * Posisi y (px dari tepi atas layar) agar pil tepat di tengah kamera.
+     * Urutan: cutout asli dari WindowManager (Android 11+) -> cutout yang disimpan MainActivity -> rumus yang sama
+     * dengan versi web: max(9u, (inset atas - tinggi pil) / 2).
+     */
+    private int topY() {
+        int pillH = u(PILL_H), cy = -1, inset = 0;
+        if (portrait()) {
+            android.util.DisplayMetrics m = ctx.getResources().getDisplayMetrics();
+            if (Build.VERSION.SDK_INT >= 30) {
+                try {
+                    DisplayCutout dc = wm.getCurrentWindowMetrics().getWindowInsets().getDisplayCutout();
+                    if (dc != null) { inset = dc.getSafeInsetTop(); cy = cameraCenter(dc, m.widthPixels, m.heightPixels); }
+                } catch (Exception e) { /* pakai data tersimpan */ }
+            }
+            if (cy < 0 && inset == 0) {
+                SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                int w0 = sp.getInt("cutW", 0);
+                if (w0 == m.widthPixels) { cy = sp.getInt("cutCy", -1); inset = sp.getInt("cutInset", 0); }
+            }
         }
-        return h0;
+        if (cy > 0) return Math.max(0, cy - pillH / 2);
+        return Math.max(u(TOP_MIN), (inset - pillH) / 2);
     }
 
     private WindowManager.LayoutParams params(int w, int hgt) {
@@ -270,13 +331,14 @@ public class IslandOverlay {
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(w, hgt, type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS /* posisi mutlak: tidak didorong status bar / bar sistem */
                         | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         lp.windowAnimations = 0;
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if (Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0); /* y dihitung dari tepi atas layar */
-        lp.y = statusBarHeight() - u(OVERLAP);
+        lp.y = topY();
         return lp;
     }
 
@@ -386,7 +448,7 @@ public class IslandOverlay {
     private void build() {
         final int wrap = FrameLayout.LayoutParams.WRAP_CONTENT, match = FrameLayout.LayoutParams.MATCH_PARENT;
         final int tl = Gravity.TOP | Gravity.LEFT, tr = Gravity.TOP | Gravity.RIGHT;
-        cardW = u(CARD_W);
+        cardW = ue(CARD_W);
         stage = new FrameLayout(ctx) {
             float y0;
             @Override public boolean onInterceptTouchEvent(MotionEvent e) {

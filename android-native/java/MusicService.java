@@ -52,6 +52,8 @@ public class MusicService extends Service {
     static volatile boolean active = false;
     /** true selama aplikasi sedang terbuka di layar; Dynamic Island luar-aplikasi hanya tampil saat false. */
     static volatile boolean appVisible = true;
+    /** true bila service sudah menerima lagu (diputar maupun dijeda): Dynamic Island luar-aplikasi muncul saat pengguna keluar dari aplikasi. */
+    static volatile boolean hasTrack = false;
 
     /** Jaga CPU & Wi-Fi tetap hidup selama lagu diputar agar tidak berhenti saat layar HP mati. */
     private void keepAwake(boolean on) {
@@ -106,6 +108,7 @@ public class MusicService extends Service {
             String oldKey = title + "|" + artist; /* diambil sebelum diperbarui agar pergantian lagu terdeteksi */
             title = nz(i.getStringExtra("title"));
             artist = nz(i.getStringExtra("artist"));
+            hasTrack = !title.isEmpty() || !artist.isEmpty();
             cover = nz(i.getStringExtra("cover"));
             durMs = i.getLongExtra("durMs", 0);
             posMs = i.getLongExtra("posMs", 0);
@@ -208,6 +211,7 @@ public class MusicService extends Service {
     @Override
     public void onDestroy() {
         active = false;
+        hasTrack = false;
         IslandOverlay.get(this).hide();
         keepAwake(false);
         try { session.setActive(false); session.release(); } catch (Exception e) { /* abaikan */ }
