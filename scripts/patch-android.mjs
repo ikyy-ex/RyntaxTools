@@ -53,19 +53,6 @@ if (!xml.includes('.MusicService')) xml = xml.replace(/<\/application>/, `
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
     </application>`);
-/* layanan Aksesibilitas: Dynamic Island di atas status bar */
-if (!xml.includes('.RxIslandService')) xml = xml.replace(/<\/application>/, `
-        <service
-            android:name="${appId}.RxIslandService"
-            android:exported="true"
-            android:label="@string/rx_island_a11y_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/rx_island_accessibility" />
-        </service>
-    </application>`);
 if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
