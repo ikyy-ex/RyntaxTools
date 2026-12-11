@@ -6843,7 +6843,10 @@ body.rm-on .rm{padding-bottom:2rem!important}
       $$('.rm-ly.on', box).forEach(o => o.classList.remove('on'));
       $$('.rm-ly', box).forEach((p, k) => p.classList.toggle('past', k < i));
       const el = i >= 0 ? $('[data-i="' + i + '"]', box) : null;
-      if (el) { el.classList.add('on'); if (box.offsetParent) box.scrollTo({ top: el.offsetTop - box.clientHeight * (box.classList.contains('rm-lyf') ? .35 : .3), behavior: 'smooth' }); }
+      if (el) { el.classList.add('on'); if (!box._ly) { box._ly = 1; ['touchmove', 'wheel'].forEach(n => box.addEventListener(n, () => { box._hold = Date.now(); }, { passive: true })); }
+        /* posisi baris diukur terhadap kotak lirik (offsetTop diukur dari layar pemutar, jadi gulirannya kebablasan);
+           setelah digulir dengan jari, tunggu 3 detik sebelum mengikuti lagu lagi */
+        if (box.offsetParent && Date.now() - (box._hold || 0) > 3000) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * (box.classList.contains('rm-lyf') ? .35 : .3), behavior: 'smooth' }); }
       else box.scrollTop = 0;
     });
   }
