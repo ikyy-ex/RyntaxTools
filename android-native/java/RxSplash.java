@@ -29,9 +29,11 @@ import com.getcapacitor.Bridge;
  */
 public class RxSplash extends View {
     private static final int BG = 0xFF0F1316;
-    private static final long MIN_SHOW = 2900;   /* animasi minimal tampil */
+    private static final long MIN_SHOW = 2000;   /* animasi minimal tampil */
+    private static final float SPEED = 1.45f;    /* animasi dipercepat: seluruh urutan selesai +-1,9 dtk */
+    private static final float END_MS = 2850f;   /* akhir urutan animasi (skala waktu animasi) */
     private static final long MAX_SHOW = 16000;  /* batas paling lama menunggu halaman (loader situs punya batas 13 dtk) */
-    private static final long FADE_OUT = 450;
+    private static final long FADE_OUT = 300;
 
     private final long t0 = SystemClock.uptimeMillis();
     private final float dp;
@@ -41,6 +43,9 @@ public class RxSplash extends View {
     private final Paint pTool = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pTag = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF oval = new RectF();
+    private final RectF dst = new RectF();
+    private float w1, w2;
+    private final float[] pre = new float[16];
     private Bitmap logo;
     private boolean closing = false;
 
@@ -89,7 +94,7 @@ public class RxSplash extends View {
     @Override
     protected void onDraw(Canvas cv) {
         super.onDraw(cv);
-        float t = SystemClock.uptimeMillis() - t0; /* ms */
+        float t = (SystemClock.uptimeMillis() - t0) * SPEED; /* ms skala animasi */
         int w = getWidth(), h = getHeight();
         float cx = w / 2f;
         float logoSize = Math.min(w * 0.42f, 170 * dp);
@@ -114,20 +119,23 @@ public class RxSplash extends View {
             float sc = 0.78f + 0.22f * backOut(lg);
             pBmp.setAlpha((int) (255 * easeOut(lg)));
             float half = logoSize / 2f * sc;
-            cv.drawBitmap(logo, null, new RectF(cx - half, cy - half, cx + half, cy + half), pBmp);
+            dst.set(cx - half, cy - half, cx + half, cy + half);
+            cv.drawBitmap(logo, null, dst, pBmp);
         }
 
         /* 3) nama RyntaxTools muncul huruf demi huruf */
         String all = N1 + N2;
-        float w1 = pName.measureText(N1);
-        float w2 = pTool.measureText(N2);
+        if (w1 == 0) {
+            w1 = pName.measureText(N1); w2 = pTool.measureText(N2);
+            for (int i = 0; i < all.length(); i++) pre[i] = i < N1.length() ? pName.measureText(N1.substring(0, i)) : w1 + pTool.measureText(N2.substring(0, i - N1.length()));
+        }
         float x = cx - (w1 + w2) / 2f;
         float yName = cy + logoSize / 2f + 52 * dp;
         for (int i = 0; i < all.length(); i++) {
             boolean first = i < N1.length();
             Paint p = first ? pName : pTool;
             String ch = String.valueOf(all.charAt(i));
-            float prefix = first ? p.measureText(N1.substring(0, i)) : w1 + p.measureText(N2.substring(0, i - N1.length()));
+            float prefix = pre[i];
             float k = easeOut(seg(t, 1450 + i * 60, 1450 + i * 60 + 420));
             if (k <= 0) continue;
             p.setAlpha((int) (255 * k));
@@ -142,7 +150,8 @@ public class RxSplash extends View {
             cv.drawText(TAG, cx - tw / 2f, yName + 30 * dp + (1 - tg) * 8 * dp, pTag);
         }
 
-        if (!closing) postInvalidateOnAnimation();
+        /* berhenti menggambar ulang setelah animasi selesai (tampilan diam), hemat CPU saat menunggu halaman */
+        if (!closing && t < END_MS + 60) postInvalidateOnAnimation();
     }
 
     /* ---------- pemasangan & penutupan ---------- */
