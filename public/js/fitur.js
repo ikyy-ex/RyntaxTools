@@ -3788,7 +3788,7 @@ const NAV = [
   { group: 'Layanan' },
   { id: 'ai', icon: 'fa-robot', label: 'Ryntax AI' },
   { id: 'cloud', icon: 'fa-cloud-arrow-up', label: 'Ryntax Cloud' },
-  { id: 'rewards', icon: 'fa-trophy', label: 'Rewards' },
+  { id: 'rewards', icon: 'fa-trophy', label: 'Leaderboard' },
   { group: 'Pribadi' },
   { id: 'favorites', icon: 'fa-heart', label: 'Favorit' },
   { id: 'history', icon: 'fa-clock-rotate-left', label: 'Riwayat' },
@@ -4089,7 +4089,7 @@ RT.profile = {
         '<div style="margin-top:14px;text-align:left"><div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--rt-muted);margin-bottom:6px"><span>Level ' + lvl.level + '</span><span>' + lvl.into + ' / ' + lvl.need + ' XP</span></div><div class="rt-xp-wrap"><i style="width:' + Math.min(100, lvl.into / lvl.need * 100) + '%"></i></div></div>' +
       '</div>' +
       '<div class="rt-grid" style="margin-top:14px">' +
-        this.item('fa-trophy', 'Rewards & Misi', 'XP, koin, badge, leaderboard', 'rewards') +
+        this.item('fa-trophy', 'Leaderboard', 'Peringkat pemain berdasarkan level', 'rewards') +
         this.item('fa-heart', 'Favorit Saya', favT + ' tools · ' + favG + ' game', 'favorites') +
         this.item('fa-clock-rotate-left', 'Riwayat Penggunaan', histT + ' tools · ' + histG + ' game', 'history') +
         this.item('fa-cloud-arrow-up', 'Ryntax Cloud', 'Penyimpanan file pribadi', 'cloud') +
@@ -4249,8 +4249,10 @@ RT.badges = [
   { id: 'b-rich', icon: 'fa-coins', name: 'Kolektor Koin', desc: 'Kumpulkan 50 koin', test: d => d.coins >= 50 }
 ];
 RT.pages['rewards'] = function (sec) {
-  sec.innerHTML = '<div class="rt-page-head"><div><h2>Rewards & Misi</h2><p>XP, koin, badge, dan leaderboard. XP hanya dari aktivitas nyata.</p></div></div><div id="rt-rewards-body"></div>';
-  RT.rewardsRender && RT.rewardsRender($('#rt-rewards-body', sec));
+  sec.innerHTML = '<div class="rt-page-head lbp-head"><div><h2><i class="fa-solid fa-ranking-star"></i> Leaderboard</h2><p>Peringkat pemain berdasarkan level tertinggi.</p></div></div><div id="rw-board"></div>';
+  const board = $('#rw-board', sec);
+  if (window.rtLeaderboard) window.rtLeaderboard(board);
+  else { board.innerHTML = '<div class="lbp-empty"><b>Memuat leaderboard…</b></div>'; addEventListener('rt:board-ready', () => window.rtLeaderboard(board), { once: true }); }
 };
 RT.rewardsRender = function (host) {
   RT.coins.refresh();
@@ -6428,7 +6430,7 @@ RT.page_community = function (sec) {
     '<button class="rt-btn primary" id="cm-profile-open"><i class="fas fa-user"></i> ' + (me ? esc(me.displayName) : 'Masuk untuk identitas') + '</button></div>' +
     '<div class="rt-card" style="font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid ' + (ENDPOINTS.chat ? '#888c92' : '#a9adb1') + '">' +
     (ENDPOINTS.chat ? '<i class="fas fa-plug-circle-check" style="color:#a9acb1"></i> Channel realtime terdeteksi.' : '<i class="fas fa-triangle-exclamation" style="color:#c0c3c7"></i> <b>Mode lokal:</b> ENDPOINTS.chat kosong — pesan dan postingan tidak terlihat pengguna lain. Laporkan pelanggaran; pengguna yang diblokir disembunyikan di perangkat ini.') + '</div>' +
-    '<div class="rt-chip-row" style="margin-bottom:14px"><button class="rt-chip active" data-tab="chat">Global Chat</button><button class="rt-chip" data-tab="friends">Teman</button><button class="rt-chip" data-tab="board">Leaderboard</button></div><div id="cm-body"></div>';
+    '<div class="rt-chip-row" style="margin-bottom:14px"><button class="rt-chip active" data-tab="chat">Global Chat</button><button class="rt-chip" data-tab="friends">Teman</button></div><div id="cm-body"></div>';
   const body = $('#cm-body', sec); let tab = 'chat';
   const blockedSet = new Set(RT.community.blocked);
   function render() {
