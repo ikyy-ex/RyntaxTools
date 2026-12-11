@@ -6205,7 +6205,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     if (DI.el) return DI.el;
     const st = document.createElement('style'); st.id = 'rm-di-css';
     st.textContent = `
-.rm-di{position:fixed;left:50%;top:calc(max(calc(var(--u) * 9),calc((env(safe-area-inset-top,0px) - calc(var(--u) * 64)) / 2)) + var(--u) * 18);z-index:2147483000;width:calc(var(--u) * 264);height:calc(var(--u) * 64);border-radius:calc(var(--u) * 32);overflow:hidden;background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 10px 30px rgba(0,0,0,.38);transform:translateX(-50%);transform-origin:50% 0;visibility:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit;contain:layout paint;cursor:pointer}
+.rm-di{position:fixed;left:50%;top:max(calc(var(--u) * 9),calc((env(safe-area-inset-top,0px) - calc(var(--u) * 64)) / 2));z-index:2147483000;width:calc(var(--u) * 264);height:calc(var(--u) * 64);border-radius:calc(var(--u) * 32);overflow:hidden;background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 10px 30px rgba(0,0,0,.38);transform:translateX(-50%);transform-origin:50% 0;visibility:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit;contain:layout paint;cursor:pointer}
 .rm-di.card{cursor:default;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 22px 55px rgba(0,0,0,.55)}
 .rm-di *{box-sizing:border-box}
 .rm-di button{border:0;background:transparent;color:#fff;padding:0;margin:0;display:grid;place-items:center;cursor:pointer;font:inherit;min-width:0;min-height:0;box-shadow:none}
@@ -6275,7 +6275,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     document.body.appendChild(el); DI.el = el;
     /* x: nilai sekarang, v: kecepatan, to: tujuan */
     const s = x => ({ x, v: 0, to: x });
-    DI.sp = { w: s(90), h: s(DIH), a: s(0), m: s(0) }; /* a = tampil, m = isi kartu */
+    DI.sp = { w: s(DIH), h: s(DIH), a: s(0), m: s(0), r: s(0) }; /* a = tampil, m = isi kartu, r = isi pil menajam */
     return el;
   }
   /* Satu langkah pegas. resp = lama respons (detik), damp = redaman (1 = tanpa pantulan). */
@@ -6288,7 +6288,9 @@ body.rm-on .rm{padding-bottom:9.5rem}
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let left = Math.min(.05, DI.ts ? (now - DI.ts) / 1000 : 1 / 60); DI.ts = now;
     const U = diU(); el.style.setProperty('--u', U + 'px');
-    S2.w.to = DI.mode === 'card' ? DICW : DI.mode === 'pill' ? DIW : 90;
+    if (DI.mode !== 'off' && S2.a.x < .01) { S2.w.x = DIH; S2.r.x = 0; S2.w.v = S2.r.v = 0; } /* muncul dari bulatan kecil */
+    S2.r.to = DI.mode === 'off' ? 0 : 1;
+    S2.w.to = DI.mode === 'card' ? DICW : DI.mode === 'pill' ? DIW : DIH;
     S2.h.to = open ? DICH : DIH;
     S2.a.to = DI.mode === 'off' ? 0 : 1;
     S2.m.to = open ? 1 : 0;
@@ -6296,7 +6298,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const dt = Math.min(left, 1 / 240); left -= dt;
       diSpring(S2.w, open ? .38 : .34, open ? .84 : .68, dt);
       diSpring(S2.h, open ? .38 : .28, open ? .86 : .9, dt);
-      diSpring(S2.a, .3, 1, dt);
+      diSpring(S2.a, DI.mode === 'off' ? .3 : .12, 1, dt);
+      diSpring(S2.r, .55, 1, dt);
       diSpring(S2.m, open ? .34 : .18, 1, dt);
     }
     const done = calm || Object.values(S2).every(p => Math.abs(p.to - p.x) < .002 * (Math.abs(p.to) + 1) && Math.abs(p.v) < .05 * (Math.abs(p.to) + 1));
@@ -6305,7 +6308,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     const grow = Math.min(1, Math.max(0, (h - DIH) / (DICH - DIH)));
     el.style.width = w * U + 'px'; el.style.height = h * U + 'px';
     el.style.borderRadius = Math.min(h / 2, 32 + grow * 38) * U + 'px';
-    el.style.opacity = a; el.style.transform = 'translateX(-50%) scale(' + (.7 + .3 * a) + ')';
+    el.style.opacity = a; el.style.transform = 'translateX(-50%) scale(' + (.9 + .1 * a) + ')';
     el.style.visibility = done && DI.mode === 'off' ? 'hidden' : 'visible';
     /* isi kartu: mengikuti ukuran wadah, muncul dari buram ke tajam */
     const mx = el.querySelector('.rm-di-max'), mn = el.querySelector('.rm-di-min');
@@ -6314,7 +6317,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     mx.style.opacity = cm; mx.style.filter = cm < .99 ? 'blur(' + (1 - cm) * 10 + 'px)' : 'none';
     mx.style.visibility = cm > .01 ? 'visible' : 'hidden'; mx.style.pointerEvents = open ? 'auto' : 'none';
     /* isi pil: baru muncul setelah kartu hampir selesai mengecil */
-    const pm = open ? Math.max(0, 1 - m * 5) : Math.min(1, Math.max(0, 1 - m * 4)) * Math.max(0, 1 - grow * 6);
+    const pm = (open ? Math.max(0, 1 - m * 5) : Math.min(1, Math.max(0, 1 - m * 4)) * Math.max(0, 1 - grow * 6)) * Math.min(1, Math.max(0, (S2.r.x - .3) / .6));
     mn.style.opacity = pm; mn.style.filter = pm < .99 ? 'blur(' + (1 - pm) * 6 + 'px)' : 'none';
     mn.style.visibility = pm > .01 ? 'visible' : 'hidden'; mn.style.pointerEvents = open ? 'none' : 'auto';
     if (done) { DI.raf = 0; DI.ts = 0; } else DI.raf = requestAnimationFrame(diFrame);
