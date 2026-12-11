@@ -359,3 +359,21 @@ html:not(.dark) .rt-drawer .rt-side-item{ color:#111; }
   .rxs-hero,.rxs-hero *{animation:none!important; transition:none!important}
   .rxs-em{display:none}
 }
+
+/* ---- v1.2: kalender dihapus, Check In lewat notifikasi, Misi/Achievement di sheet ---- */
+.rxs-quick{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+.rxs-qk{
+  display:flex; align-items:center; gap:8px; padding:11px 12px; border-radius:14px; cursor:pointer;
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); color:#f6f6f7; font:inherit; font-size:.84rem; text-align:left;
+  transition:transform .15s ease, background .2s ease;
+}
+.rxs-qk:active{ transform:scale(.97); background:rgba(255,255,255,.1); }
+.rxs-qk i{ font-size:.9rem; opacity:.9; }
+.rxs-qk span{ flex:1; font-weight:600; }
+.rxs-qk b{ font-size:.78rem; padding:2px 8px; border-radius:99px; background:#fff; color:#0b0c0d; }
+.rxs-sheet .rxs-tabs{ margin-top:12px; }
+.rxs-sheet .rxs-pane{ margin-top:2px; }
+.rxs-toast.chk{ border-radius:18px; max-width:min(94vw,400px); }
+.rxs-toast.chk small{ white-space:normal; }
+.rxs-toast.tap{ pointer-events:auto; cursor:pointer; }
+.rxs-toast .go{ flex:none; font-style:normal; font-size:.76rem; font-weight:700; padding:6px 12px; border-radius:99px; background:#fff; color:#0b0c0d; }
