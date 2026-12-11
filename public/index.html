@@ -105,7 +105,7 @@
     <link rel="stylesheet" href="css/rx-moon.css?v=20261210-mn1">
     <link rel="stylesheet" href="css/rx-luxury.css?v=20261210-lx1">
     <link rel="stylesheet" href="css/rx-streak.css?v=20261211-notif1">
-    <link rel="stylesheet" href="css/rx-leaderboard.css?v=20261211-lb1">
+    <link rel="stylesheet" href="css/rx-leaderboard.css?v=20261211-lb2">
 
 </head>
 <body>
@@ -189,12 +189,15 @@
                    ditampilkan dan tidak ditunggu. Fungsi pentingnya (latar langit, kelas rt-ready, event rt-loaded) tetap jalan. */
                 var isApp = false;
                 try { var C = window.Capacitor; isApp = !!(C && (C.isNativePlatform ? C.isNativePlatform() : (C.getPlatform && C.getPlatform() !== 'web'))); } catch (e) { isApp = false; }
-                if (isApp) el.style.visibility = 'hidden';
+                /* APK: animasi situs (SVG + canvas bintang + filter) TIDAK dijalankan sama sekali. display:none menghentikan
+                   semua animasi CSS-nya; yang tersisa hanya logika kecil untuk menandai halaman siap (rt-ready). */
+                if (isApp) { el.style.display = 'none'; try { var hv = el.querySelector('.rtl-box'); if (hv) hv.remove(); } catch (e) { } }
                 /* Urutan: garis logo digambar -> terisi -> nama muncul -> tahan sebentar -> zoom masuk ke aplikasi */
                 var MIN = isApp ? 1 : (reduce ? 1200 : 3600), HOLD = isApp ? 0 : (reduce ? 500 : 450), ZOOM = isApp ? 0 : (reduce ? 200 : 600);
                 var start = Date.now(), loaded = false, finished = false, shown = false;
-                var sky = RtSky.create(cv); sky.start();
+                var sky = RtSky.create(cv); if (!isApp) sky.start();
                 function tick() {
+                    if (isApp) return;
                     if (finished) return;
                     var p = Math.min(1, (Date.now() - start) / MIN); if (!loaded) p = Math.min(p, .92);
                     var e = 1 - Math.pow(1 - p, 2); bar.style.width = (e * 100) + '%'; pct.textContent = Math.round(e * 100) + '%';
@@ -202,7 +205,7 @@
                     if (p >= 1 && loaded && !shown) { shown = true; el.classList.add('show'); setTimeout(finish, HOLD); }
                     requestAnimationFrame(tick);
                 }
-                requestAnimationFrame(tick);
+                if (!isApp) requestAnimationFrame(tick);
                 function finish() {
                     if (finished) return; finished = true;
                     RtSky.mountPage(sky); sky.stop();
@@ -213,9 +216,17 @@
                     }, ZOOM);
                 }
                 el.addEventListener('click', function () { if (loaded && Date.now() - start > 1500) finish(); });
-                addEventListener('load', function () { loaded = true; });
-                setTimeout(function () { loaded = true; }, 8000);
-                setTimeout(finish, 13000);
+                if (isApp) {
+                    /* APK: tidak menunggu semua gambar/font eksternal (event load). Halaman dianggap siap begitu
+                       dokumen & skrip utama selesai, jadi animasi native cukup tampil sebentar lalu langsung menutup. */
+                    var appGo = function () { loaded = true; requestAnimationFrame(finish); };
+                    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', appGo); else appGo();
+                    setTimeout(finish, 4000);
+                } else {
+                    addEventListener('load', function () { loaded = true; });
+                    setTimeout(function () { loaded = true; }, 8000);
+                    setTimeout(finish, 13000);
+                }
             })();
         </script>
     </div>
@@ -757,7 +768,8 @@ function runLink(d) {
   return linking;
 }
 window.addEventListener("rt:auth", e => {
-  runLink(e.detail).then(() => {
+  runLink(e.detail).then(async () => {
+    try{ const {data}=await sb.auth.getUser(); if(data&&data.user){ currentUser=data.user; await syncAvatar(); } }catch(err){}
     const sec = document.querySelector("#community-page");
     if (sec && sec.dataset.wired) renderCommunity(sec);
   });
@@ -1223,6 +1235,8 @@ async function renderBoard(sec) {
     return;
   }
   body.innerHTML=`<div class="lbp"><div class="lbp-sk"></div><div class="lbp-sk" style="height:60px"></div><div class="lbp-sk" style="height:60px"></div></div>`;
+  /* Kirim foto profil sendiri ke server agar pemain lain ikut melihatnya (dulu hanya terkirim saat membuka Chat) */
+  try{ await syncAvatar(); }catch(e){}
   /* Kolom xp diisi oleh SQL-XP-LEADERBOARD.sql; jika belum ada, pakai reputation */
   let q=await sb.from("profiles").select("id,username,display_name,reputation,xp").order("xp",{ascending:false}).limit(50);
   if(q.error) q=await sb.from("profiles").select("id,username,display_name,reputation").order("reputation",{ascending:false}).limit(50);
@@ -1242,7 +1256,7 @@ async function renderBoard(sec) {
     return `<div class="lbp-pod r${i+1}${p._me?" me":""}" style="--d:${[.25,0,.5][i]}s">
       ${crown}<div class="lbp-av">${avatarImg(p.id,nm(p),i===0?76:62)}<span class="lbp-medal">${i+1}</span></div>
       <b class="lbp-nm">${esc(nm(p))}${p._me?" <em>Kamu</em>":""}</b><small class="lbp-un">${un(p)}</small>
-      <span class="lbp-lv">LEVEL ${p._lvl}</span><div class="lbp-bar"></div></div>`;
+      <span class="lbp-lv">LEVEL ${p._lvl}</span><div class="lbp-bar"><span>${i+1}</span></div></div>`;
   };
   const top=data.slice(0,3), rest=data.slice(3);
   const myIdx=data.findIndex(p=>p._me);
@@ -1259,7 +1273,9 @@ window.rtLeaderboard = async host => {
   try {
     if (linking) await linking;
     const {data}=await sb.auth.getUser();
-    if (!data.user) { host.innerHTML=`<div class="lbp-empty"><i class="fas fa-lock"></i><b>Masuk untuk melihat leaderboard</b><small>Masuk lewat Profil agar peringkat dan levelmu tampil.</small><button type="button" class="lbp-btn" onclick="window.RT&&RT.authModal&&RT.authModal('login')">Masuk</button></div>`; return; }
+    if (!data.user) { host.innerHTML=localMe()
+        ? `<div class="lbp-empty"><i class="fas fa-link"></i><b>Akunmu belum tersambung</b><small>Buka menu Chat sekali untuk menyambungkan akun, lalu kembali ke sini.</small><button type="button" class="lbp-btn" onclick="window.RT&&RT.nav&&RT.nav.go('community')">Buka Chat</button></div>`
+        : `<div class="lbp-empty"><i class="fas fa-lock"></i><b>Masuk untuk melihat leaderboard</b><small>Masuk lewat Profil agar peringkat dan levelmu tampil.</small><button type="button" class="lbp-btn" onclick="window.RT&&RT.authModal&&RT.authModal('login')">Masuk</button></div>`; return; }
     currentUser=data.user;
     host.innerHTML='<div id="sb-community-body"></div>';
     await renderBoard(host);
