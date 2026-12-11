@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rx_island_a11y_label">Dynamic Island RyntaxTools</string>
+    <string name="rx_island_a11y_desc">Menampilkan pemutar musik Dynamic Island di sekitar kamera agar bisa diketuk. Tidak membaca isi layar dan tidak mengumpulkan data.</string>
+</resources>
