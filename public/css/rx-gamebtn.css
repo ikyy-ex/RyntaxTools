@@ -1,0 +1,104 @@
+/* =====================================================================
+   rx-gamebtn.css
+   1) Tombol game BERWARNA di semua game (Menu, Undo, Ulang, Menyerah, dst.)
+      Dulu semua tombol putih/abu karena variabel --lime/--cyan/--pink/--yellow
+      di tema monokrom diubah jadi abu-abu. Di sini warnanya dibuat eksplisit.
+   2) Catur menyesuaikan layar: papan besar penuh tinggi layar, panel & tombol
+      di sisi kanan (landscape), tanpa kemiringan 3D yang menyempitkan papan.
+   ===================================================================== */
+
+/* ---------- 1. TOMBOL BERWARNA (game berbasis .arc-btn) ---------- */
+html .arc-btn{--bc:#ffffff;background:var(--bc);color:#111}
+
+/* warna per kelas lama (menimpa abu-abu dari tema) */
+html .arc-btn.lime{--bc:#86efac}
+html .arc-btn.cyan{--bc:#67e8f9}
+html .arc-btn.pink{--bc:#fda4af}
+html .arc-btn.yellow{--bc:#fde047}
+
+/* warna per fungsi */
+html .arc-btn[data-a="menu"],
+html .arc-btn[data-a="back"],
+html .arc-btn[data-a="exit"],
+html .arc-btn[data-a="lobby"]{--bc:#7cc0ff}          /* Menu / Kembali / Keluar: biru */
+html .arc-btn[data-a="flip"],
+html .arc-btn[data-a="hint"],
+html .arc-btn[data-a="note"],
+html .arc-btn[data-a="shuffle"],
+html .arc-btn[data-a="auto"]{--bc:#67e8f9}           /* Putar papan, petunjuk: cyan */
+html .arc-btn[data-a="undo"],
+html .arc-btn[data-a="erase"]{--bc:#fde047}          /* Undo / Hapus: kuning */
+html .arc-btn[data-a="again"],
+html .arc-btn[data-a="restart"],
+html .arc-btn[data-a="reset"],
+html .arc-btn[data-a="new"],
+html .arc-btn[data-a="next"],
+html .arc-btn[data-a="start"],
+html .arc-btn[data-a="go"],
+html .arc-btn[data-a="create"]{--bc:#86efac}          /* Ulang / Mulai / Buat: hijau */
+html .arc-btn[data-a="resign"]{--bc:#fca5a5}         /* Menyerah: merah muda */
+html .arc-btn[data-a="draw"]{--bc:#fdba74}           /* Tawarkan seri: oranye */
+html .arc-btn[data-a="join"],
+html .arc-btn[data-a="invite"]{--bc:#c4b5fd}         /* Gabung / Undang: ungu */
+html .arc-btn[data-a="local"],
+html .arc-btn[data-a="hammer"]{--bc:#fdba74}         /* Main berdua / Palu: oranye */
+html .arc-btn[data-a="share"],
+html .arc-btn[data-a="copy"]{--bc:#f9a8d4}           /* Bagikan / Salin: pink */
+html .arc-btn.dark{--bc:#111;color:#fff}
+
+/* tombol di modal (Lihat Papan, Menu Catur, dll.) juga ikut berwarna */
+html .arc-modal .arc-btn[data-v]{--bc:#7cc0ff}
+html .arc-modal .arc-btn[data-m]{--bc:#86efac}
+
+/* ---------- game lain: Billiard (bl3d) & UNO ---------- */
+html .bl3d-back button{background:linear-gradient(180deg,#7cc0ff,#3b82f6)!important;color:#07203f!important;border-color:rgba(255,255,255,.55)!important}
+html .bl3d-btn.alt{background:linear-gradient(180deg,#86efac,#22c55e)!important;color:#052e16!important;border:0!important}
+html .bl3d-btn.alt[data-r="cancel"],
+html .bl3d-btn.alt[data-r="ovMenu"]{background:linear-gradient(180deg,#7cc0ff,#3b82f6)!important;color:#07203f!important}
+html .uno .u-btn.gh{background:linear-gradient(135deg,#38bdf8,#6366f1)!important;box-shadow:0 3px 0 rgba(0,0,0,.35)!important}
+html .uno .u-btn.gh[data-r="leave1"]{background:linear-gradient(135deg,#fb7185,#e11d48)!important}
+html .ut-leave{background:#ef4444!important;border-color:#fff!important}
+html .ut-snd{background:#3b82f6!important;border-color:#fff!important}
+
+/* ---------- 2. CATUR: muat layar, papan besar ---------- */
+
+/* tanpa kemiringan 3D: papan jadi persegi penuh, bukan trapesium kecil */
+html .arc-view:has(.ch-board) .d3p{perspective:none!important;padding:0!important}
+html .arc-view:has(.ch-board) .d3p>*{rotate:none!important;scale:1!important;transform-style:flat!important}
+html .arc-view:has(.ch-board) .ch-pc span{rotate:none!important}
+html .arc-view:has(.ch-board) .ch-board::after{display:none!important}
+html .arc-view:has(.ch-board) .ch-board{overflow:hidden!important}
+
+/* bar pemain & tombol lebih ringkas */
+html .arc-view:has(.ch-board) .ch-bar{padding:5px 8px}
+html .arc-view:has(.ch-board) .ch-av{width:28px;height:28px;font-size:1.1rem}
+html .arc-view:has(.ch-board) .ch-top{margin-bottom:0}
+html .arc-view:has(.ch-board) .ch-status{margin:0;font-size:.92rem}
+html .arc-view:has(.ch-board) .ch-reacts{margin-top:0}
+html .arc-view:has(.ch-board) .ch-reacts button{width:34px;height:34px;font-size:1.05rem}
+html .arc-view:has(.ch-board) [data-actions] .arc-btn{padding:8px 6px;font-size:.78rem}
+
+/* LANDSCAPE: papan kiri (setinggi layar), semua panel di kanan */
+.rx-land.rx-eff-land .rx-land-body .arc:has(.ch-board){max-width:none!important;width:100%;margin:0}
+.rx-land.rx-eff-land .arc-view:has(.ch-board){
+  --cs:calc(var(--lh,100dvh) - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  display:grid;
+  grid-template-columns:min(var(--cs),calc(100% - 250px)) minmax(0,1fr);
+  grid-template-rows:auto auto auto auto auto auto minmax(0,1fr);
+  column-gap:12px;row-gap:6px;
+  height:var(--cs);
+  padding-left:44px;               /* ruang untuk tombol kuning kembali di kiri atas */
+  box-sizing:border-box;
+  align-content:start;
+}
+.rx-land.rx-eff-land .arc-view:has(.ch-board)>*{grid-column:2;min-width:0;margin:0}
+.rx-land.rx-eff-land .arc-view:has(.ch-board)>.d3p{grid-column:1;grid-row:1/-1;align-self:center;width:100%}
+.rx-land.rx-eff-land .rx-land-body .arc-view .ch-board{width:100%;margin:0}
+.rx-land.rx-eff-land .arc-view:has(.ch-board) .ch-moves{max-height:none;margin:0;min-height:0;overflow:auto}
+/* tombol aksi: tetap satu baris, ukuran sama */
+.rx-land.rx-eff-land .arc-view:has(.ch-board)>.arc-row{flex-wrap:nowrap}
+
+/* PORTRAIT / layar sempit non-landscape: satu kolom, papan lebar penuh */
+@media (orientation:portrait){
+  html:not(.rx-land-lock) .arc-view:has(.ch-board) .ch-board{margin:6px 0}
+}
