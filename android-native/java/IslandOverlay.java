@@ -54,7 +54,7 @@ public class IslandOverlay {
         return inst;
     }
 
-    static boolean canDraw(Context c) { return RxIslandService.inst != null || Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
+    static boolean canDraw(Context c) { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
     static boolean enabled(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean("enabled", true); }
     static int seconds(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt("seconds", 6); }
     static void save(Context c, boolean en, int sec) {
@@ -110,8 +110,6 @@ public class IslandOverlay {
 
     private final Context ctx;
     private final WindowManager wm;
-    private WindowManager host; /* WindowManager tempat pil sedang dipasang */
-    private boolean onTop = false; /* true = lewat Aksesibilitas, di atas status bar */
     private final Handler h = new Handler(Looper.getMainLooper());
     private FrameLayout stage, island, max, mini;
     private GradientDrawable shape;
@@ -218,15 +216,6 @@ public class IslandOverlay {
         } });
     }
 
-    /** Layanan Aksesibilitas baru aktif / dimatikan: pasang ulang pil pada jenis jendela yang sesuai. */
-    void hostChanged() {
-        h.post(new Runnable() { @Override public void run() {
-            h.removeCallbacks(collapse); h.removeCallbacks(tick); h.removeCallbacks(idleHide);
-            detach(); mode = OFF;
-            if (!MusicService.appVisible && MusicService.hasTrack) show(false);
-        } });
-    }
-
     void hide() {
         h.post(new Runnable() { @Override public void run() { if (mode != OFF) setMode(OFF); } });
     }
@@ -241,10 +230,7 @@ public class IslandOverlay {
                 sw.x = PILL_H; sh.x = PILL_H; sa.x = 0; sm.x = 0; sr.x = 0; /* mulai dari bulatan kecil */
                 sw.v = sh.v = sa.v = sm.v = sr.v = 0;
                 apply();
-                RxIslandService svc = RxIslandService.inst;
-                onTop = svc != null && Build.VERSION.SDK_INT >= 22;
-                host = onTop ? (WindowManager) svc.getSystemService(Context.WINDOW_SERVICE) : wm;
-                host.addView(stage, params(cardW, u(CARD_H)));
+                wm.addView(stage, params(cardW, u(CARD_H)));
                 wait = 32;
             } else { resize(cardW, u(CARD_H)); wait = 32; }
             paint();
@@ -272,7 +258,7 @@ public class IslandOverlay {
 
     private void detach() {
         if (stage != null && stage.getParent() != null) {
-            try { host.removeViewImmediate(stage); } catch (Exception e) { /* sudah dilepas */ }
+            try { wm.removeViewImmediate(stage); } catch (Exception e) { /* sudah dilepas */ }
         }
     }
 
@@ -282,7 +268,7 @@ public class IslandOverlay {
         int y = topY();
         if (lp.width == w && lp.height == hgt && lp.y == y) return;
         lp.width = w; lp.height = hgt; lp.y = y; /* y ikut dihitung ulang: layar diputar / kamera berubah */
-        host.updateViewLayout(stage, lp);
+        wm.updateViewLayout(stage, lp);
     }
 
     private static float clamp(float v) { return Math.max(0, Math.min(1, v)); }
@@ -351,7 +337,6 @@ public class IslandOverlay {
      * (transparan) sampai sedikit di bawah status bar: pil tetap di atas, ketukan tepat di bawahnya diterima.
      */
     private int pillWindowH() {
-        if (onTop) return u(PILL_H); /* pilnya sendiri bisa diketuk, tak perlu area tambahan */
         return Math.max(u(PILL_H), statusBarHeight() - topY()) + dp(TOUCH_PAD_DP);
     }
 
@@ -362,7 +347,6 @@ public class IslandOverlay {
 
     private WindowManager.LayoutParams params(int w, int hgt) {
         int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
-        if (onTop) type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(w, hgt, type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
@@ -371,10 +355,25 @@ public class IslandOverlay {
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         lp.windowAnimations = 0;
+        noMoveAnimation(lp);
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if (Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0); /* y dihitung dari tepi atas layar */
         lp.y = topY();
         return lp;
+    }
+
+    /**
+     * Tanpa ini Android menganimasikan sendiri perpindahan jendela saat lebarnya berubah (pil -> kartu -> pil),
+     * sehingga pil tampak terlempar ke samping lalu bergeser kembali ke tengah.
+     */
+    private static void noMoveAnimation(WindowManager.LayoutParams lp) {
+        try {
+            java.lang.reflect.Field f = WindowManager.LayoutParams.class.getField("privateFlags");
+            f.setInt(lp, f.getInt(lp) | 0x00000040); /* PRIVATE_FLAG_NO_MOVE_ANIMATION */
+        } catch (Exception e) { /* tidak tersedia di HP ini */ }
+        try {
+            WindowManager.LayoutParams.class.getMethod("setCanPlayMoveAnimation", boolean.class).invoke(lp, false); /* Android baru */
+        } catch (Exception e) { /* Android lama */ }
     }
 
     /** Ikon vektor sederhana (kanvas 24x24) supaya tidak bergantung pada ikon bawaan tiap HP. */

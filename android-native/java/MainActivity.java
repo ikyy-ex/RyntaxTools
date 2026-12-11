@@ -111,16 +111,19 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onPause() {
         super.onPause();
-        MusicService.appVisible = false;
         IslandOverlay.rememberCutout(this); /* posisi kamera, supaya pil pas di tengah kamera */
-        /* keluar aplikasi saat ada lagu (diputar / dijeda): pil muncul */
-        if (MusicService.active || MusicService.hasTrack) IslandOverlay.get(this).show(false);
         keepWebViewAlive();
     }
 
     @Override
     public void onStop() {
         super.onStop();
+        /* onStop (bukan onPause): dialog izin di dalam aplikasi tidak dianggap keluar */
+        if (!isChangingConfigurations()) {
+            MusicService.appVisible = false;
+            /* keluar aplikasi saat ada lagu (diputar / dijeda): pil muncul */
+            if (MusicService.active || MusicService.hasTrack) IslandOverlay.get(this).show(false);
+        }
         keepWebViewAlive();
     }
 

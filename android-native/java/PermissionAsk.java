@@ -4,7 +4,6 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -12,7 +11,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
-import android.provider.Settings;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
@@ -122,47 +120,6 @@ final class PermissionAsk {
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { r.run(); } });
         b.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         return b;
-    }
-
-    /** Izin Aksesibilitas, dengan penjelasan lebih dulu. force=true: diminta pengguna sendiri. */
-    static void accessibility(final Activity a, boolean force) {
-        if (a.isFinishing() || RxIslandService.inst != null) return;
-        if (dialog != null && dialog.isShowing()) return;
-        final SharedPreferences p = a.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        if (!force && p.getBoolean("a11yNever", false)) return;
-
-        final Dialog d = new Dialog(a);
-        dialog = d;
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(a, 20), dp(a, 24), dp(a, 20), dp(a, 12));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF222629);
-        bg.setCornerRadius(dp(a, 30));
-        box.setBackground(bg);
-        box.addView(text(a, "Aktifkan Dynamic Island?", 17, 0xFFEDEDED));
-        TextView note = text(a, "RyntaxTools memakai layanan Aksesibilitas hanya untuk menampilkan pemutar musik di sekitar kamera agar bisa diketuk. Isi layar tidak dibaca dan tidak ada data yang dikumpulkan.\n\nDi halaman berikutnya, pilih Dynamic Island RyntaxTools lalu aktifkan.", 13, 0xFFA8A8A8);
-        note.setPadding(0, dp(a, 10), 0, dp(a, 14));
-        box.addView(note);
-        box.addView(button(a, "Setuju", new Runnable() { @Override public void run() {
-            d.dismiss();
-            p.edit().putBoolean("a11yNever", false).apply();
-            try { a.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception e) { /* abaikan */ }
-        } }));
-        box.addView(button(a, "Nanti saja", new Runnable() { @Override public void run() { d.dismiss(); } }));
-        box.addView(button(a, "Jangan tanya lagi", new Runnable() { @Override public void run() {
-            d.dismiss();
-            p.edit().putBoolean("a11yNever", true).apply();
-        } }));
-        d.setContentView(box);
-        d.show();
-        Window w = d.getWindow();
-        if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int screen = a.getResources().getDisplayMetrics().widthPixels;
-            w.setLayout(Math.min(Math.round(screen * .82f), dp(a, 420)), LinearLayout.LayoutParams.WRAP_CONTENT);
-        }
     }
 
     private static int dp(Context c, float v) {
