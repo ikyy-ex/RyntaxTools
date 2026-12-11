@@ -529,7 +529,7 @@
     <script src="js/app.js?v=20261211-lirik"></script>
     <script src="js/ryntax-live-music-studio.js?v=20261210-fotolive4"></script>
 <script src="js/tools-media.js?v=20261206-md1"></script>
-<script src="js/tools-baru.js?v=20261210-tb7"></script>
+<script src="js/tools-baru.js?v=20261211-hd1"></script>
 <script src="js/games-baru.js?v=20261208-bil6"></script>
 <script src="js/landscape.js?v=20261208-land2"></script>
 <script src="js/game-uno.js?v=20261208-uno5"></script>
@@ -1132,6 +1132,8 @@ async function renderFriends(sec) {
     .fx-go{width:100%;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--fx-line);background:rgba(255,255,255,.06);color:#fff;border-radius:16px;padding:13px 16px;font-size:.92rem;font-weight:600;cursor:pointer}
     .fx-sheet{position:fixed;inset:0;z-index:9000;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
     .fx-sheet.open{display:flex}
+    .fx-sheet.top{align-items:flex-start;padding:max(14px,env(safe-area-inset-top)) 14px 0}
+    .fx-sheet.top .fx-panel{margin-top:9vh;max-height:70vh;max-height:70dvh;border-bottom:1px solid rgba(255,255,255,.12);border-radius:24px;padding-bottom:20px}
     .fx-panel{width:100%;max-width:560px;max-height:84vh;overflow-y:auto;background:rgba(24,25,28,.92);border:1px solid rgba(255,255,255,.12);border-bottom:0;border-radius:26px 26px 0 0;padding:18px 18px 28px;color:#f2f3f4;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);animation:fxUp .22s ease}
     @keyframes fxUp{from{transform:translateY(24px);opacity:0}}
     .fx-panel h3{font-size:1.1rem;font-weight:700;margin:0}
@@ -1155,10 +1157,10 @@ async function renderFriends(sec) {
       <p>Kelola permintaan pertemanan masuk dan terkirim.</p>
       <button class="fx-go" id="fx-req-open" type="button"><span>Lihat permintaan</span><i class="fas fa-chevron-right"></i></button>
     </div>
-    <div class="fx-sheet" id="fx-add-sheet"><div class="fx-panel" role="dialog" aria-label="Tambah teman">
+    <div class="fx-sheet top" id="fx-add-sheet"><div class="fx-panel" role="dialog" aria-label="Tambah teman">
       <div class="fx-row-h"><h3>Tambah Teman</h3><button class="fx-x" type="button" data-fx-close><i class="fas fa-xmark"></i></button></div>
       <label class="fx-sub-h" for="sb-friend-name" style="display:block">Username teman</label>
-      <div style="display:flex;gap:8px"><input class="rt-input" id="sb-friend-name" placeholder="username" autocomplete="off" autocapitalize="off" style="flex:1"><button class="rt-btn primary" id="sb-friend-send" type="button">Kirim permintaan</button></div>
+      <div style="display:flex;gap:8px"><input class="rt-input" id="sb-friend-name" name="rx_cari_teman" type="search" enterkeyhint="send" placeholder="username" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" style="flex:1;-webkit-appearance:none;appearance:none"><button class="rt-btn primary" id="sb-friend-send" type="button">Kirim permintaan</button></div>
     </div></div>
     <div class="fx-sheet" id="fx-req-sheet"><div class="fx-panel" role="dialog" aria-label="Permintaan pertemanan">
       <div class="fx-row-h"><h3>Permintaan</h3><button class="fx-x" type="button" data-fx-close><i class="fas fa-xmark"></i></button></div>
@@ -1175,7 +1177,7 @@ async function renderFriends(sec) {
   /* sheet Tambah Teman & Permintaan */
   const openSheet=sel=>body.querySelector(sel).classList.add("open");
   const closeSheet=sel=>body.querySelector(sel).classList.remove("open");
-  body.querySelector("#fx-add").onclick=()=>{openSheet("#fx-add-sheet");setTimeout(()=>body.querySelector("#sb-friend-name").focus(),60);};
+  body.querySelector("#fx-add").onclick=()=>{openSheet("#fx-add-sheet");setTimeout(()=>{const i=body.querySelector("#sb-friend-name");i.focus({preventScroll:true});},120);};
   body.querySelector("#fx-req-open").onclick=()=>openSheet("#fx-req-sheet");
   body.querySelectorAll(".fx-sheet").forEach(s=>{
     s.addEventListener("click",e=>{if(e.target===s||e.target.closest("[data-fx-close]"))s.classList.remove("open");});
