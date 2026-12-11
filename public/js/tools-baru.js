@@ -824,13 +824,164 @@ function chordSVG(fr) {
 }
 Object.assign(TBX, { parseChord, processChords, shapeFor, chordSVG, mapLine, isChordLine });
 
+/* ---------- TUNER GITAR (mikrofon, deteksi nada YIN) ---------- */
+const TU_INST = {
+  'Gitar': { 'Standar (E A D G B E)': 'E2 A2 D3 G3 B3 E4', 'Drop D': 'D2 A2 D3 G3 B3 E4', 'Turun ½ nada (Eb)': 'D#2 G#2 C#3 F#3 A#3 D#4', 'Turun 1 nada (D)': 'D2 G2 C3 F3 A3 D4', 'DADGAD': 'D2 A2 D3 G3 A3 D4', 'Open G': 'D2 G2 D3 G3 B3 D4', 'Open D': 'D2 A2 D3 F#3 A3 D4', 'Open E': 'E2 B2 E3 G#3 B3 E4' },
+  'Bass 4 senar': { 'Standar (E A D G)': 'E1 A1 D2 G2', 'Drop D': 'D1 A1 D2 G2' },
+  'Bass 5 senar': { 'Standar (B E A D G)': 'B0 E1 A1 D2 G2' },
+  'Ukulele': { 'Standar (G C E A)': 'G4 C4 E4 A4', 'Baritone (D G B E)': 'D3 G3 B3 E4' },
+  'Biola': { 'Standar (G D A E)': 'G3 D4 A4 E5' },
+  'Mandolin': { 'Standar (G D A E)': 'G3 D4 A4 E5' },
+  'Banjo': { 'Standar (G D G B D)': 'G4 D3 G3 B3 D4' }
+};
+const TU_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const tuMidi = n => { const m = /^([A-G]#?)(-?\d)$/.exec(n); return TU_NAMES.indexOf(m[1]) + 12 * (+m[2] + 1); };
+const tuName = m => TU_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+function tuCss() {
+  if (document.getElementById('tb-tu-css')) return;
+  const s = document.createElement('style'); s.id = 'tb-tu-css';
+  s.textContent = `
+.tu-gauge{width:100%;max-width:340px;margin:0 auto;display:block}
+.tu-needle{transform-origin:150px 150px;transition:transform .12s ease-out}
+.tu-note{font-size:54px;font-weight:800;line-height:1;text-align:center;letter-spacing:-.02em}
+.tu-note small{font-size:22px;font-weight:600;opacity:.7}
+.tu-sub{text-align:center;font-size:13px;opacity:.8;margin-top:4px;min-height:18px}
+.tu-st{text-align:center;font-weight:700;margin-top:6px;min-height:22px}
+.tu-str{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.tu-s{min-width:52px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.12);color:inherit;border-radius:14px;padding:8px 6px;cursor:pointer;font-weight:700;font-size:15px;line-height:1.2}
+.tu-s small{display:block;font-size:10px;font-weight:500;opacity:.65}
+.tu-s.hit{border-color:#ddd;background:rgba(255,255,255,.18)}
+.tu-s.sel{background:#e9eaec;color:#111;border-color:#e9eaec}
+.tu-s.ok{background:#22c55e;border-color:#22c55e;color:#04210f}
+`;
+  document.head.appendChild(s);
+}
+/* deteksi pitch: YIN. buf = Float32Array, kembalikan Hz atau 0 */
+function yinPitch(buf, sr, minF, maxF) {
+  const W = 3072, tMin = Math.max(2, Math.floor(sr / maxF)), tMax = Math.min(buf.length - W - 2, Math.ceil(sr / minF));
+  let rms = 0; for (let i = 0; i < W; i++) rms += buf[i] * buf[i];
+  if (Math.sqrt(rms / W) < 0.008) return 0;
+  const d = new Float32Array(tMax + 1);
+  for (let t = 1; t <= tMax; t++) { let s = 0; for (let j = 0; j < W; j++) { const x = buf[j] - buf[j + t]; s += x * x; } d[t] = s; }
+  let run = 0; const c = new Float32Array(tMax + 1); c[0] = 1;
+  for (let t = 1; t <= tMax; t++) { run += d[t]; c[t] = run ? d[t] * t / run : 1; }
+  let tau = -1;
+  for (let t = tMin; t < tMax; t++) { if (c[t] < 0.15) { while (t + 1 < tMax && c[t + 1] < c[t]) t++; tau = t; break; } }
+  if (tau < 0) return 0;
+  const a = c[tau - 1], b = c[tau], g = c[tau + 1] ?? b, den = a - 2 * b + g;
+  const sh = den ? 0.5 * (a - g) / den : 0;
+  return sr / (tau + clamp(sh, -1, 1));
+}
+function tuner(root) {
+  tuCss();
+  root.innerHTML = `
+  <div class="tb-card" style="margin-top:0">
+    <div class="tb-grid">
+      <div><label class="tb-lbl">Instrumen</label><select id="tu-in" class="field">${Object.keys(TU_INST).map(k => `<option>${k}</option>`).join('')}</select></div>
+      <div><label class="tb-lbl">Stem (tuning)</label><select id="tu-tn" class="field"></select></div>
+      <div><label class="tb-lbl">Kalibrasi A4</label><select id="tu-a4" class="field">${[432, 438, 440, 442, 444].map(n => `<option ${n === 440 ? 'selected' : ''} value="${n}">${n} Hz</option>`).join('')}</select></div>
+    </div>
+  </div>
+  <div class="tb-card">
+    <svg class="tu-gauge" viewBox="0 0 300 170" aria-label="Penunjuk stem">
+      <path d="M 30 150 A 120 120 0 0 1 270 150" fill="none" stroke="rgba(127,127,127,.35)" stroke-width="10" stroke-linecap="round"/>
+      <path id="tu-zone" d="M 130.4 31.9 A 120 120 0 0 1 169.6 31.9" fill="none" stroke="#22c55e" stroke-width="10" opacity=".85"/>
+      ${[-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50].map(c => { const a = (c / 50 * 60 - 90) * PI / 180, r1 = c % 50 === 0 || c === 0 ? 100 : 106, x1 = 150 + r1 * Math.cos(a), y1 = 150 + r1 * Math.sin(a), x2 = 150 + 114 * Math.cos(a), y2 = 150 + 114 * Math.sin(a); return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="currentColor" stroke-width="${c === 0 ? 3 : 1.5}" opacity=".6"/>`; }).join('')}
+      <g class="tu-needle" id="tu-nd" style="transform:rotate(0deg)"><line x1="150" y1="150" x2="150" y2="46" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="150" r="8" fill="currentColor"/></g>
+    </svg>
+    <div class="tu-note" id="tu-note">–</div>
+    <div class="tu-sub" id="tu-sub">Tekan Mulai lalu petik senar</div>
+    <div class="tu-st" id="tu-st"></div>
+    <div class="tu-str" id="tu-str"></div>
+    <div class="tb-note" style="text-align:center">Tap senar untuk memilih senar target & memutar nada acuan (tune by ear). Pilih "Auto" untuk mendeteksi senar otomatis.</div>
+    <div class="tb-row" style="justify-content:center;margin-top:12px">
+      <button class="tb-btn alt" id="tu-auto">Auto: ON</button>
+      <button class="tb-btn" id="tu-go">Mulai Tuner</button>
+    </div>
+  </div>`;
+  const q = s => root.querySelector(s);
+  let notes = [], target = -1, auto = true, ctx = null, stream = null, an = null, buf = null, raf = 0, last = 0, hist = [], lastHit = 0, held = 0;
+  const a4 = () => +q('#tu-a4').value;
+  const freqOf = m => a4() * Math.pow(2, (m - 69) / 12);
+  function loadTunings() {
+    const t = TU_INST[q('#tu-in').value]; q('#tu-tn').innerHTML = Object.keys(t).map(k => `<option>${k}</option>`).join(''); loadStrings();
+  }
+  function loadStrings() {
+    notes = TU_INST[q('#tu-in').value][q('#tu-tn').value].split(' ').map(tuMidi); target = -1; held = 0;
+    q('#tu-str').innerHTML = notes.map((m, i) => `<button class="tu-s" data-i="${i}">${tuName(m).replace(/\d/, '')}<small>${tuName(m).match(/\d/)[0]} · ${freqOf(m).toFixed(1)}Hz</small></button>`).join('');
+    q('#tu-str').querySelectorAll('.tu-s').forEach(b => b.onclick = () => { target = +b.dataset.i; auto = false; q('#tu-auto').textContent = 'Auto: OFF'; mark(); tone(notes[target]); });
+    mark();
+  }
+  function mark(hit, ok) {
+    q('#tu-str').querySelectorAll('.tu-s').forEach((b, i) => { b.classList.toggle('sel', !auto && i === target); b.classList.toggle('hit', auto && i === hit); b.classList.toggle('ok', i === hit && !!ok); });
+  }
+  function tone(m) {
+    try {
+      const c = ctx || (tone.c = tone.c || new (window.AudioContext || window.webkitAudioContext)()); if (c.state === 'suspended') c.resume();
+      const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = freqOf(m);
+      g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(.35, c.currentTime + .03); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + 2.4);
+      o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 2.5);
+    } catch (e) { }
+  }
+  function show(f) {
+    const nd = q('#tu-nd');
+    if (!f) { if (performance.now() - lastHit > 900) { nd.style.transform = 'rotate(0deg)'; q('#tu-st').textContent = ''; q('#tu-sub').textContent = 'Petik senar…'; q('#tu-note').textContent = '–'; mark(-1); } return; }
+    lastHit = performance.now();
+    let i = target;
+    if (auto || i < 0) { let best = 1e9; notes.forEach((m, k) => { const c = Math.abs(1200 * Math.log2(f / freqOf(m))); if (c < best) { best = c; i = k; } }); }
+    const m = notes[i], cents = 1200 * Math.log2(f / freqOf(m)), cl = clamp(cents, -50, 50), ok = Math.abs(cents) <= 5;
+    nd.style.transform = `rotate(${cl / 50 * 60}deg)`;
+    const nm = tuName(m); q('#tu-note').innerHTML = `${nm.replace(/\d/, '')}<small>${nm.match(/\d/)[0]}</small>`;
+    q('#tu-sub').textContent = `${f.toFixed(1)} Hz · target ${freqOf(m).toFixed(1)} Hz · ${cents > 0 ? '+' : ''}${cents.toFixed(0)} cent`;
+    const st = q('#tu-st'); st.textContent = ok ? 'Pas! ✓' : cents < 0 ? '↑ Terlalu rendah – kencangkan senar' : '↓ Terlalu tinggi – kendurkan senar'; st.style.color = ok ? '#22c55e' : '';
+    mark(i, ok);
+  }
+  function loop(t) {
+    if (!root.isConnected) { stop(); return; }
+    raf = requestAnimationFrame(loop);
+    if (t - last < 60) return; last = t;
+    an.getFloatTimeDomainData(buf);
+    const lo = freqOf(Math.min(...notes)) * .7, hi = freqOf(Math.max(...notes)) * 1.8;
+    const f = yinPitch(buf, ctx.sampleRate, lo, hi);
+    if (f) { hist.push(f); if (hist.length > 5) hist.shift(); const s = hist.slice().sort((a, b) => a - b); show(s[s.length >> 1]); } else { hist = []; show(0); }
+  }
+  async function start() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Browser/aplikasi ini tidak mendukung mikrofon'); return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch (e) { q('#tu-sub').textContent = 'Izin mikrofon ditolak. Aktifkan izin mikrofon lalu coba lagi.'; return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') await ctx.resume();
+    an = ctx.createAnalyser(); an.fftSize = 8192; ctx.createMediaStreamSource(stream).connect(an); buf = new Float32Array(an.fftSize);
+    q('#tu-go').textContent = 'Stop'; q('#tu-sub').textContent = 'Mendengarkan… petik senar'; hist = []; raf = requestAnimationFrame(loop);
+  }
+  function stop() {
+    cancelAnimationFrame(raf); raf = 0;
+    if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+    if (ctx) { try { ctx.close(); } catch (e) { } ctx = null; }
+    if (root.isConnected) { q('#tu-go').textContent = 'Mulai Tuner'; q('#tu-sub').textContent = 'Tekan Mulai lalu petik senar'; q('#tu-st').textContent = ''; q('#tu-note').textContent = '–'; q('#tu-nd').style.transform = 'rotate(0deg)'; mark(-1); }
+  }
+  q('#tu-go').onclick = () => (stream ? stop() : start());
+  q('#tu-auto').onclick = () => { auto = !auto; if (auto) target = -1; q('#tu-auto').textContent = 'Auto: ' + (auto ? 'ON' : 'OFF'); mark(-1); };
+  q('#tu-in').onchange = loadTunings; q('#tu-tn').onchange = loadStrings; q('#tu-a4').onchange = loadStrings;
+  loadTunings();
+  return stop;
+}
+
 registerTool({
   id: 'perbaiki-chord', name: 'Perbaiki Chord Gitar', category: 'Music', badge: 'BARU',
-  description: 'Rapikan penulisan chord, transpose nada, atur capo, dan lihat diagram jari gitar.',
-  keywords: 'chord gitar kunci gitar perbaiki transpose capo diagram kord lagu akor',
+  description: 'Tuner gitar online via mikrofon (gitar, bass, ukulele, biola, dll) + rapikan chord, transpose, capo, dan diagram jari.',
+  keywords: 'tuner gitar stem gitar guitar tuner online chord gitar kunci gitar perbaiki transpose capo diagram kord lagu akor ukulele bass biola',
   icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-  mount(root) {
+  mount(host) {
     css();
+    host.innerHTML = `<div class="tb-row" style="gap:6px"><button class="tb-chip on" data-t="tu">🎸 Tuner</button><button class="tb-chip" data-t="ch">Perbaiki Chord</button></div><div id="tu-pane"></div><div id="ch-pane" hidden></div>`;
+    const stopTuner = tuner(host.querySelector('#tu-pane'));
+    host.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+      host.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b));
+      host.querySelector('#tu-pane').hidden = b.dataset.t !== 'tu'; host.querySelector('#ch-pane').hidden = b.dataset.t !== 'ch';
+      if (b.dataset.t !== 'tu') stopTuner();
+    });
+    const root = host.querySelector('#ch-pane');
     root.innerHTML = `
     <div class="tb-card" style="margin-top:0">
       <label class="tb-lbl">Tempel lirik + chord (chord di atas lirik, atau di dalam [kurung siku])</label>
@@ -2319,6 +2470,396 @@ registerTool({
     q('#sc-ussd').innerHTML = SIM_USSD.map(([op, code, note]) =>
       `<a class="tb-stat" style="text-decoration:none;color:inherit;display:block" href="tel:${encodeURIComponent(code)}"><span>${esc(op)}</span><b style="font-family:ui-monospace,Menlo,monospace">${esc(code)}</b><span style="margin-top:4px">${esc(note)}</span></a>`).join('');
     q('#sc-pre').innerHTML = SIM_OPS.map(o => `<div style="margin:6px 0;font-size:13px">${tag(o)}<b>${esc(o.op)}</b> <span class="tb-note">${esc(o.brand)}</span><div style="font-family:ui-monospace,Menlo,monospace;opacity:.85;margin-left:16px">${o.p.join(' · ')}</div></div>`).join('');
+  }
+});
+
+/* =====================================================================
+   11. VIDEO / FOTO HD  (pengganti Ryntax Remini)
+   Naikkan resolusi foto & video sampai 4K (3840 px) langsung di perangkat.
+   Pipeline WebGL 2 tahap: (1) upscale bicubic Catmull-Rom, (2) denoise
+   bilateral + pertajam luma + clarity + koreksi warna. Video diproses
+   frame-per-frame lalu direkam ulang (MediaRecorder) beserta audionya.
+   ===================================================================== */
+const HD_RES = [
+  { id: 0, name: 'Asli', sub: 'Ukuran sama', L: 0 },
+  { id: 720, name: 'HD', sub: '720p · 1280', L: 1280 },
+  { id: 1080, name: 'Full HD', sub: '1080p · 1920', L: 1920 },
+  { id: 1440, name: '2K QHD', sub: '1440p · 2560', L: 2560 },
+  { id: 2160, name: '4K UHD', sub: '2160p · 3840', L: 3840 }
+];
+/* satuan UI: sh 0-100, dn 0-100, cl 0-100, ct/sa/br/wm -100..100, sd 0-100 */
+const HD_PRESET = {
+  natural: { n: 'Natural', sh: 35, dn: 25, cl: 20, ct: 0, sa: 8, br: 0, wm: 0, sd: 10 },
+  tajam: { n: 'Detail Tajam', sh: 70, dn: 20, cl: 50, ct: 12, sa: 12, br: 0, wm: 0, sd: 10 },
+  potret: { n: 'Potret Halus', sh: 25, dn: 55, cl: 10, ct: 6, sa: 5, br: 3, wm: 10, sd: 22 },
+  dokumen: { n: 'Dokumen / Teks', sh: 85, dn: 15, cl: 30, ct: 35, sa: -10, br: 5, wm: 0, sd: 0 },
+  vivid: { n: 'Vivid', sh: 50, dn: 25, cl: 40, ct: 16, sa: 35, br: 0, wm: 5, sd: 10 }
+};
+const HD_SL = [
+  ['sh', 'Ketajaman', 0, 100], ['dn', 'Reduksi noise', 0, 100], ['cl', 'Kejernihan (clarity)', 0, 100],
+  ['ct', 'Kontras', -100, 100], ['sa', 'Saturasi', -100, 100], ['br', 'Kecerahan', -100, 100],
+  ['wm', 'Suhu warna', -100, 100], ['sd', 'Angkat bayangan', 0, 100]
+];
+const HD_VS = 'attribute vec2 p;uniform float uF;varying vec2 v;void main(){gl_Position=vec4(p,0.,1.);v=vec2(p.x*.5+.5,uF>.5?.5-p.y*.5:p.y*.5+.5);}';
+const HD_FS1 = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uT;uniform vec2 uSize;varying vec2 v;
+vec3 T(vec2 q){return texture2D(uT,q).rgb;}
+void main(){
+ vec2 sp=v*uSize,tc=floor(sp-.5)+.5,f=sp-tc,f2=f*f;
+ vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f2*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f2*(-.5+.5*f);
+ vec2 w12=w1+w2,o12=w2/w12,t0=(tc-1.)/uSize,t3=(tc+2.)/uSize,t12=(tc+o12)/uSize;
+ vec3 r=T(vec2(t0.x,t0.y))*w0.x*w0.y+T(vec2(t12.x,t0.y))*w12.x*w0.y+T(vec2(t3.x,t0.y))*w3.x*w0.y
+  +T(vec2(t0.x,t12.y))*w0.x*w12.y+T(vec2(t12.x,t12.y))*w12.x*w12.y+T(vec2(t3.x,t12.y))*w3.x*w12.y
+  +T(vec2(t0.x,t3.y))*w0.x*w3.y+T(vec2(t12.x,t3.y))*w12.x*w3.y+T(vec2(t3.x,t3.y))*w3.x*w3.y;
+ gl_FragColor=vec4(clamp(r,0.,1.),1.);
+}`;
+const HD_FS2 = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uT;uniform vec2 uPx;uniform float uStep,uDn,uSh,uCl,uCt,uSa,uBr,uWm,uSd,uLo,uGain;varying vec2 v;
+vec3 S(vec2 o){return texture2D(uT,v+o*uPx*uStep).rgb;}
+float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){
+ vec3 c0=S(vec2(0.)),c1=S(vec2(-1.,-1.)),c2=S(vec2(0.,-1.)),c3=S(vec2(1.,-1.)),c4=S(vec2(-1.,0.)),c5=S(vec2(1.,0.)),c6=S(vec2(-1.,1.)),c7=S(vec2(0.,1.)),c8=S(vec2(1.,1.));
+ vec3 bl=(c0*4.+(c2+c4+c5+c7)*2.+(c1+c3+c6+c8))/16.;
+ vec3 base=c0;
+ if(uDn>.001){
+  float sg=.02+uDn*.13,iv=1./(sg*sg);
+  float a1=exp(-dot(c1-c0,c1-c0)*iv)*.7,a2=exp(-dot(c2-c0,c2-c0)*iv),a3=exp(-dot(c3-c0,c3-c0)*iv)*.7,a4=exp(-dot(c4-c0,c4-c0)*iv);
+  float a5=exp(-dot(c5-c0,c5-c0)*iv),a6=exp(-dot(c6-c0,c6-c0)*iv)*.7,a7=exp(-dot(c7-c0,c7-c0)*iv),a8=exp(-dot(c8-c0,c8-c0)*iv)*.7;
+  vec3 den=(c0+c1*a1+c2*a2+c3*a3+c4*a4+c5*a5+c6*a6+c7*a7+c8*a8)/(1.+a1+a2+a3+a4+a5+a6+a7+a8);
+  base=mix(c0,den,clamp(uDn*1.4,0.,1.));
+ }
+ float y=L(base);
+ if(uSh>.001){float d=clamp((y-L(bl))*uSh*1.6,-.2,.2);base+=d;}
+ if(uCl>.001){
+  vec3 q=S(vec2(-3.,-3.))+S(vec2(0.,-3.))+S(vec2(3.,-3.))+S(vec2(-3.,0.))+S(vec2(3.,0.))+S(vec2(-3.,3.))+S(vec2(0.,3.))+S(vec2(3.,3.))+c0;
+  float m=1.-abs(2.*y-1.);
+  base+=(y-L(q/9.))*uCl*.9*m;
+ }
+ base=(base-uLo)*uGain;
+ float yy=L(base);
+ base+=uSd*pow(clamp(1.-yy,0.,1.),2.)*.22;
+ base+=uBr*.2;
+ base=(base-.5)*uCt+.5;
+ float g=L(base);base=mix(vec3(g),base,uSa);
+ base.r+=uWm*.07;base.b-=uWm*.07;
+ gl_FragColor=vec4(clamp(base,0.,1.),1.);
+}`;
+function hdPipeline() {
+  const cv = document.createElement('canvas');
+  const gl = cv.getContext('webgl', { preserveDrawingBuffer: true, antialias: false, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) return null;
+  const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const prog = fs => { const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, HD_VS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link'); return p; };
+  let p1, p2; try { p1 = prog(HD_FS1); p2 = prog(HD_FS2); } catch (e) { return null; }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b)); return t; };
+  const src = tex(), mid = tex(), fbo = gl.createFramebuffer();
+  const U = (p, n) => gl.getUniformLocation(p, n);
+  let W = 0, H = 0;
+  return {
+    cv, max: Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), 8192),
+    size(w, h) {
+      if (w === W && h === H) return; W = cv.width = w; H = cv.height = h;
+      gl.bindTexture(gl.TEXTURE_2D, mid); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, mid, 0);
+    },
+    draw(source, sw, sh, o) {
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, W, H);
+      gl.useProgram(p1); gl.uniform1i(U(p1, 'uT'), 0); gl.uniform2f(U(p1, 'uSize'), sw, sh); gl.uniform1f(U(p1, 'uF'), 1);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+      gl.bindTexture(gl.TEXTURE_2D, mid);
+      gl.useProgram(p2); gl.uniform1i(U(p2, 'uT'), 0); gl.uniform1f(U(p2, 'uF'), 0); gl.uniform2f(U(p2, 'uPx'), 1 / W, 1 / H);
+      [['uStep', Math.max(1, Math.sqrt(W / sw))], ['uDn', o.dn / 100], ['uSh', o.sh / 50], ['uCl', o.cl / 100], ['uCt', 1 + o.ct / 200], ['uSa', 1 + o.sa / 100],
+       ['uBr', o.br / 100], ['uWm', o.wm / 100], ['uSd', o.sd / 100], ['uLo', o.lo], ['uGain', 1 / Math.max(.2, o.hi - o.lo)]].forEach(([n, v]) => gl.uniform1f(U(p2, n), v));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  };
+}
+/* auto level: persentil 0,4% / 99,6% dari kecerahan (kembalikan 0..1) */
+function hdLevels(source, sw, sh) {
+  const c = hdLevels.c || (hdLevels.c = document.createElement('canvas')); c.width = 96; c.height = Math.max(1, Math.round(96 * sh / sw));
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(source, 0, 0, c.width, c.height);
+  const d = x.getImageData(0, 0, c.width, c.height).data, h = new Uint32Array(256), n = d.length / 4;
+  for (let i = 0; i < d.length; i += 4) h[(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) | 0]++;
+  let a = 0, lo = 0, hi = 255; for (let v = 0; v < 256; v++) { a += h[v]; if (a >= n * 0.004) { lo = v; break; } }
+  a = 0; for (let v = 255; v >= 0; v--) { a += h[v]; if (a >= n * 0.004) { hi = v; break; } }
+  if (hi - lo < 64) { lo = 0; hi = 255; }
+  return [lo / 255, hi / 255];
+}
+function hdCss() {
+  if (document.getElementById('hd-css')) return;
+  const s = document.createElement('style'); s.id = 'hd-css';
+  s.textContent = `
+.hd{display:flex;flex-direction:column;gap:14px}
+.hd-hero{display:flex;gap:14px;align-items:center;padding:16px;border-radius:20px;background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.hd-hero i{flex:none;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#8a8e94,#3b3e43);color:#fff;font-style:normal;font-size:20px;font-weight:800}
+.hd-hero h3{margin:0;font-size:17px;font-weight:800}.hd-hero p{margin:3px 0 0;font-size:12.5px;opacity:.72;line-height:1.45}
+.hd-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(127,127,127,.16)}
+.hd-seg button{border:0;border-radius:11px;padding:10px;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.hd-seg button.on{background:#e9eaec;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.hd-drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:24px 14px;border:1.5px dashed rgba(127,127,127,.5);border-radius:18px;cursor:pointer;background:rgba(127,127,127,.07);transition:.15s}
+.hd-drop.drag,.hd-drop:hover{border-color:#cfd1d4;background:rgba(255,255,255,.08)}
+.hd-drop b{font-size:15px}.hd-drop small{opacity:.7;font-size:12px}
+.hd-sec{background:rgba(127,127,127,.09);border:1px solid rgba(127,127,127,.22);border-radius:20px;padding:16px}
+.hd-sec>h4,.hd-sec>summary{margin:0 0 12px;font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.85;display:flex;align-items:center;gap:10px;cursor:default;list-style:none}
+.hd-sec>summary{cursor:pointer;margin:0}.hd-sec[open]>summary{margin-bottom:12px}.hd-sec>summary::-webkit-details-marker{display:none}
+.hd-sec>summary::after{content:'▾';margin-left:auto;opacity:.6}
+.hd-n{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;background:#e9eaec;color:#111;font-size:12px}
+.hd-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.hd-res button{border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;border-radius:14px;padding:10px 6px;cursor:pointer;line-height:1.25}
+.hd-res button b{display:block;font-size:14px}.hd-res button small{display:block;font-size:10.5px;opacity:.65;margin-top:2px}
+.hd-res button.on{background:#e9eaec;color:#111;border-color:#e9eaec}
+.hd-sl{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+@media(max-width:520px){.hd-sl{grid-template-columns:1fr}}
+.hd-sl label{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:4px}
+.hd-sl output{font-variant-numeric:tabular-nums;opacity:.75}
+.hd input[type=range]{width:100%;accent-color:#d8dadd}
+.hd-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.hd-chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.hd-go{width:100%;padding:15px;border-radius:16px;font-size:15px;font-weight:800;border:0;cursor:pointer;background:linear-gradient(180deg,#f2f3f4,#b9bcc0);color:#111;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.hd-go:disabled{opacity:.45;cursor:not-allowed}.hd-go.stop{background:linear-gradient(180deg,#5b5f65,#3a3d42);color:#fff}
+.hd-bar{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}.hd-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8d9196,#f2f3f4);transition:width .2s}
+.hd-st{font-size:13px;font-weight:600;min-height:18px}
+.hd-cmp{position:relative;border-radius:16px;overflow:hidden;background:#000;max-width:100%}
+.hd-cmp canvas{display:block;width:100%;height:auto}.hd-cmp canvas+canvas{position:absolute;inset:0}
+.hd-tag{position:absolute;top:8px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;z-index:2}
+.hd-vid{width:100%;border-radius:16px;background:#000;max-height:60vh}
+.hd-live{width:100%;height:auto;border-radius:16px;background:#000;display:block}
+.hd-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}
+.hd-meta div{background:rgba(127,127,127,.12);border-radius:12px;padding:8px 10px}.hd-meta span{display:block;font-size:11px;opacity:.65}.hd-meta b{font-size:14px}
+`;
+  document.head.appendChild(s);
+}
+const hdFmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
+const hdTime = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+registerTool({
+  id: 'hd-upscaler', name: 'Video/Foto HD', category: 'Creative', badge: 'BARU',
+  description: 'Jadikan foto & video jadi HD sampai 4K: upscale halus, pertajam detail, kurangi noise, atur warna. Diproses di perangkat.',
+  keywords: 'hd 4k upscale foto video resolusi tingkatkan jernihkan pertajam remini enhance full hd 2k 1080p 720p kualitas',
+  icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15V9M11 15V9M7 12h4M15 9h2a2 2 0 0 1 0 6h-2z"/>',
+  mount(root) {
+    css(); hdCss();
+    const q = s => root.querySelector(s);
+    root.innerHTML = `
+<div class="hd">
+  <div class="hd-hero"><i>HD</i><div><h3>Video/Foto HD</h3><p>Tingkatkan resolusi hingga 4K dengan upscale bicubic, penajaman adaptif, dan reduksi noise. Semua proses di perangkatmu, file tidak diunggah.</p></div></div>
+  <div class="hd-seg" id="hd-mode"><button data-m="foto" class="on">🖼️ Foto</button><button data-m="video">🎬 Video</button></div>
+  <label class="hd-drop" id="hd-drop"><input type="file" id="hd-f" accept="image/*" hidden><b id="hd-dt">Pilih foto atau seret ke sini</b><small id="hd-info">JPG, PNG, WebP</small></label>
+
+  <div class="hd-sec"><h4><span class="hd-n">1</span>Resolusi output</h4>
+    <div class="hd-res" id="hd-res">${HD_RES.map(r => `<button type="button" data-r="${r.id}" class="${r.id === 2160 ? 'on' : ''}"><b>${r.name}</b><small>${r.sub}</small></button>`).join('')}</div>
+    <div class="tb-note" id="hd-dim">Pilih file untuk melihat ukuran hasil.</div></div>
+
+  <div class="hd-sec"><h4><span class="hd-n">2</span>Preset peningkatan</h4>
+    <div class="tb-scroll" id="hd-pre">${Object.entries(HD_PRESET).map(([k, v]) => `<button type="button" class="tb-chip ${k === 'natural' ? 'on' : ''}" data-p="${k}">${v.n}</button>`).join('')}</div></div>
+
+  <div class="hd-sec"><h4><span class="hd-n">3</span>Penyesuaian</h4>
+    <div class="hd-sl">${HD_SL.map(([k, n, a, b]) => `<div><label for="hd-${k}">${n}<output id="hd-${k}-o">0</output></label><input type="range" id="hd-${k}" min="${a}" max="${b}" value="0"></div>`).join('')}</div>
+    <div class="tb-row" style="margin-top:12px"><label class="hd-chk"><input type="checkbox" id="hd-au" checked> Perbaiki cahaya otomatis</label><button type="button" class="tb-btn alt" id="hd-rs" style="margin-left:auto;padding:7px 12px;font-size:12px">Reset</button></div></div>
+
+  <details class="hd-sec"><summary><span class="hd-n">4</span>Pengaturan output</summary>
+    <div class="hd-two" id="hd-o-foto">
+      <div><label class="tb-lbl">Format foto</label><select id="hd-ff" class="field"><option value="image/jpeg">JPG</option><option value="image/png">PNG (tanpa kompresi)</option><option value="image/webp">WebP</option></select></div>
+      <div><label class="tb-lbl">Kualitas <b id="hd-fq-o">95</b>%</label><input type="range" id="hd-fq" min="60" max="100" value="95"></div>
+    </div>
+    <div class="hd-two" id="hd-o-video" hidden>
+      <div><label class="tb-lbl">Kualitas video</label><select id="hd-vq" class="field"><option value="0.08">Hemat ukuran</option><option value="0.12" selected>Seimbang</option><option value="0.2">Maksimal</option></select></div>
+      <div><label class="tb-lbl">Frame rate</label><select id="hd-fps" class="field"><option value="0">Ikuti video asli</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></div>
+      <div><label class="tb-lbl">Audio</label><select id="hd-au2" class="field"><option value="1">Sertakan audio</option><option value="0">Tanpa audio</option></select></div>
+    </div></details>
+
+  <button type="button" class="hd-go" id="hd-go" disabled>Tingkatkan ke 4K UHD</button>
+  <div class="hd-bar" id="hd-bar" hidden><i></i></div>
+  <div class="hd-st" id="hd-st" aria-live="polite"></div>
+  <div id="hd-out"></div>
+</div>`;
+
+    let mode = 'foto', file = null, media = null, res = 2160, busy = false, cancel = false, resultBlob = null, resultName = '';
+    const P = {}; let auto = true;
+    const nameBase = () => (file ? file.name.replace(/\.[^.]+$/, '') : 'hasil') + '-HD';
+    const getP = () => { const o = {}; HD_SL.forEach(([k]) => { o[k] = +q('#hd-' + k).value; }); return o; };
+    function setP(o) { HD_SL.forEach(([k]) => { q('#hd-' + k).value = o[k]; q('#hd-' + k + '-o').textContent = o[k]; }); }
+    function setSt(t, c) { const e = q('#hd-st'); e.textContent = t; e.style.color = c || ''; }
+    function dims() {
+      if (!media) return null;
+      const r = HD_RES.find(x => x.id === res), L = Math.max(media.w, media.h);
+      let k = r.L ? Math.max(1, r.L / L) : 1;
+      const cap = mode === 'foto' ? (hdGL ? hdGL.max : 4096) : 4096; if (L * k > cap) k = cap / L;
+      let w = Math.round(media.w * k), h = Math.round(media.h * k); if (mode === 'video') { w += w % 2; h += h % 2; }
+      return { w, h, k };
+    }
+    let hdGL = null; try { hdGL = hdPipeline(); } catch (e) { hdGL = null; }
+    function refreshDim() {
+      const go = q('#hd-go'), r = HD_RES.find(x => x.id === res);
+      go.textContent = busy ? '■ Hentikan' : (r.id ? 'Tingkatkan ke ' + r.name : 'Tingkatkan kualitas');
+      const d = dims(); if (!d) return;
+      let t = `${media.w} × ${media.h} → ${d.w} × ${d.h} px (${d.k.toFixed(2)}×)`;
+      if (r.L && Math.max(media.w, media.h) >= r.L) t += ' · Sumber sudah ≥ target, ukuran tetap dan hanya kualitas yang ditingkatkan.';
+      if (mode === 'video' && d.w * d.h > 3e6) t += ' · 4K butuh perangkat kuat; bila patah-patah, pilih Full HD.';
+      if (!hdGL) t += ' · WebGL tidak tersedia: memakai mode dasar.';
+      q('#hd-dim').textContent = t;
+    }
+    function setMode(m) {
+      if (busy) return; mode = m; file = null; media = null; q('#hd-out').innerHTML = ''; setSt('');
+      root.querySelectorAll('#hd-mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+      q('#hd-f').accept = m === 'foto' ? 'image/*' : 'video/*'; q('#hd-f').value = '';
+      q('#hd-dt').textContent = m === 'foto' ? 'Pilih foto atau seret ke sini' : 'Pilih video atau seret ke sini';
+      q('#hd-info').textContent = m === 'foto' ? 'JPG, PNG, WebP' : 'MP4, WebM, MOV (yang bisa diputar perangkat)';
+      q('#hd-o-foto').hidden = m !== 'foto'; q('#hd-o-video').hidden = m !== 'video';
+      q('#hd-dim').textContent = 'Pilih file untuk melihat ukuran hasil.'; q('#hd-go').disabled = true; refreshDim();
+    }
+    async function takeFile(f) {
+      if (!f || busy) return;
+      const isV = f.type.startsWith('video/'), isI = f.type.startsWith('image/');
+      if (!isV && !isI) { setSt('Format file tidak didukung.', '#d93a3a'); return; }
+      if ((isV ? 'video' : 'foto') !== mode) setMode(isV ? 'video' : 'foto');
+      file = f; q('#hd-out').innerHTML = ''; setSt('Membaca file…');
+      try {
+        if (mode === 'foto') {
+          const img = await loadImage(f); media = { el: img, w: img.naturalWidth, h: img.naturalHeight };
+        } else {
+          const v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.src = URL.createObjectURL(f);
+          await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error('Video tidak bisa dibaca di perangkat ini')); });
+          if (!isFinite(v.duration)) { await new Promise(r => { v.onseeked = v.ontimeupdate = r; v.currentTime = 1e7; setTimeout(r, 3000); }); v.onseeked = v.ontimeupdate = null; v.currentTime = 0; }
+          if (!isFinite(v.duration) || !v.duration) throw new Error('Durasi video tidak terbaca. Coba file MP4 lain.');
+          media = { el: v, w: v.videoWidth, h: v.videoHeight, dur: v.duration };
+        }
+        q('#hd-info').textContent = `${f.name} · ${hdFmtSize(f.size)} · ${media.w}×${media.h}` + (media.dur ? ' · ' + hdTime(media.dur) : '');
+        q('#hd-go').disabled = false; setSt('Siap. Atur resolusi & penyesuaian, lalu tekan tombol di bawah.'); refreshDim();
+      } catch (e) { media = null; q('#hd-go').disabled = true; setSt(e.message || 'Gagal membaca file', '#d93a3a'); }
+    }
+    q('#hd-f').onchange = e => takeFile(e.target.files[0]);
+    const drop = q('#hd-drop');
+    ['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+    drop.addEventListener('drop', e => takeFile(e.dataTransfer.files[0]));
+    root.querySelectorAll('#hd-mode button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+    root.querySelectorAll('#hd-res button').forEach(b => b.onclick = () => { res = +b.dataset.r; root.querySelectorAll('#hd-res button').forEach(x => x.classList.toggle('on', x === b)); refreshDim(); });
+    let presetKey = 'natural';
+    root.querySelectorAll('#hd-pre [data-p]').forEach(b => b.onclick = () => { presetKey = b.dataset.p; root.querySelectorAll('#hd-pre .tb-chip').forEach(x => x.classList.toggle('on', x === b)); setP(HD_PRESET[presetKey]); });
+    HD_SL.forEach(([k]) => q('#hd-' + k).addEventListener('input', e => { q('#hd-' + k + '-o').textContent = e.target.value; root.querySelectorAll('#hd-pre .tb-chip').forEach(x => x.classList.remove('on')); }));
+    q('#hd-rs').onclick = () => { setP(HD_PRESET.natural); presetKey = 'natural'; root.querySelectorAll('#hd-pre .tb-chip').forEach(x => x.classList.toggle('on', x.dataset.p === 'natural')); q('#hd-au').checked = true; };
+    q('#hd-fq').oninput = e => { q('#hd-fq-o').textContent = e.target.value; };
+    setP(HD_PRESET.natural);
+
+    /* render satu frame ke pipeline (atau fallback 2D) */
+    let fb = null;
+    function frame(src, sw, sh, d, o) {
+      if (hdGL) { hdGL.size(d.w, d.h); hdGL.draw(src, sw, sh, o); return hdGL.cv; }
+      fb = fb || document.createElement('canvas'); fb.width = d.w; fb.height = d.h;
+      const x = fb.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.filter = `contrast(${1 + o.ct / 200}) saturate(${1 + o.sa / 100}) brightness(${1 + o.br / 200})`; x.drawImage(src, 0, 0, d.w, d.h); x.filter = 'none'; return fb;
+    }
+    const params = lv => { const o = getP(); o.lo = lv ? lv[0] : 0; o.hi = lv ? lv[1] : 1; return o; };
+
+    /* ---------- FOTO ---------- */
+    async function doPhoto() {
+      const d = dims(), o = params(q('#hd-au').checked ? hdLevels(media.el, media.w, media.h) : null);
+      setSt('Memproses foto…'); await new Promise(r => setTimeout(r, 30));
+      let srcEl = media.el, sw = media.w, sh = media.h;
+      if (hdGL && Math.max(sw, sh) > hdGL.max) { const k = hdGL.max / Math.max(sw, sh), c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); c.getContext('2d').drawImage(srcEl, 0, 0, c.width, c.height); srcEl = c; sw = c.width; sh = c.height; }
+      const out = frame(srcEl, sw, sh, d, o), fmt = q('#hd-ff').value, ql = +q('#hd-fq').value / 100;
+      const blob = await new Promise(r => out.toBlob(r, fmt, ql));
+      if (!blob) throw new Error('Gagal membuat file hasil (foto terlalu besar untuk perangkat ini). Pilih resolusi lebih kecil.');
+      resultBlob = blob; resultName = nameBase() + (d.w >= 3800 || d.h >= 3800 ? '-4K' : '') + (fmt === 'image/png' ? '.png' : fmt === 'image/webp' ? '.webp' : '.jpg');
+      const pw = Math.min(d.w, 1400), ph = Math.round(pw * d.h / d.w);
+      q('#hd-out').innerHTML = `<div class="hd-sec"><h4>Hasil</h4><div class="hd-cmp" id="hd-cmp"><span class="hd-tag" style="left:8px">HASIL HD</span><span class="hd-tag" style="right:8px">ASLI</span><canvas id="hd-ca"></canvas><canvas id="hd-cb"></canvas></div>
+        <input type="range" id="hd-sl" min="0" max="100" value="50" class="tb-rng" style="margin-top:10px" aria-label="Geser perbandingan (kiri: hasil, kanan: asli)">
+        <div class="hd-meta"><div><span>Resolusi</span><b>${d.w}×${d.h}</b></div><div><span>Ukuran file</span><b>${hdFmtSize(blob.size)}</b></div><div><span>Asli</span><b>${media.w}×${media.h}</b></div></div>
+        <div class="tb-row" style="margin-top:12px"><button class="tb-btn" id="hd-dl" style="flex:1">⬇ Unduh ${resultName.split('.').pop().toUpperCase()}</button></div></div>`;
+      const ca = q('#hd-ca'), cb = q('#hd-cb'); ca.width = cb.width = pw; ca.height = cb.height = ph;
+      const xa = ca.getContext('2d'), xb = cb.getContext('2d'); xa.imageSmoothingQuality = xb.imageSmoothingQuality = 'high';
+      xa.drawImage(out, 0, 0, pw, ph); xb.drawImage(media.el, 0, 0, pw, ph);
+      const clip = () => { ca.style.clipPath = `inset(0 ${100 - q('#hd-sl').value}% 0 0)`; ca.style.position = 'absolute'; ca.style.inset = '0'; cb.style.position = 'static'; };
+      q('#hd-sl').oninput = clip; clip();
+      q('#hd-dl').onclick = () => download(resultBlob, resultName);
+      setSt(`Selesai: ${d.w} × ${d.h} px.`, '#22c55e');
+    }
+
+    /* ---------- VIDEO ---------- */
+    async function doVideo() {
+      if (!window.MediaRecorder) throw new Error('Perangkat/browser ini belum mendukung perekaman video (MediaRecorder).');
+      const d = dims(), v = media.el, fpsSel = +q('#hd-fps').value, wantAudio = q('#hd-au2').value === '1', useAuto = q('#hd-au').checked;
+      const mimes = ['video/mp4;codecs=avc1.640033', 'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+      const mime = mimes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      const outFps = fpsSel || 30, bps = clamp(Math.round(d.w * d.h * outFps * +q('#hd-vq').value), 2e6, 80e6);
+      const live = document.createElement('div'); live.innerHTML = '<div class="hd-sec"><h4>Pratinjau proses</h4></div>';
+      const ctxMain = hdGL ? hdGL.cv : (fb = fb || document.createElement('canvas')); 
+      q('#hd-out').innerHTML = ''; q('#hd-out').appendChild(live);
+      const pv = document.createElement('canvas'); pv.className = 'hd-live'; pv.width = 640; pv.height = Math.round(640 * d.h / d.w); live.firstChild.appendChild(pv);
+      const px = pv.getContext('2d');
+      hdGL && hdGL.size(d.w, d.h); const target = hdGL ? hdGL.cv : (fb.width = d.w, fb.height = d.h, fb);
+      const stream = target.captureStream(fpsSel || undefined);
+      let actx = null;
+      if (wantAudio) {
+        try {
+          actx = media.actx || (media.actx = new (window.AudioContext || window.webkitAudioContext)()); if (actx.state === 'suspended') actx.resume();
+          const dest = actx.createMediaStreamDestination(); media.asrc = media.asrc || actx.createMediaElementSource(v);
+          media.asrc.connect(dest); media.dest = dest; dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+        } catch (e) { actx = null; }
+      }
+      const chunks = [], rec = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: bps }, mime ? { mimeType: mime } : {}));
+      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      const finished = new Promise(r => { rec.onstop = r; });
+      let lv = useAuto ? hdLevels(v, media.w, media.h) : null, n = 0, lastT = 0, running = true, t0 = performance.now();
+      const draw = () => {
+        if (!running) return;
+        if (useAuto && n++ % 20 === 0) { const nl = hdLevels(v, media.w, media.h); lv = lv ? [lv[0] * .7 + nl[0] * .3, lv[1] * .7 + nl[1] * .3] : nl; }
+        const out = frame(v, media.w, media.h, d, params(lv));
+        if (!hdGL) { /* fallback: 2D canvas sudah ditarget captureStream */ }
+        px.drawImage(out, 0, 0, pv.width, pv.height);
+        const p = v.currentTime / media.dur; q('#hd-bar').firstChild.style.width = (p * 100).toFixed(1) + '%';
+        const el = (performance.now() - t0) / 1000; setSt(`Memproses ${Math.round(p * 100)}% · sisa ± ${hdTime(media.dur - v.currentTime)} · jangan tutup atau pindah tab`);
+        lastT = v.currentTime;
+      };
+      const loopRVFC = () => { if (!running) return; v.requestVideoFrameCallback(() => { draw(); loopRVFC(); }); };
+      const loopRAF = () => { if (!running) return; draw(); requestAnimationFrame(loopRAF); };
+      v.currentTime = 0; v.playbackRate = 1; v.muted = false; v.volume = 1;
+      await new Promise(r => { v.onseeked = r; if (v.currentTime === 0) r(); });
+      rec.start(500);
+      const ended = new Promise(r => { v.onended = r; });
+      await v.play();
+      ('requestVideoFrameCallback' in v) ? loopRVFC() : loopRAF();
+      await Promise.race([ended, new Promise(r => { const iv = setInterval(() => { if (cancel) { clearInterval(iv); r(); } }, 150); ended.then(() => clearInterval(iv)); })]);
+      running = false; try { v.pause(); } catch (e) { }
+      if (rec.state !== 'inactive') rec.stop(); await finished;
+      stream.getTracks().forEach(t => t.stop()); if (media.asrc && media.dest) { try { media.asrc.disconnect(media.dest); } catch (e) { } }
+      if (cancel) { q('#hd-out').innerHTML = ''; setSt('Proses dihentikan.'); return; }
+      const type = (rec.mimeType || mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm';
+      const blob = new Blob(chunks, { type }); resultBlob = blob; resultName = nameBase() + (d.w >= 3800 || d.h >= 3800 ? '-4K' : '') + '.' + ext;
+      const url = URL.createObjectURL(blob);
+      q('#hd-out').innerHTML = `<div class="hd-sec"><h4>Hasil</h4><video class="hd-vid" controls playsinline src="${url}"></video>
+        <div class="hd-meta"><div><span>Resolusi</span><b>${d.w}×${d.h}</b></div><div><span>Ukuran file</span><b>${hdFmtSize(blob.size)}</b></div><div><span>Format</span><b>${ext.toUpperCase()}</b></div><div><span>Bitrate</span><b>${(bps / 1e6).toFixed(0)} Mbps</b></div></div>
+        <div class="tb-row" style="margin-top:12px"><button class="tb-btn" id="hd-dl" style="flex:1">⬇ Unduh ${ext.toUpperCase()}</button></div>
+        ${ext === 'webm' ? '<div class="tb-note">Perangkat ini merekam ke WebM. Putar di browser/VLC; bila perlu MP4, konversi dengan aplikasi lain.</div>' : ''}</div>`;
+      q('#hd-dl').onclick = () => download(resultBlob, resultName);
+      setSt(`Selesai: ${d.w} × ${d.h} px.`, '#22c55e');
+    }
+
+    q('#hd-go').onclick = async () => {
+      if (busy) { cancel = true; setSt('Menghentikan…'); return; }
+      if (!media) return;
+      busy = true; cancel = false; const go = q('#hd-go'); q('#hd-bar').hidden = mode !== 'video'; q('#hd-bar').firstChild.style.width = '0'; refreshDim();
+      if (mode === 'foto') go.disabled = true;
+      try { await (mode === 'foto' ? doPhoto() : doVideo()); }
+      catch (e) { setSt('Gagal: ' + (e.message || e), '#d93a3a'); }
+      busy = false; go.disabled = false; q('#hd-bar').hidden = true; refreshDim();
+    };
+    refreshDim();
   }
 });
 

@@ -6620,7 +6620,7 @@ RT.page_admin = function (sec) {
   const MAP = {
     downloader: 'tiktok-dl instagram-dl youtube-dl applemusic-dl fb-video-dl mediafire-dl sfile-dl snackvideo-dl twitter-x-dl spotify-dl yt-thumbnail audio-downloader universal-url-dl',
     media: 'ryntax-music pencari-lagu ryntax-tube ryntax-bilibili ryntax-drama ryntax-manga ryntax-pinterest ryntax-clips ryntax-resep soundboard-indonesia anime-quote alight-preset am-premium',
-    gambar: 'image-compressor image-resizer image-converter image-cropper image-editor color-picker palette-generator remove-bg ryntax-remini structure-designer-3d',
+    gambar: 'image-compressor image-resizer image-converter image-cropper image-editor color-picker palette-generator remove-bg hd-upscaler structure-designer-3d',
     kreatif: 'brat-generator brat-anime iphone-quotly fake-story fake-lobby-ff fake-lobby-ml sertifikat-tolol komik-generator majalah-cover tts-customizer',
     dokumen: 'image-to-pdf pdf-merge pdf-split pdf-rotate pdf-to-image docx-to-pdf text-to-pdf template-makalah cv-generator',
     teks: 'word-counter case-converter text-reverser text-cleaner dedupe-lines text-diff penerjemah-sederhana lorem-ipsum grammar-checker-id email-generator thesis-topic research-question',
