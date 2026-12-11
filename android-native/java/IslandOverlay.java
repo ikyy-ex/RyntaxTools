@@ -54,7 +54,7 @@ public class IslandOverlay {
         return inst;
     }
 
-    static boolean canDraw(Context c) { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
+    static boolean canDraw(Context c) { return RxIslandService.inst != null || Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
     static boolean enabled(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean("enabled", true); }
     static int seconds(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt("seconds", 6); }
     static void save(Context c, boolean en, int sec) {
@@ -105,11 +105,13 @@ public class IslandOverlay {
 
     private static final int OFF = 0, PILL = 1, CARD = 2;
     private static final float PILL_W = 264, PILL_H = 64, CARD_W = 702, CARD_H = 321, TOP_MIN = 9; /* satuan u: lebar layar = 720 */
-    private static final float TOUCH_PAD_DP = 14; /* area sentuh tambahan (tak terlihat) di bawah pil */
+    private static final float TOUCH_PAD_DP = 18; /* area sentuh tak terlihat di bawah status bar */
     private static final int MUTED = 0x80FFFFFF;
 
     private final Context ctx;
     private final WindowManager wm;
+    private WindowManager host; /* WindowManager tempat pil sedang dipasang */
+    private boolean onTop = false; /* true = lewat Aksesibilitas, di atas status bar */
     private final Handler h = new Handler(Looper.getMainLooper());
     private FrameLayout stage, island, max, mini;
     private GradientDrawable shape;
@@ -127,7 +129,7 @@ public class IslandOverlay {
     private Bitmap art;
 
     /* pegas: lebar, tinggi (dp), tampil (0..1), isi kartu (0..1) */
-    private final Spring sw = new Spring(90), sh = new Spring(PILL_H), sa = new Spring(0), sm = new Spring(0);
+    private final Spring sw = new Spring(PILL_H), sh = new Spring(PILL_H), sa = new Spring(0), sm = new Spring(0), sr = new Spring(0); /* sr = isi pil menajam */
 
     private static final class Spring {
         float x, v, to;
@@ -160,16 +162,17 @@ public class IslandOverlay {
                 float dt = Math.min(left, 1f / 240); left -= dt;
                 sw.step(open ? .38f : .34f, open ? .84f : .68f, dt);
                 sh.step(open ? .38f : .28f, open ? .86f : .9f, dt);
-                sa.step(.3f, 1f, dt);
+                sa.step(mode == OFF ? .3f : .12f, 1f, dt);
+                sr.step(.55f, 1f, dt);
                 sm.step(open ? .34f : .18f, 1f, dt);
             }
-            boolean done = sw.settled() && sh.settled() && sa.settled() && sm.settled();
-            if (done) { sw.snap(); sh.snap(); sa.snap(); sm.snap(); }
+            boolean done = sw.settled() && sh.settled() && sa.settled() && sm.settled() && sr.settled();
+            if (done) { sw.snap(); sh.snap(); sa.snap(); sm.snap(); sr.snap(); }
             apply();
             if (!done) { Choreographer.getInstance().postFrameCallback(this); return; }
             animating = false;
             if (mode == OFF) detach();
-            else if (mode == PILL) resize(ue(PILL_W), u(PILL_H) + dp(TOUCH_PAD_DP)); /* jendela diperkecil agar tidak menghalangi sentuhan */
+            else if (mode == PILL) resize(ue(PILL_W), pillWindowH()); /* jendela diperkecil agar tidak menghalangi sentuhan */
         }
     };
 
@@ -215,6 +218,15 @@ public class IslandOverlay {
         } });
     }
 
+    /** Layanan Aksesibilitas baru aktif / dimatikan: pasang ulang pil pada jenis jendela yang sesuai. */
+    void hostChanged() {
+        h.post(new Runnable() { @Override public void run() {
+            h.removeCallbacks(collapse); h.removeCallbacks(tick); h.removeCallbacks(idleHide);
+            detach(); mode = OFF;
+            if (!MusicService.appVisible && MusicService.hasTrack) show(false);
+        } });
+    }
+
     void hide() {
         h.post(new Runnable() { @Override public void run() { if (mode != OFF) setMode(OFF); } });
     }
@@ -223,21 +235,27 @@ public class IslandOverlay {
         h.removeCallbacks(collapse); h.removeCallbacks(tick); h.removeCallbacks(idleHide);
         mode = m;
         cardW = ue(CARD_W);
+        long wait = 0; /* beri 2 frame setelah ukuran jendela berubah, supaya animasi tidak tersentak */
         if (m != OFF) {
             if (stage.getParent() == null) {
-                sw.x = 90; sh.x = PILL_H; sa.x = 0; sm.x = 0;
-                sw.v = sh.v = sa.v = sm.v = 0;
+                sw.x = PILL_H; sh.x = PILL_H; sa.x = 0; sm.x = 0; sr.x = 0; /* mulai dari bulatan kecil */
+                sw.v = sh.v = sa.v = sm.v = sr.v = 0;
                 apply();
-                wm.addView(stage, params(cardW, u(CARD_H)));
-            } else resize(cardW, u(CARD_H));
+                RxIslandService svc = RxIslandService.inst;
+                onTop = svc != null && Build.VERSION.SDK_INT >= 22;
+                host = onTop ? (WindowManager) svc.getSystemService(Context.WINDOW_SERVICE) : wm;
+                host.addView(stage, params(cardW, u(CARD_H)));
+                wait = 32;
+            } else { resize(cardW, u(CARD_H)); wait = 32; }
             paint();
             h.post(tick);
         }
-        sw.to = m == CARD ? CARD_W : m == PILL ? PILL_W : 90;
+        sw.to = m == CARD ? CARD_W : m == PILL ? PILL_W : PILL_H;
         sh.to = m == CARD ? CARD_H : PILL_H;
         sa.to = m == OFF ? 0 : 1;
         sm.to = m == CARD ? 1 : 0;
-        if (!animating) { animating = true; lastFrame = 0; Choreographer.getInstance().postFrameCallback(frame); }
+        sr.to = m == OFF ? 0 : 1;
+        if (!animating) { animating = true; lastFrame = 0; Choreographer.getInstance().postFrameCallbackDelayed(frame, wait); }
         armCollapse(); armIdle();
     }
 
@@ -254,7 +272,7 @@ public class IslandOverlay {
 
     private void detach() {
         if (stage != null && stage.getParent() != null) {
-            try { wm.removeViewImmediate(stage); } catch (Exception e) { /* sudah dilepas */ }
+            try { host.removeViewImmediate(stage); } catch (Exception e) { /* sudah dilepas */ }
         }
     }
 
@@ -264,7 +282,7 @@ public class IslandOverlay {
         int y = topY();
         if (lp.width == w && lp.height == hgt && lp.y == y) return;
         lp.width = w; lp.height = hgt; lp.y = y; /* y ikut dihitung ulang: layar diputar / kamera berubah */
-        wm.updateViewLayout(stage, lp);
+        host.updateViewLayout(stage, lp);
     }
 
     private static float clamp(float v) { return Math.max(0, Math.min(1, v)); }
@@ -284,7 +302,7 @@ public class IslandOverlay {
         shape.setCornerRadius(radius);
         island.invalidateOutline();
         island.setPivotX(iw / 2f); island.setPivotY(0);
-        island.setAlpha(a); island.setScaleX(.7f + .3f * a); island.setScaleY(.7f + .3f * a);
+        island.setAlpha(a); island.setScaleX(.9f + .1f * a); island.setScaleY(.9f + .1f * a);
 
         float cm = clamp((m - .25f) / .75f), k = Math.min(1f, iw / (float) cardW);
         max.setPivotX(cardW / 2f); max.setPivotY(0); max.setScaleX(k); max.setScaleY(k);
@@ -292,6 +310,7 @@ public class IslandOverlay {
         blur(max, (1 - cm) * dp(10));
 
         float pm = mode == CARD ? Math.max(0, 1 - m * 5) : clamp(1 - m * 4) * Math.max(0, 1 - grow * 6);
+        pm *= clamp((sr.x - .3f) / .6f);
         mini.setAlpha(pm); mini.setVisibility(pm > .01f ? View.VISIBLE : View.INVISIBLE);
         blur(mini, (1 - pm) * dp(6));
     }
@@ -324,9 +343,16 @@ public class IslandOverlay {
             }
         }
         int base = cy > 0 ? Math.max(0, cy - pillH / 2) : Math.max(u(TOP_MIN), (inset - pillH) / 2);
-        /* Sentuhan di area status bar diambil Android, bukan overlay. Turunkan pil sampai
-           kira-kira separuhnya berada di bawah status bar: tetap dekat kamera, tetapi bisa diketuk. */
-        return Math.max(base, Math.max(inset, statusBarHeight()) - pillH / 2);
+        return base;
+    }
+
+    /**
+     * Tinggi jendela saat berbentuk pil. Sentuhan di area status bar diambil Android, jadi jendela diteruskan
+     * (transparan) sampai sedikit di bawah status bar: pil tetap di atas, ketukan tepat di bawahnya diterima.
+     */
+    private int pillWindowH() {
+        if (onTop) return u(PILL_H); /* pilnya sendiri bisa diketuk, tak perlu area tambahan */
+        return Math.max(u(PILL_H), statusBarHeight() - topY()) + dp(TOUCH_PAD_DP);
     }
 
     private int statusBarHeight() {
@@ -336,6 +362,7 @@ public class IslandOverlay {
 
     private WindowManager.LayoutParams params(int w, int hgt) {
         int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        if (onTop) type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(w, hgt, type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
@@ -394,7 +421,7 @@ public class IslandOverlay {
                 float x = i * u(6.4f), half = u(38) * level / 2f, mid = getHeight() / 2f;
                 c.drawRoundRect(new RectF(x, mid - half, x + u(4), mid + half), u(2), u(2), p);
             }
-            if (playing && isShown()) postInvalidateDelayed(33);
+            if (playing && isShown()) postInvalidateOnAnimation();
         }
     }
 

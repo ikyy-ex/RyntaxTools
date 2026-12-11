@@ -44,11 +44,14 @@ public class MusicNotifPlugin extends Plugin {
         i.putExtra("liked", lk != null && lk);
         try {
             ContextCompat.startForegroundService(getContext(), i);
-            /* lagu diputar tetapi izin overlay belum ada: ingatkan sekali, kalau tidak pil tak akan muncul di luar aplikasi */
+            /* lagu diputar tetapi Aksesibilitas belum aktif: tawarkan sekali; bila ditolak permanen, pakai izin overlay biasa */
             if (pl != null && pl && !overlayAsked && MusicService.appVisible && getActivity() != null
-                    && IslandOverlay.enabled(getContext()) && !IslandOverlay.canDraw(getContext())) {
+                    && IslandOverlay.enabled(getContext()) && RxIslandService.inst == null) {
                 overlayAsked = true;
-                getActivity().runOnUiThread(new Runnable() { @Override public void run() { PermissionAsk.overlay(getActivity(), false); } });
+                getActivity().runOnUiThread(new Runnable() { @Override public void run() {
+                    PermissionAsk.accessibility(getActivity(), false);
+                    PermissionAsk.overlay(getActivity(), false); /* diabaikan bila dialog di atas tampil atau izin sudah ada */
+                } });
             }
             call.resolve();
         } catch (Exception e) {
@@ -76,7 +79,7 @@ public class MusicNotifPlugin extends Plugin {
 
     @PluginMethod
     public void islandPermission(PluginCall call) {
-        if (getActivity() != null) getActivity().runOnUiThread(new Runnable() { @Override public void run() { PermissionAsk.overlay(getActivity(), true); } });
+        if (getActivity() != null) getActivity().runOnUiThread(new Runnable() { @Override public void run() { if (IslandOverlay.canDraw(getContext())) PermissionAsk.accessibility(getActivity(), true); else PermissionAsk.overlay(getActivity(), true); } });
         call.resolve();
     }
 
