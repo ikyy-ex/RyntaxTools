@@ -240,3 +240,122 @@ html:not(.dark) .rt-drawer .rt-side-item{ color:#111; }
 .rxs-cta{ margin-top:14px; }
 .rxs-hint{ display:none; }
 @media (max-width:420px){ .rxs-day small{ font-size:.58rem; } .rxs-tab{ font-size:.78rem; } }
+
+/* =====================================================================
+   KARTU RINGKASAN STREAK (api + "NN Hari" + Saldo + Hadiah) — v1.1
+   Hanya transform/opacity yang dianimasikan; animasi berhenti saat kartu
+   tidak terlihat (.rxs-idle) dan dimatikan bila pengguna memilih "kurangi gerakan".
+   Warna api mengikuti tingkat streak lewat atribut data-tier:
+   gray (belum masuk / putus) -> red -> orange -> yellow -> blue -> purple.
+   ===================================================================== */
+@property --f1{syntax:'<color>';inherits:true;initial-value:#8a8e95}
+@property --f2{syntax:'<color>';inherits:true;initial-value:#b3b7bd}
+@property --f3{syntax:'<color>';inherits:true;initial-value:#e3e5e8}
+@property --glow{syntax:'<color>';inherits:true;initial-value:rgba(170,175,185,.2)}
+@property --tint{syntax:'<color>';inherits:true;initial-value:rgba(170,175,185,.1)}
+
+.rxs-hero{
+  --f1:#8a8e95; --f2:#b3b7bd; --f3:#e3e5e8; --glow:rgba(170,175,185,.2); --tint:rgba(170,175,185,.1); --amp:.016;
+  position:relative; isolation:isolate; overflow:hidden; margin-top:14px; padding:16px 14px 14px;
+  display:grid; grid-template-columns:92px minmax(0,1fr); column-gap:10px; align-items:start;
+  border-radius:22px; color:#f6f7fb;
+  background:
+    radial-gradient(80% 90% at -4% 6%, var(--tint), transparent 62%),
+    radial-gradient(1.2px 1.2px at 18% 18%, rgba(255,255,255,.75), transparent 60%),
+    radial-gradient(1px 1px at 46% 12%, rgba(255,255,255,.55), transparent 60%),
+    radial-gradient(1.2px 1.2px at 63% 30%, rgba(255,255,255,.65), transparent 60%),
+    radial-gradient(1px 1px at 78% 14%, rgba(255,255,255,.6), transparent 60%),
+    radial-gradient(1px 1px at 34% 78%, rgba(255,255,255,.4), transparent 60%),
+    linear-gradient(160deg,#0e1020 0%,#080911 62%,#06070d 100%);
+  box-shadow:0 0 0 1px rgba(140,150,255,.26) inset, 0 0 28px rgba(90,110,255,.16), 0 12px 34px rgba(0,0,0,.45);
+  transition:--f1 .9s ease,--f2 .9s ease,--f3 .9s ease,--glow .9s ease,--tint .9s ease;
+}
+/* planet di sudut kanan bawah */
+.rxs-hero::after{
+  content:""; position:absolute; z-index:-1; right:-104px; bottom:-158px; width:250px; height:250px; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 26% 24%, rgba(40,52,120,.85), #05060e 64%);
+  box-shadow:0 0 0 1.5px rgba(120,160,255,.55), 0 0 34px 4px rgba(70,110,255,.38), inset 14px 14px 40px rgba(90,130,255,.22);
+}
+.rxs-hero[data-tier="red"]{--f1:#d4121f; --f2:#ff4636; --f3:#ffb7a6; --glow:rgba(255,66,50,.55); --tint:rgba(255,66,50,.16); --amp:.04}
+.rxs-hero[data-tier="orange"]{--f1:#ff8a00; --f2:#ffc21a; --f3:#fff0ad; --glow:rgba(255,176,0,.55); --tint:rgba(255,176,0,.16); --amp:.045}
+.rxs-hero[data-tier="yellow"]{--f1:#ffb800; --f2:#ffe04d; --f3:#fffbe3; --glow:rgba(255,214,0,.5); --tint:rgba(255,214,0,.14); --amp:.05}
+.rxs-hero[data-tier="blue"]{--f1:#1d5cff; --f2:#4da3ff; --f3:#d9eeff; --glow:rgba(62,140,255,.58); --tint:rgba(62,140,255,.17); --amp:.05}
+.rxs-hero[data-tier="purple"]{--f1:#7425ff; --f2:#b46bff; --f3:#f1ddff; --glow:rgba(170,86,255,.6); --tint:rgba(170,86,255,.18); --amp:.055}
+
+/* api */
+.rxs-fl{position:relative; width:92px; height:106px}
+.rxs-glow{position:absolute; left:50%; top:46%; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle, var(--glow) 0%, transparent 66%); transform-origin:50% 50%;
+  animation:rxsGlow 2.6s ease-in-out infinite; will-change:transform,opacity}
+.rxs-fi{position:absolute; left:11px; top:2px; width:70px; height:84px; overflow:visible; transform-origin:50% 100%; will-change:transform}
+.rxs-fi.f-o path{fill:url(#rxsGo)}
+.rxs-fi.f-m path{fill:url(#rxsGm)}
+.rxs-fi.f-c path{fill:url(#rxsGc)}
+.rxs-fi.f-o{animation:rxsFlick 2.4s ease-in-out infinite alternate}
+.rxs-fi.f-m{animation:rxsFlick 1.7s ease-in-out -.6s infinite alternate}
+.rxs-fi.f-c{animation:rxsFlick 1.25s ease-in-out -.3s infinite alternate}
+@keyframes rxsFlick{
+  0%{transform:scale(1,1) skewX(0)}
+  35%{transform:scale(.985,calc(1 + var(--amp))) skewX(-1.6deg)}
+  70%{transform:scale(1.012,calc(1 - var(--amp)*.6)) skewX(1.4deg)}
+  100%{transform:scale(1,calc(1 + var(--amp)*.8)) skewX(-.6deg)}
+}
+@keyframes rxsGlow{0%,100%{transform:scale(.9); opacity:.6} 50%{transform:scale(1.12); opacity:1}}
+
+/* cincin orbit: setengah belakang di bawah api, setengah depan di atasnya */
+.rxs-ob{position:absolute; left:-14px; top:0; width:120px; height:120px; overflow:visible; pointer-events:none; fill:none;
+  transform-origin:50% 64%; animation:rxsOrb 5.5s ease-in-out infinite alternate; will-change:transform,opacity}
+.rxs-ob .rb{stroke:var(--f2); stroke-width:1.6; stroke-linecap:round; opacity:.5}
+.rxs-ob .rg{stroke:var(--glow); stroke-width:6; stroke-linecap:round; opacity:.55}
+.rxs-ob .rc{stroke:var(--f3); stroke-width:1.8; stroke-linecap:round}
+@keyframes rxsOrb{from{transform:rotate(-2.5deg) scale(.985); opacity:.82} to{transform:rotate(2.5deg) scale(1.015); opacity:1}}
+
+/* percikan api */
+.rxs-em{position:absolute; left:50%; bottom:46%; width:4px; height:4px; margin-left:-2px; border-radius:50%; opacity:0; pointer-events:none;
+  background:var(--f3); box-shadow:0 0 6px 1px var(--f2); animation:rxsEmber 3s ease-out infinite; will-change:transform,opacity}
+.rxs-em.e1{margin-left:-14px; animation-delay:.2s}
+.rxs-em.e2{margin-left:8px; width:3px; height:3px; animation-delay:1.3s; animation-duration:3.4s}
+.rxs-em.e3{margin-left:-3px; width:3px; height:3px; animation-delay:2.2s; animation-duration:2.8s}
+@keyframes rxsEmber{0%{transform:translate(0,0) scale(1); opacity:0} 15%{opacity:.95} 100%{transform:translate(var(--ex,6px),-46px) scale(.3); opacity:0}}
+.rxs-em.e1{--ex:-8px} .rxs-em.e2{--ex:10px}
+.rxs-hero[data-tier="gray"] .rxs-em{display:none}
+.rxs-hero[data-tier="gray"] .rxs-glow{animation-duration:4.2s}
+
+/* isi kartu */
+.rxs-hc{min-width:0; padding-top:4px}
+.rxs-num{display:flex; align-items:baseline; gap:8px; line-height:1; font-style:italic; font-weight:800; white-space:nowrap}
+.rxs-num .n{font-size:2.7rem; letter-spacing:-.01em; font-variant-numeric:tabular-nums; text-shadow:0 2px 20px var(--glow); display:inline-block; transform-origin:0 70%}
+.rxs-num .n.pop{animation:rxsNPop .55s cubic-bezier(.2,1.3,.4,1)}
+.rxs-num i{font-size:1.5rem; font-weight:800}
+@keyframes rxsNPop{0%{transform:scale(1)} 40%{transform:scale(1.09)} 100%{transform:scale(1)}}
+.rxs-subt{display:block; margin-top:7px; font-size:.88rem; color:#b9bdd6; line-height:1.3}
+.rxs-hr{height:1px; margin:12px 0 9px; background:linear-gradient(90deg,rgba(255,255,255,.4),rgba(255,255,255,.12))}
+.rxs-row{display:flex; justify-content:space-between; align-items:baseline; gap:6px; padding:3px 0; font-size:.86rem}
+.rxs-row[hidden]{display:none}
+.rxs-row span{color:#b2b6d0; min-width:0; white-space:nowrap}
+.rxs-row b{color:#fff; font-weight:800; font-size:.98rem; font-variant-numeric:tabular-nums; white-space:nowrap}
+.rxs-row b.gr{color:#35e07d}
+
+/* kemunculan halus saat kartu dibuat */
+.rxs-hero.rev .rxs-fl{animation:rxsRise .8s cubic-bezier(.22,1,.36,1) both}
+.rxs-hero.rev .rxs-num{animation:rxsRise .8s .08s cubic-bezier(.22,1,.36,1) both}
+.rxs-hero.rev .rxs-subt{animation:rxsRise .8s .2s cubic-bezier(.22,1,.36,1) both}
+.rxs-hero.rev .rxs-hr{animation:rxsFadeX .9s .3s ease both; transform-origin:0 50%}
+.rxs-hero.rev .rxs-row{animation:rxsRise .8s .4s cubic-bezier(.22,1,.36,1) both}
+.rxs-hero.rev .rxs-row + .rxs-row{animation-delay:.5s}
+@keyframes rxsRise{from{opacity:0; transform:translateY(10px)}}
+@keyframes rxsFadeX{from{opacity:0; transform:scaleX(.2)}}
+
+/* hemat tenaga: kartu di luar layar */
+.rxs-hero.rxs-idle *{animation-play-state:paused!important}
+
+@media (max-width:400px){
+  .rxs-hero{grid-template-columns:78px minmax(0,1fr); column-gap:8px; padding:14px 12px 12px}
+  .rxs-fl{transform:scale(.84); transform-origin:0 0}
+  .rxs-num .n{font-size:2.4rem} .rxs-num i{font-size:1.35rem}
+  .rxs-subt,.rxs-row{font-size:.8rem} .rxs-row b{font-size:.9rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .rxs-hero,.rxs-hero *{animation:none!important; transition:none!important}
+  .rxs-em{display:none}
+}
