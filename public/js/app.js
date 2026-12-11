@@ -6187,7 +6187,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
      Ketuk luar / geser ke atas pada kartu = kembali ke pil. Geser ke atas pada pil = sembunyikan. */
   const DI = { el: null, mode: 'off', t: 0, idle: 0, raf: 0, ts: 0, last: '', pl: null, dismissed: false, sp: null };
   const DIW = 264, DIH = 64, DICW = 702, DICH = 321; /* satuan u: lebar layar = 720 */
-  const diOn = () => PF.island !== false;
+  /* Di dalam APK tidak ada pil: Dynamic Island native hanya muncul setelah keluar aplikasi. */
+  const diOn = () => PF.island !== false && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const diU = () => Math.min(window.innerWidth, window.innerHeight, 520) / 720;
   const diClock = s => { s = Math.max(0, Math.floor(s || 0)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   const diSvg = (b, s) => '<svg style="--s:calc(var(--u) * ' + s + ')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>';
