@@ -216,20 +216,114 @@
     return h;
   }
 
-  function cardHTML() {
+  /* ---------- Api RYNTAX: warna mengikuti panjang streak ----------
+     abu-abu   : streak belum aktif (hari 1-2), belum masuk, atau putus/memudar
+     kuning-oranye : hari 3 s/d 29 (hari 3-10 dst. sampai merah)
+     merah     : mulai hari ke-30
+     biru      : mulai hari ke-100
+     ungu      : mulai hari ke-200
+     Ubah angka di tabel ini bila ingin menggeser perubahan warna. */
+  const FIRE = [[200, 'purple'], [100, 'blue'], [30, 'red'], [3, 'orange']];
+  const fireTier = (days, on) => { if (!on) return 'gray'; for (const f of FIRE) if (days >= f[0]) return f[1]; return 'gray'; };
+
+  /* Data untuk kartu ringkasan (angka hari, subjudul, hadiah berikutnya). Nominal Coins tetap dari rewardOf/bonusOf. */
+  function heroInfo() {
     const st = S.state || fallbackState();
     const eff = st.streak_day || 0;
     const on = !!S.uid && eff > 0;
-    let title, sub;
-    if (!S.uid) { title = S.authKnown ? 'Belum masuk' : 'Memuat…'; sub = S.authKnown ? 'Masuk untuk klaim hadiah harian' : 'Menyiapkan streak'; }
-    else if (S.err === 'setup') { title = 'Streak segera aktif'; sub = 'Server hadiah sedang disiapkan'; }
-    else if (S.err === 'net' && !S.state) { title = 'Gagal memuat'; sub = 'Periksa koneksi internetmu'; }
-    else if (!S.state) { title = 'Memuat…'; sub = 'Mengambil data streak'; }
-    else {
-      title = 'Streak hari ke-' + Math.max(eff, 1);
-      const nextN = st.claimed_today ? eff + 1 : (st.next_day || 1);
-      sub = (st.claimed_today ? 'Besok +' : 'Hari ini +') + rewardOf(nextN) + ' Coins' + (bonusOf(nextN) ? ' (+' + num(bonusOf(nextN)) + ' bonus)' : '');
-    }
+    let sub = 'Streak kamu saat ini';
+    if (!S.uid) sub = S.authKnown ? 'Masuk untuk klaim hadiah harian' : 'Menyiapkan streak';
+    else if (S.err === 'setup') sub = 'Server hadiah sedang disiapkan';
+    else if (S.err === 'net' && !S.state) sub = 'Periksa koneksi internetmu';
+    else if (!S.state) sub = 'Mengambil data streak';
+    const nextN = st.claimed_today ? eff + 1 : (st.next_day || 1);
+    const claimed = !!(S.uid && S.state && st.claimed_today);
+    return { tier: fireTier(eff, on), days: on ? eff : 0, sub, label: claimed ? 'Hadiah besok' : 'Hadiah hari ini', reward: rewardOf(nextN), bonus: bonusOf(nextN) };
+  }
+
+  /* Ikon api: 3 lapis (luar, tengah, inti) + glow + cincin orbit + percikan. Hanya transform/opacity yang dianimasikan. */
+  const FLAME_O = 'M52 3C54 20 70 30 78 52C88 78 76 108 50 114C24 108 12 80 22 54C27 40 38 36 41 22C46 28 49 18 52 3Z';
+  const FLAME_M = 'M50 36C52 52 67 60 71 79C75 97 64 109 50 111C36 109 25 97 29 79C32 66 42 62 45 49C47 54 49 45 50 36Z';
+  const FLAME_C = 'M50 66C51 77 60 82 61 94C62 104 56 110 50 110C44 110 38 104 39 94C40 82 49 77 50 66Z';
+  const RING_UP = 'M-58 0A58 14 0 0 1 58 0', RING_DN = 'M-58 0A58 14 0 0 0 58 0';
+  const RING2_UP = 'M-50 0A50 11 0 0 1 50 0', RING2_DN = 'M-50 0A50 11 0 0 0 50 0';
+  function heroMarkup() {
+    const ring = (up, dn, rot, front) => '<g transform="rotate(' + rot + ')">' + (front
+      ? '<path class="rg" d="' + dn + '"/><path class="rc" d="' + dn + '"/>'
+      : '<path class="rb" d="' + up + '"/>') + '</g>';
+    return '<div class="rxs-hero" data-tier="gray">' +
+      '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
+      '<linearGradient id="rxsGo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--f2)"/><stop offset="1" style="stop-color:var(--f1)"/></linearGradient>' +
+      '<linearGradient id="rxsGm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--f3)"/><stop offset="1" style="stop-color:var(--f2)"/></linearGradient>' +
+      '<linearGradient id="rxsGc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#fff"/><stop offset="1" style="stop-color:var(--f3)"/></linearGradient>' +
+      '</defs></svg>' +
+      '<div class="rxs-fl" aria-hidden="true">' +
+      '<span class="rxs-glow"></span>' +
+      '<svg class="rxs-ob rxs-ob-b" viewBox="0 0 132 132"><g transform="translate(66 84)">' + ring(RING_UP, RING_DN, -16, false) + ring(RING2_UP, RING2_DN, 11, false) + '</g></svg>' +
+      '<svg class="rxs-fi f-o" viewBox="0 0 100 120"><path d="' + FLAME_O + '"/></svg>' +
+      '<svg class="rxs-fi f-m" viewBox="0 0 100 120"><path d="' + FLAME_M + '"/></svg>' +
+      '<svg class="rxs-fi f-c" viewBox="0 0 100 120"><path d="' + FLAME_C + '"/></svg>' +
+      '<svg class="rxs-ob rxs-ob-f" viewBox="0 0 132 132"><g transform="translate(66 84)">' + ring(RING_UP, RING_DN, -16, true) + ring(RING2_UP, RING2_DN, 11, true) + '</g></svg>' +
+      '<i class="rxs-em e1"></i><i class="rxs-em e2"></i><i class="rxs-em e3"></i>' +
+      '</div>' +
+      '<div class="rxs-hc">' +
+      '<div class="rxs-num"><b class="n">00</b><i>Hari</i></div>' +
+      '<small class="rxs-subt"></small>' +
+      '<div class="rxs-hr"></div>' +
+      '<div class="rxs-row"><span>Saldo Coins</span><b><span data-rt-coins>0</span> Coins</b></div>' +
+      '<div class="rxs-row"><span class="rl"></span><b class="gr rv"></b></div>' +
+      '<div class="rxs-row bn" hidden><span>Bonus milestone</span><b class="gr bv"></b></div>' +
+      '</div></div>';
+  }
+
+  /* Angka hari menghitung naik (easeOutCubic). Hanya mengubah satu teks per frame, jadi ringan. */
+  function setNum(h, to) {
+    const out = h.querySelector('.n'); if (!out) return;
+    if (h._to === to) return;
+    h._to = to;
+    cancelAnimationFrame(h._raf);
+    const fmt = v => (v < 10 ? '0' : '') + v;
+    const from = h._cur || 0;
+    if (reduce() || from === to) { h._cur = to; out.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = Math.min(1500, 650 + Math.abs(to - from) * 70);
+    const step = t => {
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      h._cur = Math.round(from + (to - from) * e); out.textContent = fmt(h._cur);
+      if (k < 1) h._raf = requestAnimationFrame(step);
+      else { out.classList.remove('pop'); void out.offsetWidth; out.classList.add('pop'); }
+    };
+    h._raf = requestAnimationFrame(step);
+  }
+
+  function updateHero(h) {
+    const f = heroInfo();
+    if (h.dataset.tier !== f.tier) h.dataset.tier = f.tier;
+    const set = (sel, txt) => { const e = h.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
+    set('.rxs-subt', f.sub);
+    set('.rl', f.label);
+    set('.rv', '+' + f.reward + ' Coins');
+    const bn = h.querySelector('.bn'); if (bn) { bn.hidden = !(f.bonus > 0); set('.bv', '+' + num(f.bonus) + ' Coins'); }
+    const c = h.querySelector('[data-rt-coins]'); if (c) c.textContent = num(coinsNow());
+    setNum(h, f.days);
+  }
+
+  /* Animasi api berhenti sendiri saat kartu tidak terlihat (hemat baterai, tidak lag). */
+  function watchHero(h) {
+    try {
+      if (!('IntersectionObserver' in window)) return;
+      if (S.io) S.io.disconnect();
+      S.io = new IntersectionObserver(es => { es.forEach(e => e.target.classList.toggle('rxs-idle', !e.isIntersecting)); }, { threshold: 0.01 });
+      S.io.observe(h);
+    } catch (e) { }
+  }
+
+  function headHTML() {
+    return '<div class="rx-mh"><div><h2><i class="fas fa-fire"></i>RYNTAX Streak &amp; Coins</h2><p><b>Login</b> tiap hari, kumpulkan Coins!</p></div>' +
+      '<button type="button" class="rx-pill" data-rxs="detail">Lihat Semua <i class="fas fa-arrow-right"></i></button></div>';
+  }
+
+  function restHTML() {
+    const st = S.state || fallbackState();
     let body;
     if (!S.uid && S.authKnown) body = '<div class="rxs-cal">' + dayTiles(st) + '</div><button type="button" class="rx-cta rxs-cta" data-rxs="login"><i class="fas fa-right-to-bracket"></i> Masuk untuk mulai</button>';
     else if (S.err && !S.state) body = '<div class="rxs-empty">' + (S.err === 'setup' ? 'Fitur hadiah belum diaktifkan di server.' : 'Data streak belum bisa dimuat.') + '</div>' + (S.err === 'net' ? '<button type="button" class="rx-cta rxs-cta" data-rxs="retry"><i class="fas fa-rotate"></i> Coba lagi</button>' : '');
@@ -237,17 +331,20 @@
     else body = S.tab === 'misi' ? missionBody(st) : S.tab === 'ach' ? achBody(st) : streakBody(st);
 
     const tab = (k, ic, lb) => '<button type="button" class="rxs-tab' + (S.tab === k ? ' on' : '') + '" data-rxs="tab:' + k + '"><i class="fas ' + ic + '"></i>' + lb + '</button>';
-    return '<div class="rx-mh"><div><h2><i class="fas fa-fire"></i>RYNTAX Streak &amp; Coins</h2><p><b>Login</b> tiap hari, kumpulkan Coins!</p></div>' +
-      '<button type="button" class="rx-pill" data-rxs="detail">Lihat Semua <i class="fas fa-arrow-right"></i></button></div>' +
-      '<div class="rxs-stat"><span class="rxs-flame' + (on ? '' : ' off') + '"><i class="fas fa-fire"></i></span>' +
-      '<span class="rxs-sm"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
-      '<span class="rxs-bal"><b><i class="fas fa-coins"></i><span data-rt-coins>' + num(coinsNow()) + '</span></b><small>Saldo Coins</small></span></div>' +
-      '<div class="rxs-tabs">' + tab('streak', 'fa-calendar-check', 'Streak') + tab('misi', 'fa-list-check', 'Misi') + tab('ach', 'fa-trophy', 'Achievement') + '</div>' + body;
+    return '<div class="rxs-tabs">' + tab('streak', 'fa-calendar-check', 'Streak') + tab('misi', 'fa-list-check', 'Misi') + tab('ach', 'fa-trophy', 'Achievement') + '</div>' + body;
   }
 
   function render() {
     if (!S.el || !S.el.isConnected) { S.el = document.getElementById('rxs-card'); if (!S.el) return; }
-    S.el.innerHTML = cardHTML();
+    /* Kartu ringkasan dibuat sekali lalu hanya diperbarui, jadi animasi api tidak mengulang saat pindah tab. */
+    let hero = S.el.querySelector('.rxs-hero'), rest = S.el.querySelector('.rxs-rest');
+    if (!hero || !rest) {
+      S.el.innerHTML = headHTML() + heroMarkup() + '<div class="rxs-rest"></div>';
+      hero = S.el.querySelector('.rxs-hero'); rest = S.el.querySelector('.rxs-rest');
+      hero.classList.add('rev'); watchHero(hero);
+    }
+    updateHero(hero);
+    rest.innerHTML = restHTML();
     if (!S.el._rxs) {
       S.el._rxs = 1;
       S.el.addEventListener('click', e => {
@@ -358,6 +455,6 @@
     const el = document.getElementById('rxs-card'); if (el) mount(el);
   }
 
-  window.RxStreak = { mount, activity, match, checkin, refresh, state: () => S.state, version: '1.0' };
+  window.RxStreak = { mount, activity, match, checkin, refresh, state: () => S.state, version: '1.1' };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
