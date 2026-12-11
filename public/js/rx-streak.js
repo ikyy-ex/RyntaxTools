@@ -25,7 +25,7 @@
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
   const S = {
-    el: null, tab: 'streak', page: null, state: null, uid: null, authKnown: false, err: '', loading: false,
+    el: null, sheet: null, page: null, state: null, uid: null, authKnown: false, err: '', loading: false,
     chain: Promise.resolve(), seen: new Set(), seenDay: '', checked: '', toastQ: [], popup: false
   };
 
@@ -63,7 +63,7 @@
       const rest = aw.filter(a => a !== streak && a !== mile);
       if (!streak && mile) rest.unshift(mile);
       rest.forEach(a => S.toastQ.push(a));
-      if (streak) showReward(streak, mile); else flushToasts();
+      if (streak) showCheckin(streak, mile); else flushToasts();
     }
     render();
   }
@@ -149,36 +149,6 @@
     return { streak_day: 0, claimed_today: false, next_day: 1, missions: [], achievements: [], earned_today: 0, daily_cap: 60, all_bonus: 10, best_day: 0, total_days: 0 };
   }
   const coinsNow = () => { try { return (window.RT && RT.xp && RT.xp.data && RT.xp.data.coins) || 0; } catch (e) { return 0; } };
-
-  /* Halaman kalender (10 hari per halaman). Otomatis mengikuti hari streak aktif; bisa digeser manual. */
-  function focusDay(st) { return Math.max(1, (st.claimed_today ? st.streak_day : st.next_day) || 1); }
-  function curPage(st) { return S.page != null ? S.page : Math.floor((focusDay(st) - 1) / 10); }
-  function dayTiles(st) {
-    const eff = st.streak_day || 0, nxt = st.next_day || 1, claimed = !!st.claimed_today;
-    const base = curPage(st) * 10;
-    let h = '';
-    for (let i = 1; i <= 10; i++) {
-      const d = base + i, bon = bonusOf(d);
-      const done = S.uid && d <= eff;
-      const today = S.uid && d === (claimed ? eff : nxt);
-      const big = d === 7 || bon > 0;
-      const ic = bon > 0 ? 'fa-trophy' : d === 7 ? 'fa-gift' : 'fa-coins';
-      h += '<div class="rxs-day' + (done ? ' done' : '') + (today ? ' today' : '') + (big ? ' big' : '') + '"><small>Hari ' + d + '</small><i class="fas ' + ic + ' ic"></i><b>+' + rewardOf(d) + '</b>' + (bon > 0 ? '<em>+' + num(bon) + '</em>' : '') + '</div>';
-    }
-    return h;
-  }
-
-  function streakBody(st) {
-    const eff = st.streak_day || 0, claimed = !!st.claimed_today;
-    const page = curPage(st), from = page * 10 + 1;
-    const nextDay = claimed ? eff + 1 : (st.next_day || 1);
-    const ms = nextMilestone(claimed ? eff + 1 : nextDay), pm = prevMilestone(eff);
-    const pct = ms > pm ? Math.max(0, Math.min(100, (eff - pm) / (ms - pm) * 100)) : 0;
-    return '<div class="rxs-pager"><button type="button" class="rxs-pg" data-rxs="pg:-1" aria-label="Halaman sebelumnya"' + (page <= 0 ? ' disabled' : '') + '><i class="fas fa-chevron-left"></i></button>' +
-      '<span>Hari ' + from + '–' + (from + 9) + '</span><button type="button" class="rxs-pg" data-rxs="pg:1" aria-label="Halaman berikutnya"><i class="fas fa-chevron-right"></i></button></div>' +
-      '<div class="rxs-cal">' + dayTiles(st) + '</div>' +
-      '<div class="rxs-prog"><div class="row"><span>Milestone hari ke-' + ms + '</span><b>+' + num(bonusOf(ms)) + ' Coins</b></div><div class="rxs-bar"><i style="width:' + pct + '%"></i></div></div>';
-  }
 
   function missionBody(st) {
     const ms = st.missions || [];
@@ -324,14 +294,13 @@
 
   function restHTML() {
     const st = S.state || fallbackState();
-    let body;
-    if (!S.uid && S.authKnown) body = '<div class="rxs-cal">' + dayTiles(st) + '</div><button type="button" class="rx-cta rxs-cta" data-rxs="login"><i class="fas fa-right-to-bracket"></i> Masuk untuk mulai</button>';
-    else if (S.err && !S.state) body = '<div class="rxs-empty">' + (S.err === 'setup' ? 'Fitur hadiah belum diaktifkan di server.' : 'Data streak belum bisa dimuat.') + '</div>' + (S.err === 'net' ? '<button type="button" class="rx-cta rxs-cta" data-rxs="retry"><i class="fas fa-rotate"></i> Coba lagi</button>' : '');
-    else if (!S.state) body = '<div class="rxs-sk"></div><div class="rxs-sk"></div>';
-    else body = S.tab === 'misi' ? missionBody(st) : S.tab === 'ach' ? achBody(st) : streakBody(st);
-
-    const tab = (k, ic, lb) => '<button type="button" class="rxs-tab' + (S.tab === k ? ' on' : '') + '" data-rxs="tab:' + k + '"><i class="fas ' + ic + '"></i>' + lb + '</button>';
-    return '<div class="rxs-tabs">' + tab('streak', 'fa-calendar-check', 'Streak') + tab('misi', 'fa-list-check', 'Misi') + tab('ach', 'fa-trophy', 'Achievement') + '</div>' + body;
+    if (!S.uid && S.authKnown) return '<button type="button" class="rx-cta rxs-cta" data-rxs="login"><i class="fas fa-right-to-bracket"></i> Masuk untuk Check In</button>';
+    if (S.err && !S.state) return '<div class="rxs-empty">' + (S.err === 'setup' ? 'Fitur hadiah belum diaktifkan di server.' : 'Data streak belum bisa dimuat.') + '</div>' + (S.err === 'net' ? '<button type="button" class="rx-cta rxs-cta" data-rxs="retry"><i class="fas fa-rotate"></i> Coba lagi</button>' : '');
+    if (!S.state) return '<div class="rxs-sk"></div>';
+    const ms = st.missions || [], done = ms.filter(m => m.cur >= m.max).length;
+    const ach = st.achievements || [], got = ach.filter(a => a.unlocked).length;
+    const q = (k, ic, lb, v) => '<button type="button" class="rxs-qk" data-rxs="sheet:' + k + '"><i class="fas ' + ic + '"></i><span>' + lb + '</span><b>' + v + '</b></button>';
+    return '<div class="rxs-quick">' + q('misi', 'fa-list-check', 'Misi', done + '/' + ms.length) + q('ach', 'fa-trophy', 'Achievement', got + '/' + ach.length) + '</div>';
   }
 
   function render() {
@@ -351,13 +320,13 @@
         const b = e.target.closest('[data-rxs]'); if (!b) return;
         e.stopPropagation();
         const a = b.dataset.rxs;
-        if (a.indexOf('tab:') === 0) { S.tab = a.slice(4); render(); if (S.uid && !S.loading) refresh(); }
-        else if (a.indexOf('pg:') === 0) { const st = S.state || fallbackState(); S.page = Math.max(0, curPage(st) + (+a.slice(3))); render(); }
-        else if (a === 'detail') openDetail();
+        if (a.indexOf('sheet:') === 0) openDetail(a.slice(6));
+        else if (a === 'detail') openDetail('misi');
         else if (a === 'login') { try { window.RT && RT.authModal && RT.authModal('login'); } catch (x) { } }
         else if (a === 'retry') { S.err = ''; render(); checkin(true); }
       });
     }
+    renderSheet();
     try { if (window.RT && RT.xp && RT.xp.syncUI) RT.xp.syncUI(); } catch (e) { }
   }
 
@@ -384,46 +353,72 @@
     }, i * 650));
   }
 
-  function showReward(a, mile) {
-    S.popup = true;
+  /* Notifikasi Check In (menggantikan kalender hadiah). Nominal hadiah tetap dari server. */
+  function notice(o) {
+    const t = document.createElement('div'); t.className = 'rxs-toast chk' + (o.onTap ? ' tap' : '');
+    t.innerHTML = '<span class="c"><i class="fas ' + o.icon + '"></i></span><span><b>' + esc(o.title) + '</b><small>' + esc(o.sub) + '</small></span>' + (o.btn ? '<em class="go">' + esc(o.btn) + '</em>' : '');
+    const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 380); };
+    if (o.onTap) t.addEventListener('click', () => { close(); try { o.onTap(); } catch (e) { } });
+    toastBox().appendChild(t);
+    try { navigator.vibrate && navigator.vibrate(o.vib || 18); } catch (e) { }
+    setTimeout(close, o.ms || 5200);
+  }
+  function showCheckin(a, mile) {
     const day = a.day || 0, total = a.amount + (mile ? mile.amount : 0);
-    const ic = mile ? 'fa-trophy' : day === 7 ? 'fa-gift' : 'fa-coins';
-    const ov = document.createElement('div'); ov.className = 'rxs-ov center'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-    let fx = '';
-    if (!reduce()) for (let i = 0; i < 16; i++) {
-      const ang = (i / 16) * Math.PI * 2 + Math.random() * .3, r = 90 + Math.random() * 70;
-      fx += '<i class="rxs-coinfx" style="--x:' + Math.round(Math.cos(ang) * r) + 'px;--y:' + Math.round(Math.sin(ang) * r - 20) + 'px;--d:' + (i * 0.025).toFixed(3) + 's"></i>';
-    }
-    ov.innerHTML = '<div class="rxs-sheet rxs-win">' + fx + '<div class="gift"><i class="fas ' + ic + '"></i></div><h4>' + esc(a.label) + '</h4>' +
-      '<div class="amt"><i class="fas fa-coins"></i>+' + num(total) + '</div><p>' + (mile ? 'Termasuk bonus milestone +' + num(mile.amount) + ' Coins. ' : '') + 'Coins sudah masuk ke saldo RYNTAX Coins kamu.</p>' +
-      '<button type="button" class="rx-cta" style="margin:0 auto">Mantap <i class="fas fa-check"></i></button></div>';
-    const close = () => { ov.remove(); S.popup = false; document.removeEventListener('keydown', onKey); flushToasts(); };
-    const onKey = e => { if (e.key === 'Escape') close(); };
-    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.rx-cta')) close(); });
-    document.addEventListener('keydown', onKey);
-    document.body.appendChild(ov);
-    try { navigator.vibrate && navigator.vibrate([20, 40, 20]); } catch (e) { }
+    notice({
+      icon: mile ? 'fa-trophy' : day === 7 ? 'fa-gift' : 'fa-calendar-check',
+      title: 'Check In Berhasil' + (day ? ' · Hari ke-' + day : ''),
+      sub: '+' + num(total) + ' Coins masuk ke saldo' + (mile ? ' (termasuk bonus milestone +' + num(mile.amount) + ')' : ''),
+      vib: [20, 40, 20], ms: 6000
+    });
+    setTimeout(flushToasts, 900);
+  }
+  /* Pengingat Check In: tampil sekali per hari bila belum masuk akun. */
+  function remindCheckin() {
+    try {
+      const k = 'rxs-remind', d = wibDay();
+      if (localStorage.getItem(k) === d) return;
+      localStorage.setItem(k, d);
+    } catch (e) { }
+    setTimeout(() => {
+      if (S.uid) return;
+      notice({
+        icon: 'fa-bell', title: 'Waktunya Check In!', sub: 'Masuk untuk klaim hadiah harian dan jaga streak kamu',
+        btn: 'Masuk', ms: 8000, vib: [15, 30, 15],
+        onTap: () => { try { window.RT && RT.authModal && RT.authModal('login'); } catch (x) { } }
+      });
+    }, 2500);
   }
 
   /* ---------- Detail & riwayat ---------- */
-  async function openDetail() {
-    const ov = document.createElement('div'); ov.className = 'rxs-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+  const SHEET_TABS = [['misi', 'fa-list-check', 'Misi'], ['ach', 'fa-trophy', 'Achievement'], ['riwayat', 'fa-clock-rotate-left', 'Riwayat']];
+  function milestoneBox(st) {
+    const eff = st.streak_day || 0, claimed = !!st.claimed_today;
+    const ms = nextMilestone(claimed ? eff + 1 : (st.next_day || 1)), pm = prevMilestone(eff);
+    const pct = ms > pm ? Math.max(0, Math.min(100, (eff - pm) / (ms - pm) * 100)) : 0;
+    return '<div class="rxs-prog"><div class="row"><span>Milestone hari ke-' + ms + '</span><b>+' + num(bonusOf(ms)) + ' Coins</b></div><div class="rxs-bar"><i style="width:' + pct + '%"></i></div></div>';
+  }
+  function sheetBody(tab) {
     const st = S.state || fallbackState();
-    ov.innerHTML = '<div class="rxs-sheet"><h3><i class="fas fa-fire"></i>Streak &amp; Coins<button type="button" class="rxs-x" aria-label="Tutup"><i class="fas fa-xmark"></i></button></h3>' +
-      '<div class="rxs-sum"><div><b>' + (st.total_days || 0) + '</b><small>Total hari</small></div><div><b>' + (st.best_day || 0) + '</b><small>Streak terbaik</small></div><div><b>' + (st.streak_day || 0) + '</b><small>Streak saat ini</small></div></div>' +
-      '<div class="rxs-sec"><span>Riwayat Coins</span><span id="rxs-hc"></span></div><div class="rxs-list" id="rxs-hl"><div class="rxs-sk" style="margin:0"></div></div></div>';
-    const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
-    const onKey = e => { if (e.key === 'Escape') close(); };
-    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.rxs-x')) close(); });
-    document.addEventListener('keydown', onKey);
-    document.body.appendChild(ov);
-    const box = $('#rxs-hl', ov);
+    if (tab === 'misi') return S.uid ? missionBody(st) : '<div class="rxs-empty">Masuk untuk melihat misi harian.</div>';
+    if (tab === 'ach') return S.uid ? achBody(st) : '<div class="rxs-empty">Masuk untuk melihat achievement.</div>';
+    return '<div class="rxs-list" id="rxs-hl"><div class="rxs-sk" style="margin:0"></div></div>';
+  }
+  function renderSheet() {
+    const sh = S.sheet; if (!sh || !sh.ov.isConnected) { S.sheet = null; return; }
+    const st = S.state || fallbackState(), ov = sh.ov;
+    $('.rxs-sum', ov).innerHTML = '<div><b>' + (st.total_days || 0) + '</b><small>Total hari</small></div><div><b>' + (st.best_day || 0) + '</b><small>Streak terbaik</small></div><div><b>' + (st.streak_day || 0) + '</b><small>Streak saat ini</small></div>';
+    $('.rxs-tabs', ov).innerHTML = SHEET_TABS.map(t => '<button type="button" class="rxs-tab' + (sh.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '"><i class="fas ' + t[1] + '"></i>' + t[2] + '</button>').join('');
+    $('.rxs-pane', ov).innerHTML = (S.uid && S.state ? milestoneBox(st) : '') + sheetBody(sh.tab);
+    if (sh.tab === 'riwayat') loadHistory(ov);
+  }
+  async function loadHistory(ov) {
+    const box = $('#rxs-hl', ov); if (!box) return;
     if (!S.uid) { box.innerHTML = '<div class="rxs-empty">Masuk untuk melihat riwayat Coins.</div>'; return; }
     try {
       const rows = await rpc('rx_history', { p_limit: 30 });
-      if (!ov.isConnected) return;
-      if (!rows || !rows.length) { box.innerHTML = '<div class="rxs-empty">Belum ada transaksi. Mulai dari login harian!</div>'; return; }
-      $('#rxs-hc', ov).textContent = rows.length + ' terakhir';
+      if (!ov.isConnected || !S.sheet || S.sheet.tab !== 'riwayat') return;
+      if (!rows || !rows.length) { box.innerHTML = '<div class="rxs-empty">Belum ada transaksi. Mulai dari Check In harian!</div>'; return; }
       box.innerHTML = rows.map(r => {
         const d = new Date(r.at), t = isNaN(d) ? '' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         return '<div class="rxs-item ok"><span class="ib"><i class="fas ' + (r.source === 'streak' ? 'fa-fire' : /^ach:/.test(r.source) ? 'fa-trophy' : 'fa-coins') + '"></i></span><span class="tx"><b>' + esc(r.label) + '</b><small>' + esc(t) + '</small></span><span class="rw">+' + num(r.amount) + '</span></div>';
@@ -432,13 +427,30 @@
       box.innerHTML = '<div class="rxs-empty">' + (isSetupError(e) ? 'Fitur hadiah belum diaktifkan di server.' : 'Riwayat belum bisa dimuat.') + '</div>';
     }
   }
+  function openDetail(tab) {
+    if (S.sheet && S.sheet.ov.isConnected) S.sheet.ov.remove();
+    const ov = document.createElement('div'); ov.className = 'rxs-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = '<div class="rxs-sheet"><h3><i class="fas fa-fire"></i>Streak &amp; Coins<button type="button" class="rxs-x" aria-label="Tutup"><i class="fas fa-xmark"></i></button></h3>' +
+      '<div class="rxs-sum"></div><div class="rxs-tabs"></div><div class="rxs-pane"></div></div>';
+    const close = () => { ov.remove(); S.sheet = null; document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    ov.addEventListener('click', e => {
+      if (e.target === ov || e.target.closest('.rxs-x')) { close(); return; }
+      const t = e.target.closest('.rxs-tab[data-tab]'); if (t && S.sheet) { S.sheet.tab = t.dataset.tab; renderSheet(); }
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(ov);
+    S.sheet = { ov, tab: SHEET_TABS.some(t => t[0] === tab) ? tab : 'misi' };
+    renderSheet();
+    if (S.uid) refresh();
+  }
 
   /* ---------- Login/logout & pergantian hari ---------- */
   async function onAuth() {
     const id = await getUid();
     S.authKnown = true;
     if (id !== S.uid) { S.uid = id; S.state = null; S.err = ''; S.checked = ''; S.page = null; S.seen.clear(); }
-    if (!id) { render(); return; }
+    if (!id) { render(); remindCheckin(); return; }
     checkin();
   }
 
@@ -455,6 +467,6 @@
     const el = document.getElementById('rxs-card'); if (el) mount(el);
   }
 
-  window.RxStreak = { mount, activity, match, checkin, refresh, state: () => S.state, version: '1.1' };
+  window.RxStreak = { mount, activity, match, checkin, refresh, state: () => S.state, version: '1.2' };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
