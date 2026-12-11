@@ -1,0 +1,115 @@
+/* =====================================================================
+   RYNTAX LEADERBOARD — css/rx-leaderboard.css
+   Dark Glassmorphism, podium emas/silver/bronze. Hanya transform/opacity
+   yang dianimasikan agar ringan di Android.
+   ===================================================================== */
+.lbp-head h2{display:flex; align-items:center; gap:10px}
+.lbp-head h2 i{color:#f4d27a; filter:drop-shadow(0 0 8px rgba(244,210,122,.55))}
+.lbp{
+  --gold:#f4d27a; --gold2:#b8891f; --silv:#dfe3e8; --silv2:#8b929b; --bron:#e0a070; --bron2:#8a4f26;
+  --glass:rgba(255,255,255,.055); --line:rgba(255,255,255,.14);
+  display:flex; flex-direction:column; gap:16px; padding-bottom:96px;
+}
+
+/* ringkasan peringkat sendiri */
+.lbp-mine{
+  display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:18px;
+  background:linear-gradient(120deg,rgba(255,255,255,.12),rgba(255,255,255,.04));
+  border:1px solid rgba(255,255,255,.3); box-shadow:0 0 24px rgba(160,200,255,.16), inset 0 1px 0 rgba(255,255,255,.2);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); animation:lbpIn .5s ease both;
+}
+.lbp-mine span{font-size:.8rem; color:#b4b8be}
+.lbp-mine b{font-size:1.5rem; color:#fff; text-shadow:0 0 14px rgba(190,220,255,.6)}
+.lbp-mine .lv{margin-left:auto; padding:4px 12px; border-radius:99px; background:#fff; color:#0b0c0d; font-weight:700; font-size:.78rem}
+
+/* podium */
+.lbp-podium{
+  display:grid; grid-template-columns:1fr 1.12fr 1fr; align-items:end; gap:8px; padding:26px 4px 0; position:relative;
+}
+.lbp-pod{
+  position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; gap:2px; min-width:0;
+  animation:lbpRise .8s cubic-bezier(.2,.9,.3,1) both; animation-delay:var(--d,0s);
+}
+.lbp-pod.empty{visibility:hidden}
+.lbp-av{position:relative; border-radius:50%; padding:3px; margin-bottom:6px}
+.lbp-av img,.lbp-av > span:first-child{display:block}
+.lbp-medal{
+  position:absolute; right:-4px; bottom:-4px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
+  font-size:.78rem; font-weight:800; color:#17130a; border:2px solid #0b0c0d;
+}
+.lbp-nm{max-width:100%; font-size:.88rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff}
+.lbp-nm em,.lbp-who em{font-style:normal; font-size:.62rem; font-weight:800; margin-left:4px; padding:1px 6px; border-radius:99px; background:#fff; color:#0b0c0d; vertical-align:middle}
+.lbp-un{max-width:100%; font-size:.7rem; color:#8f949b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:1em}
+.lbp-lv{margin-top:4px; font-size:.72rem; font-weight:800; letter-spacing:.08em; padding:3px 10px; border-radius:99px; border:1px solid var(--line); background:var(--glass)}
+.lbp-bar{
+  width:100%; margin-top:10px; border-radius:16px 16px 0 0; border:1px solid var(--line); border-bottom:0; position:relative; overflow:hidden;
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); transform-origin:bottom; animation:lbpGrow .9s cubic-bezier(.2,.9,.3,1) both; animation-delay:var(--d,0s);
+}
+.lbp-bar::after{content:""; position:absolute; inset:0; background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%); transform:translateX(-120%); animation:lbpShine 4.5s ease-in-out infinite 1.2s}
+.lbp-pod.r1 .lbp-bar{height:120px}
+.lbp-pod.r2 .lbp-bar{height:88px}
+.lbp-pod.r3 .lbp-bar{height:66px}
+
+/* emas */
+.lbp-pod.r1 .lbp-av{background:conic-gradient(from 0deg,#fff3c4,#f4d27a,#b8891f,#f4d27a,#fff3c4); box-shadow:0 0 0 1px rgba(244,210,122,.4), 0 0 30px rgba(244,210,122,.55); animation:lbpGlowG 2.6s ease-in-out infinite}
+.lbp-pod.r1 .lbp-medal{background:linear-gradient(145deg,#fff3c4,#d9a93a)}
+.lbp-pod.r1 .lbp-lv{color:var(--gold); border-color:rgba(244,210,122,.5); box-shadow:0 0 14px rgba(244,210,122,.25)}
+.lbp-pod.r1 .lbp-bar{background:linear-gradient(180deg,rgba(244,210,122,.5),rgba(184,137,31,.08)); border-color:rgba(244,210,122,.5)}
+.lbp-crown{position:absolute; top:-24px; font-size:1.3rem; color:var(--gold); filter:drop-shadow(0 0 10px rgba(244,210,122,.9)); animation:lbpFloat 2.4s ease-in-out infinite}
+/* silver */
+.lbp-pod.r2 .lbp-av{background:conic-gradient(from 0deg,#fff,#dfe3e8,#8b929b,#dfe3e8,#fff); box-shadow:0 0 22px rgba(223,227,232,.4)}
+.lbp-pod.r2 .lbp-medal{background:linear-gradient(145deg,#fff,#aab0b8)}
+.lbp-pod.r2 .lbp-lv{color:var(--silv); border-color:rgba(223,227,232,.4)}
+.lbp-pod.r2 .lbp-bar{background:linear-gradient(180deg,rgba(223,227,232,.38),rgba(139,146,155,.06)); border-color:rgba(223,227,232,.4)}
+/* bronze */
+.lbp-pod.r3 .lbp-av{background:conic-gradient(from 0deg,#ffd9b8,#e0a070,#8a4f26,#e0a070,#ffd9b8); box-shadow:0 0 22px rgba(224,160,112,.4)}
+.lbp-pod.r3 .lbp-medal{background:linear-gradient(145deg,#ffd9b8,#c27a3f)}
+.lbp-pod.r3 .lbp-lv{color:var(--bron); border-color:rgba(224,160,112,.4)}
+.lbp-pod.r3 .lbp-bar{background:linear-gradient(180deg,rgba(224,160,112,.38),rgba(138,79,38,.06)); border-color:rgba(224,160,112,.4)}
+/* podium akun sendiri */
+.lbp-pod.me .lbp-nm{text-shadow:0 0 12px rgba(190,220,255,.8)}
+.lbp-pod.me .lbp-bar{box-shadow:0 0 22px rgba(190,220,255,.35)}
+
+/* daftar peringkat 4+ */
+.lbp-list{display:flex; flex-direction:column; gap:8px}
+.lbp-row{
+  display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:18px; border:1px solid var(--line); background:var(--glass);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); animation:lbpIn .5s ease both; animation-delay:calc(.6s + var(--d,0s));
+}
+.lbp-rk{width:26px; text-align:center; font-weight:800; font-size:.95rem; color:#9ea3aa}
+.lbp-ra{flex:none; display:flex}
+.lbp-who{flex:1; min-width:0; display:flex; flex-direction:column}
+.lbp-who b{font-size:.92rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#f4f5f6}
+.lbp-who small{font-size:.72rem; color:#8f949b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lbp-lvl{flex:none; font-weight:800; font-size:.8rem; padding:4px 11px; border-radius:99px; background:rgba(255,255,255,.08); border:1px solid var(--line)}
+/* highlight akun sendiri */
+.lbp-row.me{
+  background:linear-gradient(120deg,rgba(255,255,255,.16),rgba(255,255,255,.05)); border-color:rgba(255,255,255,.55);
+  box-shadow:0 0 0 1px rgba(255,255,255,.25) inset, 0 0 26px rgba(170,205,255,.3); animation:lbpIn .5s ease both, lbpMe 2.8s ease-in-out infinite 1.4s;
+}
+.lbp-row.me .lbp-rk{color:#fff}
+.lbp-row.me .lbp-lvl{background:#fff; color:#0b0c0d; border-color:#fff}
+
+/* status kosong / skeleton */
+.lbp-empty{display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; padding:34px 20px; border-radius:22px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px)}
+.lbp-empty i{font-size:1.7rem; color:#c6cad0}
+.lbp-empty small{color:#8f949b}
+.lbp-btn{margin-top:8px; padding:10px 26px; border-radius:99px; border:0; background:#fff; color:#0b0c0d; font-weight:700; cursor:pointer}
+.lbp-sk{height:150px; border-radius:20px; background:linear-gradient(100deg,rgba(255,255,255,.05) 30%,rgba(255,255,255,.11) 50%,rgba(255,255,255,.05) 70%); background-size:200% 100%; animation:lbpSk 1.3s linear infinite}
+
+@keyframes lbpIn{from{opacity:0; transform:translateY(14px)}}
+@keyframes lbpRise{from{opacity:0; transform:translateY(40px) scale(.9)}}
+@keyframes lbpGrow{from{transform:scaleY(.05); opacity:0}}
+@keyframes lbpShine{0%,55%{transform:translateX(-120%)} 100%{transform:translateX(120%)}}
+@keyframes lbpFloat{50%{transform:translateY(-4px)}}
+@keyframes lbpGlowG{50%{box-shadow:0 0 0 1px rgba(244,210,122,.5), 0 0 44px rgba(244,210,122,.8)}}
+@keyframes lbpMe{50%{box-shadow:0 0 0 1px rgba(255,255,255,.4) inset, 0 0 36px rgba(170,205,255,.5)}}
+@keyframes lbpSk{to{background-position:-200% 0}}
+
+@media (min-width:700px){
+  .lbp{max-width:720px; margin:0 auto}
+  .lbp-pod.r1 .lbp-bar{height:150px} .lbp-pod.r2 .lbp-bar{height:110px} .lbp-pod.r3 .lbp-bar{height:84px}
+}
+@media (max-width:380px){ .lbp-nm{font-size:.8rem} .lbp-lv{font-size:.66rem; padding:3px 8px} }
+@media (prefers-reduced-motion:reduce){ .lbp *,.lbp-sk{animation:none!important} }
