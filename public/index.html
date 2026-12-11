@@ -105,6 +105,7 @@
     <link rel="stylesheet" href="css/rx-moon.css?v=20261210-mn1">
     <link rel="stylesheet" href="css/rx-luxury.css?v=20261210-lx1">
     <link rel="stylesheet" href="css/rx-streak.css?v=20261211-notif1">
+    <link rel="stylesheet" href="css/rx-leaderboard.css?v=20261211-lb1">
 
 </head>
 <body>
@@ -726,7 +727,6 @@ function shell(sec) {
     <div class="rt-chip-row" style="margin-bottom:14px">
       <button class="rt-chip active" data-sb-tab="chat">Global Chat</button>
       <button class="rt-chip" data-sb-tab="friends">Teman</button>
-      <button class="rt-chip" data-sb-tab="board">Leaderboard</button>
       <button class="rt-chip" data-sb-tab="shop">Toko Koin</button>
     </div>
     <div id="sb-community-body"></div>`;
@@ -1217,31 +1217,53 @@ async function renderFriends(sec) {
 }
 async function renderBoard(sec) {
   const body=sec.querySelector("#sb-community-body");
-  if(!currentUser){authUI(sec);return;}
+  if(!currentUser){
+    body.innerHTML=`<div class="lbp-empty"><i class="fas fa-lock"></i><b>Masuk untuk melihat leaderboard</b><small>Masuk lewat Profil agar peringkat dan levelmu tampil.</small><button type="button" class="lbp-btn" id="lbp-login">Masuk</button></div>`;
+    const bt=body.querySelector("#lbp-login"); if(bt) bt.onclick=()=>openProfileLogin();
+    return;
+  }
+  body.innerHTML=`<div class="lbp"><div class="lbp-sk"></div><div class="lbp-sk" style="height:60px"></div><div class="lbp-sk" style="height:60px"></div></div>`;
   /* Kolom xp diisi oleh SQL-XP-LEADERBOARD.sql; jika belum ada, pakai reputation */
   let q=await sb.from("profiles").select("id,username,display_name,reputation,xp").order("xp",{ascending:false}).limit(50);
   if(q.error) q=await sb.from("profiles").select("id,username,display_name,reputation").order("reputation",{ascending:false}).limit(50);
   const {data:rows,error}=q;
-  /* Peringkat memakai LEVEL yang sama dengan halaman Profil (Akun). Akun sendiri memakai XP lokal yang tampil di Profil. */
+  if(error){ body.innerHTML=`<div class="lbp-empty"><i class="fas fa-triangle-exclamation"></i><b>Leaderboard gagal dimuat</b><small>${esc(error.message)}</small></div>`; return; }
+  /* Peringkat memakai LEVEL yang sama dengan halaman Profil. Akun sendiri memakai XP lokal yang tampil di Profil. */
   const lvlOf = xp => (window.RT?.xp?.levelOf ? window.RT.xp.levelOf(xp).level : 1);
-  const data=(rows||[]).map(p=>{const me=p.id===currentUser.id;const xp=me?Number(window.RT?.xp?.data?.xp||0):Number(p.xp!=null?p.xp:p.reputation||0);return {...p,_xp:xp,_lvl:lvlOf(xp)};})
-    .sort((x,y)=>y._xp-x._xp);
-  await loadStyles(data.map(p=>p.id));
-  body.innerHTML=error?`<div class="rt-card">${esc(error.message)}</div>`:
-    `<div class="rt-card">${data.map((p,i)=>`<div class="rt-row-line">
-      <b style="width:30px;color:${i===0?"var(--rt-amber)":"var(--rt-muted)"}">${i+1}</b>
-      <span style="flex:1">${styledName(p.id, p.id===currentUser.id ? (localMe()?.displayName||localMe()?.username||p.display_name||p.username) : (p.display_name||p.username||"Pengguna"))} ${p.id===currentUser.id?"(Anda)":""}${p.username?` <small style="color:var(--rt-muted)">@${esc(p.username)}</small>`:""}</span>
-      <b>Level ${p._lvl}</b></div>`).join("")||"Belum ada peringkat."}</div>`;
+  const data=(rows||[]).map(p=>{const me=p.id===currentUser.id;const xp=me?Number(window.RT?.xp?.data?.xp||0):Number(p.xp!=null?p.xp:p.reputation||0);return {...p,_me:me,_xp:xp,_lvl:lvlOf(xp)};})
+    .sort((x,y)=>(y._lvl-x._lvl)||(y._xp-x._xp));
+  try{ await loadAvatars(data.map(p=>p.id)); }catch(e){}
+  if(!data.length){ body.innerHTML=`<div class="lbp-empty"><i class="fas fa-ranking-star"></i><b>Belum ada peringkat</b></div>`; return; }
+  const nm=p=>p._me ? (localMe()?.displayName||localMe()?.username||p.display_name||p.username||"Kamu") : (p.display_name||p.username||"Pengguna");
+  const un=p=>p.username?`@${esc(p.username)}`:"";
+  const pod=(p,i)=>{
+    if(!p) return `<div class="lbp-pod empty r${i+1}"></div>`;
+    const crown=i===0?`<i class="fas fa-crown lbp-crown"></i>`:"";
+    return `<div class="lbp-pod r${i+1}${p._me?" me":""}" style="--d:${[.25,0,.5][i]}s">
+      ${crown}<div class="lbp-av">${avatarImg(p.id,nm(p),i===0?76:62)}<span class="lbp-medal">${i+1}</span></div>
+      <b class="lbp-nm">${esc(nm(p))}${p._me?" <em>Kamu</em>":""}</b><small class="lbp-un">${un(p)}</small>
+      <span class="lbp-lv">LEVEL ${p._lvl}</span><div class="lbp-bar"></div></div>`;
+  };
+  const top=data.slice(0,3), rest=data.slice(3);
+  const myIdx=data.findIndex(p=>p._me);
+  const mine=myIdx>=0?`<div class="lbp-mine"><span>Peringkat kamu</span><b>#${myIdx+1}</b><span class="lv">Level ${data[myIdx]._lvl}</span></div>`:"";
+  body.innerHTML=`<div class="lbp">${mine}
+    <div class="lbp-podium">${pod(top[1],1)}${pod(top[0],0)}${pod(top[2],2)}</div>
+    <div class="lbp-list">${rest.map((p,i)=>`<div class="lbp-row${p._me?" me":""}" style="--d:${Math.min(i,12)*.04}s">
+      <span class="lbp-rk">${i+4}</span><span class="lbp-ra">${avatarImg(p.id,nm(p),40)}</span>
+      <span class="lbp-who"><b>${esc(nm(p))}${p._me?" <em>Kamu</em>":""}</b><small>${un(p)}</small></span>
+      <span class="lbp-lvl">Lv ${p._lvl}</span></div>`).join("")}</div></div>`;
 }
 /* Leaderboard di halaman Profil/Rewards: data yang sama dengan tab Global Chat */
 window.rtLeaderboard = async host => {
   try {
     if (linking) await linking;
     const {data}=await sb.auth.getUser();
-    if (!data.user) { host.innerHTML=`<div class="rt-card">Masuk dan sambungkan akun di Community Center untuk melihat leaderboard.</div>`; return; }
+    if (!data.user) { host.innerHTML=`<div class="lbp-empty"><i class="fas fa-lock"></i><b>Masuk untuk melihat leaderboard</b><small>Masuk lewat Profil agar peringkat dan levelmu tampil.</small><button type="button" class="lbp-btn" onclick="window.RT&&RT.authModal&&RT.authModal('login')">Masuk</button></div>`; return; }
     currentUser=data.user;
-    await renderBoard({ querySelector: () => host });
-  } catch (e) { host.innerHTML=`<div class="rt-card">Leaderboard gagal dimuat: ${esc(e.message)}</div>`; }
+    host.innerHTML='<div id="sb-community-body"></div>';
+    await renderBoard(host);
+  } catch (e) { host.innerHTML=`<div class="lbp-empty"><i class="fas fa-triangle-exclamation"></i><b>Leaderboard gagal dimuat</b><small>${esc(e.message)}</small></div>`; }
 };
 window.dispatchEvent(new Event("rt:board-ready"));
 /* ===== Toko Koin (saldo & pembelian dihitung di Supabase, lihat SQL-TOKO-KOIN.sql) ===== */
@@ -1492,7 +1514,6 @@ async function renderTab(sec) {
   if(activeChannel){await sb.removeChannel(activeChannel);activeChannel=null;}
   if(currentTab==="chat")return renderChat(sec);
   if(currentTab==="friends")return renderFriends(sec);
-  if(currentTab==="board")return renderBoard(sec);
   if(currentTab==="shop")return renderShop(sec);
 }
 async function renderCommunity(sec) {
