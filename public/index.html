@@ -1086,48 +1086,121 @@ async function renderFriends(sec) {
   const T="community_friend_requests";
   const PROF="username,display_name";
   body.innerHTML=`<style>
-    .fr-dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex-shrink:0;border:2px solid rgba(255,255,255,.18)}
-    .fr-dot.on{background:#888c92;border-color:#292c2f;box-shadow:0 0 0 3px rgba(136,140,146,.22),0 0 10px #888c92;animation:frPulse 1.8s ease-in-out infinite}
-    .fr-dot.off{background:#6f7379}
-    @keyframes frPulse{50%{box-shadow:0 0 0 5px rgba(136,140,146,.08),0 0 14px #888c92}}
-    .fr-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rt-line,rgba(255,255,255,.1))}
+    .fx{--fx-line:rgba(255,255,255,.10);--fx-glass:rgba(255,255,255,.045);--fx-mut:#a9acb1;color:#f2f3f4;padding-bottom:8px}
+    .fx *{box-sizing:border-box}
+    .fx-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;margin:2px 2px 16px}
+    .fx-head h2{font-size:1.7rem;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:0}
+    .fx-head p{font-size:.82rem;color:var(--fx-mut);margin:3px 0 0}
+    .fx-add{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;white-space:nowrap;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));color:#fff;border-radius:999px;padding:10px 16px;font-size:.85rem;font-weight:700;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+    .fx-add:active{transform:scale(.97)}
+    .fx-card{background:var(--fx-glass);border:1px solid var(--fx-line);border-radius:22px;padding:16px;margin-bottom:16px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06)}
+    .fx-row-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .fx-row-h h3{font-size:1.05rem;font-weight:700;margin:0}
+    .fx-link{background:none;border:0;color:var(--fx-mut);font-size:.8rem;cursor:pointer;padding:2px 0}
+    .fx-online{display:flex;gap:8px;justify-content:space-between;overflow-x:auto;padding:14px 2px 2px;scrollbar-width:none}
+    .fx-online::-webkit-scrollbar{display:none}
+    .fx-on{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:58px;max-width:68px;flex:1 0 auto;font-size:.76rem;color:#d6d8da}
+    .fx-on span.n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .fx-av{position:relative;flex-shrink:0;display:inline-block;line-height:0}
+    .fx-dot{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;border:2px solid #121315}
+    .fx-dot.on{background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.55)}
+    .fx-dot.off{background:#6f7379}
+    .fx-sec{display:flex;align-items:baseline;justify-content:space-between;margin:6px 2px 10px}
+    .fx-sec h3{font-size:1.1rem;font-weight:700;margin:0}
+    .fx-sec span{font-size:.82rem;color:var(--fx-mut)}
+    .fx-search{display:flex;align-items:center;gap:10px;border:1px solid var(--fx-line);background:var(--fx-glass);border-radius:999px;padding:0 16px;margin-bottom:12px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+    .fx-search i{color:var(--fx-mut);font-size:.9rem}
+    .fx-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font-size:.9rem;padding:13px 0}
+    .fx-search input::placeholder{color:#8a8e94}
+    .fx-list{padding:4px 16px}
+    .fr-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--fx-line)}
     .fr-row:last-child{border-bottom:0}
-    .fr-av{position:relative;flex-shrink:0}
-    .fr-av .fr-dot{position:absolute;right:-2px;bottom:-2px}
-    .fr-name{font-weight:600;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .fr-sub{font-size:.72rem;display:flex;align-items:center;gap:6px;margin-top:2px}
-    .fr-tag.on{color:#a9acb1;font-weight:700}.fr-tag.off{color:var(--rt-muted,#a4a8ad)}
-    .fr-btn{border:1px solid var(--rt-line,rgba(255,255,255,.18));background:rgba(255,255,255,.05);color:inherit;border-radius:999px;padding:6px 12px;font-size:.76rem;font-weight:600;cursor:pointer;flex-shrink:0}
-    .fr-btn.ok{background:linear-gradient(135deg,#888c92,#6c7076);border-color:transparent;color:#fff}
-    .fr-btn.no{color:#9b9fa4;border-color:rgba(155,159,164,.4)}
+    .fx .fr-name{font-weight:700;font-size:.98rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .fx .fr-user{font-size:.8rem;color:var(--fx-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .fx .fr-sub{font-size:.76rem;display:flex;align-items:center;gap:6px;margin-top:2px;color:var(--fx-mut)}
+    .fx .fr-sub i.s{width:8px;height:8px;border-radius:50%;background:#6f7379;display:inline-block}
+    .fx .fr-sub.on i.s{background:#22c55e}
+    .fx-more{width:38px;height:38px;border-radius:50%;flex-shrink:0;border:1px solid var(--fx-line);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;display:grid;place-items:center}
+    .fx-more:disabled{opacity:.5}
+    .fr-btn{border:1px solid var(--fx-line);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:7px 13px;font-size:.78rem;font-weight:600;cursor:pointer;flex-shrink:0}
+    .fr-btn.ok{background:#f2f3f4;color:#111;border-color:transparent}
+    .fr-btn.no{color:#b5b8bc}
     .fr-btn:disabled{opacity:.5}
-    .fr-count{font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:999px;background:rgba(136,140,146,.14);color:#a9acb1;margin-left:8px}
-    .fr-badge{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#75797f;color:#fff;margin-left:8px}
-    .fr-empty{color:var(--rt-muted,#a4a8ad);font-size:.86rem}
+    .fr-empty{color:var(--fx-mut);font-size:.86rem;display:block;padding:10px 0}
+    .fx-req p{font-size:.82rem;color:var(--fx-mut);margin:6px 0 12px}
+    .fx-badge{font-size:.72rem;font-weight:700;padding:4px 12px;border-radius:999px;background:rgba(34,197,94,.16);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
+    .fx-go{width:100%;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--fx-line);background:rgba(255,255,255,.06);color:#fff;border-radius:16px;padding:13px 16px;font-size:.92rem;font-weight:600;cursor:pointer}
+    .fx-sheet{position:fixed;inset:0;z-index:9000;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+    .fx-sheet.open{display:flex}
+    .fx-panel{width:100%;max-width:560px;max-height:84vh;overflow-y:auto;background:rgba(24,25,28,.92);border:1px solid rgba(255,255,255,.12);border-bottom:0;border-radius:26px 26px 0 0;padding:18px 18px 28px;color:#f2f3f4;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);animation:fxUp .22s ease}
+    @keyframes fxUp{from{transform:translateY(24px);opacity:0}}
+    .fx-panel h3{font-size:1.1rem;font-weight:700;margin:0}
+    .fx-x{width:34px;height:34px;border-radius:50%;border:1px solid var(--fx-line);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
+    .fx-sub-h{font-size:.82rem;font-weight:700;color:var(--fx-mut);margin:14px 0 4px}
   </style>
-  <div class="rt-card" style="margin-bottom:12px">
-    <label class="block text-sm mb-1" for="sb-friend-name">Username teman</label>
-    <div class="flex gap-2"><input class="rt-input" id="sb-friend-name" placeholder="username" autocomplete="off" autocapitalize="off" style="flex:1"><button class="rt-btn primary" id="sb-friend-send" type="button">Kirim permintaan</button></div></div>
-  <div class="rt-card"><h3>Permintaan masuk<span id="sb-fr-badge"></span></h3><div id="sb-friend-in" class="mt-2"></div></div>
-  <div class="rt-card mt-3" id="sb-friend-out-card" style="display:none"><h3>Permintaan terkirim</h3><div id="sb-friend-out" class="mt-2"></div></div>
-  <div class="rt-card mt-3"><h3>Teman<span id="sb-fr-count"></span></h3><div id="sb-friend-list" class="mt-2"></div></div>`;
+  <div class="fx">
+    <div class="fx-head">
+      <div><h2>Teman</h2><p>Komunitas RYNTAX</p></div>
+      <button class="fx-add" id="fx-add" type="button"><i class="fas fa-user-plus"></i> Tambah Teman</button>
+    </div>
+    <div class="fx-card">
+      <div class="fx-row-h"><h3>Teman online</h3><button class="fx-link" id="fx-all" type="button" style="display:none">Lihat semua →</button></div>
+      <div class="fx-online" id="fx-online"></div>
+    </div>
+    <div class="fx-sec"><h3>Daftar teman</h3><span id="sb-fr-count"></span></div>
+    <label class="fx-search"><i class="fas fa-magnifying-glass"></i><input id="fx-search" type="search" placeholder="Cari teman..." autocomplete="off"></label>
+    <div class="fx-card fx-list"><div id="sb-friend-list"></div></div>
+    <div class="fx-card fx-req">
+      <div class="fx-row-h"><h3><i class="fas fa-bell" style="margin-right:10px"></i>Permintaan</h3><span id="sb-fr-badge"></span></div>
+      <p>Kelola permintaan pertemanan masuk dan terkirim.</p>
+      <button class="fx-go" id="fx-req-open" type="button"><span>Lihat permintaan</span><i class="fas fa-chevron-right"></i></button>
+    </div>
+    <div class="fx-sheet" id="fx-add-sheet"><div class="fx-panel" role="dialog" aria-label="Tambah teman">
+      <div class="fx-row-h"><h3>Tambah Teman</h3><button class="fx-x" type="button" data-fx-close><i class="fas fa-xmark"></i></button></div>
+      <label class="fx-sub-h" for="sb-friend-name" style="display:block">Username teman</label>
+      <div style="display:flex;gap:8px"><input class="rt-input" id="sb-friend-name" placeholder="username" autocomplete="off" autocapitalize="off" style="flex:1"><button class="rt-btn primary" id="sb-friend-send" type="button">Kirim permintaan</button></div>
+    </div></div>
+    <div class="fx-sheet" id="fx-req-sheet"><div class="fx-panel" role="dialog" aria-label="Permintaan pertemanan">
+      <div class="fx-row-h"><h3>Permintaan</h3><button class="fx-x" type="button" data-fx-close><i class="fas fa-xmark"></i></button></div>
+      <div class="fx-sub-h">Permintaan masuk</div><div id="sb-friend-in"></div>
+      <div id="sb-friend-out-card" style="display:none"><div class="fx-sub-h">Permintaan terkirim</div><div id="sb-friend-out"></div></div>
+    </div></div>
+  </div>`;
   const $in=body.querySelector("#sb-friend-in"), $out=body.querySelector("#sb-friend-out"), $list=body.querySelector("#sb-friend-list");
   const nameOf=p=>p?.display_name||p?.username||"Pengguna";
-  let friendsCache=[];
+  let friendsCache=[], fq="", showAllOn=false;
   const missing=m=>/does not exist|relation|schema cache|permission denied|row-level security/i.test(String(m||""))
     ? String(m)+"\n\nJalankan file SQL-FRIENDS.sql di Supabase > SQL Editor (sekali saja), lalu coba lagi." : String(m||"");
 
+  /* sheet Tambah Teman & Permintaan */
+  const openSheet=sel=>body.querySelector(sel).classList.add("open");
+  const closeSheet=sel=>body.querySelector(sel).classList.remove("open");
+  body.querySelector("#fx-add").onclick=()=>{openSheet("#fx-add-sheet");setTimeout(()=>body.querySelector("#sb-friend-name").focus(),60);};
+  body.querySelector("#fx-req-open").onclick=()=>openSheet("#fx-req-sheet");
+  body.querySelectorAll(".fx-sheet").forEach(s=>{
+    s.addEventListener("click",e=>{if(e.target===s||e.target.closest("[data-fx-close]"))s.classList.remove("open");});
+  });
+  body.querySelector("#fx-all").onclick=()=>{showAllOn=!showAllOn;drawFriends();};
+  body.querySelector("#fx-search").addEventListener("input",e=>{fq=e.target.value.trim().toLowerCase();drawFriends();});
+
   function drawFriends(){
     const rows=friendsCache.slice().sort((a,b)=>(onlineIds.has(b.uid)-onlineIds.has(a.uid))||nameOf(a.p).localeCompare(nameOf(b.p)));
-    const n=rows.filter(r=>onlineIds.has(r.uid)).length;
-    body.querySelector("#sb-fr-count").innerHTML=rows.length?`<span class="fr-count">${n} online</span>`:"";
-    $list.innerHTML=rows.map(r=>{
+    const onl=rows.filter(r=>onlineIds.has(r.uid));
+    body.querySelector("#sb-fr-count").textContent=rows.length+" teman";
+    const allBtn=body.querySelector("#fx-all");
+    allBtn.style.display=onl.length>5?"":"none";
+    allBtn.textContent=showAllOn?"Ringkas ←":"Lihat semua →";
+    body.querySelector("#fx-online").innerHTML=(showAllOn?onl:onl.slice(0,5)).map(r=>
+      `<div class="fx-on"><span class="fx-av">${avatarImg(r.uid,nameOf(r.p),52)}<span class="fx-dot on"></span></span><span class="n">${esc(nameOf(r.p))}</span></div>`
+    ).join("")||`<span class="fr-empty">Belum ada teman yang online.</span>`;
+    const shown=rows.filter(r=>!fq||(nameOf(r.p)+" "+(r.p?.username||"")).toLowerCase().includes(fq));
+    $list.innerHTML=shown.map(r=>{
       const on=onlineIds.has(r.uid);
-      return `<div class="fr-row"><span class="fr-av">${avatarImg(r.uid,nameOf(r.p),38)}<span class="fr-dot ${on?"on":"off"}" title="${on?"Online":"Offline"}"></span></span>
-        <div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.p))} <span style="font-weight:400;opacity:.65">(@${esc(r.p?.username||"")})</span></div>
-        <div class="fr-sub"><span class="fr-tag ${on?"on":"off"}">${on?"● Online":"○ Offline"}</span></div></div>
-        <button class="fr-btn no" type="button" data-unfriend="${r.id}" data-n="${esc(nameOf(r.p))}"><i class="fas fa-user-minus"></i> Hapus</button></div>`;
-    }).join("")||`<span class="fr-empty">Belum ada teman.</span>`;
+      return `<div class="fr-row"><span class="fx-av">${avatarImg(r.uid,nameOf(r.p),52)}<span class="fx-dot ${on?"on":"off"}" title="${on?"Online":"Offline"}"></span></span>
+        <div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.p))}</div><div class="fr-user">@${esc(r.p?.username||"")}</div>
+        <div class="fr-sub ${on?"on":""}"><i class="s"></i>${on?"Online":"Offline"}</div></div>
+        <button class="fx-more" type="button" title="Hapus teman" aria-label="Hapus teman" data-unfriend="${r.id}" data-n="${esc(nameOf(r.p))}"><i class="fas fa-ellipsis"></i></button></div>`;
+    }).join("")||`<span class="fr-empty">${rows.length?"Teman tidak ditemukan.":"Belum ada teman."}</span>`;
     $list.querySelectorAll("[data-unfriend]").forEach(b=>b.onclick=async()=>{
       if(!confirm("Hapus "+b.dataset.n+" dari daftar teman?"))return;
       b.disabled=true;
@@ -1137,6 +1210,7 @@ async function renderFriends(sec) {
       notice("Teman berhasil dihapus.");refresh();
     });
   }
+
 
   async function refresh(){
     if(!body.isConnected||currentTab!=="friends")return;
@@ -1149,7 +1223,7 @@ async function renderFriends(sec) {
     const outgoing=all.filter(r=>r.status==="pending"&&r.sender_id===me);
     friendsCache=all.filter(r=>r.status==="accepted").map(r=>{const mine=r.sender_id===me;return {id:r.id,uid:mine?r.receiver_id:r.sender_id,p:mine?r.receiver:r.sender};}).filter(r=>!blockedIds.has(r.uid));
     await loadAvatars(friendsCache.map(r=>r.uid).concat(incoming.map(r=>r.sender_id)));
-    body.querySelector("#sb-fr-badge").innerHTML=incoming.length?`<span class="fr-badge">${incoming.length}</span>`:"";
+    body.querySelector("#sb-fr-badge").innerHTML=incoming.length?`<span class="fx-badge">${incoming.length} baru</span>`:"";
     $in.innerHTML=incoming.map(r=>`<div class="fr-row"><span class="fr-av">${avatarImg(r.sender_id,nameOf(r.sender),38)}</span><div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.sender))}</div><div class="fr-sub">@${esc(r.sender?.username||"")} ingin berteman</div></div>
       <button class="fr-btn ok" type="button" data-accept="${r.id}">Terima</button><button class="fr-btn no" type="button" data-reject="${r.id}">Tolak</button></div>`).join("")||`<span class="fr-empty">Tidak ada permintaan.</span>`;
     body.querySelector("#sb-friend-out-card").style.display=outgoing.length?"":"none";
@@ -1214,8 +1288,9 @@ async function renderFriends(sec) {
     }catch(e){notice("Gagal mengirim permintaan: "+(e.message||e));}
     finally{sendBtn.disabled=false;}
   }
-  sendBtn.onclick=sendRequest;
-  nameIn.addEventListener("keydown",e=>{if(e.key==="Enter")sendRequest();});
+  const sendAndClose=async()=>{await sendRequest();if(!nameIn.value)closeSheet("#fx-add-sheet");};
+  sendBtn.onclick=sendAndClose;
+  nameIn.addEventListener("keydown",e=>{if(e.key==="Enter")sendAndClose();});
 
   /* status online/offline ikut berubah langsung (presence) */
   if(presenceHandler)window.removeEventListener("rt:presence",presenceHandler);
