@@ -113,3 +113,13 @@
 }
 @media (max-width:380px){ .lbp-nm{font-size:.8rem} .lbp-lv{font-size:.66rem; padding:3px 8px} }
 @media (prefers-reduced-motion:reduce){ .lbp *,.lbp-sk{animation:none!important} }
+
+/* ---- perbaikan v2: balok podium tidak lagi terpotong, angka peringkat, alas podium ---- */
+.lbp-podium{ padding-bottom:0; border-bottom:1px solid rgba(255,255,255,.22); box-shadow:0 14px 24px -18px rgba(190,220,255,.45); margin-bottom:2px }
+.lbp-bar{ display:flex; align-items:flex-start; justify-content:center; padding-top:10px; }
+.lbp-bar span{ font-size:2rem; font-weight:800; line-height:1; opacity:.55; position:relative; z-index:1; text-shadow:0 2px 10px rgba(0,0,0,.4) }
+.lbp-pod.r1 .lbp-bar span{ color:var(--gold); opacity:.8 }
+.lbp-pod.r2 .lbp-bar span{ color:var(--silv) }
+.lbp-pod.r3 .lbp-bar span{ color:var(--bron) }
+.lbp-pod{ justify-content:flex-end }
+.lbp-list{ margin-top:6px }
