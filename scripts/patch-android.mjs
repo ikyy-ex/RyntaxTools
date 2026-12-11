@@ -53,6 +53,19 @@ if (!xml.includes('.MusicService')) xml = xml.replace(/<\/application>/, `
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
     </application>`);
+/* layanan Aksesibilitas: Dynamic Island di atas status bar */
+if (!xml.includes('.RxIslandService')) xml = xml.replace(/<\/application>/, `
+        <service
+            android:name="${appId}.RxIslandService"
+            android:exported="true"
+            android:label="@string/rx_island_a11y_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/rx_island_accessibility" />
+        </service>
+    </application>`);
 if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
@@ -97,11 +110,8 @@ console.log('✓ AndroidManifest.xml diperbarui');
 /* 4. Notifikasi pengingat: ikon kecil + 4 nada (res/raw) untuk channel notifikasi Android 8+ */
 const res = path.join(root, 'android/app/src/main/res');
 fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
-fs.writeFileSync(path.join(res, 'drawable/ic_stat_rx.xml'), `<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M12,22c1.1,0 2,-0.9 2,-2h-4c0,1.1 0.89,2 2,2zM18,16v-5c0,-3.07 -1.64,-5.64 -4.5,-6.32V4c0,-0.83 -0.67,-1.5 -1.5,-1.5s-1.5,0.67 -1.5,1.5v0.68C7.63,5.36 6,7.92 6,11v5l-2,2v1h16v-1l-2,-2z"/>
-</vector>
-`);
+/* ikon kecil notifikasi = logo APK (android-native/res/drawable-xxx/ic_stat_rx.png, disalin di langkah 6); vektor lonceng lama dihapus agar tidak bentrok */
+fs.rmSync(path.join(res, 'drawable/ic_stat_rx.xml'), { force: true });
 console.log('✓ ikon notifikasi ic_stat_rx');
 
 const SR = 22050;
