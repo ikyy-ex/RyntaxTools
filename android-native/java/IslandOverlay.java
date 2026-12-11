@@ -105,6 +105,7 @@ public class IslandOverlay {
 
     private static final int OFF = 0, PILL = 1, CARD = 2;
     private static final float PILL_W = 264, PILL_H = 64, CARD_W = 702, CARD_H = 321, TOP_MIN = 9; /* satuan u: lebar layar = 720 */
+    private static final float TOUCH_PAD_DP = 14; /* area sentuh tambahan (tak terlihat) di bawah pil */
     private static final int MUTED = 0x80FFFFFF;
 
     private final Context ctx;
@@ -168,7 +169,7 @@ public class IslandOverlay {
             if (!done) { Choreographer.getInstance().postFrameCallback(this); return; }
             animating = false;
             if (mode == OFF) detach();
-            else if (mode == PILL) resize(ue(PILL_W), u(PILL_H)); /* jendela diperkecil agar tidak menghalangi sentuhan */
+            else if (mode == PILL) resize(ue(PILL_W), u(PILL_H) + dp(TOUCH_PAD_DP)); /* jendela diperkecil agar tidak menghalangi sentuhan */
         }
     };
 
@@ -322,8 +323,15 @@ public class IslandOverlay {
                 if (w0 == m.widthPixels) { cy = sp.getInt("cutCy", -1); inset = sp.getInt("cutInset", 0); }
             }
         }
-        if (cy > 0) return Math.max(0, cy - pillH / 2);
-        return Math.max(u(TOP_MIN), (inset - pillH) / 2);
+        int base = cy > 0 ? Math.max(0, cy - pillH / 2) : Math.max(u(TOP_MIN), (inset - pillH) / 2);
+        /* Sentuhan di area status bar diambil Android, bukan overlay. Turunkan pil sampai
+           kira-kira separuhnya berada di bawah status bar: tetap dekat kamera, tetapi bisa diketuk. */
+        return Math.max(base, Math.max(inset, statusBarHeight()) - pillH / 2);
+    }
+
+    private int statusBarHeight() {
+        int id = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return id > 0 ? ctx.getResources().getDimensionPixelSize(id) : dp(24);
     }
 
     private WindowManager.LayoutParams params(int w, int hgt) {
@@ -460,6 +468,7 @@ public class IslandOverlay {
             }
             @Override public boolean onTouchEvent(MotionEvent e) {
                 if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE && mode == CARD) setMode(PILL);
+                else if (e.getActionMasked() == MotionEvent.ACTION_UP && mode == PILL) setMode(CARD); /* ketukan di area tambahan */
                 return true;
             }
         };

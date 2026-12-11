@@ -14,6 +14,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "MusicNotif")
 public class MusicNotifPlugin extends Plugin {
     private static MusicNotifPlugin inst;
+    private static boolean overlayAsked = false;
 
     @Override
     public void load() { inst = this; }
@@ -43,6 +44,12 @@ public class MusicNotifPlugin extends Plugin {
         i.putExtra("liked", lk != null && lk);
         try {
             ContextCompat.startForegroundService(getContext(), i);
+            /* lagu diputar tetapi izin overlay belum ada: ingatkan sekali, kalau tidak pil tak akan muncul di luar aplikasi */
+            if (pl != null && pl && !overlayAsked && MusicService.appVisible && getActivity() != null
+                    && IslandOverlay.enabled(getContext()) && !IslandOverlay.canDraw(getContext())) {
+                overlayAsked = true;
+                getActivity().runOnUiThread(new Runnable() { @Override public void run() { PermissionAsk.overlay(getActivity(), false); } });
+            }
             call.resolve();
         } catch (Exception e) {
             call.reject("Gagal memulai notifikasi: " + e.getMessage());
