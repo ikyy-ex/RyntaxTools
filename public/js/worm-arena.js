@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX WORM ARENA — js/worm-arena.js
+   WORM ZONE — js/worm-arena.js
    Game cacing ala Worms Zone untuk RYNTAX Tools (Android-first, juga jalan di PC).
    - OFFLINE : lawan bot AI, level bertahap 1-10, tanpa internet.
    - ONLINE  : multiplayer real-time lewat Supabase Realtime (Broadcast + Presence),
@@ -14,17 +14,18 @@
 
   /* ---------------- Konfigurasi ---------------- */
   const CFG = {
-    WORLD_R: 2600,        // radius arena (px dunia)
-    SLOTS: 10,            // total cacing per arena (pemain + bot)
-    MAX_HUMANS: 8,        // maks pemain asli per lobby
-    STATIC_FOOD: 360,     // makanan tetap per arena
+    WORLD_R: 5200,        // radius arena (px dunia) — 2x lebih lebar dari versi lama
+    SLOTS: 32,            // total cacing per arena (pemain + bot)
+    MAX_HUMANS: 12,       // maks pemain asli per lobby
+    STATIC_FOOD: 2400,    // makanan tetap per arena
+    FOOD_CELL: 260,       // ukuran sel grid makanan (px dunia)
     MAXSEG: 200,          // maks ruas tubuh yang digambar
     SPAWN_SHIELD: 3.0,    // detik kebal setelah respawn
     BOOST_COST: 2.6,      // massa/detik saat boost
     BOOST_MIN: 12,        // massa minimum agar boleh boost
-    NET_HZ_MAX: 10,       // frekuensi kirim posisi (turun otomatis bila pemain banyak)
-    DIR_CHANNEL: 'rx-worm-dir-v1',
-    LOBBY_PREFIX: 'rx-worm-lobby-',
+    NET_HZ_MAX: 10,        // turun otomatis bila pemain banyak (lihat netTick)       // frekuensi kirim posisi (turun otomatis bila pemain banyak)
+    DIR_CHANNEL: 'rx-worm-dir-v2',
+    LOBBY_PREFIX: 'rx-worm-lobby2-',
     SB_URL: 'https://wgmblihbgvxyobxtdvxa.supabase.co',
     SB_KEY: 'sb_publishable_4A8Sk-kNCe2g0AfVzidVUg_8lXwNDnQ'
   };
@@ -67,7 +68,7 @@
   function rgba(h, a) { const c = hex2rgb(h); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
 
   /* ---------------- Sprite cache (ringan untuk Android) ---------------- */
-  const spr = new Map();
+  const spr = new Map(); const FSPR = [];
   function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function bodySprite(col, alt) {
     const key = 'b' + col + (alt ? 'a' : ''); let c = spr.get(key); if (c) return c;
@@ -134,7 +135,11 @@
       x: new Float32Array(CFG.STATIC_FOOD), y: new Float32Array(CFG.STATIC_FOOD), v: new Float32Array(CFG.STATIC_FOOD),
       c: new Uint8Array(CFG.STATIC_FOOD), on: new Uint8Array(CFG.STATIC_FOOD), back: new Float64Array(CFG.STATIC_FOOD)
     };
-    const near = { x: new Float32Array(1400), y: new Float32Array(1400), r: new Float32Array(1400), n: 0 };
+    const NEAR_MAX = 1400;
+    const near = { x: new Float32Array(NEAR_MAX), y: new Float32Array(NEAR_MAX), r: new Float32Array(NEAR_MAX), n: 0 };
+    /* grid makanan tetap: pencarian & render hanya menyentuh sel di sekitar */
+    const GC = CFG.FOOD_CELL, GN = Math.ceil(2 * R / GC) + 1; let gridHead = new Int32Array(GN * GN), gridNext = new Int32Array(CFG.STATIC_FOOD);
+    const gcell = v => clamp(((v + R) / GC) | 0, 0, GN - 1);
     let sndOn = H.sound !== false, actx = null, lastSfx = 0;
 
     /* ---------- audio ---------- */
@@ -164,10 +169,16 @@
     const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* */ } };
 
     /* ---------- ukuran kanvas & kualitas ---------- */
-    function dprFor() { const d = window.devicePixelRatio || 1; return qLevel === 0 ? Math.min(d, 2) : qLevel === 1 ? Math.min(d, 1.5) : Math.min(d, 1); }
+    /* HD = resolusi asli layar (maks 2x). Saat berat, turun bertahap 1.75 -> 1.4 -> 1.15 (tetap tajam). */
+    function dprFor() { const d = window.devicePixelRatio || 1; return qLevel === 0 ? Math.min(d, 2) : qLevel === 1 ? Math.min(d, 1.5) : Math.min(d, 1.25); }
     function resize() {
-      const r = cv.getBoundingClientRect(); W = Math.max(200, r.width | 0); Hh = Math.max(150, r.height | 0);
-      dpr = dprFor(); cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+      /* ukuran dari viewport nyata (bukan rect saat transisi rotasi) agar tidak terpotong / ter-zoom */
+      const vv = window.visualViewport, r = cv.getBoundingClientRect();
+      let w = r.width, h = r.height;
+      if (!(w > 50 && h > 50)) { w = (vv && vv.width) || window.innerWidth; h = (vv && vv.height) || window.innerHeight; }
+      const nW = Math.max(200, w | 0), nH = Math.max(150, h | 0), nd = dprFor();
+      if (nW === W && nH === Hh && nd === dpr && cv.width === Math.round(nW * nd)) return;
+      W = nW; Hh = nH; dpr = nd; cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
     }
 
     /* ---------- snake ---------- */
@@ -176,7 +187,7 @@
         id: o.id, name: o.name || '?', skin: o.skin | 0, isBot: !!o.isBot, isMe: !!o.isMe, local: !!o.local,
         x: new Float32Array(CFG.MAXSEG), y: new Float32Array(CFG.MAXSEG), n: 0,
         mass: 10, score: 0, kills: 0, a: 0, ta: 0, boost: false, alive: true, shield: 0, hidden: false,
-        r: 10, spacing: 7, speed: 170, rc: 0, tx: 0, ty: 0, ta2: 0, tAt: 0, lastMsg: 0, seen: 0, ai: null, deadAt: 0, respawnAt: 0, born: 0, skill: 0.5
+        r: 10, spacing: 7, speed: 170, rc: 0, tx: 0, ty: 0, ta2: 0, tAt: 0, lastMsg: 0, seen: 0, bx0: 0, bx1: 0, by0: 0, by1: 0, ai: null, deadAt: 0, respawnAt: 0, born: 0, skill: 0.5
       };
       return s;
     }
@@ -193,6 +204,11 @@
       s.a = s.ta = s.ta2 = a; s.n = 0; dims(s);
       for (let i = 0; i < s.n; i++) { s.x[i] = x - Math.cos(a) * i * s.spacing; s.y[i] = y - Math.sin(a) * i * s.spacing; }
       s.tx = x; s.ty = y;
+    }
+    function bbox(s) {
+      let a = 1e9, b = -1e9, c = 1e9, d = -1e9; const x = s.x, y = s.y;
+      for (let i = 0; i < s.n; i++) { const px = x[i], py = y[i]; if (px < a) a = px; if (px > b) b = px; if (py < c) c = py; if (py > d) d = py; }
+      s.bx0 = a; s.bx1 = b; s.by0 = c; s.by1 = d;
     }
     function follow(s) {
       const sp = s.spacing, x = s.x, y = s.y;
@@ -227,10 +243,12 @@
         F.x[i] = Math.cos(th) * rr; F.y[i] = Math.sin(th) * rr;
         F.v[i] = rng() < 0.08 ? 3 : 0.5 + rng() * 0.7; F.c[i] = (rng() * FOOD_COLORS.length) | 0; F.on[i] = 1; F.back[i] = 0;
       }
+      gridHead.fill(-1);
+      for (let i = 0; i < CFG.STATIC_FOOD; i++) { const ci = gcell(F.y[i]) * GN + gcell(F.x[i]); gridNext[i] = gridHead[ci]; gridHead[ci] = i; }
     }
     function dropId() { return G.sid.slice(0, 4) + '.' + (++G.dropN).toString(36); }
     function addDrop(x, y, v, c, id) {
-      if (G.dyn.length > 320) G.dyn.shift();
+      if (G.dyn.length > 520) G.dyn.shift();
       G.dyn.push({ id: id, x: x, y: y, v: v, c: c | 0, t: performance.now() });
     }
     function removeFood(id) {
@@ -301,13 +319,14 @@
       let n = 0; const hx = s.x[0], hy = s.y[0];
       for (let k = 0; k < G.list.length; k++) {
         const o = G.list[k]; if (!o.alive || o.hidden) continue;
+        if (o.bx0 - range > hx || o.bx1 + range < hx || o.by0 - range > hy || o.by1 + range < hy) continue;
         const self = o === s, step = o.n > 70 ? 2 : 1;
         const weakHead = !self && o.mass < s.mass * 0.85;
         for (let i = self ? 14 : 0; i < o.n; i += step) {
           if (i < 2 && weakHead) continue;
           const dx = o.x[i] - hx, dy = o.y[i] - hy;
           if (dx > range || dx < -range || dy > range || dy < -range) continue;
-          if (near.n >= 1400) break;
+          if (near.n >= NEAR_MAX) break;
           near.x[near.n] = o.x[i]; near.y[near.n] = o.y[i]; near.r[near.n] = o.r * (i < 2 && !self ? 1.25 : 1); near.n++;
         }
       }
@@ -348,10 +367,13 @@
       }
       /* 3) cari makanan terbaik (nilai besar & dekat) */
       let bx = 0, by = 0, bs = 0;
-      for (let i = 0; i < CFG.STATIC_FOOD; i++) {
-        if (!F.on[i]) continue; const dx = F.x[i] - hx, dy = F.y[i] - hy, d2 = dx * dx + dy * dy; if (d2 > 640000) continue;
-        const sc = Math.pow(F.v[i], 1.3) / (Math.sqrt(d2) + 45); if (sc > bs) { bs = sc; bx = F.x[i]; by = F.y[i]; }
-      }
+      { const c0 = gcell(hx - 800), c1 = gcell(hx + 800), r0 = gcell(hy - 800), r1 = gcell(hy + 800);
+        for (let gy = r0; gy <= r1; gy++) for (let gx = c0; gx <= c1; gx++) {
+          for (let i = gridHead[gy * GN + gx]; i >= 0; i = gridNext[i]) {
+            if (!F.on[i]) continue; const dx = F.x[i] - hx, dy = F.y[i] - hy, d2 = dx * dx + dy * dy; if (d2 > 640000) continue;
+            const sc = Math.pow(F.v[i], 1.3) / (Math.sqrt(d2) + 45); if (sc > bs) { bs = sc; bx = F.x[i]; by = F.y[i]; }
+          }
+        } }
       for (let i = 0; i < G.dyn.length; i++) {
         const f = G.dyn[i], dx = f.x - hx, dy = f.y - hy, d2 = dx * dx + dy * dy; if (d2 > 640000) continue;
         const sc = Math.pow(f.v, 1.3) * 1.25 / (Math.sqrt(d2) + 45); if (sc > bs) { bs = sc; bx = f.x; by = f.y; }
@@ -412,10 +434,13 @@
     }
     function eatCheck(s) {
       const hx = s.x[0], hy = s.y[0], er = s.r + 20, e2 = er * er; let got = 0;
-      for (let i = 0; i < CFG.STATIC_FOOD; i++) {
-        if (!F.on[i]) continue; const dx = F.x[i] - hx, dy = F.y[i] - hy;
-        if (dx > er || dx < -er || dy > er || dy < -er) continue;
-        if (dx * dx + dy * dy < e2) { eatFood(s, F.v[i], FOOD_COLORS[F.c[i]], F.x[i], F.y[i]); F.on[i] = 0; F.back[i] = performance.now() + 9000 + Math.random() * 5000; if (G.online) (s.isMe ? outEat : botEat).push(i); got++; }
+      const c0 = gcell(hx - er), c1 = gcell(hx + er), r0 = gcell(hy - er), r1 = gcell(hy + er);
+      for (let gy = r0; gy <= r1; gy++) for (let gx = c0; gx <= c1; gx++) {
+        for (let i = gridHead[gy * GN + gx]; i >= 0; i = gridNext[i]) {
+          if (!F.on[i]) continue; const dx = F.x[i] - hx, dy = F.y[i] - hy;
+          if (dx > er || dx < -er || dy > er || dy < -er) continue;
+          if (dx * dx + dy * dy < e2) { eatFood(s, F.v[i], FOOD_COLORS[F.c[i]], F.x[i], F.y[i]); F.on[i] = 0; F.back[i] = performance.now() + 9000 + Math.random() * 5000; if (G.online) (s.isMe ? outEat : botEat).push(i); got++; }
+        }
       }
       for (let i = G.dyn.length - 1; i >= 0; i--) {
         const f = G.dyn[i], dx = f.x - hx, dy = f.y - hy;
@@ -435,9 +460,9 @@
       for (let k = 0; k < G.list.length; k++) {
         const o = G.list[k]; if (o === s || !o.alive || o.hidden || o.shield > 0) continue;
         const lim = (s.r + o.r) * 0.78, l2 = lim * lim;
+        if (hx < o.bx0 - lim - 8 || hx > o.bx1 + lim + 8 || hy < o.by0 - lim - 8 || hy > o.by1 + lim + 8) continue;
         let dx = o.x[0] - hx, dy = o.y[0] - hy;
         if (dx * dx + dy * dy < l2 * 0.85) { if (o.mass > s.mass * 1.02 || (o.mass >= s.mass * 0.98 && (o.id < s.id))) { killSnake(s, o); return; } continue; }
-        const ex = (o.r + s.r) * 2 + 40; if (dx > o.n * o.spacing + ex || dx < -(o.n * o.spacing + ex)) continue;
         for (let i = 1; i < o.n; i++) {
           dx = o.x[i] - hx; if (dx > lim || dx < -lim) continue; dy = o.y[i] - hy; if (dy > lim || dy < -lim) continue;
           if (dx * dx + dy * dy < l2) { killSnake(s, o); return; }
@@ -458,7 +483,7 @@
     /* ---------- alur permainan ---------- */
     const LV_SCORE = [0, 250, 600, 1100, 1800, 2700, 3900, 5400, 7200, 9500];
     const LV_NAME = ['Pemula', 'Mudah', 'Normal', 'Menantang', 'Sulit', 'Sangat Sulit', 'Ahli', 'Master', 'Brutal', 'Legenda'];
-    function applyLevel() { G.botSkill = 0.28 + 0.72 * (G.level - 1) / 9; G.botWant = Math.min(CFG.SLOTS + 1, 6 + Math.ceil(G.level / 2)); }
+    function applyLevel() { G.botSkill = 0.28 + 0.72 * (G.level - 1) / 9; G.botWant = Math.min(CFG.SLOTS - 1, 15 + Math.round(G.level * 1.5)); }
     function resetWorld(seed) {
       G.snakes.clear(); relist(); G.dyn.length = 0; G.parts.length = 0; G.floats.length = 0; G.feed.length = 0;
       outEat = []; outDeath = null; botEat = []; botDeath = []; genFood(seed);
@@ -502,6 +527,7 @@
         } else if (!s.hidden) stepRemote(s, dt, now);
       }
       collFrame++;
+      for (let k = 0; k < G.list.length; k++) { const s = G.list[k]; if (s.alive && !s.hidden) bbox(s); }
       for (let k = 0; k < G.list.length; k++) {
         const s = G.list[k]; if (!s.alive || !s.local) continue;
         eatCheck(s);
@@ -519,7 +545,7 @@
       G.shake = Math.max(0, G.shake - dt);
       /* kamera */
       let tg = me; if (!me.alive) { const r = ranking(); tg = r[0] || me; }
-      const base = clamp(Math.min(W, Hh) / 600, 0.72, 1.25);
+      const base = clamp(Math.min(W, Hh) / 640, 0.62, 1.15);
       const zt = base * (1 - clamp((me.r - 10) * 0.017, 0, 0.3)) * (me.alive && me.boost ? 0.96 : 1);
       const kc = 1 - Math.exp(-dt * 7);
       G.cam.x += (tg.x[0] - G.cam.x) * kc; G.cam.y += (tg.y[0] - G.cam.y) * kc; G.cam.z += (zt - G.cam.z) * (1 - Math.exp(-dt * 3));
@@ -546,10 +572,10 @@
     function humanCount() { let n = 0; for (const s of G.list) if (!s.isBot) n++; return Math.max(1, G.online ? Math.max(G.roster.size, n) : n); }
 
     /* ---------- render ---------- */
-    let arenaGrad = null, pat = null, drawArr = [], tHud = 0, tLb = 0, tMini = 0;
+    let arenaGrad = null, pat = null, drawArr = [], tHud = 0, tLb = 0, tMini = 0, leadCache = null;
     function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r); ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r); ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r); ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath(); }
     function drawSnake(s, vx0, vx1, vy0, vy1, t) {
-      const sk = SKINS[s.skin] || SKINS[0], A = bodySprite(sk.a, false), B = bodySprite(sk.b, false), n = s.n, r = s.r;
+      const sk = SKINS[s.skin] || SKINS[0], A = s._A || (s._A = bodySprite(sk.a, false)), B = s._B || (s._B = bodySprite(sk.b, false)), n = s.n, r = s.r;
       const blink = s.shield > 0; if (blink) ctx.globalAlpha = 0.5 + 0.35 * Math.sin(t * 18);
       if (s.boost && qLevel < 2) {
         const gs = glowSprite(sk.a); ctx.globalCompositeOperation = 'lighter';
@@ -608,11 +634,14 @@
       ctx.strokeStyle = 'rgba(255,50,80,.12)'; ctx.lineWidth = 70; ctx.beginPath(); ctx.arc(0, 0, R + 35, 0, TAU); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,80,100,.9)'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(0, 0, R + 7, 0, TAU); ctx.stroke();
       /* makanan */
-      for (let i = 0; i < CFG.STATIC_FOOD; i++) {
-        if (!F.on[i]) continue; const x = F.x[i], y = F.y[i]; if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
-        const v = F.v[i], d = (5 + v * 2.4) * 5.64 * (1 + 0.1 * Math.sin(t * 3.4 + i));
-        ctx.drawImage(foodSprite(FOOD_COLORS[F.c[i]]), x - d / 2, y - d / 2, d, d);
-      }
+      { const c0 = gcell(vx0), c1 = gcell(vx1), r0 = gcell(vy0), r1 = gcell(vy1), pulse = qLevel < 2;
+        for (let gy = r0; gy <= r1; gy++) for (let gx = c0; gx <= c1; gx++) {
+          for (let i = gridHead[gy * GN + gx]; i >= 0; i = gridNext[i]) {
+            if (!F.on[i]) continue; const x = F.x[i], y = F.y[i]; if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
+            const v = F.v[i], d = (5 + v * 2.4) * 5.64 * (pulse ? 1 + 0.1 * Math.sin(t * 3.4 + i) : 1);
+            ctx.drawImage(FSPR[F.c[i]] || (FSPR[F.c[i]] = foodSprite(FOOD_COLORS[F.c[i]])), x - d / 2, y - d / 2, d, d);
+          }
+        } }
       for (let i = 0; i < G.dyn.length; i++) {
         const f = G.dyn[i]; if (f.x < vx0 || f.x > vx1 || f.y < vy0 || f.y > vy1) continue;
         const d = (5 + Math.min(f.v, 4) * 2.4) * 5.64 * (1 + 0.1 * Math.sin(t * 4 + i));
@@ -627,7 +656,7 @@
       ctx.globalAlpha = 1;
       /* lapisan layar: nama, penanda, teks melayang */
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const lead = ranking()[0];
+      const lead = leadCache;
       for (let k = 0; k < drawArr.length; k++) {
         const s = drawArr[k], sx = (s.x[0] - cx) * z + W / 2, sy = (s.y[0] - cy) * z + Hh / 2;
         if (sx < -80 || sx > W + 80 || sy < -60 || sy > Hh + 60) continue;
@@ -694,7 +723,7 @@
       for (const [sid, m] of G.roster) {
         if (sid === G.sid) continue; let s = G.snakes.get(sid);
         if (!s) { s = newSnake({ id: sid, name: String(m.name || 'Pemain').slice(0, 16), skin: m.skin | 0 }); s.hidden = true; addSnake(s); }
-        else { s.name = String(m.name || s.name).slice(0, 16); s._tw = null; s.skin = m.skin | 0; }
+        else { s.name = String(m.name || s.name).slice(0, 16); s._tw = null; s.skin = m.skin | 0; s._A = s._B = null; }
       }
       for (const s of G.list) if (!s.isBot && !s.isMe && !G.roster.has(s.id)) { s.alive = false; delSnake(s.id); }
       const hs = hostFrom(G.roster), was = G.host; G.hostSid = hs; G.host = hs === G.sid;
@@ -749,7 +778,7 @@
     }
     function netTick(dt, now) {
       if (!G.online || !lobCh) return;
-      const hz = G.roster.size <= 2 ? CFG.NET_HZ_MAX : G.roster.size <= 4 ? 8 : 6;
+      const hz = G.roster.size <= 2 ? CFG.NET_HZ_MAX : G.roster.size <= 4 ? 8 : G.roster.size <= 8 ? 6 : 5;
       netAcc += dt; if (netAcc >= 1 / hz) { netAcc = 0; sendNet(); }
       if (now - tNetChk > 1000) {
         tNetChk = now;
@@ -851,7 +880,7 @@
       if (G.me) {
         render(t);
         if (t - tHud > 200) {
-          tHud = t; const me = G.me, rk = ranking(), pos = rk.indexOf(me);
+          tHud = t; const me = G.me, rk = ranking(), pos = rk.indexOf(me); leadCache = rk[0] || null;
           ui.hud({ score: Math.floor(me.score), len: Math.floor(me.mass), rank: pos < 0 ? '-' : pos + 1, total: rk.length, alive: me.alive, boost: me.mass > CFG.BOOST_MIN });
           ui.edge && ui.edge(me.alive ? clamp((Math.sqrt(me.x[0] * me.x[0] + me.y[0] * me.y[0]) - (R - 320)) / 300, 0, 1) : 0);
           if (t - tLb > 420) {
@@ -887,7 +916,7 @@
 .wa-prev{position:absolute;inset:0;width:100%;height:100%}
 .wa-logo{position:absolute;left:0;right:0;bottom:12px;text-align:center;line-height:1}
 .wa-logo span{display:block;font:700 .72rem 'Space Grotesk',system-ui,sans-serif;letter-spacing:.42em;color:#7dd3fc;margin-bottom:5px}
-.wa-logo b{font:900 1.85rem Orbitron,Outfit,system-ui,sans-serif;letter-spacing:.04em;background:linear-gradient(90deg,#22d3ee,#a3e635 60%,#fde047);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(34,211,238,.35))}
+.wa-logo b{font:900 2.1rem Orbitron,Outfit,system-ui,sans-serif;letter-spacing:.04em;background:linear-gradient(90deg,#22d3ee,#a3e635 60%,#fde047);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;transform:translateZ(0);backface-visibility:hidden}
 .wa-in{padding:14px 14px 16px}
 .wa-me{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
 .wa-av{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 1.1rem Outfit,sans-serif;color:#052e3a;background:linear-gradient(135deg,#22d3ee,#a3e635);overflow:hidden;border:2px solid rgba(255,255,255,.35)}
@@ -919,11 +948,8 @@
 .wa-tg{width:42px;height:24px;border-radius:99px;border:0;background:#334155;position:relative;cursor:pointer;padding:0}
 .wa-tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s}
 .wa-tg.on{background:#22c55e}.wa-tg.on::after{transform:translateX(18px)}
-.wa-how{margin-top:12px;font-size:.78rem;color:#9db2d1;line-height:1.55}
-.wa-how summary{cursor:pointer;font-weight:700;color:#c7d8f2}
-.wa-how ul{margin:6px 0 0 16px;padding:0}
 /* ---- layar penuh ---- */
-.wa-g{position:fixed;inset:0;z-index:99999;background:#02060c;color:#fff;font-family:Outfit,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.wa-g{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;max-width:100%;z-index:99999;background:#02060c;color:#fff;font-family:Outfit,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 .wa-g *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .wa-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wa-edge{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(255,30,60,.55) 100%);transition:opacity .15s}
@@ -945,12 +971,15 @@
 .wa-lb ol{list-style:none;margin:0;padding:0}
 .wa-lb li{display:flex;align-items:center;gap:5px;font-size:.7rem;line-height:1.55;white-space:nowrap}
 .wa-lb li .n{width:13px;text-align:right;color:#7f95b8;font-weight:700}
-.wa-lb li i{width:11px;text-align:center;font-size:.58rem}
-.wa-lb li.bot i{color:#fb923c}.wa-lb li:not(.bot) i{color:#60a5fa}
+.wa-lb li .ic{width:11px;height:11px;flex:none;display:block;position:relative}
+.wa-lb li .ic svg{position:absolute;inset:0;width:100%;height:100%;fill:currentColor;display:none}
+.wa-lb li .iu{display:block}.wa-lb li.bot .iu,.wa-lb li.me .iu,.wa-lb li.me .ib{display:none}
+.wa-lb li.bot .ib{display:block}.wa-lb li.me .im{display:block}
+.wa-lb li.bot .ic{color:#fb923c}.wa-lb li:not(.bot) .ic{color:#60a5fa}
 .wa-lb li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .wa-lb li .s{font-weight:800;color:#fde68a}.wa-lb li em{font-style:normal;font-size:.58rem;color:#8fa6c8;margin-left:2px}
 .wa-lb li.me{color:#fde047;font-weight:800;background:rgba(250,204,21,.12);border-radius:6px;margin:0 -3px;padding:0 3px}
-.wa-lb li.me i{color:#fde047}
+.wa-lb li.me .ic{color:#fde047}
 .wa-lb li.gap{border-top:1px dashed rgba(255,255,255,.2);margin-top:3px;padding-top:2px}
 .wa-feed{position:absolute;left:50%;transform:translateX(-50%);top:calc(44px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;max-width:56vw}
 .wa-feed div{font-size:.7rem;padding:3px 10px;border-radius:99px;background:rgba(8,16,32,.62);color:#d6e4f7;white-space:nowrap;animation:waIn .25s ease}
@@ -974,7 +1003,6 @@
 .wa-acts .wa-btn{padding:12px 8px;font-size:.82rem}
 .wa-spin{width:44px;height:44px;margin:0 auto 12px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#22d3ee;animation:waSp .8s linear infinite}
 @keyframes waSp{to{transform:rotate(360deg)}}
-.wa-hint{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:.72rem;color:#cfe0f7;background:rgba(8,16,32,.6);padding:5px 12px;border-radius:99px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
 @media (orientation:portrait) and (max-width:700px){
 .wa-lb{top:calc(54px + env(safe-area-inset-top,0px));width:min(150px,40vw);padding:6px 7px 5px}
 .wa-lb li{font-size:.64rem;line-height:1.5}
@@ -999,12 +1027,12 @@
     const prof = getProfile();
     let skin = clamp(parseInt(LS.get('skin', '0'), 10) || 0, 0, SKINS.length - 1);
     let sound = LS.get('snd', '1') !== '0', quality = LS.get('q', 'auto'), lvPick = parseInt(LS.get('lv', '1'), 10) || 1;
-    let eng = null, g = null, destroyed = false, busy = false, curMode = '', overTimer = 0, hintTimer = 0;
+    let eng = null, g = null, destroyed = false, busy = false, curMode = '', overTimer = 0;
 
     root.innerHTML = `
 <div class="wa">
   <div class="wa-hero"><canvas class="wa-prev"></canvas>
-    <div class="wa-logo"><span>RYNTAX</span><b>WORM ARENA</b></div></div>
+    <div class="wa-logo"><b>WORM ZONE</b></div></div>
   <div class="wa-in">
     <div class="wa-me"><div class="wa-av">${prof.av ? '<img alt="" src="' + esc(prof.av) + '">' : esc(prof.name.charAt(0).toUpperCase())}</div>
       <div><small>Bermain sebagai</small><b>${esc(prof.name)}</b></div><span class="wa-chip"><i class="fa-solid fa-circle-check"></i> PROFIL RYNTAX</span></div>
@@ -1023,11 +1051,6 @@
       <label class="wa-opt">Suara <button type="button" class="wa-tg" data-r="snd" aria-label="Suara"></button></label>
       <label class="wa-opt">Grafis <select data-r="q"><option value="auto">Otomatis</option><option value="hd">HD</option><option value="save">Hemat baterai</option></select></label>
     </div>
-    <details class="wa-how"><summary>Cara bermain</summary><ul>
-      <li>Geser di layar kiri untuk mengarahkan cacing (joystick). Tahan tombol <b>BOOST</b> untuk ngebut (memakai massa).</li>
-      <li>Makan titik cahaya untuk tumbuh. Tabrak tubuh lawan atau dinding = kalah.</li>
-      <li>Kalahkan lawan lebih kecil dengan memotong jalurnya; makanan dari lawan yang kalah jatuh ke arena.</li>
-      <li>Label biru = pemain asli, label oranye <b>BOT</b> = bot, label emas <b>KAMU</b> = kamu. PC: panah/WASD + Spasi.</li></ul></details>
   </div>
 </div>`;
     const q = s => root.querySelector('[data-r="' + s + '"]');
@@ -1074,16 +1097,13 @@
     pvRaf = requestAnimationFrame(pvLoop);
 
     /* ---------- fullscreen ---------- */
+    /* Layar penuh saja. TIDAK mengunci orientasi: kunci landscape di WebView membuat layout
+       landscape terpotong/ter-zoom di layar portrait (bug di video). Game jalan di portrait & landscape. */
     function goFull() {
-      try {
-        const el = document.documentElement;
-        if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* */ } }).catch(() => {});
-        else if (document.fullscreenElement) { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* */ } }
-      } catch (e) { /* */ }
+      try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) { /* */ }
     }
     function leaveFull() {
       try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* */ }
-      try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) { /* */ }
     }
 
     /* ---------- overlay game ---------- */
@@ -1102,7 +1122,6 @@
 <div class="wa-feed" data-r="feed"></div>
 <div class="wa-ctl"><div class="wa-joy" data-r="joy"><div class="wa-knob" data-r="knob"></div></div>
   <button type="button" class="wa-boost" data-r="boost"><i class="fa-solid fa-bolt"></i><span>BOOST</span></button></div>
-<div class="wa-hint" data-r="hint">Geser layar untuk mengarahkan • tahan BOOST untuk ngebut</div>
 <div class="wa-over" data-r="over" hidden><div class="wa-pop"><h2 data-r="ovT">Kamu kalah!</h2><p data-r="ovP"></p>
   <div class="wa-stats"><div><small>SKOR</small><b data-r="o1">0</b></div><div><small>PANJANG</small><b data-r="o2">0</b></div><div><small>KILL</small><b data-r="o3">0</b></div></div>
   <div class="wa-acts"><button type="button" class="wa-btn ghost" data-r="ovMenu">MENU</button><button type="button" class="wa-btn" data-r="again">MAIN LAGI</button></div></div></div>
@@ -1115,7 +1134,8 @@
       g._e = e; return e;
     }
 
-    const lbIcon = r => r.me ? '<i class="fa-solid fa-star"></i>' : r.bot ? '<i class="fa-solid fa-robot"></i>' : '<i class="fa-solid fa-user"></i>';
+    /* ikon papan skor = SVG inline (tidak bergantung webfont -> tidak berkedip) */
+    const LB_ROW = '<span class="n"></span><span class="ic"><svg class="iu" viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg><svg class="ib" viewBox="0 0 16 16"><rect x="2.5" y="5" width="11" height="8" rx="2.5"/><rect x="7.2" y="1.5" width="1.6" height="3"/><circle cx="8" cy="1.4" r="1.2"/><circle cx="5.7" cy="9" r="1.3" fill="#0b1220"/><circle cx="10.3" cy="9" r="1.3" fill="#0b1220"/></svg><svg class="im" viewBox="0 0 16 16"><path d="M8 1l2.1 4.6 5 .6-3.7 3.4 1 5L8 12.1 3.6 14.6l1-5L.9 6.2l5-.6z"/></svg></span><span class="nm"></span><span class="s"></span><em></em>';
     function makeUi(E) {
       return {
         hud(h) {
@@ -1123,9 +1143,18 @@
           E.boost.classList.toggle('low', !h.boost);
         },
         lb(rows) {
-          E.lb.innerHTML = rows.map(r => '<li class="' + (r.me ? 'me ' : '') + (r.bot ? 'bot ' : '') + (r.gap ? 'gap' : '') + '"><span class="n">' + r.i + '</span>' + lbIcon(r) + '<span class="nm">' + esc(r.n) + '</span><span class="s">' + r.sc + '<em>' + r.len + '</em></span></li>').join('');
+          /* baris dipakai ulang (tidak membuat ulang DOM) -> tidak ada kelip */
+          const ol = E.lb; while (ol.children.length < rows.length) { const li = document.createElement('li'); li.innerHTML = LB_ROW; li._c = { n: li.children[0], nm: li.children[2], s: li.children[3], em: li.children[4] }; ol.appendChild(li); }
+          while (ol.children.length > rows.length) ol.lastChild.remove();
+          for (let k = 0; k < rows.length; k++) {
+            const r = rows[k], li = ol.children[k], c = li._c, cls = (r.me ? 'me ' : '') + (r.bot ? 'bot ' : '') + (r.gap ? 'gap' : '');
+            if (li.className !== cls) li.className = cls;
+            const a = String(r.i), b = String(r.n), d = String(r.sc), e = String(r.len);
+            if (c.n.textContent !== a) c.n.textContent = a; if (c.nm.textContent !== b) c.nm.textContent = b;
+            if (c.s.textContent !== d) c.s.textContent = d; if (c.em.textContent !== e) c.em.textContent = e;
+          }
         },
-        feed(list) { E.feed.innerHTML = list.map(f => '<div>' + f.h + '</div>').join(''); },
+        feed(list) { const h = list.map(f => '<div>' + f.h + '</div>').join(''); if (E.feed._h !== h) { E.feed._h = h; E.feed.innerHTML = h; } },
         edge(v) { E.edge.style.opacity = v.toFixed(2); },
         level(n, name) { E.lv.textContent = 'LEVEL ' + n + ' • ' + name.toUpperCase(); },
         net(i) {
@@ -1198,13 +1227,16 @@
     }
 
     /* ---------- siklus permainan ---------- */
-    let unbind = null, onResize = null, onFs = null, onVis = null;
+    let unbind = null, onResize = null, onFs = null, onVis = null, ro = null, stopSettle = null;
     async function closeGame() {
-      clearTimeout(overTimer); clearTimeout(hintTimer);
+      clearTimeout(overTimer);
       if (unbind) { unbind(); unbind = null; }
-      if (onResize) { window.removeEventListener('resize', onResize); window.removeEventListener('orientationchange', onResize); onResize = null; }
+      if (window.visualViewport && onResize) window.visualViewport.removeEventListener('resize', onResize);
+      if (ro) { try { ro.disconnect(); } catch (e) { /* */ } ro = null; }
+      if (stopSettle) { stopSettle(); stopSettle = null; }
       if (onFs) { document.removeEventListener('fullscreenchange', onFs); onFs = null; }
       if (onVis) { document.removeEventListener('visibilitychange', onVis); onVis = null; }
+      if (onResize) { window.removeEventListener('resize', onResize); window.removeEventListener('orientationchange', onResize); onResize = null; }
       const e = eng; eng = null; if (e) { try { await e.stop(); } catch (er) { /* */ } }
       if (g) { g.remove(); g = null; }
       leaveFull(); busy = false; curMode = '';
@@ -1216,13 +1248,18 @@
       eng.setQuality(quality); const me = eng;
       if (window.__WA_DEBUG) window.__WA_ENG = eng;
       unbind = bindControls(E, eng);
-      let rt = 0; onResize = () => { clearTimeout(rt); rt = setTimeout(() => { if (eng) eng.resize(); }, 120); };
+      /* ukur ulang berkali-kali sampai viewport stabil (rotasi / layar penuh butuh ~1 dtk di Android) */
+      let rt = 0, settle = 0;
+      const fit = () => { if (eng) eng.resize(); };
+      onResize = () => { clearTimeout(rt); clearInterval(settle); let n = 0; fit(); rt = setTimeout(fit, 120); settle = setInterval(() => { fit(); if (++n > 8) clearInterval(settle); }, 150); };
       window.addEventListener('resize', onResize); window.addEventListener('orientationchange', onResize);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+      try { ro = new ResizeObserver(fit); ro.observe(g); } catch (e) { ro = null; }
       onFs = () => onResize(); document.addEventListener('fullscreenchange', onFs);
+      stopSettle = () => { clearTimeout(rt); clearInterval(settle); };
       onVis = () => { if (eng) eng.onVisibility(document.hidden); }; document.addEventListener('visibilitychange', onVis);
-      setTimeout(() => { if (eng) eng.resize(); }, 80); setTimeout(() => { if (eng) eng.resize(); }, 500);
-      hintTimer = setTimeout(() => { if (E.hint) E.hint.style.opacity = '0'; }, 6500);
-
+      onResize();
+      
       E.boost.addEventListener('contextmenu', e => e.preventDefault());
       E.exit.addEventListener('click', () => { E.cf.hidden = false; E.cfP.textContent = curMode === 'on' ? 'Kamu akan keluar dari lobby. Bot akan menggantikan posisimu.' : 'Permainan yang sedang berjalan akan dihentikan.'; });
       E.cfNo.addEventListener('click', () => { E.cf.hidden = true; });
@@ -1256,7 +1293,7 @@
 
   registerGame({
     id: 'ryntax-worm-arena',
-    name: 'RYNTAX WORM ARENA',
+    name: 'WORM ZONE',
     desc: 'Game cacing ala Worms Zone: makan, tumbuh, potong jalur lawan. Offline lawan bot AI (level bertahap) atau Online multiplayer real-time dengan auto-matchmaking.',
     mode: 'Multiplayer',
     badge: 'ONLINE',
