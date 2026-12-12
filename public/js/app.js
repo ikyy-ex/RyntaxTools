@@ -1439,14 +1439,14 @@ function genTool(c) {
   registerTool({
     id: c.id, name: c.name, category: c.category || 'Generators', badge: c.badge, description: c.description, keywords: c.keywords, icon: c.icon,
     mount(root) {
-      root.innerHTML = fieldGrid(c.fields, 'g-') + '<label for="g-out" class="block text-sm font-semibold mt-5 mb-2">Hasil</label><textarea id="g-out" class="field" rows="13" readonly></textarea><div class="flex flex-wrap gap-2 mt-3"><button id="g-gen" class="btn btn-primary" type="button">Buat / variasi baru</button>' + (AI_PROMPTS[c.id] ? '<button id="g-ai" class="btn" type="button">✨ Tulis dengan SnifoxAI</button>' : '') + '<button id="g-copy" class="btn" type="button">Salin</button><button id="g-dl" class="btn" type="button">Unduh .txt</button></div><p id="g-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p>';
+      root.innerHTML = fieldGrid(c.fields, 'g-') + '<label for="g-out" class="block text-sm font-semibold mt-5 mb-2">Hasil</label><textarea id="g-out" class="field" rows="13" readonly></textarea><div class="flex flex-wrap gap-2 mt-3"><button id="g-gen" class="btn btn-primary" type="button">Buat / variasi baru</button>' + (AI_PROMPTS[c.id] ? '<button id="g-ai" class="btn" type="button">✨ Tulis dengan RyntaxAI</button>' : '') + '<button id="g-copy" class="btn" type="button">Salin</button><button id="g-dl" class="btn" type="button">Unduh .txt</button></div><p id="g-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p>';
       const $ = s => Util.$(s, root);
       const run = () => { const v = {}; c.fields.forEach(f => { v[f.id] = $('#g-' + f.id).value.trim(); }); $('#g-out').value = c.build(v); };
       Util.$$('input,textarea,select', root).forEach(e => { if (e.id !== 'g-out') e.addEventListener('input', run); });
       $('#g-gen').addEventListener('click', run);
       if ($('#g-ai')) $('#g-ai').addEventListener('click', async () => {
-        const v = {}; c.fields.forEach(f => { v[f.id] = $('#g-' + f.id).value.trim(); }); const st = $('#g-st'); setSt(st, 'SnifoxAI sedang menulis...');
-        try { $('#g-out').value = await Snifox.ask([{ role: 'user', content: AI_PROMPTS[c.id](v) }]); setSt(st, 'Selesai ditulis SnifoxAI. Periksa kembali sebelum dipakai.', '#1f8a4c'); } catch (e) { setSt(st, 'SnifoxAI gagal: ' + e.message, '#d93a3a'); }
+        const v = {}; c.fields.forEach(f => { v[f.id] = $('#g-' + f.id).value.trim(); }); const st = $('#g-st'); setSt(st, 'RyntaxAI sedang menulis...');
+        try { $('#g-out').value = await Snifox.ask([{ role: 'user', content: AI_PROMPTS[c.id](v) }]); setSt(st, 'Selesai ditulis RyntaxAI. Periksa kembali sebelum dipakai.', '#1f8a4c'); } catch (e) { setSt(st, 'RyntaxAI gagal: ' + e.message, '#d93a3a'); }
       });
       $('#g-copy').addEventListener('click', () => Util.copy($('#g-out').value));
       $('#g-dl').addEventListener('click', () => { const u = URL.createObjectURL(new Blob([$('#g-out').value], { type: 'text/plain' })), a = document.createElement('a'); a.href = u; a.download = c.id + '.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); });
@@ -1548,7 +1548,7 @@ window.AIFormat = (function () {
 /* ---------- Ryntax AI (gaya satu pertanyaan -> hasil) ---------- */
 registerTool({
   id: 'ryntax-ai', name: 'Ryntax AI', category: 'AI', badge: 'PREMIUM',
-  description: 'Tanya apa saja atau minta kode. Ditenagai SnifoxAI.', keywords: 'ai snifox snifoxai coding kode program chat asisten gpt caption ringkas ide konten ryntax tanya jawab pertanyaan',
+  description: 'Tanya apa saja atau minta kode. Ditenagai RyntaxAI.', keywords: 'ai snifox ryntaxai coding kode program chat asisten gpt caption ringkas ide konten ryntax tanya jawab pertanyaan',
   icon: '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>',
   mount(root) {
     if (!document.getElementById('rxq-css')) {
@@ -1577,13 +1577,13 @@ registerTool({
     }
     const TPL = [['Buat kode', 'Buatkan kode lengkap untuk: '], ['Perbaiki bug', 'Temukan dan perbaiki bug pada kode ini:\n'], ['Caption', 'Buatkan 3 caption singkat untuk: '], ['Ringkas', 'Ringkas teks berikut: '], ['Ide konten', 'Beri 5 ide konten tentang: '], ['Perbaiki kalimat', 'Perbaiki tata bahasa: '], ['Terjemahkan', 'Terjemahkan ke bahasa Inggris: ']];
     root.innerHTML = '<section class="rxq">' +
-      '<div class="rxq-head"><div class="rxq-ico"><svg viewBox="0 0 24 24">' + '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>' + '</svg></div><div><h3>Ryntax AI</h3><p>Ditenagai SnifoxAI</p></div></div>' +
+      '<div class="rxq-head"><div class="rxq-ico"><svg viewBox="0 0 24 24">' + '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>' + '</svg></div><div><h3>Ryntax AI</h3><p>Ditenagai RyntaxAI</p></div></div>' +
       '<div><label class="rxq-lbl" for="ai-in">Pertanyaan</label><textarea id="ai-in" class="field rxq-in" rows="2" placeholder="Tulis pertanyaan, mis. apa itu API key"></textarea></div>' +
       '<div class="rxq-chips" id="ai-tpl">' + TPL.map((t, i) => '<button type="button" class="chip" data-i="' + i + '">' + t[0] + '</button>').join('') + '</div>' +
       '<button id="ai-send" class="rxq-go" type="button">Kirim</button>' +
       '<div id="ai-res" aria-live="polite"></div>' +
       '<div class="rxq-row hidden" id="ai-act"><button id="ai-copy" class="btn" type="button">Salin</button><button id="ai-clear" class="btn" type="button">Bersihkan</button></div>' +
-      '<details><summary>Pengaturan (opsional)</summary><div style="display:grid;gap:8px;margin-top:10px">' + ctl({ id: 'mode', label: 'Mode', opts: [['snifox', 'SnifoxAI Chat'], ['code', 'SnifoxAI Coding'], ['api', 'API sendiri']] }, 'ai-') +
+      '<details><summary>Pengaturan (opsional)</summary><div style="display:grid;gap:8px;margin-top:10px">' + ctl({ id: 'mode', label: 'Mode', opts: [['snifox', 'RyntaxAI Chat'], ['code', 'RyntaxAI Coding'], ['api', 'API sendiri']] }, 'ai-') +
       '<div class="api-box hidden"><div class="grid sm:grid-cols-3 gap-2">' + ctl({ id: 'url', label: 'Endpoint', attr: 'value="https://api.openai.com/v1/chat/completions"' }, 'ai-') + ctl({ id: 'key', label: 'API key', attr: 'type="password" autocomplete="off"' }, 'ai-') + ctl({ id: 'model', label: 'Model', attr: 'value="gpt-4o-mini"' }, 'ai-') + '</div><p class="text-xs muted mt-2">Untuk situs publik, gunakan backend/proxy agar API key tidak terekspos.</p></div></div></details></section>';
     const $ = s => Util.$(s, root); let last = '', busy = false;
     const res = $('#ai-res'), btn = $('#ai-send');
@@ -1609,7 +1609,7 @@ registerTool({
         const o = res.firstChild; if (window.AIFormat && AIFormat.format) { o.style.whiteSpace = 'normal'; o.innerHTML = AIFormat.format(reply); } else o.textContent = reply;
         $('#ai-act').classList.remove('hidden');
       } catch (e) {
-        res.innerHTML = '<div class="rxq-err"></div>'; res.firstChild.textContent = ($('#ai-mode').value !== 'api' ? 'SnifoxAI: ' : 'API: ') + (e.message || 'Gagal menghubungi layanan.');
+        res.innerHTML = '<div class="rxq-err"></div>'; res.firstChild.textContent = ($('#ai-mode').value !== 'api' ? 'RyntaxAI: ' : 'API: ') + (e.message || 'Gagal menghubungi layanan.');
       } finally { setBusy(false); if (!last || res.querySelector('.rxq-err')) $('#ai-act').classList.add('hidden'); }
     }
     $('#ai-mode').addEventListener('input', () => Util.$('.api-box', root).classList.toggle('hidden', $('#ai-mode').value !== 'api'));
@@ -1637,7 +1637,7 @@ async function testEndpoints(box) {
   const t0 = performance.now();
   try { const r = await fetch('/api/health', { signal: AbortSignal.timeout(8000) }); ms = Math.round(performance.now() - t0); if (!r.ok) throw new Error('HTTP ' + r.status); h = await r.json(); if (!h.services) throw new Error('format respons tidak sesuai'); }
   catch (e) { err = (e.message || 'gagal') + ' (backend tidak terjangkau; buka lewat situs Vercel atau npm start, bukan file lokal)'; }
-  let gem = null; /* tes nyata SnifoxAI */
+  let gem = null; /* tes nyata RyntaxAI */
   if (!err && h.services.snifox && h.services.snifox.configured && ENDPOINTS.snifox) {
     try { const r = await fetch(ENDPOINTS.snifox, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'Balas hanya: OK' }] }), signal: AbortSignal.timeout(30000) }), d = await r.json(); gem = r.ok && typeof d.reply === 'string' ? { ok: 1 } : { msg: d.error || ('HTTP ' + r.status) }; } catch (e) { gem = { msg: 'timeout atau jaringan terputus' }; }
   }
@@ -6997,12 +6997,12 @@ registerTool({
   }
 });
 
-/* ---------- SnifoxAI (lewat backend /api, kunci API aman di server) ---------- */
+/* ---------- RyntaxAI (lewat backend /api, kunci API aman di server) ---------- */
 const Snifox = {
   /* messages: [{role, content}], opts: { mode: 'chat'|'code' } -> teks jawaban */
   async ask(messages, opts) {
     opts = opts || {};
-    if (!ENDPOINTS.snifox) throw new Error('Endpoint SnifoxAI belum diatur.');
+    if (!ENDPOINTS.snifox) throw new Error('Endpoint RyntaxAI belum diatur.');
     let r, d;
     try { r = await fetch(ENDPOINTS.snifox, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages, mode: opts.mode }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
     catch (e) { throw new Error('tidak bisa terhubung ke server (fungsi belum aktif atau halaman dibuka dari file lokal).'); }
@@ -8890,7 +8890,7 @@ T({ id: 'template-makalah', name: 'Template Makalah Struktur', category: 'Pendid
       .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, '');
   }
 
-  // -------------------- 4. KONEKSI SNIFOXAI --------------------
+  // -------------------- 4. KONEKSI RYNTAXAI --------------------
   async function askSnifox(promptText, systemInstruction) {
     const messages = [];
     if (systemInstruction) {
@@ -10720,7 +10720,7 @@ Struktur wajib:
         } catch (err) {
           ui.aiPaperLoading = false;
           renderModal();
-          Util.toast('AI gagal membuat makalah: ' + (err.message || 'Periksa koneksi SnifoxAI'));
+          Util.toast('AI gagal membuat makalah: ' + (err.message || 'Periksa koneksi RyntaxAI'));
         }
       }
 
@@ -10769,7 +10769,7 @@ Struktur wajib:
           ui.aiAssistResult = { loading: false, taskLabel: task.label, scope, text: reply.trim() };
           renderModal();
         } catch (err) {
-          ui.aiAssistResult = { loading: false, taskLabel: task.label, scope, error: err.message || 'Gagal menghubungi SnifoxAI' };
+          ui.aiAssistResult = { loading: false, taskLabel: task.label, scope, error: err.message || 'Gagal menghubungi RyntaxAI' };
           renderModal();
         }
       }
@@ -11166,7 +11166,7 @@ Struktur wajib:
             body = `
               <div class="text-center py-8">
                 <div class="ld-spin" style="width:2.2rem;height:2.2rem;border-width:4px"></div>
-                <h3 class="text-xl font-extrabold mt-4">SnifoxAI Sedang Menyusun Makalah...</h3>
+                <h3 class="text-xl font-extrabold mt-4">RyntaxAI Sedang Menyusun Makalah...</h3>
                 <p class="font-bold text-sm mt-2" style="color:var(--accent)">${esc(ui.aiPaperStep)}</p>
                 <p class="muted text-xs mt-2 max-w-md mx-auto">Proses ini menyusun struktur bab akademik lengkap tanpa mengarang sumber fiktif, lalu memasukkannya langsung ke editor Word.</p>
               </div>
@@ -11393,7 +11393,7 @@ Struktur wajib:
               <div class="stat">
                 <b class="text-xs block mb-2" style="color:var(--accent)">${esc(res.taskLabel)} (${res.scope === 'selection' ? 'Teks Terpilih' : 'Seluruh Dokumen'})</b>
                 ${res.loading
-                  ? '<div class="py-4 text-center"><span class="ld-spin"></span> Memproses dengan SnifoxAI...</div>'
+                  ? '<div class="py-4 text-center"><span class="ld-spin"></span> Memproses dengan RyntaxAI...</div>'
                   : res.error
                     ? `<p class="text-sm font-bold" style="color:#d93a3a">${esc(res.error)}</p>`
                     : `<textarea id="ai-assist-out" class="field text-sm" rows="7">${esc(res.text)}</textarea>

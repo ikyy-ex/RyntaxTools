@@ -4883,7 +4883,7 @@ dlStatus({ id: 'universal-url-dl', name: 'Universal URL Downloader', keywords: '
 /* ---------- AI Tools (lokal nyata; mode AI siap dikonfigurasi) ---------- */
 registerTool({ id: 'ai-summarizer', name: 'AI Ringkasan Teks', category: 'AI', badge: 'BERFUNGSI', description: 'Ringkas panjang langsung di browser (ekstraktif) + mode AI bila endpoint ada.', keywords: 'ringkas summary rangkum abstrak inti kalimat ai', icon: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>',
   mount(root) {
-    root.innerHTML = '<label class="text-sm font-semibold block mb-2">Teks panjang</label><textarea id="sm-in" class="field" rows="9" placeholder="Tempel artikel atau catatan panjang di sini…"></textarea><div class="flex flex-wrap items-center gap-3 mt-2"><label class="text-sm font-semibold">Jumlah kalimat <select id="sm-n" class="field" style="width:auto"><option>3</option><option selected>5</option><option>8</option></select></label><button id="sm-go" class="btn btn-primary">Ringkas (Lokal)</button><button id="sm-ai" class="btn" title="Memakai SnifoxAI">Mode AI</button><button id="sm-cp" class="btn">Salin</button></div><div id="sm-out" class="stat mt-3" style="white-space:pre-wrap"></div>';
+    root.innerHTML = '<label class="text-sm font-semibold block mb-2">Teks panjang</label><textarea id="sm-in" class="field" rows="9" placeholder="Tempel artikel atau catatan panjang di sini…"></textarea><div class="flex flex-wrap items-center gap-3 mt-2"><label class="text-sm font-semibold">Jumlah kalimat <select id="sm-n" class="field" style="width:auto"><option>3</option><option selected>5</option><option>8</option></select></label><button id="sm-go" class="btn btn-primary">Ringkas (Lokal)</button><button id="sm-ai" class="btn" title="Memakai RyntaxAI">Mode AI</button><button id="sm-cp" class="btn">Salin</button></div><div id="sm-out" class="stat mt-3" style="white-space:pre-wrap"></div>';
     const stop = new Set('yang untuk dengan pada dalam adalah yaitu yaitu bahwa ini itu dari ke atau dan juga saya kamu dia mereka kita pada dengan akan sudah bisa akan tidak ada ini itu atau oleh seperti lebih yaitu yaitu'.split(' '));
     Q('#sm-go', root).onclick = () => {
       const text = Q('#sm-in', root).value.trim(); if (!text) return;
@@ -4895,9 +4895,9 @@ registerTool({ id: 'ai-summarizer', name: 'AI Ringkasan Teks', category: 'AI', b
     };
     Q('#sm-ai', root).onclick = async () => {
       const txt = Q('#sm-in', root).value.trim(), out = Q('#sm-out', root); if (!txt) return;
-      out.textContent = 'SnifoxAI sedang meringkas…';
-      try { out.textContent = (await window.SnifoxAI.ask('Ringkas teks ini dalam ' + Q('#sm-n', root).value + ' kalimat padat:\n' + txt.slice(0, 2500))) + (txt.length > 2500 ? '\n\n(Catatan: hanya 2.500 karakter pertama yang diringkas.)' : ''); }
-      catch (e) { out.textContent = 'Gagal menghubungi SnifoxAI: ' + e.message; }
+      out.textContent = 'RyntaxAI sedang meringkas…';
+      try { out.textContent = (await window.RyntaxAI.ask('Ringkas teks ini dalam ' + Q('#sm-n', root).value + ' kalimat padat:\n' + txt.slice(0, 2500))) + (txt.length > 2500 ? '\n\n(Catatan: hanya 2.500 karakter pertama yang diringkas.)' : ''); }
+      catch (e) { out.textContent = 'Gagal menghubungi RyntaxAI: ' + e.message; }
     };
     Q('#sm-cp', root).onclick = () => Util.copy(Q('#sm-out', root).textContent);
   } });
@@ -5916,6 +5916,8 @@ function hub() {
   const M = $('#rx-games'); if (!M) return;
   M.innerHTML = '<div class="rxa"><div class="rxa-tabs">' + TABS.map((t, i) => '<button type="button" data-t="' + i + '" class="' + (i === tab ? 'on' : '') + '">' + t + '</button>').join('') + '</div><div class="rxa-body">' + body() + '</div></div>';
   const cnt = $('#game-count'); if (cnt) cnt.textContent = visible().length + ' GAME';
+  /* chip aktif selalu terlihat di tengah (innerHTML dibangun ulang tiap ganti tab, jadi scroll tadinya kembali ke awal) */
+  try { const bar = M.querySelector('.rxa-tabs'), on = bar && bar.querySelector('.on'); if (on) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2; } catch (e) { /* abaikan */ }
 }
 function launch(id) {
   const g = GAMES.find(x => x.id === id); if (!g) return;
@@ -5957,29 +5959,102 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = RT.esc, store = RT.store, toast = RT.toast;
 
 /* ================= RYNTAX AI ================= */
-/* ---- Klien SnifoxAI: memanggil /api/snifox (kunci API hanya ada di server) ---- */
-window.SnifoxAI = window.SnifoxAI || {
+/* ---- Klien RyntaxAI: memanggil /api/snifox (kunci API hanya ada di server) ---- */
+window.RyntaxAI = window.RyntaxAI || {
   endpoint: '/api/snifox',
-    async ask(q, history, opts) {
+  async ask(q, history, opts) {
     opts = opts || {};
     const msgs = (history || []).filter(m => m && m.content).slice(-12).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }));
     msgs.push({ role: 'user', content: String(q) });
     let r, d;
     try { r = await fetch(this.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs, mode: opts.mode }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
-    catch (e) { throw new Error('server SnifoxAI tidak terjangkau. Jalankan lewat Vercel atau "npm start".'); }
+    catch (e) { throw new Error('server RyntaxAI tidak terjangkau. Jalankan lewat Vercel atau "npm start".'); }
     if (!r.ok) throw new Error(d && d.error ? d.error : 'permintaan gagal (' + r.status + ')');
     return d.reply || '';
   },
-  /* Teks -> HTML aman: blok kode dengan tombol Salin, kode inline, tebal, judul */
+  /* Markdown -> HTML aman (semua teks di-escape dulu): judul, tebal/miring/coret, daftar (bersarang),
+     kutipan, tabel, garis, tautan http(s), kode inline, dan blok kode dengan tombol Salin. */
   format(t) {
-    const e = String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    return e.replace(/```([\w+#.-]*)[^\S\n]*\n?([\s\S]*?)```/g, (m, lang, code) => '<div class="sx-code"><div class="sx-code-h"><span>' + (lang || 'kode') + '</span><button type="button" data-code-copy>Salin</button></div><pre><code>' + code.replace(/\n$/, '') + '</code></pre></div>')
-      .replace(/`([^`\n]+)`/g, '<code class="sx-ic">$1</code>')
-      .replace(/^#{1,3} +(.+)$/gm, '<b>$1</b>')
-      .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+    const esc1 = x => x.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let s = String(t == null ? '' : t).replace(/\u0000/g, '').replace(/\r\n?/g, '\n');
+    const keep = [];
+    const hold = h => { keep.push(h); return '\u0000' + (keep.length - 1) + '\u0000'; };
+    const codeBlock = (lang, code) => '<div class="sx-code"><div class="sx-code-h"><span>' + esc1(lang || 'kode') + '</span><button type="button" data-code-copy>Salin</button></div><pre><code>' + esc1(code.replace(/\n$/, '')) + '</code></pre></div>';
+    s = s.replace(/```([\w+#.-]*)[^\S\n]*\n?([\s\S]*?)```/g, (m, lang, code) => hold(codeBlock(lang, code)));
+    s = s.replace(/```([\w+#.-]*)[^\S\n]*\n([\s\S]*)$/, (m, lang, code) => hold(codeBlock(lang, code))); /* blok kode yang terpotong */
+    s = esc1(s);
+    s = s.replace(/`([^`\n]+)`/g, (m, c) => hold('<code class="sx-ic">' + c + '</code>'));
+    const inline = x => x
+      .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>')
+      .replace(/__([^_\n]+?)__/g, '<b>$1</b>')
+      .replace(/(^|[\s(])\*([^*\s][^*\n]*?)\*(?=$|[\s).,!?:;])/g, '$1<i>$2</i>')
+      .replace(/(^|[\s(])_([^_\s][^_\n]*?)_(?=$|[\s).,!?:;])/g, '$1<i>$2</i>')
+      .replace(/~~([^~\n]+?)~~/g, '<s>$1</s>');
+    const isCode = l => { const m = l.trim().match(/^\u0000(\d+)\u0000$/); return m && keep[+m[1]].indexOf('<div class="sx-code"') === 0; };
+    const isHr = l => /^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(l);
+    const isQuote = l => /^\s*&gt;/.test(l);
+    const isUl = l => /^\s*[-*•+]\s+\S/.test(l);
+    const isOl = l => /^\s*\d{1,3}[.)]\s+\S/.test(l);
+    const isHead = l => /^\s{0,3}#{1,6}\s+\S/.test(l);
+    const isTbl = (l, n) => n != null && /^\s*\|.*\|\s*$/.test(l) && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(n) && n.indexOf('|') >= 0;
+    const cells = l => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+    const depth = l => l.match(/^[ \t]*/)[0].replace(/\t/g, '    ').length;
+    const listHtml = items => {
+      let h = '', st = [];
+      items.forEach(it => {
+        while (st.length && it.d < st[st.length - 1].d) h += '</li></' + st.pop().tag + '>';
+        if (!st.length || it.d > st[st.length - 1].d) { h += '<' + it.tag + (it.tag === 'ol' && it.n > 1 && !st.length ? ' start="' + it.n + '"' : '') + '>'; st.push({ d: it.d, tag: it.tag }); }
+        else h += '</li>';
+        h += '<li>' + inline(it.t).replace(/\n/g, '<br>');
+      });
+      while (st.length) h += '</li></' + st.pop().tag + '>';
+      return h;
+    };
+    const lines = s.split('\n'), out = [];
+    let i = 0;
+    const blockStart = (l, n) => isHead(l) || isHr(l) || isQuote(l) || isUl(l) || isOl(l) || isCode(l) || isTbl(l, n);
+    while (i < lines.length) {
+      const l = lines[i];
+      if (!l.trim()) { i++; continue; }
+      if (isCode(l)) { out.push(keep[+l.trim().match(/\d+/)[0]]); i++; continue; }
+      let m;
+      if ((m = l.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/))) { out.push('<div class="rx-h l' + Math.min(m[1].length, 4) + '">' + inline(m[2]) + '</div>'); i++; continue; }
+      if (isHr(l)) { out.push('<hr>'); i++; continue; }
+      if (isQuote(l)) { const q = []; while (i < lines.length && isQuote(lines[i])) { q.push(lines[i].replace(/^\s*&gt;\s?/, '')); i++; } out.push('<blockquote>' + inline(q.join('\n')).replace(/\n/g, '<br>') + '</blockquote>'); continue; }
+      if (isTbl(l, lines[i + 1])) {
+        const head = cells(l); i += 2; const rows = [];
+        while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { rows.push(cells(lines[i])); i++; }
+        out.push('<div class="rx-tbl"><table><thead><tr>' + head.map(c => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + head.map((_, k) => '<td>' + inline(r[k] || '') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>');
+        continue;
+      }
+      if (isUl(l) || isOl(l)) {
+        const items = [];
+        const kindOk = x => !items.length || depth(x) > items[0].d || isOl(x) === (items[0].tag === 'ol');
+        while (i < lines.length) {
+          const x = lines[i];
+          if ((isUl(x) || isOl(x)) && !kindOk(x)) break;
+          if (isUl(x) || isOl(x)) {
+            const ord = isOl(x), mm = x.match(/^\s*(?:[-*•+]|(\d{1,3})[.)])\s+(.*)$/);
+            items.push({ d: depth(x), tag: ord ? 'ol' : 'ul', n: ord ? +mm[1] : 0, t: mm[2] }); i++;
+          } else if (!x.trim()) {
+            let j = i; while (j < lines.length && !lines[j].trim()) j++;
+            if (j < lines.length && (isUl(lines[j]) || isOl(lines[j])) && kindOk(lines[j])) i = j; else break;
+          } else if (/^\s{2,}\S/.test(x) && items.length && !blockStart(x, lines[i + 1])) { items[items.length - 1].t += '\n' + x.trim(); i++; }
+          else break;
+        }
+        out.push(listHtml(items));
+        continue;
+      }
+      const p = [];
+      while (i < lines.length && lines[i].trim() && (!p.length || !blockStart(lines[i], lines[i + 1]))) { p.push(lines[i]); i++; }
+      out.push('<p>' + inline(p.join('\n')).replace(/\n/g, '<br>') + '</p>');
+    }
+    return out.join('').replace(/\u0000(\d+)\u0000/g, (m, n) => keep[+n]);
   }
 };
-window.GeminiAI = window.SnifoxAI; /* alias lama agar kode lain yang masih memanggil nama lama tidak rusak */
+window.SnifoxAI = window.RyntaxAI; /* alias lama agar kode lain yang masih memanggil nama lama tidak rusak */
+window.GeminiAI = window.RyntaxAI;
 const AI_KEY = 'rtyn-ai-convos-v1';
 RT.ai = {
   convos: store.get(AI_KEY, []),
@@ -5990,7 +6065,7 @@ RT.ai = {
   remove(id) { this.convos = this.convos.filter(c => c.id !== id); if (this.activeId === id) this.activeId = this.convos[0] ? this.convos[0].id : null; this.save(); }
 };
 const LOCAL_TEMPLATES = [
-  [/siapa kamu|kamu apa|introduce|perkenalkan/i, 'Saya SnifoxAI, asisten di dalam RyntaxTools. Saya terhubung dengan pusat tool lokal: downloader, developer tools, image tools, PDF, utilitas, dan game. Untuk jawaban generatif penuh, sambungkan endpoint AI pada server (ENDPOINTS.ai) — kunci API tidak pernah disimpan di sisi browser.'],
+  [/siapa kamu|kamu apa|introduce|perkenalkan/i, 'Saya RyntaxAI, asisten di dalam RyntaxTools. Saya terhubung dengan pusat tool lokal: downloader, developer tools, image tools, PDF, utilitas, dan game. Untuk jawaban generatif penuh, sambungkan endpoint AI pada server (ENDPOINTS.ai) — kunci API tidak pernah disimpan di sisi browser.'],
   [/tool|fitur|apa saja|daftar/i, 'Kategori tools yang tersedia: Downloader, AI Tools, PDF & Dokumen, Image & Desain, Developer, Text, dan Utility. Buka halaman Tools Center untuk kartu lengkap; pencarian global di beranda mencari tools dan game sekaligus.'],
   [/kode|code|javascript|python|html|bug/i, 'Saya bisa membantu kerangka kode dasar, tetapi mode lokal belum menjalankan model besar. Contoh struktur aman: 1) jelaskan tujuan, 2) tuliskan sketsa fungsi, 3) uji di konsol. Gunakan tool Developer (JSON formatter, base64, UUID, hash) untuk operasi langsung. Sambungkan ENDPOINTS.ai untuk asistensi kode penuh.'],
   [/caption|media sosial|instagram|tiktok/i, 'Gunakan tool AI Caption Generator di Tools Center: pilih platform, gaya, dan topik; hasil 3 caption + hashtag secara lokal.'],
@@ -6002,98 +6077,276 @@ function localReply(q) {
 }
 
 RT.page_ai = function (sec) {
-  const SX = window.SnifoxAI;
-  if (!document.getElementById('sx-css')) {
-    const st = document.createElement('style'); st.id = 'sx-css';
-    st.textContent = `.sx-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;scrollbar-width:none}
-.sx-tabs::-webkit-scrollbar{display:none}
-.sx-tabs .rt-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:40px;cursor:pointer}
-.sx-code{border:1px solid rgba(127,127,127,.35);border-radius:12px;overflow:hidden;margin:8px 0;background:rgba(0,0,0,.34);white-space:normal;text-align:left}
-.sx-code-h{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:.72rem;border-bottom:1px solid rgba(127,127,127,.25)}
-.sx-code-h button,.sx-act button,.sx-act a{background:transparent;border:1px solid rgba(127,127,127,.5);color:inherit;border-radius:8px;padding:4px 11px;font-size:.74rem;cursor:pointer;text-decoration:none;display:inline-flex;gap:6px;align-items:center}
-.sx-code pre{margin:0;padding:10px 12px;overflow:auto;font-size:.8rem;line-height:1.5;white-space:pre;max-height:420px;tab-size:2}
-.sx-ic{background:rgba(127,127,127,.22);padding:1px 6px;border-radius:6px}
-.sx-img{max-width:100%;border-radius:12px;display:block;margin-top:8px}
-.sx-thumb{max-width:190px;max-height:150px;border-radius:10px;display:block;margin-bottom:6px}
-.sx-act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.sx-prev{display:none;align-items:center;gap:10px;padding:8px 16px 0}
-.sx-prev img{width:54px;height:54px;object-fit:cover;border-radius:10px}
-.sx-prev button{background:transparent;border:1px solid rgba(127,127,127,.5);color:inherit;border-radius:8px;padding:4px 10px;font-size:.74rem;cursor:pointer}
-.sx-note{font-size:.74rem;opacity:.7}`;
+  const SX = window.RyntaxAI;
+  const SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 3.2c.6 4.6 2.6 7.6 6.3 8.8-3.7 1.2-5.7 4.2-6.3 8.8-.6-4.6-2.6-7.6-6.3-8.8C8.4 10.8 10.4 7.8 11 3.2z"/><path opacity=".7" d="M19.2 2.6l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>';
+  if (!document.getElementById('rxai-css')) {
+    const st = document.createElement('style'); st.id = 'rxai-css';
+    st.textContent = `
+.rxai{--a-line:rgba(255,255,255,.08);--a-line2:rgba(255,255,255,.17);--a-tx:#f4f4f5;--a-mu:#9b9ba4;--a-fa:#6b6b75;position:relative;max-width:1120px;margin:0 auto;padding:14px;border-radius:26px;overflow:hidden;isolation:isolate;color:var(--a-tx);background:radial-gradient(120% 70% at 50% -12%,#1b1b20 0%,#0d0d0f 52%,#070708 100%);border:1px solid var(--a-line);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.rxai *{box-sizing:border-box}
+.rxai button,.rxai textarea{font-family:inherit}
+.rxai::before,.rxai::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0}
+.rxai::before{background-image:radial-gradient(1px 1px at 12% 16%,rgba(255,255,255,.95),transparent 60%),radial-gradient(1px 1px at 34% 62%,rgba(255,255,255,.75),transparent 60%),radial-gradient(1.3px 1.3px at 58% 22%,rgba(255,255,255,.9),transparent 60%),radial-gradient(1px 1px at 81% 46%,rgba(255,255,255,.65),transparent 60%),radial-gradient(1px 1px at 93% 11%,rgba(255,255,255,.85),transparent 60%),radial-gradient(1px 1px at 21% 90%,rgba(255,255,255,.6),transparent 60%),radial-gradient(1.3px 1.3px at 71% 86%,rgba(255,255,255,.8),transparent 60%);opacity:.5;animation:rxTw 7s ease-in-out infinite alternate}
+.rxai::after{background-image:radial-gradient(1px 1px at 20px 30px,rgba(255,255,255,.6),transparent 60%),radial-gradient(1px 1px at 90px 140px,rgba(255,255,255,.45),transparent 60%),radial-gradient(1px 1px at 170px 60px,rgba(255,255,255,.55),transparent 60%),radial-gradient(1px 1px at 230px 200px,rgba(255,255,255,.4),transparent 60%),radial-gradient(1px 1px at 130px 230px,rgba(255,255,255,.5),transparent 60%);background-size:260px 260px;opacity:.3;animation:rxTw 11s ease-in-out -4s infinite alternate}
+.rxai>*{position:relative;z-index:1}
+@keyframes rxTw{from{opacity:.22}to{opacity:.62}}
+@keyframes rxIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes rxPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.5)}70%{box-shadow:0 0 0 8px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+@keyframes rxBlink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes rxDot{0%,60%,100%{transform:translateY(0);opacity:.3}30%{transform:translateY(-5px);opacity:1}}
+.rxai-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 2px 14px}
+.rxai-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.rxai-logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(145deg,#2a2a31,#111114);border:1px solid var(--a-line2);box-shadow:0 10px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)}
+.rxai-logo svg{width:23px;height:23px}
+.rxai-brand h2{margin:0;font-size:1.28rem;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:#fff;display:block}
+.rxai-brand p{margin:4px 0 0;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--a-mu)}
+.rxai-status{flex:none;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--a-line2);font-size:.78rem;font-weight:600;color:#ececef;white-space:nowrap;backdrop-filter:blur(8px)}
+.rxai-status i{width:8px;height:8px;border-radius:50%;background:#fff;animation:rxPulse 2s infinite}
+.rxai-status[data-s=off] i{background:#6b6b75;animation:none}
+.rxai-status[data-s=cfg] i{background:#c4c4ca;opacity:.6;animation:none}
+.rxai-status[data-s=check] i{background:#8d8d96;animation:rxBlink 1s infinite}
+.rxai-status[data-s=busy] i{animation:rxBlink .7s infinite}
+.rxai-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.rxai-seg{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--a-line)}
+.rxai-seg button{border:0;background:transparent;color:var(--a-mu);padding:0 16px;min-height:38px;border-radius:10px;font-size:.84rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .25s,color .25s,box-shadow .25s}
+.rxai-seg button:hover{color:#fff}
+.rxai-seg button.active{background:#fff;color:#0a0a0b;box-shadow:0 4px 16px rgba(255,255,255,.14)}
+.rxai-acts{display:flex;gap:8px}
+.rxai-btn{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--a-line2);background:rgba(255,255,255,.05);color:var(--a-tx);font-size:.82rem;font-weight:600;display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:background .2s,transform .2s}
+.rxai-btn:hover{background:rgba(255,255,255,.11)}
+.rxai-btn:active{transform:scale(.97)}
+.rxai-btn.pri{background:#fff;color:#0a0a0b;border-color:#fff}
+.rxai-btn.pri:hover{background:#e6e6ea}
+.rxai-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.rxai-hist-h{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--a-fa);margin:0 2px 8px;font-weight:700}
+.rxai #ai-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;scroll-snap-type:x proximity}
+.rxai #ai-list::-webkit-scrollbar{display:none}
+.rxai-hc{flex:0 0 76%;max-width:270px;scroll-snap-align:start;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--a-line);cursor:pointer;min-width:0;transition:background .25s,border-color .25s,transform .25s}
+.rxai-hc:hover{background:rgba(255,255,255,.07);border-color:var(--a-line2);transform:translateY(-1px)}
+.rxai-hc.on{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.36);box-shadow:0 10px 26px rgba(0,0,0,.4)}
+.rxai-hc-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#fff;font-size:.82rem;flex:none}
+.rxai-hc-t{min-width:0;flex:1}
+.rxai-hc-t b{display:block;font-size:.84rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f4f4f5}
+.rxai-hc-t small{display:block;font-size:.7rem;color:var(--a-mu);margin-top:2px}
+.rxai-hc-x{border:0;background:transparent;color:var(--a-fa);width:32px;height:32px;border-radius:10px;cursor:pointer;flex:none}
+.rxai-hc-x:hover{background:rgba(255,255,255,.09);color:#fff}
+.rxai-hist-empty{width:100%;font-size:.78rem;color:var(--a-mu);padding:13px 14px;border:1px dashed var(--a-line2);border-radius:14px}
+.rxai-chat{position:relative;display:flex;flex-direction:column;min-height:0;height:clamp(360px,calc(100vh - 400px),760px);height:clamp(360px,calc(100dvh - 400px),760px);border-radius:22px;overflow:hidden;background:linear-gradient(180deg,rgba(20,20,24,.82),rgba(11,11,13,.92));border:1px solid var(--a-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.rxai #ai-msgs{flex:1;min-height:0;overflow-y:auto;padding:16px 14px 6px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+.rx-row{display:flex;gap:10px;align-items:flex-end;max-width:100%}
+.rx-row.a{align-items:flex-start}
+.rx-row.u{justify-content:flex-end}
+.rx-row.in{animation:rxIn .38s cubic-bezier(.2,.8,.2,1) both}
+.rx-av{width:30px;height:30px;border-radius:10px;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#2c2c33,#141417);border:1px solid var(--a-line2)}
+.rx-av svg{width:15px;height:15px}
+.rx-col{display:flex;flex-direction:column;min-width:0;max-width:min(90%,740px)}
+.rx-row.u .rx-col{align-items:flex-end;max-width:min(84%,620px)}
+.rx-bub{padding:11px 15px;font-size:.92rem;line-height:1.62;overflow-wrap:anywhere;min-width:0}
+.rx-bub.u{background:linear-gradient(160deg,#fff,#dedee2);color:#0b0b0d;border-radius:20px 20px 6px 20px;white-space:pre-wrap;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.rx-bub.a{background:rgba(255,255,255,.055);border:1px solid var(--a-line);color:#ececef;border-radius:20px 20px 20px 6px}
+.rx-meta{font-size:.68rem;color:var(--a-fa);margin:4px 6px 0}
+.rx-act{display:flex;gap:6px;align-items:center;margin:6px 0 0 2px;flex-wrap:wrap}
+.rx-act button,.rxai .sx-code-h button{background:transparent;border:1px solid var(--a-line2);color:var(--a-mu);border-radius:9px;padding:4px 10px;font-size:.72rem;cursor:pointer;display:inline-flex;gap:6px;align-items:center;min-height:28px;transition:background .2s,color .2s}
+.rx-act button:hover,.rxai .sx-code-h button:hover{background:rgba(255,255,255,.1);color:#fff}
+.rx-typing{display:inline-flex;gap:5px;align-items:center;padding:15px 17px}
+.rx-typing span{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.3;animation:rxDot 1.2s infinite ease-in-out}
+.rx-typing span:nth-child(2){animation-delay:.15s}
+.rx-typing span:nth-child(3){animation-delay:.3s}
+.rx-md{white-space:normal}
+.rx-md>*:first-child{margin-top:0!important}
+.rx-md p{margin:0 0 .65em}
+.rx-md>*:last-child{margin-bottom:0!important}
+.rx-md .rx-h{font-weight:700;color:#fff;margin:.9em 0 .4em;line-height:1.3}
+.rx-md .rx-h.l1{font-size:1.18rem}.rx-md .rx-h.l2{font-size:1.08rem}.rx-md .rx-h.l3{font-size:1rem}.rx-md .rx-h.l4{font-size:.94rem}
+.rx-md ul,.rx-md ol{margin:.2em 0 .7em;padding-left:1.35em}
+.rx-md ul{list-style:disc}.rx-md ol{list-style:decimal}
+.rx-md li{margin:.22em 0}
+.rx-md li::marker{color:var(--a-mu)}
+.rx-md blockquote{margin:.6em 0;padding:.5em .9em;border-left:3px solid rgba(255,255,255,.4);background:rgba(255,255,255,.04);border-radius:0 10px 10px 0;color:#cfcfd4}
+.rx-md hr{border:0;border-top:1px solid var(--a-line2);margin:.9em 0}
+.rx-md a{color:#fff;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.4)}
+.rx-md b{color:#fff;font-weight:700}
+.rx-tbl{overflow-x:auto;margin:.6em 0;border:1px solid var(--a-line);border-radius:12px}
+.rx-tbl table{border-collapse:collapse;width:100%;font-size:.84rem}
+.rx-tbl th,.rx-tbl td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--a-line);white-space:nowrap}
+.rx-tbl th{background:rgba(255,255,255,.06);font-weight:700;color:#fff}
+.rx-tbl tr:last-child td{border-bottom:0}
+.rxai .sx-code{border:1px solid var(--a-line2);border-radius:14px;overflow:hidden;margin:.7em 0;background:#050506;text-align:left;white-space:normal}
+.rxai .sx-code-h{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 12px;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--a-mu);background:rgba(255,255,255,.04);border-bottom:1px solid var(--a-line)}
+.rxai .sx-code pre{margin:0;padding:12px 14px;overflow:auto;font:.8rem/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e8e8ec;white-space:pre;max-height:440px;tab-size:2}
+.rxai .sx-code code{font:inherit;background:none;padding:0;color:inherit}
+.rxai .sx-ic{background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px;font:.86em ui-monospace,Menlo,Consolas,monospace;color:#fff}
+.rxai-empty-box{margin:auto;width:100%;max-width:560px;text-align:center;padding:8px 2px;animation:rxIn .5s both}
+.rxai-orb{width:70px;height:70px;margin:0 auto 14px;border-radius:23px;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 30% 20%,#35353c,#0f0f12 70%);border:1px solid var(--a-line2);box-shadow:0 0 44px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.18);animation:rxFloat 4.5s ease-in-out infinite}
+.rxai-orb svg{width:32px;height:32px}
+.rxai-empty-box h3{margin:0 0 6px;font-size:1.3rem;font-weight:800;letter-spacing:-.02em;color:#fff}
+.rxai-empty-box p{margin:0 auto 18px;max-width:390px;font-size:.88rem;color:var(--a-mu);line-height:1.55}
+.rxai-sugg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}
+.rxai-sg{display:flex;flex-direction:column;gap:4px;padding:12px 13px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--a-line);color:var(--a-tx);cursor:pointer;min-width:0;text-align:left;transition:background .25s,border-color .25s,transform .25s}
+.rxai-sg:hover{background:rgba(255,255,255,.085);border-color:var(--a-line2);transform:translateY(-2px)}
+.rxai-sg:last-child:nth-child(odd){grid-column:1/-1}
+.rxai-sg i{font-size:.9rem;color:#fff;margin-bottom:2px}
+.rxai-sg b{font-size:.84rem;font-weight:600}
+.rxai-sg small{font-size:.72rem;color:var(--a-mu);line-height:1.35}
+.rxai-dock{position:relative;z-index:2;padding:6px 12px 12px;background:linear-gradient(180deg,transparent,rgba(9,9,11,.88) 40%)}
+.rxai-chips{display:flex;gap:8px;overflow-x:auto;padding:0 2px 8px;scrollbar-width:none}
+.rxai-chips::-webkit-scrollbar{display:none}
+.rxai-chip{flex:0 0 auto;border:1px solid var(--a-line2);background:rgba(255,255,255,.04);color:#dcdce0;border-radius:999px;padding:0 14px;min-height:34px;font-size:.76rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.rxai-chip:hover{background:#fff;color:#0a0a0b}
+.rxai-empty .rxai-chips{display:none}
+.rxai-input{display:flex;align-items:flex-end;gap:8px;padding:7px 7px 7px 17px;border-radius:26px;background:rgba(22,22,26,.94);border:1px solid var(--a-line2);box-shadow:0 18px 40px rgba(0,0,0,.55);backdrop-filter:blur(14px);transition:border-color .25s,box-shadow .25s}
+.rxai-input:focus-within{border-color:rgba(255,255,255,.45);box-shadow:0 18px 44px rgba(0,0,0,.6),0 0 0 4px rgba(255,255,255,.06)}
+.rxai-input textarea{flex:1;min-width:0;height:40px;max-height:140px;resize:none;border:0;outline:0;background:transparent;color:#f4f4f5;font-size:1rem;line-height:1.45;padding:9px 0;box-shadow:none}
+.rxai-input textarea::placeholder{color:var(--a-fa)}
+.rxai-send{width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:#0a0a0b;display:grid;place-items:center;cursor:pointer;flex:none;font-size:.95rem;transition:transform .2s,opacity .25s}
+.rxai-send:hover{transform:scale(1.07)}
+.rxai-send:disabled{opacity:.45;cursor:progress;transform:none}
+.rxai-hint{text-align:center;font-size:.66rem;color:var(--a-fa);margin-top:7px}
+@media(min-width:900px){
+  .rxai{padding:18px}
+  .rxai-grid{grid-template-columns:280px minmax(0,1fr)}
+  .rxai #ai-list{flex-direction:column;overflow-x:hidden;overflow-y:auto;max-height:min(72vh,720px);padding-right:2px;scroll-snap-type:none}
+  .rxai-hc{flex:0 0 auto;width:100%;max-width:none}
+  .rxai-chat{height:min(72vh,720px)}
+}
+@media(max-width:480px){
+  .rxai{padding:10px;border-radius:20px}
+  .rxai-head{flex-wrap:nowrap;gap:8px;padding-bottom:10px}
+  .rxai-brand{flex:1 1 auto;gap:10px}
+  .rxai-logo{width:42px;height:42px;border-radius:14px}
+  .rxai-brand p{font-size:.58rem;letter-spacing:.1em;white-space:nowrap}
+  .rxai-status{padding:6px 11px;font-size:.72rem}
+  .rxai-hist-h,.rxai-hint{display:none}
+  .rxai-chat{height:clamp(380px,calc(100vh - 340px),760px);height:clamp(380px,calc(100dvh - 340px),760px)}
+  .rxai-orb{width:56px;height:56px;border-radius:19px;margin-bottom:10px}
+  .rxai-orb svg{width:26px;height:26px}
+  .rxai-empty-box h3{font-size:1.15rem}
+  .rxai-empty-box p{font-size:.82rem;margin-bottom:12px}
+  .rxai-sg{padding:10px 12px}
+  .rxai-sg small{display:none}
+  .rxai-dock{padding:4px 10px 10px}
+  .rxai-btn .lbl{display:none}
+  .rxai-btn{padding:0 13px}
+  .rxai-seg button{padding:0 14px}
+  .rxai-brand h2{font-size:1.15rem}
+  .rxai-bar{flex-wrap:nowrap}
+  .rxai-col{max-width:92%}
+}
+@media(max-width:360px){.rxai-sugg{grid-template-columns:minmax(0,1fr)}.rxai-brand p{letter-spacing:.1em}}
+@media(max-height:520px) and (orientation:landscape){.rxai-chat{height:max(300px,calc(100vh - 120px))}.rxai-brand p{display:none}}
+@media(prefers-reduced-motion:reduce){.rxai::before,.rxai::after,.rxai-orb,.rxai-status i,.rx-typing span,.rx-row.in,.rxai-empty-box{animation:none!important}}`;
     document.head.appendChild(st);
   }
   const MODES = {
-    chat: { label: 'Chat', icon: 'fa-comments', ph: 'Tulis pesan untuk SnifoxAI…', tpl: [['Ringkas teks', 'Bantu saya merangkum teks berikut secara padat:\n'], ['Jelaskan sederhana', 'Jelaskan konsep ini dengan bahasa sederhana: '], ['Caption', 'Buatkan caption media menarik untuk konten berikut: '], ['Ide konten', 'Beri 5 ide konten tentang: '], ['Prompt generator', 'Bantu saya menyusun prompt yang jelas untuk: ']] },
-    code: { label: 'Coding', icon: 'fa-code', ph: 'Jelaskan kode yang dibutuhkan, atau tempel kode untuk diperbaiki…', tpl: [['Buat kode', 'Buatkan kode lengkap untuk: '], ['Perbaiki bug', 'Temukan dan perbaiki bug pada kode ini:\n'], ['Jelaskan kode', 'Jelaskan kode ini baris demi baris:\n'], ['Optimalkan', 'Optimalkan kode ini dan jelaskan perubahannya:\n'], ['Buat web 1 file', 'Buatkan satu file HTML lengkap (CSS dan JS di dalamnya), responsif untuk HP, untuk: ']] },
+    chat: { label: 'Chat', icon: 'fa-comments', ph: 'Tulis pesan untuk RyntaxAI…', sub: 'Tanya apa saja — dari ide konten sampai penjelasan yang rumit.', tpl: [['Ringkas teks', 'Bantu saya merangkum teks berikut secara padat:\n', 'fa-align-left', 'Rangkum teks panjang jadi poin inti'], ['Jelaskan sederhana', 'Jelaskan konsep ini dengan bahasa sederhana: ', 'fa-lightbulb', 'Konsep rumit dengan bahasa mudah'], ['Caption', 'Buatkan caption media menarik untuk konten berikut: ', 'fa-hashtag', 'Caption menarik untuk media sosial'], ['Ide konten', 'Beri 5 ide konten tentang: ', 'fa-wand-magic-sparkles', 'Ide segar untuk kontenmu'], ['Prompt generator', 'Bantu saya menyusun prompt yang jelas untuk: ', 'fa-pen-nib', 'Susun prompt yang tajam dan jelas']] },
+    code: { label: 'Coding', icon: 'fa-code', ph: 'Minta kode atau tempel kode…', sub: 'Minta kode, perbaiki bug, atau jelaskan kode baris demi baris.', tpl: [['Buat kode', 'Buatkan kode lengkap untuk: ', 'fa-code', 'Kode lengkap siap jalan'], ['Perbaiki bug', 'Temukan dan perbaiki bug pada kode ini:\n', 'fa-bug', 'Temukan akar masalah dan solusinya'], ['Jelaskan kode', 'Jelaskan kode ini baris demi baris:\n', 'fa-book-open', 'Pahami kode langkah demi langkah'], ['Optimalkan', 'Optimalkan kode ini dan jelaskan perubahannya:\n', 'fa-bolt', 'Lebih cepat dan lebih rapi'], ['Buat web 1 file', 'Buatkan satu file HTML lengkap (CSS dan JS di dalamnya), responsif untuk HP, untuk: ', 'fa-globe', 'Satu file HTML responsif untuk HP']] },
   };
   let mode = (RT.ai.current() && MODES[RT.ai.current().mode]) ? RT.ai.current().mode : 'chat';
 
   sec.innerHTML =
-    '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px">' +
-      '<div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-wand-magic-sparkles" style="color:#bfc2c6"></i> SnifoxAI</h2>' +
-      '<p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Chat dan coding. Riwayat teks tersimpan lokal; kunci API tidak pernah dikirim ke kode situs.</p></div>' +
-      '<div class="flex gap-2 flex-wrap"><button class="rt-btn primary" id="ai-new"><i class="fas fa-plus"></i> Percakapan Baru</button><button class="rt-btn ghost" id="ai-clear"><i class="fas fa-eraser"></i> Bersihkan</button></div></div>' +
-    '<div class="sx-tabs" id="ai-modes" role="tablist">' + Object.keys(MODES).map(k => '<button type="button" role="tab" class="rt-chip" data-mode="' + k + '"><i class="fas ' + MODES[k].icon + '"></i> ' + MODES[k].label + '</button>').join('') + '</div>' +
-    '<div style="display:grid;grid-template-columns:240px 1fr;gap:14px;min-height:60vh" class="ai-wrap">' +
-      '<aside class="rt-card" id="ai-list" style="padding:12px;max-height:min(66vh,260px);overflow:auto;display:flex;flex-direction:column;gap:8px"></aside>' +
-      '<div class="rt-card" style="display:flex;flex-direction:column;min-height:60vh;overflow:hidden"><div id="ai-msgs" style="flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px"></div>' +
-      '<div id="ai-tpl" style="display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 0"></div>' +
-      '<div style="display:flex;gap:10px;padding:12px 16px;align-items:flex-end"><textarea id="ai-in" class="rt-input" rows="2" style="flex:1;resize:vertical"></textarea>' +
-      '<button class="rt-btn primary" id="ai-send" style="min-height:42px" aria-label="Kirim"><i class="fas fa-paper-plane"></i></button></div></div></div>';
+    '<div class="rxai">' +
+      '<div class="rxai-head">' +
+        '<div class="rxai-brand"><div class="rxai-logo">' + SPARK + '</div><div><h2>RyntaxAI</h2><p>Premium AI Workspace</p></div></div>' +
+        '<div class="rxai-status" id="ai-status" data-s="check" role="status" aria-live="polite"><i></i><span>Memeriksa…</span></div>' +
+      '</div>' +
+      '<div class="rxai-bar">' +
+        '<div class="rxai-seg" id="ai-modes" role="tablist">' + Object.keys(MODES).map(k => '<button type="button" role="tab" data-mode="' + k + '"><i class="fas ' + MODES[k].icon + '"></i> ' + MODES[k].label + '</button>').join('') + '</div>' +
+        '<div class="rxai-acts"><button type="button" class="rxai-btn pri" id="ai-new" aria-label="Percakapan Baru"><i class="fas fa-plus"></i><span class="lbl">Percakapan Baru</span></button><button type="button" class="rxai-btn" id="ai-clear" aria-label="Bersihkan semua"><i class="fas fa-eraser"></i><span class="lbl">Bersihkan</span></button></div>' +
+      '</div>' +
+      '<div class="rxai-grid ai-wrap">' +
+        '<aside class="rxai-hist"><div class="rxai-hist-h">Riwayat</div><div id="ai-list"></div></aside>' +
+        '<section class="rxai-chat" id="ai-chat">' +
+          '<div id="ai-msgs"></div>' +
+          '<div class="rxai-dock"><div class="rxai-chips" id="ai-tpl"></div>' +
+            '<div class="rxai-input"><textarea id="ai-in" rows="1" aria-label="Pesan"></textarea><button type="button" class="rxai-send" id="ai-send" aria-label="Kirim"><i class="fas fa-arrow-up"></i></button></div>' +
+            '<div class="rxai-hint">RyntaxAI dapat keliru — periksa kembali info penting. Riwayat tersimpan di perangkat ini.</div></div>' +
+        '</section>' +
+      '</div>' +
+    '</div>';
 
-  const wrap = $('.ai-wrap', sec);
-  const sync = () => { wrap.style.gridTemplateColumns = innerWidth < 760 ? '1fr' : '240px 1fr'; };
-  sync(); addEventListener('resize', sync);
-
-  const listEl = $('#ai-list', sec), msgsEl = $('#ai-msgs', sec), inEl = $('#ai-in', sec);
+  const listEl = $('#ai-list', sec), msgsEl = $('#ai-msgs', sec), inEl = $('#ai-in', sec), chatEl = $('#ai-chat', sec), stEl = $('#ai-status', sec);
   const ICON = { chat: 'fa-comments', text: 'fa-comments', code: 'fa-code' };
+
+  /* ---- status AI ---- */
+  let baseStatus = 'check';
+  function setStatus(s) { stEl.dataset.s = s; $('span', stEl).textContent = ({ on: 'AI Online', off: 'AI Offline', cfg: 'Belum dikonfigurasi', busy: 'Menjawab…', check: 'Memeriksa…' })[s] || ''; }
+  function setBase(s) { baseStatus = s; if (!sec._aiBusy) setStatus(s); }
+  async function checkHealth() {
+    try {
+      const r = await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(7000) });
+      const d = await r.json();
+      setBase(r.ok && d && d.services && d.services.snifox && d.services.snifox.configured ? 'on' : (r.ok ? 'cfg' : 'off'));
+    } catch (e) { setBase('off'); }
+  }
+
+  function fit() { inEl.style.height = 'auto'; inEl.style.height = Math.min(inEl.scrollHeight, 140) + 'px'; }
+  function toBottom(smooth) { msgsEl.style.scrollBehavior = smooth ? 'smooth' : 'auto'; msgsEl.scrollTop = msgsEl.scrollHeight; }
+  function flash(btn, txt) { const o = btn.innerHTML; btn.innerHTML = '<i class="fas fa-check"></i> ' + txt; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.innerHTML = o; }, 1400); }
 
   function applyMode() {
     $$('#ai-modes [data-mode]', sec).forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
     inEl.placeholder = MODES[mode].ph;
-    $('#ai-tpl', sec).innerHTML = MODES[mode].tpl.map(([t, p]) => '<button class="rt-chip" data-tpl="' + esc(p) + '">' + t + '</button>').join('');
-    $$('#ai-tpl [data-tpl]', sec).forEach(b => b.onclick = () => { inEl.value = b.dataset.tpl; inEl.focus(); });
+    $('#ai-tpl', sec).innerHTML = MODES[mode].tpl.map(([t, p]) => '<button type="button" class="rxai-chip" data-tpl="' + esc(p) + '">' + t + '</button>').join('');
+    $$('#ai-tpl [data-tpl]', sec).forEach(b => b.onclick = () => { inEl.value = b.dataset.tpl; fit(); inEl.focus(); });
   }
-  $$('#ai-modes [data-mode]', sec).forEach(b => b.onclick = () => { mode = b.dataset.mode; applyMode(); });
+  $$('#ai-modes [data-mode]', sec).forEach(b => b.onclick = () => { mode = b.dataset.mode; applyMode(); const c = RT.ai.current(); if (!c || !c.msgs.length) render(); });
+
   const lastAt = c => (c.msgs.length && c.msgs[c.msgs.length - 1].at) || c.at;
+  const ago = t => { const s = Math.max(0, (Date.now() - (t || Date.now())) / 1000); if (s < 60) return 'baru saja'; if (s < 3600) return Math.floor(s / 60) + ' mnt lalu'; if (s < 86400) return Math.floor(s / 3600) + ' j lalu'; return Math.floor(s / 86400) + ' hr lalu'; };
   function renderList() {
     const riwayat = RT.ai.convos.filter(c => c.msgs.length).sort((a, b) => lastAt(b) - lastAt(a));
-    listEl.innerHTML = riwayat.length ? riwayat.map(c => '<div class="rt-file-row" data-c="' + c.id + '" style="cursor:pointer;justify-content:space-between;flex-shrink:0;' + (c.id === RT.ai.activeId ? 'border-color:#666a70;' : '') + '"><div style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="fas ' + (ICON[c.mode] || ICON.chat) + '" style="margin-right:6px;opacity:.7"></i>' + esc(c.title) + '</b><small>' + c.msgs.length + ' pesan</small></div><button class="rt-btn ghost" data-del="' + c.id + '" aria-label="Hapus percakapan" style="padding:4px 8px"><i class="fas fa-trash"></i></button></div>').join('') : '<small style="color:var(--rt-muted)">Belum ada riwayat.</small>';
-    $$('[data-c]', listEl).forEach(row => row.onclick = e => { if (e.target.closest('[data-del]')) return; RT.ai.activeId = row.dataset.c; const cc = RT.ai.current(); if (cc && MODES[cc.mode]) { mode = cc.mode; applyMode(); } render(); });
+    listEl.innerHTML = riwayat.length ? riwayat.map(c => '<div class="rxai-hc' + (c.id === RT.ai.activeId ? ' on' : '') + '" data-c="' + c.id + '" role="button" tabindex="0"><span class="rxai-hc-ic"><i class="fas ' + (ICON[c.mode] || ICON.chat) + '"></i></span><div class="rxai-hc-t"><b>' + esc(c.title) + '</b><small>' + c.msgs.length + ' pesan · ' + ago(lastAt(c)) + '</small></div><button type="button" class="rxai-hc-x" data-del="' + c.id + '" aria-label="Hapus percakapan"><i class="fas fa-trash"></i></button></div>').join('') : '<div class="rxai-hist-empty">Belum ada riwayat.</div>';
+    const open = row => { RT.ai.activeId = row.dataset.c; const cc = RT.ai.current(); if (cc && MODES[cc.mode]) { mode = cc.mode; applyMode(); } render(); };
+    $$('[data-c]', listEl).forEach(row => { row.onclick = e => { if (e.target.closest('[data-del]')) return; open(row); }; row.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('[data-del]')) { e.preventDefault(); open(row); } }; });
     $$('[data-del]', listEl).forEach(b => b.onclick = e => { e.stopPropagation(); RT.ai.remove(b.dataset.del); render(); });
   }
-  function msgHtml(m, isLast) {
-    if (m.role === 'user') {
-      return '<div class="rt-msg user" style="max-width:82%;margin-left:auto;background:linear-gradient(135deg,#7f8388,#73777d);color:#fff;padding:11px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:.88rem">' +
-        esc(m.content) + '</div>';
-    }
-    return '<div class="rt-msg assistant" style="max-width:92%;background:var(--rt-surface2,rgba(255,255,255,.06));padding:11px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:.88rem;overflow-wrap:anywhere">' + SX.format(m.content) +
-      '<div class="sx-act"><button type="button" data-copy><i class="fas fa-copy"></i> Salin</button>' +
-      (isLast ? '<button type="button" data-regen><i class="fas fa-rotate"></i> Ulangi</button>' : '') + '</div></div>';
+  function msgHtml(m, i, isLast, anim) {
+    const t = m.at ? new Date(m.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+    const cls = anim ? ' in' : '';
+    if (m.role === 'user') return '<div class="rx-row u' + cls + '" data-i="' + i + '"><div class="rx-col"><div class="rx-bub u">' + esc(m.content) + '</div><div class="rx-meta">' + t + '</div></div></div>';
+    return '<div class="rx-row a' + cls + '" data-i="' + i + '"><div class="rx-av">' + SPARK + '</div><div class="rx-col"><div class="rx-bub a rx-md">' + SX.format(m.content) + '</div>' +
+      '<div class="rx-act"><button type="button" data-copy><i class="fas fa-copy"></i> Salin</button>' + (isLast ? '<button type="button" data-regen><i class="fas fa-rotate"></i> Ulangi</button>' : '') + '<span class="rx-meta" style="margin:0 0 0 4px">' + t + '</span></div></div></div>';
   }
+  function emptyHtml(noConvo) {
+    const m = MODES[mode];
+    return '<div class="rxai-empty-box"><div class="rxai-orb">' + SPARK + '</div><h3>' + (noConvo ? 'Mulai percakapan baru' : 'Halo, saya RyntaxAI') + '</h3><p>' + (noConvo ? 'Buat percakapan baru untuk mulai bertanya dan melihat riwayat di sini.' : m.sub) + '</p>' +
+      (noConvo ? '<button type="button" class="rxai-btn pri" data-newc style="margin:0 auto"><i class="fas fa-plus"></i> Percakapan Baru</button>'
+        : '<div class="rxai-sugg">' + m.tpl.map(([t, p, ic, d]) => '<button type="button" class="rxai-sg" data-tpl="' + esc(p) + '"><i class="fas ' + ic + '"></i><b>' + t + '</b><small>' + d + '</small></button>').join('') + '</div>') + '</div>';
+  }
+  let renderedId = null, renderedCount = 0;
   function render() {
     renderList();
     const c = RT.ai.current();
-    if (!c) { msgsEl.innerHTML = '<div class="rt-msg" style="margin:auto;color:var(--rt-muted)">Mulai percakapan baru untuk melihat riwayat di sini.</div>'; return; }
-    if (!c.msgs.length) { msgsEl.innerHTML = '<div class="rt-msg" style="margin:auto;color:var(--rt-muted);text-align:center;max-width:340px;line-height:1.6"><i class="fas ' + MODES[mode].icon + '" style="font-size:1.8rem;display:block;margin-bottom:8px"></i>' + ({ chat: 'Tanya apa saja ke SnifoxAI.', code: 'Minta kode, perbaiki bug, atau jelaskan kode.' }[mode]) + '</div>'; return; }
+    chatEl.classList.toggle('rxai-empty', !c || !c.msgs.length);
+    if (!c || !c.msgs.length) { msgsEl.innerHTML = emptyHtml(!c); renderedId = c ? c.id : null; renderedCount = 0; msgsEl.style.scrollBehavior = 'auto'; msgsEl.scrollTop = 0; return; }
     const lastA = c.msgs.map(m => m.role).lastIndexOf('assistant');
-    msgsEl.innerHTML = c.msgs.map((m, i) => msgHtml(m, i === lastA && i === c.msgs.length - 1)).join('');
-    msgsEl.scrollTop = msgsEl.scrollHeight;
+    const from = (renderedId === c.id && c.msgs.length > renderedCount) ? renderedCount : c.msgs.length;
+    msgsEl.innerHTML = c.msgs.map((m, i) => msgHtml(m, i, i === lastA && i === c.msgs.length - 1, i >= from)).join('');
+    toBottom(from < c.msgs.length);
+    renderedId = c.id; renderedCount = c.msgs.length;
   }
   msgsEl.addEventListener('click', e => {
+    const tp = e.target.closest('[data-tpl]');
+    if (tp) { inEl.value = tp.dataset.tpl; fit(); inEl.focus(); return; }
+    if (e.target.closest('[data-newc]')) { RT.ai.newConvo(mode); render(); return; }
     const cc = e.target.closest('[data-code-copy]');
-    if (cc) { const code = cc.closest('.sx-code').querySelector('code'); Util.copy(code.textContent); return; }
+    if (cc) { const code = cc.closest('.sx-code').querySelector('code'); Util.copy(code.textContent); flash(cc, 'Disalin'); return; }
     const cp = e.target.closest('[data-copy]');
-    if (cp) { const clone = cp.closest('.rt-msg').cloneNode(true); clone.querySelectorAll('.sx-act,.sx-code-h').forEach(x => x.remove()); Util.copy(clone.innerText.trim()); return; }
+    if (cp) {
+      const row = cp.closest('[data-i]'), c = RT.ai.current(), m = (c && row) ? c.msgs[+row.dataset.i] : null;
+      let txt = m ? m.content : '';
+      if (!txt && row) { const clone = row.cloneNode(true); clone.querySelectorAll('.rx-act,.sx-code-h').forEach(x => x.remove()); txt = clone.innerText.trim(); }
+      Util.copy(txt); flash(cp, 'Disalin'); return;
+    }
     if (e.target.closest('[data-regen]')) regen();
   });
 
-  const AI_SKEL = '<div class="rt-msg ai-skel" id="ai-typing" role="status" aria-live="polite" aria-label="SnifoxAI sedang menulis"><span class="ai-sk" style="width:94%"></span><span class="ai-sk" style="width:81%"></span><span class="ai-sk" style="width:58%"></span></div>';
   function showTyping() {
     $('#ai-typing', msgsEl)?.remove();
-    msgsEl.insertAdjacentHTML('beforeend', AI_SKEL);
+    msgsEl.insertAdjacentHTML('beforeend', '<div class="rx-row a in" id="ai-typing" role="status" aria-live="polite" aria-label="RyntaxAI sedang mengetik"><div class="rx-av">' + SPARK + '</div><div class="rx-bub a rx-typing"><span></span><span></span><span></span></div></div>');
     const sb = $('#ai-send', sec); if (sb) { sb.disabled = true; sb.classList.add('ai-busy'); }
-    msgsEl.scrollTop = msgsEl.scrollHeight;
+    setStatus('busy'); toBottom(true);
   }
   function hideTyping() {
     $('#ai-typing', msgsEl)?.remove();
@@ -6106,10 +6359,12 @@ RT.page_ai = function (sec) {
     try {
       const reply = await SX.ask(userMsg.content, c.msgs.slice(0, -1), { mode: m });
       out = { role: 'assistant', content: reply, at: Date.now() };
+      baseStatus = 'on';
     } catch (e) {
-      out = { role: 'assistant', content: 'Maaf, SnifoxAI belum bisa menjawab: ' + e.message + '\nCoba tombol Ulangi beberapa saat lagi.', at: Date.now() };
+      out = { role: 'assistant', content: 'Maaf, RyntaxAI belum bisa menjawab: ' + e.message + '\nCoba tombol Ulangi beberapa saat lagi.', at: Date.now() };
+      if (/tidak terjangkau|timeout/i.test(e.message)) baseStatus = 'off'; else if (/dikonfigurasi/i.test(e.message)) baseStatus = 'cfg';
     }
-    sec._aiBusy = false; hideTyping();
+    sec._aiBusy = false; hideTyping(); setStatus(baseStatus);
     c.msgs.push(out); RT.ai.save(); render();
   }
   async function send() {
@@ -6121,7 +6376,7 @@ RT.page_ai = function (sec) {
     const um = { role: 'user', content: q, at: Date.now(), mode };
     c.msgs.push(um);
     if (c.msgs.length === 1) c.title = q.slice(0, 34) + (q.length > 34 ? '…' : '');
-    inEl.value = ''; RT.ai.save(); render();
+    inEl.value = ''; fit(); RT.ai.save(); render();
     await answer(c, um, mode);
   }
   async function regen() {
@@ -6133,13 +6388,14 @@ RT.page_ai = function (sec) {
     await answer(c, um, MODES[um.mode] ? um.mode : mode);
   }
   $('#ai-send', sec).onclick = send;
+  inEl.addEventListener('input', fit);
   inEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
-  $('#ai-new', sec).onclick = () => { RT.ai.newConvo(mode); render(); };
+  $('#ai-new', sec).onclick = () => { RT.ai.newConvo(mode); render(); inEl.focus(); };
   $('#ai-clear', sec).onclick = () => { RT.ai.convos = []; RT.ai.activeId = null; RT.ai.save(); render(); toast('Semua percakapan dihapus dari perangkat ini.'); };
   // buang percakapan kosong sisa kunjungan sebelumnya
   RT.ai.convos = RT.ai.convos.filter(c => c.msgs.length || c.id === RT.ai.activeId); RT.ai.save();
   if (!RT.ai.current()) RT.ai.newConvo(mode);
-  applyMode(); render();
+  applyMode(); render(); checkHealth();
 };
 
 /* ================= RYNTAX CLOUD (IndexedDB lokal) ================= */
@@ -6520,7 +6776,7 @@ RT.page_admin = function (sec) {
     return;
   }
   const tools = _cat0(), games = _gc0();
-  const endpoints = [['auth', 'Autentikasi'], ['ai', 'AI generatif'], ['snifox', 'SnifoxAI'], ['chat', 'Realtime chat'], ['cloud', 'Cloud sinkron'], ['admin', 'Admin API'], ['leaderboard', 'Leaderboard'], ['aiImage', 'AI gambar'], ['aiTranslator', 'AI penerjemah'], ['fbDl', 'FB downloader'], ['twDl', 'X downloader'], ['audioDl', 'Audio downloader'], ['proxy', 'Proxy media']];
+  const endpoints = [['auth', 'Autentikasi'], ['ai', 'AI generatif'], ['snifox', 'RyntaxAI'], ['chat', 'Realtime chat'], ['cloud', 'Cloud sinkron'], ['admin', 'Admin API'], ['leaderboard', 'Leaderboard'], ['aiImage', 'AI gambar'], ['aiTranslator', 'AI penerjemah'], ['fbDl', 'FB downloader'], ['twDl', 'X downloader'], ['audioDl', 'Audio downloader'], ['proxy', 'Proxy media']];
   const ann = store.get('rtyn-announcements', []);
   sec.innerHTML =
     '<div class="rt-page-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-shield-halved" style="color:var(--rt-amber)"></i> Admin Control Center</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Demo lokal: perubahan tersimpan di browser. Produksi wajib menambahkan RBAC di fungsi server.</p></div><button class="rt-btn danger" id="ad-logout">Keluar Admin</button></div>' +
