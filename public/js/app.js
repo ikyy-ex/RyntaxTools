@@ -5337,6 +5337,13 @@ const RM = (() => {
     try { const c = navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))) return 'low'; } catch (e) { /* abaikan */ }
     return 'normal';
   }
+  /* Backend dianggap "mati" HANYA bila endpoint memang tidak ada (404/405, atau halaman HTML biasa dengan status 200).
+     Galat sesaat (502/503/504 HTML dari Vercel, cold start, 429, timeout) TIDAK boleh mematikan backend selamanya:
+     dulu satu respons non-JSON saja membuat S.fnOk=false sehingga lagu Drive (dr:) tidak punya sumber audio sama sekali.
+     Walau sempat dianggap mati, backend dicoba lagi otomatis setiap 2 menit. */
+  const fnOn = () => S.fnOk !== false || (location.protocol !== 'file:' && Date.now() - (S.fnAt || 0) > 120000);
+  const fnGone = r => r.status === 404 || r.status === 405 || (r.ok && !/json/i.test(r.headers.get('content-type') || ''));
+  const fnDown = () => { S.fnOk = false; S.fnAt = Date.now(); };
   let wantPlay = false, hiddenAt = 0, corsTried = false, noCors = false, autoBusy = false, failN = 0;
   /* Equalizer 5 pita (Web Audio). Disambung hanya setelah lagu berhasil dimuat dengan CORS, supaya suara tidak hilang. */
   const EQ = { ctx: null, src: null, nodes: [], bad: false };
@@ -5499,7 +5506,7 @@ const RM = (() => {
       cancel,
       warm(t) {
         if (!t || done.has(t.id) || (job && job.id === t.id)) return;
-        if (t.src !== 'drive' || OFF.has(t.id) || S.fnOk === false || !window.fetch || !NET.good()) return;
+        if (t.src !== 'drive' || OFF.has(t.id) || !fnOn() || !window.fetch || !NET.good()) return;
         cancel(); const me = { id: t.id, ac: new AbortController() }; job = me;
         rangedGet(API + '?stream=' + encodeURIComponent(t.id) + '&quality=' + qEff(), { sig: me.ac.signal, tries: 3, maxBytes: 30 * 1048576, audioOnly: true })
           .then(r => { if (job === me) job = null; if (r && r.blob.size) { done.set(t.id, r.blob); while (done.size > 2) done.delete(done.keys().next().value); } })
@@ -5516,7 +5523,7 @@ const RM = (() => {
   }
   /* Pemanasan backend: bangunkan fungsi serverless + token Google + daftar lagu Drive supaya lagu pertama langsung mulai */
   function warmApi() {
-    if (S.fnOk === false || location.protocol === 'file:' || Date.now() - lastWarm < 240000) return; lastWarm = Date.now();
+    if (!fnOn() || location.protocol === 'file:' || Date.now() - lastWarm < 240000) return; lastWarm = Date.now();
     try { fetch(API + '?ping=1', { cache: 'no-store' }).catch(() => { }); } catch (e) { /* abaikan */ }
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { if (V.root && V.root.isConnected) warmApi(); } catch (e) { /* belum siap */ } } });
@@ -5534,13 +5541,23 @@ const RM = (() => {
   }
   function streamUrls(t) {
     const out = [];
-    if (S.fnOk !== false) out.push(API + '?stream=' + encodeURIComponent(t.id) + '&quality=' + qEff());
+    if (fnOn() || (t.src === 'drive' && location.protocol !== 'file:')) out.push(API + '?stream=' + encodeURIComponent(t.id) + '&quality=' + qEff()); /* lagu Drive hanya bisa lewat backend, jadi selalu dicoba */
     if (t.src === 'audius') out.push(AU_ROOT + '/v1/tracks/' + encodeURIComponent(sid(t)) + '/stream?app_name=' + APP);
     return out;
   }
+  /* Semua sumber gagal: tanyakan ke backend KENAPA (Drive belum dikonfigurasi, kuota Drive habis, lagu dihapus, dst.) dan tampilkan pesannya */
+  function whyFail(my, list) {
+    const u = (list || []).find(x => /^https?:|^\//.test(x) && !/^blob:/.test(x)); if (!u || navigator.onLine === false || !window.fetch) return;
+    fetch(u, { headers: { Range: 'bytes=0-0' }, cache: 'no-store', signal: tmo(8000) }).then(async r => {
+      if (r.ok || r.status === 206) { try { r.body && r.body.cancel(); } catch (e) { /* abaikan */ } console.warn('[Ryntax Music] sumber dapat diakses, tetapi browser gagal memutar (format/codec/CORS):', u, r.headers.get('content-type')); return; }
+      let m = ''; try { m = (await r.json()).message || ''; } catch (e) { /* bukan JSON */ }
+      console.warn('[Ryntax Music] stream gagal: HTTP ' + r.status + (m ? ' - ' + m : ''), u);
+      if (my === seq && S.err && m) { S.err = 'Lagu tidak dapat diputar: ' + m; emit('state'); }
+    }).catch(() => { });
+  }
   function tryNext(my) {
     if (my !== seq) return; clearTimeout(loadTimer);
-    if (ui >= urls.length) { S.loading = false; S.playing = false; S.err = navigator.onLine === false ? 'Tidak ada internet dan lagu ini belum disimpan offline.' : 'Lagu tidak dapat diputar: sumber audio gagal dimuat.'; audio.removeAttribute('src'); audio.load(); Util.toast(S.err); emit('state');
+    if (ui >= urls.length) { S.loading = false; S.playing = false; S.err = navigator.onLine === false ? 'Tidak ada internet dan lagu ini belum disimpan offline.' : 'Lagu tidak dapat diputar: sumber audio gagal dimuat.'; audio.removeAttribute('src'); audio.load(); Util.toast(S.err); emit('state'); whyFail(my, urls.slice());
       /* Lewati lagu yang gagal: lanjut otomatis ke lagu berikutnya (maks. 6 gagal beruntun agar tidak berputar tanpa henti) */
       if (PF.skipErr && wantPlay && navigator.onLine !== false && S.queue.length > 1 && ++failN <= 6) { setTimeout(() => { if (my === seq && wantPlay) { Util.toast('Lagu dilewati karena gagal dimuat'); S.err = ''; next(true); } }, 1200); }
       return; }
@@ -5616,7 +5633,7 @@ const RM = (() => {
   const WIDE = key => key === 'res' || key === 'recent' || key === 'prof-last' || /^rec-/.test(key || '');
   function driveEx() { const s = new Set(); S.queue.slice(-40).concat(L.recent.slice(0, 40)).forEach(t => { if (t && /^dr:/.test(t.id)) s.add(t.id); }); return Array.from(s).slice(0, 80); }
   async function driveRand(n) {
-    if (S.fnOk === false || navigator.onLine === false) return [];
+    if (!fnOn() || navigator.onLine === false) return [];
     try {
       const ex = driveEx(), r = await fetch(API + '?random=1&limit=' + (n || 40) + (ex.length ? '&exclude=' + encodeURIComponent(ex.join(',')) : ''), { signal: tmo(15000), cache: 'no-store' });
       if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return [];
@@ -5770,11 +5787,12 @@ const RM = (() => {
   }
   async function api(p) {
     let fnErr = null;
-    if (S.fnOk !== false) {
+    if (fnOn()) {
       try {
         const r = await fetch(API + '?' + new URLSearchParams(p).toString(), { signal: tmo(15000) }), ct = r.headers.get('content-type') || '';
         if (ct.includes('json')) { S.fnOk = true; const d = await r.json(); if (r.ok) return dropJamendo(d); fnErr = new Error(d.message || ('HTTP ' + r.status)); }
-        else S.fnOk = false; /* Function belum di-deploy (404 HTML) → mode langsung */
+        else if (fnGone(r)) fnDown(); /* Function belum di-deploy (404 HTML) → mode langsung */
+        else fnErr = new Error('HTTP ' + r.status); /* galat sesaat (502/504/429...): jangan matikan backend */
       } catch (e) { fnErr = e; }
     }
     try { return await direct(p); }
@@ -5829,8 +5847,8 @@ const RM = (() => {
     const onp = p => { job.p = p; emit('dl'); };
     let info = null;
     try {
-      if (S.fnOk !== false) {
-        try { const r = await fetch(API + '?download=' + encodeURIComponent(t.id), { signal: tmo(15000) }); if ((r.headers.get('content-type') || '').includes('json')) { info = await r.json(); S.fnOk = true; } else S.fnOk = false; } catch (e) { if (S.fnOk) throw e; }
+      if (fnOn()) {
+        try { const r = await fetch(API + '?download=' + encodeURIComponent(t.id), { signal: tmo(15000) }); if ((r.headers.get('content-type') || '').includes('json')) { info = await r.json(); S.fnOk = true; } else if (fnGone(r)) fnDown(); else throw new Error('Server sedang sibuk (HTTP ' + r.status + '). Coba lagi.'); } catch (e) { if (S.fnOk) throw e; }
         if (info && info.allowed === false) { Util.toast(info.message || 'Download tidak tersedia untuk lagu ini.'); return; }
         if (info && !info.url) throw new Error(info.message || 'Server menolak');
       }
@@ -6828,10 +6846,10 @@ body.rm-on .rm{padding-bottom:2rem!important}
     const arr = await r.json(); return (Array.isArray(arr) ? arr : []).map(pick).find(Boolean) || { found: false };
   }
   async function lyFetch(title, artist, duration) {
-    if (S.fnOk !== false) {
+    if (fnOn()) {
       try {
         const r = await fetch(API + '?' + new URLSearchParams({ lyrics: 1, title, artist: artist || '', duration: duration || '' }), { signal: tmo(15000) });
-        if ((r.headers.get('content-type') || '').includes('json')) { const d = await r.json(); if (r.ok) return d; } else S.fnOk = false;
+        if ((r.headers.get('content-type') || '').includes('json')) { const d = await r.json(); if (r.ok) return d; } else if (fnGone(r)) fnDown();
       } catch (e) { /* cadangan langsung */ }
     }
     return lyDirect(title, artist, duration);
