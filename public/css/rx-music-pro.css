@@ -203,6 +203,11 @@ html:root body.rx-music-view .tool-panel{background:none!important;border:0!impo
 html:root body.rx-music-view .tool-panel::before,html:root body.rx-music-view .tool-panel::after{display:none!important}
 html:root body.rx-music-view #tool-detail-page{padding-top:.6rem}
 html:root body.rx-music-view .rx-moon{opacity:.16!important;transition:opacity .5s ease}
+html:root body:has(#tool-detail-page.active .rm) .tool-detail-header{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;border:0!important;white-space:nowrap!important}
+html:root body:has(#tool-detail-page.active .rm) .tool-panel{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0!important}
+html:root body:has(#tool-detail-page.active .rm) .tool-panel::before,html:root body:has(#tool-detail-page.active .rm) .tool-panel::after{display:none!important}
+html:root body:has(#tool-detail-page.active .rm) #tool-detail-page{padding-top:.6rem}
+html:root body:has(#tool-detail-page.active .rm) .rx-moon{opacity:.16!important;transition:opacity .5s ease}
 @media (min-width:1100px){html:root body .rm .rm-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
 html:root body .rm .rm-hero-cv{width:8rem!important;height:8rem!important}}
 @media (prefers-reduced-motion:reduce){html:root body .rm-v.rm-enter>*,html:root body .rm .rm-skel{animation:none!important}
