@@ -1,6 +1,7 @@
 // Satu fungsi Vercel untuk SEMUA endpoint backend (/api/snifox, /api/tiktok, /api/katalog/manga, /api/qris/charge, dst.).
 // Satu fungsi = tidak kena batas jumlah fungsi paket Hobby. Logika tiap endpoint ada di server/handlers/.
 import { resolveHandler } from '../server/router.mjs';
+import { sendResponse } from '../server/lib/send.mjs';
 
 const MAX_BODY = 4.5 * 1024 * 1024; // batas body fungsi Vercel
 
@@ -25,9 +26,7 @@ export default async function handler(req, res) {
     const request = new Request(url, { method: req.method, headers, body: hasBody ? await readBody(req) : undefined });
 
     const response = await fn(request, {});
-    res.statusCode = response.status;
-    response.headers.forEach((v, k) => res.setHeader(k, v));
-    res.end(Buffer.from(await response.arrayBuffer()));
+    await sendResponse(req, res, response);
   } catch (e) {
     console.error('[api]', e);
     if (!res.headersSent) send(res, e.status || 500, { error: e.status === 413 ? 'Ukuran data terlalu besar.' : 'kesalahan server' });
