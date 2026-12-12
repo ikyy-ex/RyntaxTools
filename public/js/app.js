@@ -5384,14 +5384,15 @@ const RM = (() => {
   /* Pemulihan otomatis: bila aliran lagu putus/macet di tengah jalan, muat ulang sumber yang sama lalu lanjut dari detik terakhir (tanpa lompat ke awal) */
   let healN = 0, healAt = 0, stallT = 0;
   function heal(why) {
-    if (!wantPlay || !audio.getAttribute('src') || audio.ended || healN >= 4) return false;
+    if (!wantPlay || !audio.getAttribute('src') || audio.ended || healN >= 6) return false;
     const pos = audio.currentTime || 0; if (pos < 1) return false;
+    if (navigator.onLine === false) { waitNet = seq; clearTimeout(stallT); S.resumeAt = pos; S.loading = true; S.err = ''; emit('state'); return true; } /* offline: tunggu koneksi kembali, lanjut dari detik yang sama */
     healN++; healAt = pos; clearTimeout(stallT); S.resumeAt = pos; S.loading = true; S.err = ''; emit('state');
     const my = seq; ui = Math.max(0, ui - 1);
-    setTimeout(() => { if (my === seq && wantPlay) tryNext(my); }, 250 * healN);
+    setTimeout(() => { if (my === seq && wantPlay) tryNext(my); }, Math.min(2500, 250 * healN * healN));
     return true;
   }
-  function armStall() { clearTimeout(stallT); stallT = setTimeout(() => { if (wantPlay && !audio.paused && audio.readyState < 3) heal('stall'); }, 7000); }
+  function armStall() { clearTimeout(stallT); stallT = setTimeout(() => { if (wantPlay && !audio.paused && audio.readyState < 3) heal('stall'); }, NET.slow() ? 9000 : 5000); } /* jaringan lambat diberi waktu lebih lama sebelum sambungan diulang */
   function freeObj() { if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) { /* abaikan */ } objUrl = ''; } }
   const subs = new Set(); function emit(kind) { subs.forEach(f => { try { f(kind); } catch (e) { console.error('[Ryntax Music]', e); } }); }
   const cur = () => S.queue[S.idx] || null;
@@ -5399,6 +5400,138 @@ const RM = (() => {
   function saveState() { lastSave = Date.now(); store.set(K.state, { queue: S.queue.slice(0, 300).map(t => Object.assign(clean(t), { qid: t.qid, man: t.man ? 1 : 0 })), idx: S.idx, shuffle: S.shuffle, order: S.order, repeat: S.repeat, vol: S.vol, ctx: S.ctx, pos: audio.src ? audio.currentTime || 0 : S.resumeAt }); }
   const dur = () => (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : ((cur() && cur().duration) || 0);
   const sid = t => t.id.slice(3);
+/* ---------- Jaringan, pengunduh berpotongan (HTTP Range), preload lagu berikutnya ---------- */
+  const NET = (() => {
+    let bps = 0; /* kecepatan unduhan (byte/dtk), rata-rata bergerak dari potongan yang benar-benar selesai */
+    const c = () => { try { return navigator.connection || {}; } catch (e) { return {}; } };
+    const weak = () => { const k = c(); return !!(PF.saver || k.saveData || /^(slow-2g|2g|3g)$/.test(k.effectiveType || '')); };
+    return {
+      note(bytes, ms) { if (bytes < 32768 || ms < 30) return; const v = bytes / (ms / 1000); bps = bps ? bps * .6 + v * .4 : v; },
+      kbps: () => Math.round(bps * 8 / 1000),
+      slow: () => weak() || (bps > 0 && bps * 8 < 400000),
+      good: () => navigator.onLine !== false && !weak() && (bps === 0 || bps * 8 >= 800000)
+    };
+  })();
+  const CH = 1536 * 1024;
+  const abortErr = () => Object.assign(new Error('Dibatalkan'), { name: 'AbortError' });
+  const sleep = (ms, sig) => new Promise((ok, no) => { const t = setTimeout(ok, ms); if (sig) sig.addEventListener('abort', () => { clearTimeout(t); no(abortErr()); }, { once: true }); });
+  const waitOnline = (sig, maxMs = 300000) => new Promise((ok, no) => {
+    if (navigator.onLine !== false) return ok();
+    let t = 0; const done = f => v => { clearTimeout(t); window.removeEventListener('online', onl); f(v); }, onl = done(ok);
+    t = setTimeout(done(no).bind(null, new Error('Koneksi tidak kembali')), maxMs); window.addEventListener('online', onl);
+    if (sig) sig.addEventListener('abort', () => done(no)(abortErr()), { once: true });
+  });
+  /* Satu potongan: diulang otomatis (backoff + jitter) untuk galat jaringan/5xx/429; menunggu sampai online bila koneksi putus. */
+  async function fetchPart(url, from, sig, o) {
+    let err;
+    for (let k = 0; k < (o.tries || 6); k++) {
+      if (sig && sig.aborted) throw abortErr();
+      const ctl = new AbortController(), onAb = () => ctl.abort(); if (sig) sig.addEventListener('abort', onAb, { once: true });
+      let timer = 0;
+      try {
+        await waitOnline(sig);
+        const t0 = performance.now(); timer = setTimeout(() => ctl.abort(), 25000 + k * 5000);
+        const r = await fetch(url, { headers: { Range: 'bytes=' + from + '-' + (from + CH - 1) }, signal: ctl.signal });
+        if (r.status === 200) { try { await r.body.cancel(); } catch (e) { /* abaikan */ } throw Object.assign(new Error('Sumber tanpa dukungan Range'), { code: 'NORANGE' }); }
+        if (r.status !== 206) { try { await r.body.cancel(); } catch (e) { /* abaikan */ } throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); }
+        const cr = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(r.headers.get('content-range') || '');
+        if (!cr || +cr[1] !== from || cr[3] === '*') throw Object.assign(new Error('Content-Range tidak dikenali'), { code: 'NORANGE' });
+        const buf = await r.arrayBuffer();
+        if (buf.byteLength !== +cr[2] - +cr[1] + 1) throw new Error('Potongan terpotong');
+        NET.note(buf.byteLength, performance.now() - t0);
+        return { buf, end: +cr[2], total: +cr[3], type: (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase(), etag: r.headers.get('etag') || '', url: r.url };
+      } catch (e) {
+        if (sig && sig.aborted) throw abortErr();
+        if (e.code === 'NORANGE') throw e;
+        if (e instanceof TypeError && o.cross && from === 0) throw Object.assign(e, { code: 'NORANGE' }); /* lintas-origin tanpa izin header Range (CORS) */
+        if (e.status && e.status < 500 && e.status !== 429 && e.status !== 408) throw e;
+        err = e; if (k < (o.tries || 6) - 1) await sleep(Math.min(8000, 700 * 2 ** k) + Math.random() * 300, sig);
+      } finally { clearTimeout(timer); if (sig) sig.removeEventListener('abort', onAb); }
+    }
+    throw err || new Error('Gagal mengunduh');
+  }
+  /* Potongan yang sudah selesai disimpan di Cache API supaya unduhan bisa DILANJUTKAN (koneksi putus, aplikasi ditutup) */
+  function partStore(key) {
+    const base = location.origin + '/__rxdl/' + encodeURIComponent(key) + '/', open = () => caches.open('ryntax-music-dl');
+    return {
+      async load() {
+        const c = await open(), ks = (await c.keys()).filter(r => r.url.startsWith(base)).map(r => ({ r, s: +r.url.slice(base.length) })).sort((a, b) => a.s - b.s);
+        const out = { parts: [], next: 0, total: 0, type: '', etag: '' };
+        for (const k of ks) {
+          if (k.s !== out.next) break; const res = await c.match(k.r); if (!res) break; const b = await res.blob();
+          out.parts.push(b); out.next += b.size; out.total = +res.headers.get('x-total') || out.total; out.type = res.headers.get('x-type') || out.type; out.etag = res.headers.get('x-etag') || out.etag;
+        }
+        return out;
+      },
+      async add(start, blob, m) { const c = await open(); await c.put(base + start, new Response(blob, { headers: { 'x-total': String(m.total), 'x-type': m.type, 'x-etag': m.etag, 'x-at': String(Date.now()) } })); },
+      async clear() { const c = await open(); for (const r of await c.keys()) if (r.url.startsWith(base)) await c.delete(r); }
+    };
+  }
+  /* Unduh seluruh berkas per potongan. o: { sig, cross, store, onp, tries, maxBytes, audioOnly } -> { blob, type, url, total } */
+  async function rangedGet(url, o = {}) {
+    const sig = o.sig, parts = []; let from = 0, total = 0, type = '', etag = '', rurl = url;
+    const store = o.store || null, fresh = async () => { parts.length = 0; from = 0; total = 0; if (store) await store.clear().catch(() => { }); };
+    if (store) { try { const s0 = await store.load(); if (s0.parts.length && s0.total) { parts.push(...s0.parts); from = s0.next; total = s0.total; type = s0.type; etag = s0.etag; if (o.onp) o.onp(Math.min(99, from / total * 100)); } } catch (e) { /* tanpa simpanan */ } }
+    let resets = 0;
+    try {
+      while (!total || from < total) {
+        const p = await fetchPart(url, from, sig, o);
+        if (total && p.total !== total || (from > 0 && etag && p.etag && p.etag !== etag)) { if (++resets > 2) throw new Error('Berkas di sumber terus berubah'); await fresh(); continue; } /* berkas di sumber berubah: mulai dari awal */
+        if (from === 0) {
+          total = p.total; type = p.type; etag = p.etag; rurl = p.url;
+          if (o.audioOnly && !(/^audio\//.test(type) || type === 'application/octet-stream')) throw new Error('Respons bukan file audio');
+          if (o.maxBytes && total > o.maxBytes) throw Object.assign(new Error('Berkas terlalu besar'), { code: 'BIG' });
+        }
+        const b = new Blob([p.buf]); parts.push(b);
+        if (store) await store.add(from, b, { total, type, etag }).catch(() => { }); /* disimpan dulu: bila putus, bagian ini aman */
+        from = p.end + 1; if (o.onp) o.onp(Math.min(99, from / total * 100));
+      }
+    } catch (e) { e.progressed = from > 0; e.pct = total ? Math.floor(from / total * 100) : 0; throw e; }
+    if (store) await store.clear().catch(() => { });
+    return { blob: new Blob(parts, { type: type || 'application/octet-stream' }), type, url: rurl, total };
+  }
+  /* Preload: lagu Koleksi Ryntax (Drive) berikutnya diunduh utuh ke memori saat lagu sekarang sudah aman, lalu diputar dari memori = mulai instan & tanpa putus */
+  const PRE = (() => {
+    const done = new Map(); let job = null;
+    const cancel = () => { if (job) { job.ac.abort(); job = null; } };
+    return {
+      get: id => done.get(id) || null,
+      cancel,
+      warm(t) {
+        if (!t || done.has(t.id) || (job && job.id === t.id)) return;
+        if (t.src !== 'drive' || OFF.has(t.id) || S.fnOk === false || !window.fetch || !NET.good()) return;
+        cancel(); const me = { id: t.id, ac: new AbortController() }; job = me;
+        rangedGet(API + '?stream=' + encodeURIComponent(t.id) + '&quality=' + qEff(), { sig: me.ac.signal, tries: 3, maxBytes: 30 * 1048576, audioOnly: true })
+          .then(r => { if (job === me) job = null; if (r && r.blob.size) { done.set(t.id, r.blob); while (done.size > 2) done.delete(done.keys().next().value); } })
+          .catch(() => { if (job === me) job = null; });
+      }
+    };
+  })();
+  const bufAhead = () => { try { const b = audio.buffered, c = audio.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= c + .3 && b.end(i) >= c) return b.end(i) - c; } catch (e) { /* abaikan */ } return 0; };
+  let preSeq = -1, waitNet = -1, rtN = 0, rtSeq = -1, lastWarm = 0;
+  function preMaybe() {
+    if (preSeq === seq || !wantPlay || audio.paused || S.repeat === 2) return;
+    if (audio.currentTime < 5 || (bufAhead() < 15 && audio.currentTime < 25)) return; /* lagu sekarang diutamakan: tunggu buffer aman */
+    preSeq = seq; PRE.warm(S.queue[S.idx + 1]);
+  }
+  /* Pemanasan backend: bangunkan fungsi serverless + token Google + daftar lagu Drive supaya lagu pertama langsung mulai */
+  function warmApi() {
+    if (S.fnOk === false || location.protocol === 'file:' || Date.now() - lastWarm < 240000) return; lastWarm = Date.now();
+    try { fetch(API + '?ping=1', { cache: 'no-store' }).catch(() => { }); } catch (e) { /* abaikan */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { if (V.root && V.root.isConnected) warmApi(); } catch (e) { /* belum siap */ } } });
+  window.addEventListener('online', () => {
+    if (waitNet === seq && wantPlay) { waitNet = -1; const my = seq; ui = Math.max(0, ui - 1); S.loading = true; emit('state'); tryNext(my); } /* koneksi kembali: lanjut dari detik terakhir */
+  });
+  function sameRetry() {
+    if (rtSeq !== seq) { rtSeq = seq; rtN = 0; }
+    const src = audio.getAttribute('src') || ''; if (!src || /^blob:/.test(src)) return false;
+    if (navigator.onLine === false) { waitNet = seq; S.resumeAt = audio.currentTime || S.resumeAt; S.loading = true; emit('state'); return true; }
+    if (rtN >= 2) return false;
+    rtN++; const my = seq; ui = Math.max(0, ui - 1); S.loading = true; emit('state');
+    setTimeout(() => { if (my === seq && wantPlay) tryNext(my); }, 500 * rtN * rtN);
+    return true;
+  }
   function streamUrls(t) {
     const out = [];
     if (S.fnOk !== false) out.push(API + '?stream=' + encodeURIComponent(t.id) + '&quality=' + qEff());
@@ -5421,12 +5554,13 @@ const RM = (() => {
     const my = ++seq; S.idx = i; S.err = ''; S.loading = true; S.playing = false; S.resumeAt = resumeAt || 0;
     audio.pause(); freeObj(); urls = streamUrls(t); ui = 0; corsTried = false; noCors = false; healN = 0; clearTimeout(stallT);
     try { audio.volume = S.muted ? audio.volume : S.vol * (PF.fade > 0 ? .02 : 1); } catch (e) { /* abaikan */ }
-    L.addRecent(t); media(t); saveState(); emit('track');
+    L.addRecent(t); media(t); saveState(); emit('track'); PRE.cancel();
+    if (!OFF.has(t.id)) { const pb = PRE.get(t.id); if (pb) { try { objUrl = URL.createObjectURL(pb); urls = [objUrl].concat(urls); } catch (e) { objUrl = ''; } } } /* sudah dipreload: putar dari memori, mulai instan */
     if (OFF.has(t.id)) { OFF.url(t.id).then(u => { if (my !== seq) { URL.revokeObjectURL(u); return; } objUrl = u; urls = [u].concat(urls); tryNext(my); }).catch(() => tryNext(my)); return; }
-    if (navigator.onLine === false) urls = [];
+    if (navigator.onLine === false) urls = objUrl ? [objUrl] : [];
     tryNext(my);
   }
-  audio.addEventListener('playing', () => { failN = 0; eqAttach(); clearTimeout(loadTimer); clearTimeout(stallT); S.playing = true; S.loading = false; S.err = ''; emit('state'); });
+  audio.addEventListener('playing', () => { failN = 0; rtN = 0; eqAttach(); clearTimeout(loadTimer); clearTimeout(stallT); S.playing = true; S.loading = false; S.err = ''; emit('state'); });
   audio.addEventListener('pause', () => {
     S.playing = false; emit('state'); saveState();
     /* layar HP mati: sistem kadang menjeda audio WebView; lanjutkan hanya jika jedanya terjadi tepat setelah layar/aplikasi disembunyikan */
@@ -5437,11 +5571,12 @@ const RM = (() => {
   audio.addEventListener('canplay', () => { clearTimeout(loadTimer); if (S.loading && audio.paused) { S.loading = false; emit('state'); } });
   audio.addEventListener('loadedmetadata', () => { if (S.resumeAt > 1 && S.resumeAt < dur() - 2) { try { audio.currentTime = S.resumeAt; } catch (e) { /* abaikan */ } } S.resumeAt = 0; emit('time'); });
   audio.addEventListener('durationchange', () => emit('time'));
-  audio.addEventListener('timeupdate', () => { emit('time'); if (healN && audio.currentTime - healAt > 30) healN = 0; if (Date.now() - lastSave > 5000) saveState(); posState(); if (PF.fade > 0 || SL.end) applyVol(); sleepTick(); });
+  audio.addEventListener('timeupdate', () => { emit('time'); if (healN && audio.currentTime - healAt > 30) healN = 0; if (Date.now() - lastSave > 5000) saveState(); posState(); if (PF.fade > 0 || SL.end) applyVol(); sleepTick(); preMaybe(); });
   audio.addEventListener('volumechange', () => emit('vol'));
   audio.addEventListener('error', () => {
     if (!audio.getAttribute('src')) return;
     if (heal('error')) return;
+    if (sameRetry()) return; /* ulangi alamat yang sama (2x, jeda bertahap) sebelum pindah sumber / lewati lagu */
     if (audio.crossOrigin === 'anonymous' && PF.eq && !EQ.ctx && !corsTried) { corsTried = true; noCors = true; ui = Math.max(0, ui - 1); Util.toast('Equalizer belum bisa dipakai di lagu ini'); }
     tryNext(seq);
   });
@@ -5654,15 +5789,29 @@ const RM = (() => {
   const DL = new Map();
   const EXT = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/flac': 'flac', 'audio/x-flac': 'flac', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'audio/aiff': 'aiff', 'audio/x-aiff': 'aiff', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac' };
   const fname = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'lagu';
-  async function grab(url, onp) {
-    const r = await fetch(url, { signal: tmo(600000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-    if (!/^audio\//.test(type) && type !== 'application/octet-stream') throw new Error('Respons bukan file audio');
-    const total = +r.headers.get('content-length') || 0;
-    if (!r.body || !r.body.getReader) { const b = await r.blob(); onp(100); return { blob: b, type, url: r.url }; }
-    const rd = r.body.getReader(), parts = []; let got = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(total ? Math.min(99, got / total * 100) : -got); }
-    onp(100); return { blob: new Blob(parts, { type: type || 'application/octet-stream' }), type, url: r.url };
+  /* Unduh berkas lagu. Utama: per potongan (HTTP Range) dengan auto-retry dan DILANJUTKAN dari potongan terakhir bila putus;
+     bila sumber tidak mendukung Range, dipakai cara lama (satu aliran) dengan pengulangan otomatis. */
+  async function grab(url, onp, key) {
+    const cross = new URL(url, location.href).origin !== location.origin;
+    let store = null; try { if (key && window.caches) store = partStore(key); } catch (e) { store = null; }
+    try { return await rangedGet(url, { cross, store, onp, audioOnly: true }); }
+    catch (e) { if (e.code !== 'NORANGE') { e.resumable = !!store && e.name !== 'AbortError' && !/bukan file audio/.test(e.message); throw e; } }
+    for (let k = 0; ; k++) {
+      try {
+        const r = await fetch(url, { signal: tmo(600000) }); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+        const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (!/^audio\//.test(type) && type !== 'application/octet-stream') throw Object.assign(new Error('Respons bukan file audio'), { fatal: true });
+        const total = +r.headers.get('content-length') || 0;
+        if (!r.body || !r.body.getReader) { const b = await r.blob(); onp(100); return { blob: b, type, url: r.url }; }
+        const rd = r.body.getReader(), parts = []; let got = 0;
+        for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(total ? Math.min(99, got / total * 100) : -got); }
+        if (total && got < total) throw new Error('Unduhan terpotong');
+        onp(100); return { blob: new Blob(parts, { type: type || 'application/octet-stream' }), type, url: r.url };
+      } catch (e) {
+        if (k >= 2 || e.fatal || e.name === 'AbortError' || (e.status && e.status < 500 && e.status !== 429)) throw e;
+        await sleep(800 * 2 ** k); await waitOnline().catch(() => { });
+      }
+    }
   }
   const MIME_BY_EXT = { mp3: 'audio/mpeg', flac: 'audio/flac', wav: 'audio/wav', aiff: 'audio/aiff', aif: 'audio/aiff', ogg: 'audio/ogg', oga: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac' };
   async function download(t) {
@@ -5687,8 +5836,8 @@ const RM = (() => {
       }
       if (!info) { if (t.src !== 'audius') throw new Error('Backend download belum aktif'); info = { allowed: true, url: auBase + '/v1/tracks/' + encodeURIComponent(sid(t)) + '/download?app_name=' + APP, filename: fname(t.title + ' - ' + t.artist) }; }
       let res;
-      try { res = await grab(info.url, onp); }
-      catch (e) { if (!S.fnOk) throw e; res = await grab(API + '?download=' + encodeURIComponent(t.id) + '&proxy=1', onp); }
+      try { res = await grab(info.url, onp, t.id); }
+      catch (e) { if (!S.fnOk || e.progressed || e.name === 'AbortError') throw e; res = await grab(API + '?download=' + encodeURIComponent(t.id) + '&proxy=1', onp, t.id); } /* sudah ada kemajuan = lanjutkan lewat tombol unduh lagi, bukan ganti sumber */
       const ext = EXT[res.type] || ((String(res.url || '').split('?')[0].match(/\.(mp3|flac|wav|aiff?|ogg|oga|m4a|aac)$/i) || [])[1] || '').toLowerCase();
       const mime = /^audio\//.test(res.type) ? res.type : (MIME_BY_EXT[ext] || 'audio/mpeg');
       const blob = new Blob([res.blob], { type: mime });
@@ -5698,7 +5847,8 @@ const RM = (() => {
       if (!NATIVE() || !saved) dlBlob(blob, name); /* di browser: file juga diunduh; di APK: disimpan di dalam aplikasi */
       Util.toast(saved ? 'Tersimpan offline: ' + t.title : 'Download selesai: ' + t.title + ' (gagal simpan offline: ' + why + ')');
     } catch (e) {
-      if (info && info.url && !NATIVE()) { Util.toast('Browser memblokir unduhan langsung. Membuka file asli di tab baru...'); window.open(info.url, '_blank', 'noopener'); }
+      if (e && e.resumable) Util.toast('Unduhan terputus' + (e.pct ? ' di ' + e.pct + '%' : '') + '. Tekan unduh lagi untuk melanjutkan dari bagian yang sudah tersimpan.');
+      else if (info && info.url && !NATIVE()) { Util.toast('Browser memblokir unduhan langsung. Membuka file asli di tab baru...'); window.open(info.url, '_blank', 'noopener'); }
       else Util.toast('Download gagal: ' + (e && e.message ? e.message : 'coba lagi'));
     } finally { DL.delete(t.id); emit('dl'); }
   }
@@ -6856,7 +7006,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     root.innerHTML = '<div class="rm"><div class="rm-brand"><span class="rm-logo">' + I('note', 24) + '</span><div><span class="rm-title">RYNTAX MUSIC</span><span class="muted text-xs font-bold">Putar lagu, simpan offline</span></div></div>' +
       '<div class="rm-tabs" role="tablist">' + TABS.map(x => '<button type="button" class="chip" role="tab" data-tab="' + x[0] + '">' + I(x[2], 14) + x[1] + '</button>').join('') + '</div>' +
       '<div id="rm-view"></div></div>';
-    V.root = root;
+    V.root = root; warmApi();
     OFF.loaded.then(() => { if (navigator.onLine === false && OFF.size && V.tab === 'home' && V.root === root && root.isConnected) go('offline'); });
     root.addEventListener('submit', async e => {
       const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
