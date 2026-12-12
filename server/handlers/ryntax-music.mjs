@@ -5,9 +5,10 @@
 //   ?stream=au:<id> | ja:<id> | ia:<id> | dr:<id> (Google Drive, Koleksi Ryntax)  -> redirect ke audio stream
 //   ?lyrics=1&title=&artist=&duration=   -> { found, synced, plain, source }
 //   ?download=au:<id> | ja:<id> | ia:<id> -> { allowed, url, filename, message }
-//   ?download=...&proxy=1                -> berkas diteruskan lewat server (bila browser memblokir unduhan langsung)
+//   ?download=...&proxy=1                -> berkas diteruskan lewat server (bila browser memblokir unduhan langsung); mendukung Range (unduhan bisa dilanjutkan)
+//   ?ping=1                              -> pemanasan: siapkan token Google + daftar lagu Drive sebelum lagu pertama diminta
 import { json, fail, wrap, getJson, param, rateLimit, tooMany, CORS, env } from '../lib/util.mjs';
-import { driveSearch, driveStream, driveCover, driveRandom } from '../lib/drive.mjs';
+import { driveSearch, driveStream, driveCover, driveRandom, driveWarm } from '../lib/drive.mjs';
 
 const AU = 'https://api.audius.co', APP = 'RyntaxMusic', IA = 'https://archive.org';
 const GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'Electronic', 'lo-fi': 'Lo-Fi', jazz: 'Jazz', acoustic: 'Acoustic', 'r&b': 'R&B/Soul', classical: 'Classical', ambient: 'Ambient', metal: 'Metal', folk: 'Folk', reggae: 'Reggae', house: 'House', soundtrack: 'Soundtrack', latin: 'Latin' };
@@ -16,6 +17,13 @@ const IA_SUBJ = { pop: 'pop', rock: 'rock', 'hip-hop': 'hip hop', electronic: 'e
 const gkey = s => { s = String(s || '').toLowerCase().trim(); if (/hip|rap/.test(s)) return 'hip-hop'; if (/lo-?fi/.test(s)) return 'lo-fi'; if (/r&b|rnb|soul/.test(s)) return 'r&b'; if (/electro|edm|techno|trance/.test(s)) return 'electronic'; if (/klasik|classic/.test(s)) return 'classical'; if (/akustik|acoustic/.test(s)) return 'acoustic'; return GEN[s] ? s : ''; };
 const isID = p => p.lang === 'id' || p.genre === 'indonesia' || (p.type === 'genre' && /^(lagu\s+)?indonesia$/i.test(String(p.q || '').trim()));
 const ID = /^(au|ja|ia|it|dr):([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/;
+// Pengalihan ke sumber audio. Di-cache singkat oleh browser: tiap potongan Range/seek tidak perlu menanyakan alamat lagi. CORS agar fetch() (preload/unduhan) ikut mengikuti.
+const redir = url => new Response(null, { status: 302, headers: { Location: url, 'Cache-Control': 'private, max-age=600', ...CORS } });
+// fetch dengan batas waktu hanya sampai header tiba (isi file dialirkan tanpa batas waktu tetap)
+async function fetchHdr(url, opt = {}, ms = 15000) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { ...opt, signal: ctl.signal }); } finally { clearTimeout(t); }
+}
 
 const au = async (path, params = {}) => (await getJson(`${AU}/v1${path}?` + new URLSearchParams({ ...params, app_name: APP }), { timeout: 12000 })).data;
 
@@ -209,6 +217,11 @@ export default wrap(async req => {
     const m = /^dr:([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/.exec(cover); if (!m) return fail('ID sampul tidak valid.', 400);
     try { const c = await driveCover(m[1]); return c || fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Sampul tidak tersedia.', 502); }
   }
+  if (param(req, 'ping')) {
+    // pemanasan: bangunkan fungsi serverless, ambil token Google & daftar lagu Drive lebih dulu
+    let drive = 'off'; try { drive = (await driveWarm()) ? 'ok' : 'off'; } catch (e) { drive = 'error'; }
+    return json({ ok: true, drive }, 200, { 'Cache-Control': 'no-store' });
+  }
   if (param(req, 'random')) {
     // ?random=1&limit=40&exclude=dr:a,dr:b -> { results:[track], total, via } : lagu acak dari SELURUH folder Drive (untuk lanjutan antrean/autoplay)
     const ex = param(req, 'exclude').split(',').map(s => s.trim()).filter(s => /^dr:[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/.test(s)).slice(0, 150);
@@ -226,10 +239,10 @@ export default wrap(async req => {
   if (stream) {
     const m = ID.exec(stream); if (!m) return fail('ID lagu tidak valid.', 400);
     if (m[1] === 'dr') { try { const d = await driveStream(m[2], req); return d ? d.res : fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Audio Drive tidak tersedia: ' + e.message, 502); } }
-    if (m[1] === 'it') { try { return Response.redirect((await itunesFile(m[2])).url, 302); } catch (e) { return fail('Preview tidak tersedia: ' + e.message, 404); } }
-    if (m[1] === 'au') return Response.redirect(`${AU}/v1/tracks/${m[2]}/stream?app_name=${APP}`, 302);
-    if (m[1] === 'ja') { try { return Response.redirect((await jaFile(m[2], param(req, 'quality') === 'low' ? 'mp31' : 'mp32')).url, 302); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); } }
-    try { return Response.redirect((await iaFile(m[2])).url, 302); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); }
+    if (m[1] === 'it') { try { return redir((await itunesFile(m[2])).url); } catch (e) { return fail('Preview tidak tersedia: ' + e.message, 404); } }
+    if (m[1] === 'au') return redir(`${AU}/v1/tracks/${m[2]}/stream?app_name=${APP}`);
+    if (m[1] === 'ja') { try { return redir((await jaFile(m[2], param(req, 'quality') === 'low' ? 'mp31' : 'mp32')).url); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); } }
+    try { return redir((await iaFile(m[2])).url); } catch (e) { return fail('Audio tidak ditemukan: ' + e.message, 404); }
   }
   if (dl) {
     const m = ID.exec(dl); if (!m) return fail('ID lagu tidak valid.', 400);
@@ -254,9 +267,16 @@ export default wrap(async req => {
     }
     filename = filename.replace(/[\\/:*?"<>|]+/g, ' ').trim();
     if (!param(req, 'proxy')) return json({ allowed: true, url, filename });
-    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(60000) });
-    if (!r.ok) return fail('Sumber unduhan gagal (HTTP ' + r.status + ').', 502);
-    return new Response(r.body, { headers: { 'Content-Type': r.headers.get('content-type') || 'audio/mpeg', 'Cache-Control': 'no-store', ...CORS } });
+    // Range diteruskan ke sumber: unduhan bisa dipotong-potong dan dilanjutkan dari byte terakhir bila koneksi terputus
+    const rg = req.headers.get('range'), ifr = req.headers.get('if-range');
+    let r;
+    try { r = await fetchHdr(url, { redirect: 'follow', headers: { ...(rg ? { Range: rg } : {}), ...(ifr ? { 'If-Range': ifr } : {}) } }, 20000); }
+    catch (e) { return fail('Sumber unduhan tidak dapat dihubungi.', 502); }
+    if (r.status === 416) return new Response(null, { status: 416, headers: { 'Content-Range': r.headers.get('content-range') || 'bytes */*', ...CORS } });
+    if (!r.ok && r.status !== 206) return fail('Sumber unduhan gagal (HTTP ' + r.status + ').', 502);
+    const h = { 'Content-Type': r.headers.get('content-type') || 'audio/mpeg', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges, ETag', ...CORS };
+    for (const k of ['content-length', 'content-range', 'etag']) if (r.headers.get(k)) h[k] = r.headers.get(k);
+    return new Response(r.body, { status: r.status === 206 ? 206 : 200, headers: h });
   }
   const type = param(req, 'type'), q = param(req, 'q').trim().slice(0, 80), trending = param(req, 'trending');
   if (!trending && !q) return fail('Parameter q wajib.', 400);
