@@ -19,7 +19,7 @@
   document.documentElement.classList.add('dark');
 
   /* ---------- Logo RYNTAX (img/logo-mark.png: putih, latar transparan) ---------- */
-  const LOGO = '<img class="rx-logo" src="img/logo-mark.png?v=20261205-lg1" alt="" draggable="false" decoding="async">';
+  const LOGO = '<img class="rx-logo" src="img/logo-mark.png?v=20261211-lg2" alt="" draggable="false" decoding="async">';
 
   /* ---------- Navigasi ---------- */
   function leaveMusic() {
@@ -228,7 +228,7 @@
     side.innerHTML =
       '<div class="rx-sb-brand">' + LOGO + '<b>RYNTAX Tools</b><small>Explore • Create • Play</small></div>' +
       it('home', 'fas fa-house', 'Beranda') + it('ai', 'fas fa-wand-magic-sparkles', 'Tools AI') + it('games', 'fas fa-gamepad', 'Games') +
-      it('music', 'fas fa-music', 'RYNTAX Music') + it('profile', 'fas fa-user', 'Profil') + it('koin', 'fas fa-circle-dollar-to-slot', 'Koin') +
+      it('music', 'fas fa-music', 'RYNTAX Music') + it('chat', 'fas fa-comments', 'Chat') + it('koin', 'fas fa-circle-dollar-to-slot', 'Koin') +
       it('settings', 'fas fa-gear', 'Pengaturan') + it('help', 'fas fa-circle-question', 'Bantuan') +
       '<div class="rx-sb-sp"></div>' +
       '<div class="rx-sb-prem"><i class="fas fa-crown"></i><b>RYNTAX Premium</b><p>Dapatkan fitur eksklusif dan pengalaman terbaik!</p><button type="button" class="rx-cta" data-rx="shop">Upgrade Sekarang</button></div>';
