@@ -6,8 +6,8 @@
    Jalur 1 butuh tabel game_invites (lihat SQL-GAME-INVITE.sql); jalur 2 tidak butuh akun sama sekali. */
 (function () {
   'use strict';
-  var GAMES = { chess: 'Catur Online', ludo: 'Ludo', snake: 'Ular Tangga', mono: 'Monopoli GO', uno: 'UNO', billiard: 'Biliar 3D' };
-  var OPEN = { billiard: 'biliar-3d' };           /* kunci Arcade.open untuk game dari games-baru.js */
+  var GAMES = { chess: 'Catur Online', ludo: 'Ludo', snake: 'Ular Tangga', mono: 'Monopoli GO', uno: 'UNO', billiard: 'Biliar 3D', worm: 'Worm Zone' };
+  var OPEN = { billiard: 'biliar-3d', worm: 'ryntax-worm-arena' };           /* kunci Arcade.open untuk game dari games-baru.js */
   var SEL = '.arc,.bl3d,.uno-portal,.uno,[data-r="menu"]';
   var TTL = 10 * 60000;                             /* undangan kedaluwarsa setelah 10 menit */
   var COOLDOWN = 20000;                             /* jeda kirim ulang ke teman yang sama */
@@ -115,7 +115,7 @@
   /* ---------- panel: 2 tab ---------- */
   function shareText() {
     var g = room ? GAMES[room.game] || 'game' : 'game';
-    return 'Ayo main ' + g + ' bareng di RyntaxTools! Buka menu Game → ' + g + ' → Gabung dengan Kode, lalu masukkan kode: ' + (room && room.code);
+    return 'Ayo main ' + g + ' bareng di RyntaxTools! Buka menu Game → ' + g + (room && room.game === 'worm' ? ' → Private Room → Gabung dengan Kode' : ' → Gabung dengan Kode') + ', lalu masukkan kode: ' + (room && room.code);
   }
   async function copyText(t) {
     try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (e) { }
@@ -239,10 +239,16 @@
   function join(game, code) {
     var key = OPEN[game] || game;
     code = String(code || '').toUpperCase();
+    if (game === 'worm') window.RYNTAX_WORM = null;
     try { if (typeof window.RTX_openGame === 'function') window.RTX_openGame(key); else { say('Game belum siap. Buka menu Game lalu Gabung dengan Kode, masukkan kode: ' + code); return; } } catch (e) { say('Gagal membuka game. Masukkan kode ' + code + ' lewat menu Gabung dengan Kode.'); return; }
     var t0 = Date.now(), clicked = 0, done = false;
     var tm = setInterval(function () {
       if (done) return;
+      if (game === 'worm') {   /* WORM ZONE: tunggu menu game siap lalu masuk Private Room lewat API game */
+        if (window.RYNTAX_WORM && window.RYNTAX_WORM.join) { done = true; clearInterval(tm); setTimeout(function () { try { window.RYNTAX_WORM.join(code); } catch (e) { say('Belum bisa masuk otomatis. Buka Private Room lalu masukkan kode: ' + code); } }, 200); return; }
+        if (Date.now() - t0 > 15000) { clearInterval(tm); say('Belum bisa masuk otomatis. Buka WORM ZONE > Private Room lalu masukkan kode: ' + code); }
+        return;
+      }
       if (Date.now() - t0 > 15000) { clearInterval(tm); say('Belum bisa masuk otomatis. Buka Gabung dengan Kode lalu masukkan kode: ' + code); return; }
       /* UNO & Biliar: input kode + tombol Gabung ada di menu awal */
       var ci = findIn('[data-r="code"]'), cj = findIn('[data-r="join"]');
@@ -266,7 +272,8 @@
     }
     return false;
   }
-  function inGame() { return !!document.querySelector(SEL + ',.rx-land'); }
+  function wormRoom() { return window.RYNTAX_WORM_ROOM || ''; }   /* kode Private Room WORM ZONE yang sedang aktif */
+  function inGame() { return !!document.querySelector(SEL + ',.rx-land') || !!wormRoom(); }
   function gameRoot() { return document.querySelector('.rx-land') || document.querySelector('.uno-portal') || document.querySelector('.bl3d') || document.getElementById('tool-dynamic-content') || document.body; }
   /* UNO & Biliar: sisipkan tombol "Undang Teman" langsung di lobi (sama seperti Catur/Ludo/Ular Tangga/Monopoli) */
   function inlineBtn(root) {
@@ -284,9 +291,10 @@
   function sync() {
     mk(); place();
     var root = gameRoot();
-    var shown = !!(room && room.code && lobbyOpen(root, room.code)); /* tombol hanya ada selama kode room masih tampil di lobi */
+    var worm = !!(room && room.game === 'worm');
+    var shown = worm ? wormRoom() === room.code : !!(room && room.code && lobbyOpen(root, room.code)); /* tombol hanya ada selama kode room masih tampil di lobi */
     if (shown) inlineBtn(root);
-    var inline = !!(root.querySelector && root.querySelector('[data-a="invite"]'));
+    var inline = worm || !!(root.querySelector && root.querySelector('[data-a="invite"]'));
     var on = !!(room && room.code && inGame() && shown && !inline);       /* tidak lagi butuh login: tab "Pakai Kode" selalu bisa dipakai */
     ui.btn.classList.toggle('on', on);
     if (mroom && (!room || !shown) && ui.modal) closeModal();   /* lobi sudah ditutup / game dimulai */

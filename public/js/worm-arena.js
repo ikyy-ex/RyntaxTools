@@ -16,6 +16,7 @@
   const CFG = {
     WORLD_R: 5200,        // radius arena (px dunia) — 2x lebih lebar dari versi lama
     SLOTS: 32,            // total cacing per arena (pemain + bot)
+    ROOM_SLOTS: 12,       // total cacing di Private Room bila bot pengisi menyala
     MAX_HUMANS: 12,       // maks pemain asli per lobby
     STATIC_FOOD: 2400,    // makanan tetap per arena
     FOOD_CELL: 260,       // ukuran sel grid makanan (px dunia)
@@ -81,6 +82,121 @@
     get(k, d) { try { const v = localStorage.getItem('rx-worm-' + k); return v == null ? d : v; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('rx-worm-' + k, v); } catch (e) { /* */ } }
   };
+
+  /* ---------------- Achievement & Tantangan Harian ----------------
+     Disimpan di perangkat (localStorage). Engine memanggil Ach.ev()/Ach.live()/Ach.life();
+     UI (menu & toast di game) berlangganan lewat Ach.listen(). Metrik:
+       kumulatif : tk kill, tg golden food, tgf peti hadiah, tp power-up, tm pertandingan, tt detik main,
+                   om match online publik, rm match Private Room, mk triple kill, rp rampage
+       rekor     : bs skor terbaik, bl panjang terbaik, bt hidup terlama (detik), bk kill terbanyak 1 nyawa, lvl level offline */
+  const ACH = [
+    { id: 'k1', n: 'Gigitan Pertama', d: 'Kalahkan 1 lawan', m: 'tk', g: 1, p: 10, c: '#f87171', i: 'fa-crosshairs' },
+    { id: 'k2', n: 'Pemburu', d: 'Kalahkan 25 lawan', m: 'tk', g: 25, p: 25, c: '#fb923c', i: 'fa-skull', t: 'Pemburu' },
+    { id: 'k3', n: 'Predator', d: 'Kalahkan 100 lawan', m: 'tk', g: 100, p: 60, c: '#ef4444', i: 'fa-skull-crossbones', t: 'Predator' },
+    { id: 'k4', n: 'Malaikat Maut', d: 'Kalahkan 500 lawan', m: 'tk', g: 500, p: 150, c: '#a855f7', i: 'fa-ghost', t: 'Malaikat Maut' },
+    { id: 'm1', n: 'Triple Kill', d: 'Raih 3 eliminasi beruntun dalam 4 detik', m: 'mk', g: 1, p: 30, c: '#fb923c', i: 'fa-fire' },
+    { id: 'm2', n: 'Rampage!', d: 'Raih 4 eliminasi beruntun', m: 'rp', g: 1, p: 50, c: '#f43f5e', i: 'fa-fire-flame-curved', t: 'Rampage' },
+    { id: 'g1', n: 'Pemburu Emas', d: 'Makan 10 Golden Food', m: 'tg', g: 10, p: 20, c: '#facc15', i: 'fa-coins' },
+    { id: 'g2', n: 'Raja Emas', d: 'Makan 60 Golden Food', m: 'tg', g: 60, p: 60, c: '#fbbf24', i: 'fa-crown', t: 'Raja Emas' },
+    { id: 'f1', n: 'Pemburu Hadiah', d: 'Rebut 3 Peti Hadiah Spesial', m: 'tgf', g: 3, p: 25, c: '#f472b6', i: 'fa-gift' },
+    { id: 'p1', n: 'Si Penyerap', d: 'Ambil 25 power-up', m: 'tp', g: 25, p: 25, c: '#22c55e', i: 'fa-bolt' },
+    { id: 'l1', n: 'Cacing Besar', d: 'Capai panjang 80 dalam sekali main', m: 'bl', g: 80, p: 20, c: '#34d399', i: 'fa-ruler-horizontal' },
+    { id: 'l2', n: 'Naga Raksasa', d: 'Capai panjang 220 dalam sekali main', m: 'bl', g: 220, p: 70, c: '#2dd4bf', i: 'fa-dragon', t: 'Naga Raksasa' },
+    { id: 's1', n: 'Seribu Poin', d: 'Capai skor 1.000 dalam sekali main', m: 'bs', g: 1000, p: 20, c: '#38bdf8', i: 'fa-star' },
+    { id: 's2', n: 'Skor Legendaris', d: 'Capai skor 6.000 dalam sekali main', m: 'bs', g: 6000, p: 80, c: '#60a5fa', i: 'fa-trophy', t: 'Legenda Arena' },
+    { id: 't1', n: 'Penyintas', d: 'Bertahan hidup 2 menit', m: 'bt', g: 120, p: 20, c: '#a3e635', i: 'fa-stopwatch' },
+    { id: 't2', n: 'Tak Terkalahkan', d: 'Bertahan hidup 7 menit', m: 'bt', g: 420, p: 70, c: '#84cc16', i: 'fa-shield-halved', t: 'Tak Terkalahkan' },
+    { id: 'v1', n: 'Veteran', d: 'Mainkan 30 pertandingan', m: 'tm', g: 30, p: 50, c: '#94a3b8', i: 'fa-medal', t: 'Veteran' },
+    { id: 'o1', n: 'Pemain Online', d: 'Selesaikan 5 match online publik', m: 'om', g: 5, p: 40, c: '#60a5fa', i: 'fa-globe' },
+    { id: 'r1', n: 'Sobat Mabar', d: 'Selesaikan 3 match di Private Room', m: 'rm', g: 3, p: 40, c: '#c084fc', i: 'fa-user-group', t: 'Sobat Mabar' },
+    { id: 'lv', n: 'Master Bot', d: 'Capai Level 10 di mode Offline', m: 'lvl', g: 10, p: 100, c: '#fde047', i: 'fa-robot', t: 'Master Bot' }
+  ];
+  const ACH_RANKS = [[0, 'Rekrut'], [60, 'Prajurit'], [160, 'Pemburu'], [320, 'Elite'], [520, 'Master'], [760, 'Legenda']];
+  const CUM = { tk: 1, tg: 1, tgf: 1, tp: 1, tm: 1, tt: 1, om: 1, rm: 1, mk: 1, rp: 1 };
+  const DAILY_POOL = [
+    { m: 'tk', g: [3, 5, 8], l: 'Kalahkan {g} lawan' },
+    { m: 'tg', g: [2, 4, 6], l: 'Makan {g} Golden Food' },
+    { m: 'tp', g: [3, 6, 9], l: 'Ambil {g} power-up' },
+    { m: 'bs', g: [500, 1000, 1800], l: 'Capai skor {g} dalam sekali main' },
+    { m: 'bl', g: [40, 70, 110], l: 'Capai panjang {g} dalam sekali main' },
+    { m: 'bt', g: [60, 100, 160], l: 'Bertahan hidup {g} detik' },
+    { m: 'tm', g: [2, 3, 5], l: 'Mainkan {g} pertandingan' },
+    { m: 'tgf', g: [1, 1, 2], l: 'Rebut {g} Peti Hadiah' }
+  ];
+  const DAILY_PTS = [15, 25, 40];
+  const Ach = (function () {
+    let A = null, DONE = null, PTS = 0, TITLE = '', DAY = null, saveT = 0;
+    const subs = [];
+    const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    function load() {
+      A = {}; DONE = {}; PTS = 0; TITLE = '';
+      try {
+        const o = JSON.parse(LS.get('ach', '{}')) || {};
+        if (o.a) for (const k in o.a) if (typeof o.a[k] === 'number' && isFinite(o.a[k]) && o.a[k] >= 0) A[k] = o.a[k];
+        if (o.done) for (const k in o.done) if (ACH.some(a => a.id === k)) DONE[k] = o.done[k] || 1;
+        PTS = Math.max(0, +o.pts || 0); TITLE = typeof o.title === 'string' ? o.title : '';
+        const d = JSON.parse(LS.get('daily', 'null'));
+        if (d && d.d === dayKey() && d.v && d.k) DAY = d;
+      } catch (e) { /* */ }
+      daily();
+    }
+    function ensure() { if (!A) load(); else if (!DAY || DAY.d !== dayKey()) daily(); }
+    function daily() {
+      const k = dayKey();
+      if (DAY && DAY.d === k) return;
+      const rg = mulberry(hashStr('worm-daily-' + k)), idx = DAILY_POOL.map((_, i) => i);
+      for (let i = idx.length - 1; i > 0; i--) { const j = (rg() * (i + 1)) | 0; const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+      const pick3 = idx.slice(0, 3).map((pi, lv) => { const P = DAILY_POOL[pi]; return { m: P.m, g: P.g[lv], l: P.l.replace('{g}', String(P.g[lv]).replace(/\B(?=(\d{3})+(?!\d))/g, '.')), p: DAILY_PTS[lv] }; });
+      DAY = { d: k, k: pick3, v: {}, done: {} };
+      persist(true);
+    }
+    function persist(now) {
+      if (now) { clearTimeout(saveT); saveT = 0; LS.set('ach', JSON.stringify({ a: A, done: DONE, pts: PTS, title: TITLE })); LS.set('daily', JSON.stringify(DAY)); return; }
+      if (!saveT) saveT = setTimeout(() => { saveT = 0; persist(true); }, 1500);
+    }
+    function emit(u) { for (let i = 0; i < subs.length; i++) { try { subs[i](u); } catch (e) { /* */ } } }
+    function check() {
+      for (let i = 0; i < ACH.length; i++) {
+        const a = ACH[i]; if (DONE[a.id]) continue;
+        if ((A[a.m] || 0) >= a.g) { DONE[a.id] = Date.now(); PTS += a.p; persist(true); emit({ kind: 'ach', a: a, n: a.n }); }
+      }
+      for (let i = 0; i < DAY.k.length; i++) {
+        const c = DAY.k[i]; if (DAY.done[i]) continue;
+        if ((DAY.v[c.m] || 0) >= c.g) { DAY.done[i] = 1; PTS += c.p; persist(true); emit({ kind: 'daily', c: c, n: c.l }); }
+      }
+    }
+    function put(m, n) {
+      if (CUM[m]) { A[m] = (A[m] || 0) + n; DAY.v[m] = (DAY.v[m] || 0) + n; }
+      else { if (n > (A[m] || 0)) A[m] = n; if (n > (DAY.v[m] || 0)) DAY.v[m] = n; }
+    }
+    return {
+      listen(fn) { subs.push(fn); return () => { const i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); }; },
+      ev(m, n) { ensure(); put(m, n == null ? 1 : n); check(); persist(false); },
+      /* dipanggil tiap ~200 ms selama hidup: rekor 1 nyawa ikut dihitung langsung (achievement terbuka di tengah main) */
+      live(st) {
+        ensure(); const b = Math.floor(st.best || 0), l = st.maxLen | 0, t = Math.floor(st.dur || 0), k = st.kills | 0;
+        if (b <= (A.bs || 0) && l <= (A.bl || 0) && t <= (A.bt || 0) && k <= (A.bk || 0) && b <= (DAY.v.bs || 0) && l <= (DAY.v.bl || 0) && t <= (DAY.v.bt || 0)) return;
+        put('bs', b); put('bl', l); put('bt', t); put('bk', k); check(); persist(false);
+      },
+      /* satu nyawa selesai */
+      life(st, ctx) {
+        if (!st || (st.dur || 0) < 2) return; ensure();
+        put('tm', 1); put('tt', Math.floor(st.dur)); put('bs', Math.floor(st.best || 0)); put('bl', st.maxLen | 0); put('bt', Math.floor(st.dur)); put('bk', st.kills | 0);
+        if (ctx && ctx.room) put('rm', 1); else if (ctx && ctx.online) put('om', 1);
+        check(); persist(true);
+      },
+      flush() { if (A) persist(true); },
+      state() {
+        ensure();
+        const rows = ACH.map(a => ({ a: a, v: Math.min(a.g, Math.floor(A[a.m] || 0)), done: !!DONE[a.id] }));
+        const drows = DAY.k.map((c, i) => ({ c: c, v: Math.min(c.g, Math.floor(DAY.v[c.m] || 0)), done: !!DAY.done[i] }));
+        let rk = ACH_RANKS[0], nx = null; for (let i = 0; i < ACH_RANKS.length; i++) { if (PTS >= ACH_RANKS[i][0]) { rk = ACH_RANKS[i]; nx = ACH_RANKS[i + 1] || null; } }
+        return { rows: rows, daily: drows, pts: PTS, done: rows.filter(r => r.done).length, total: ACH.length, rank: rk[1], rankMin: rk[0], next: nx, title: TITLE, tr: Math.max(0, 86400 - ((Date.now() - new Date().setHours(0, 0, 0, 0)) / 1000 | 0)) };
+      },
+      setTitle(t) { ensure(); TITLE = t || ''; persist(true); },
+      title() { ensure(); return TITLE; }
+    };
+  })();
 
   /* ---------------- Arena Event & Statistik: data ---------------- */
   const EV_FEAST = 0, EV_GIFT = 1, EV_RUSH = 2;
@@ -286,7 +402,7 @@
       cam: { x: 0, y: 0, z: 0.9 }, shake: 0,
       stats: newStats(),
       sid: '', host: false, hostSid: '', roster: new Map(),
-      dropN: 0, botN: 0, kfN: 0, mk: { t: 0, n: 0 },
+      dropN: 0, botN: 0, kfN: 0, mk: { t: 0, n: 0 }, room: '', roomBots: true, seenR: null,
       ev: null, evLast: 0                       /* Arena Event aktif & id event terakhir (cegah event yang sudah selesai muncul lagi) */
     };
     /* statistik satu "nyawa": skor terbaik, panjang maks, eliminasi, durasi main (detik, hanya saat hidup) */
@@ -618,7 +734,9 @@
     /* ---------- kematian / makan / tabrakan ---------- */
     let outEat = [], outDeath = null, botEat = [], botDeath = [], outPow = [], botPow = [];
     let outGc = [], evNext = 0, evPauseT = 0, evShown = false, evKind = -1;   /* Arena Event: klaim hadiah keluar, jadwal berikut, jeda, status banner */
-    function endLife() { const st = G.stats; if (!st || st.done) return; st.done = true; st.res = commitRec(st); }
+    let outAch = [];                                                           /* achievement yang baru dibuka -> disiarkan ke teman satu Private Room */
+    const unAch = Ach.listen(u => { if (u.kind === 'ach' && G.online && G.room) { outAch.push(String(u.n).slice(0, 28)); if (outAch.length > 4) outAch.shift(); } });
+    function endLife() { const st = G.stats; if (!st || st.done) return; st.done = true; st.res = commitRec(st); try { Ach.life(st, { online: G.online, room: !!G.room }); } catch (e) { /* */ } }
     function bounty(v) { return Math.round(40 + v * 0.3); }
     function killSnake(s, killer, quiet) {
       if (!s.alive) return;
@@ -634,9 +752,9 @@
         const bn = bounty(s.score) * ((killer.fx & FX_DBL) ? 2 : 1);
         killer.kills++; killer.score += bn;
         if (killer.isMe) {
-          G.stats.kills++; floatText(killer.x[0], killer.y[0] - 30, '+' + bn, '#fde047'); sfx('kill'); vib(35);
+          G.stats.kills++; Ach.ev('tk'); floatText(killer.x[0], killer.y[0] - 30, '+' + bn, '#fde047'); sfx('kill'); vib(35);
           const m = G.mk, nw = performance.now(); m.n = nw - m.t < 4500 ? m.n + 1 : 1; m.t = nw;
-          if (m.n >= 2) floatText(killer.x[0], killer.y[0] - 58, ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'RAMPAGE!'][Math.min(m.n, 4)], '#fb923c');
+          if (m.n === 3) Ach.ev('mk'); else if (m.n === 4) Ach.ev('rp'); if (m.n >= 2) floatText(killer.x[0], killer.y[0] - 58, ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'RAMPAGE!'][Math.min(m.n, 4)], '#fb923c');
         }
       }
       if (!quiet) killFeed(killer, s, killer && killer.local ? killer.kills : 0);
@@ -684,7 +802,7 @@
       s.mass += v * 0.95; s.score += v * 10 * mul;
       if (v >= CFG.GOLD_VALUE - 0.5) {                       /* golden food */
         ring(x, y, '#fde047', 170); burst(x, y, '#fde047', 14, 260); burst(x, y, '#fff7c2', 6, 150);
-        if (s.isMe) { floatText(x, y - 18, '+' + Math.round(v * 10 * mul) + ' GOLD!', '#fde047'); sfx('gold'); vib(45); G.stats.gold = (G.stats.gold | 0) + 1; }
+        if (s.isMe) { floatText(x, y - 18, '+' + Math.round(v * 10 * mul) + ' GOLD!', '#fde047'); sfx('gold'); vib(45); G.stats.gold = (G.stats.gold | 0) + 1; Ach.ev('tg'); }
         return;
       }
       if (s.isMe) { if (qLevel < 2) burst(x, y, col, 3, 90); if (v >= 2.5) floatText(x, y - 10, '+' + Math.round(v * 10 * mul), col); }
@@ -696,7 +814,7 @@
       if (G.online) (s.isMe ? outPow : botPow).push(i);
       s.pu[k] = p.dur; s.fx |= (1 << k);
       ring(PW.x[i], PW.y[i], p.c, 150); burst(PW.x[i], PW.y[i], p.c, 12, 230);
-      if (s.isMe) { floatText(s.x[0], s.y[0] - 40, p.n + '!', p.c); sfx('pow'); vib(25); pushPu(true); }
+      if (s.isMe) { Ach.ev('tp'); floatText(s.x[0], s.y[0] - 40, p.n + '!', p.c); sfx('pow'); vib(25); pushPu(true); }
     }
     function removePow(i) {                                 /* power-up diambil pemain lain (dari jaringan) */
       if (i >= 0 && i < PWN && PW.on[i]) { PW.on[i] = 0; PW.back[i] = performance.now() + rnd(CFG.PU_BACK[0], CFG.PU_BACK[1]) * 1000; ring(PW.x[i], PW.y[i], PU[PW.t[i]].c, 110); }
@@ -819,7 +937,7 @@
       }
       ring(e.x, e.y, '#f472b6', 210); burst(e.x, e.y, '#f9a8d4', 18, 280); burst(e.x, e.y, '#fde047', 10, 200);
       feedMsg('<b>' + esc(s.name) + '</b> merebut <b style="color:#f472b6">HADIAH SPESIAL</b>');
-      if (s.isMe) { floatText(s.x[0], s.y[0] - 44, txt, '#f9a8d4'); sfx('gold'); vib(60); G.stats.gifts++; G.shake = Math.max(G.shake, 0.1); pushPu(true); }
+      if (s.isMe) { floatText(s.x[0], s.y[0] - 44, txt, '#f9a8d4'); sfx('gold'); vib(60); G.stats.gifts++; Ach.ev('tgf'); G.shake = Math.max(G.shake, 0.1); pushPu(true); }
     }
 
     /* ---------- kontrol ---------- */
@@ -860,7 +978,7 @@
     function levelCheck() {
       if (G.mode !== 'offline' || G.level >= 10) return;
       while (G.level < 10 && G.stats.best >= LV_SCORE[G.level]) {
-        G.level++; applyLevel(); sfx('level');
+        G.level++; applyLevel(); sfx('level'); Ach.ev('lvl', G.level);
         for (const s of G.list) if (s.isBot) s.skill = clamp(G.botSkill * rnd(0.85, 1.15), 0.2, 1);
         feedMsg('<b style="color:#fde047">LEVEL ' + G.level + '</b> — bot jadi lebih cerdas!'); floatText(G.me.x[0], G.me.y[0] - 50, 'LEVEL ' + G.level, '#fde047');
         ui.level && ui.level(G.level, LV_NAME[G.level - 1]);
@@ -926,7 +1044,7 @@
       if (G.online && !G.host) return;
       let nb = 0;
       for (let k = 0; k < G.list.length; k++) { const s = G.list[k]; if (s.isBot && s.local) { nb++; if (!s.alive && s.respawnAt && now >= s.respawnAt) { delSnake(s.id); nb--; } } }
-      const want = G.online ? Math.max(0, CFG.SLOTS - humanCount()) : G.botWant;
+      const want = G.online ? (G.room ? (G.roomBots ? Math.max(0, CFG.ROOM_SLOTS - humanCount()) : 0) : Math.max(0, CFG.SLOTS - humanCount())) : G.botWant;
       const alive = [];
       for (const s of G.list) if (s.isBot && s.local) alive.push(s);
       const cur = alive.length;
@@ -1232,11 +1350,20 @@
         else { s.name = String(m.name || s.name).slice(0, 16); s._tw = null; s.skin = m.skin | 0; s._A = s._B = null; }
       }
       for (const s of G.list) if (!s.isBot && !s.isMe && !G.roster.has(s.id)) { s.alive = false; delSnake(s.id); }
+      if (G.room) {
+        const nm = m => String((m && m.name) || 'Pemain').slice(0, 16), cur = new Map();
+        for (const [sid, m] of G.roster) { cur.set(sid, nm(m)); if (m.cr) G.roomBots = m.rb !== false; }
+        if (G.seenR) {
+          for (const [sid, n] of cur) if (!G.seenR.has(sid) && sid !== G.sid) { feedMsg('<b>' + esc(n) + '</b> bergabung ke room'); sfx('pow'); }
+          G.seenR.forEach((n, sid) => { if (!cur.has(sid)) feedMsg('<b>' + esc(n) + '</b> keluar dari room'); });
+        }
+        G.seenR = cur;
+      }
       const hs = hostFrom(G.roster), was = G.host; G.hostSid = hs; G.host = hs === G.sid;
       if (G.host !== was) becomeHost(G.host);
       ui.net && ui.net(netInfo());
     }
-    function netInfo() { let b = 0; for (const s of G.list) if (s.isBot) b++; return { lobby: lobbyId, humans: G.roster.size || 1, bots: b, host: G.host, ok: !chDown }; }
+    function netInfo() { let b = 0; for (const s of G.list) if (s.isBot) b++; return { lobby: lobbyId, room: G.room, humans: G.roster.size || 1, bots: b, host: G.host, ok: !chDown }; }
     function applyState(s, p, now) {
       if (p.al === 0) { s.alive = false; s.fx = 0; return; }
       if (s.hidden || !s.alive || (p.rc | 0) !== s.rc) {
@@ -1259,9 +1386,9 @@
       if (d.k) {
         if (d.k === G.sid && G.me && G.me.alive) {
           const me = G.me, bn = bounty(d.sc | 0) * ((me.fx & FX_DBL) ? 2 : 1);
-          me.kills++; me.score += bn; G.stats.kills++; floatText(me.x[0], me.y[0] - 30, '+' + bn, '#fde047'); sfx('kill'); vib(35);
+          me.kills++; me.score += bn; G.stats.kills++; Ach.ev('tk'); floatText(me.x[0], me.y[0] - 30, '+' + bn, '#fde047'); sfx('kill'); vib(35);
           const m = G.mk, nw = performance.now(); m.n = nw - m.t < 4500 ? m.n + 1 : 1; m.t = nw;
-          if (m.n >= 2) floatText(me.x[0], me.y[0] - 58, ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'RAMPAGE!'][Math.min(m.n, 4)], '#fb923c');
+          if (m.n === 3) Ach.ev('mk'); else if (m.n === 4) Ach.ev('rp'); if (m.n >= 2) floatText(me.x[0], me.y[0] - 58, ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'RAMPAGE!'][Math.min(m.n, 4)], '#fb923c');
         }
         else if (G.host) { const b = G.snakes.get(d.k); if (b && b.isBot && b.local && b.alive) { b.kills++; b.score += bounty(d.sc | 0) * ((b.fx & FX_DBL) ? 2 : 1); } }
       }
@@ -1277,6 +1404,7 @@
       if (p.bpe) for (let i = 0; i < p.bpe.length; i++) removePow(p.bpe[i]);
       if (p.gc) for (let i = 0; i < p.gc.length; i++) gcNet(p.gc[i], now);
       if (p.ev) evNet(p.ev, now);
+      if (p.ac && G.room) for (let i = 0; i < p.ac.length && i < 4; i++) feedMsg('<b>' + esc(s.name) + '</b> membuka <b style="color:#fde047">' + esc(String(p.ac[i]).slice(0, 28)) + '</b>');
       if (p.d) remoteDeath(s, p.d);
       applyState(s, p, now);
       if (p.bots) {
@@ -1316,6 +1444,7 @@
       if (outPow.length) { p.pe = outPow; outPow = []; }
       if (outDeath) { p.d = outDeath; outDeath = null; }
       if (outGc.length) { p.gc = outGc; outGc = []; }
+      if (outAch.length) { p.ac = outAch; outAch = []; }
       if (G.host) {
         if (G.ev && !G.ev.claimed) { const e = G.ev; p.ev = { n: e.n, k: e.k, x: Math.round(e.x), y: Math.round(e.y), l: +Math.max(0, (e.end - performance.now()) / 1000).toFixed(1), d: e.dur, sd: e.sd, gk: e.gk }; }
         const bl = []; for (const s of G.list) if (s.isBot && s.local && s.alive) bl.push({ i: s.id, n: s.name, sk: s.skin, x: Math.round(s.x[0]), y: Math.round(s.y[0]), a: +s.a.toFixed(2), m: +s.mass.toFixed(1), sc: Math.round(s.score), k: s.kills, b: s.boost ? 1 : 0, sh: s.shield > 0 ? 1 : 0, rc: s.rc, fx: s.fx | 0 });
@@ -1329,7 +1458,7 @@
       try { if (dirCh) { await dirCh.untrack(); if (client) client.removeChannel(dirCh); } } catch (e) { /* */ }
       lobCh = null; dirCh = null;
     }
-    async function joinLobby(id) {
+    async function joinLobby(id, meta) {
       ui.status('Masuk lobby ' + id.toUpperCase() + '…');
       const ch = client.channel(CFG.LOBBY_PREFIX + id, { config: { broadcast: { self: false, ack: false }, presence: { key: G.sid } } });
       lobCh = ch; lobbyId = id;
@@ -1338,7 +1467,7 @@
       await subscribeCh(ch, st => { if (st !== 'ok') chDown = Math.max(chDown, 1); else chDown = 0; });
       resetWorld(hashStr(id)); createMe(); G.stats = newStats(); evNext = performance.now() + rnd(CFG.EV_FIRST[0], CFG.EV_FIRST[1]) * 1000;
       joinedAt = Date.now();
-      await ch.track({ sid: G.sid, name: H.profile.name.slice(0, 16), skin: H.skin, t: joinedAt });
+      await ch.track(Object.assign({ sid: G.sid, name: H.profile.name.slice(0, 16), skin: H.skin, t: joinedAt }, meta || {}));
       await sleep(900); onPresence();
       if (G.roster.size > CFG.MAX_HUMANS) {
         const arr = Array.from(G.roster.entries()).sort((a, b) => (a[1].t - b[1].t) || (a[0] < b[0] ? -1 : 1)), idx = arr.findIndex(x => x[0] === G.sid);
@@ -1346,10 +1475,20 @@
       }
       return true;
     }
-    async function startOnline() {
+    async function startOnline(opts) {
+      opts = opts || {}; G.room = opts.room ? String(opts.room).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) : ''; G.roomBots = opts.bots !== false; G.seenR = null;
       G.mode = 'online'; G.online = true; G.sid = rid(8); G.running = false; G.host = false; G.roster.clear(); chDown = 0; sleeping = false;
       ui.status('Menghubungkan ke server…');
       client = await getClient(); if (!alive) return;
+      if (G.room) {
+        /* Private Room: lobby khusus (tidak didaftarkan di direktori matchmaking -> tidak bisa dimasuki pemain acak) */
+        const ok = await joinLobby('p' + G.room.toLowerCase(), { cr: !!opts.create, rb: G.roomBots }); if (!alive) return;
+        if (!ok) { await leaveChannels(); throw new Error('Room penuh (maksimal ' + CFG.MAX_HUMANS + ' pemain).'); }
+        if (!opts.create && G.roster.size < 2) { ui.status('Mencari room ' + G.room + '…'); await sleep(1400); if (!alive) return; onPresence(); if (G.roster.size < 2) { await leaveChannels(); throw new Error('Room ' + G.room + ' tidak ditemukan atau sudah kosong.'); } }
+        G.running = true; lastRx = performance.now(); ui.net && ui.net(netInfo());
+        feedMsg(opts.create ? 'Room <b>' + esc(G.room) + '</b> dibuat — undang temanmu!' : 'Masuk ke room <b>' + esc(G.room) + '</b>');
+        return;
+      }
       dirCh = client.channel(CFG.DIR_CHANNEL, { config: { presence: { key: G.sid } } });
       await subscribeCh(dirCh); if (!alive) return;
       ui.status('Mencari lobby tersedia…'); await sleep(1000);
@@ -1422,6 +1561,7 @@
           if (G.feed.length && t - G.feed[0].t > 5000) { G.feed.shift(); ui.feed && ui.feed(G.feed); }
           if (G.kf.length && t - G.kf[0].t > CFG.KF_LIFE) { while (G.kf.length && t - G.kf[0].t > CFG.KF_LIFE) G.kf.shift(); ui.kf && ui.kf(G.kf); }
           pushPu(false); pushEv();
+          if (me.alive && G.running && !sleeping) Ach.live(G.stats);
         }
         if (t - tMini > 130) { tMini = t; drawMini(); }
       }
@@ -1434,7 +1574,7 @@
       setSound(v) { sndOn = !!v; if (v) audio(); },
       setQuality(q) { qAuto = q === 'auto'; qLevel = q === 'save' ? 2 : 0; resize(); },
       audio: audio,
-      async stop() { alive = false; cancelAnimationFrame(raf); try { if (G.me && G.me.alive && G.running) endLife(); } catch (e) { /* */ } G.running = false; await leaveChannels(); try { if (ownClient && client && client.realtime) client.realtime.disconnect(); } catch (e) { /* */ } client = null; try { actx && actx.close(); } catch (e) { /* */ } },
+      async stop() { alive = false; cancelAnimationFrame(raf); try { unAch(); Ach.flush(); } catch (e) { /* */ } try { if (G.me && G.me.alive && G.running) endLife(); } catch (e) { /* */ } G.running = false; await leaveChannels(); try { if (ownClient && client && client.realtime) client.realtime.disconnect(); } catch (e) { /* */ } client = null; try { actx && actx.close(); } catch (e) { /* */ } },
       info: () => ({ level: G.level, name: LV_NAME[G.level - 1], stats: G.stats }),
       dbg: () => ({ F: F, PW: PW, GOLDS: GOLDS, killSnake: killSnake, makeBot: makeBot, eatCheck: eatCheck, evForce: k => evStartHost(performance.now(), k), claimGift: claimGift })   /* hanya dipakai bila window.__WA_DEBUG (pengujian) */
     };
@@ -1624,6 +1764,81 @@
 }
 @keyframes waEvInP{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
 @keyframes waEvOutP{to{opacity:0;transform:translateY(10px) scale(.95)}}
+/* ---- Achievement & Private Room ---- */
+.wa-card.ach h3 i{color:#fde047}.wa-card.prv h3 i{color:#c084fc}
+.wa-btn.gold{background:linear-gradient(135deg,#fde047,#fb923c);color:#2a1503;box-shadow:0 8px 22px rgba(251,146,60,.3)}
+.wa-btn.violet{background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;box-shadow:0 8px 22px rgba(168,85,247,.32)}
+.wa-pbar{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px 0 10px}
+.wa-pbar u{display:block;height:100%;width:100%;background:var(--c,linear-gradient(90deg,#fde047,#fb923c));transform-origin:left center;transition:transform .6s cubic-bezier(.2,.8,.2,1);text-decoration:none;border-radius:99px;will-change:transform}
+.wa-card.ach .wa-pbar u{background:linear-gradient(90deg,#fde047,#fb923c)}
+.wa-ar .wa-pbar{margin:5px 0 0;height:5px}.wa-ar .wa-pbar u{background:var(--c)}
+.wa-card p b{color:#e6f1ff}
+.wa-ttl{display:inline-block;margin-top:2px;font:800 .6rem 'Space Grotesk',sans-serif;font-style:normal;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:linear-gradient(135deg,rgba(253,224,71,.2),rgba(251,146,60,.2));color:#fde68a;border:1px solid rgba(253,224,71,.4)}
+.wa-ttl[hidden]{display:none}
+.wa-md{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(2,6,14,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#e6f1ff;font-family:Outfit,system-ui,sans-serif;animation:waMdIn .22s ease}
+.wa-md.out{animation:waMdOut .22s ease forwards}
+.wa-mp{width:min(440px,100%);max-height:min(640px,100%);display:flex;flex-direction:column;border-radius:22px;padding:16px 14px 14px;background:linear-gradient(180deg,#182440,#0a1020);border:1px solid rgba(120,200,255,.22);box-shadow:0 20px 60px rgba(0,0,0,.6);animation:waMpIn .3s cubic-bezier(.2,.9,.3,1.15)}
+.wa-mh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.wa-mh h3{flex:1;margin:0;font:900 1.02rem Orbitron,Outfit,sans-serif;letter-spacing:.05em;display:flex;align-items:center;gap:8px}
+.wa-mh h3 i{color:#fde047}
+.wa-mx{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#e6f1ff;cursor:pointer;font-size:.9rem}
+.wa-mx:active{transform:scale(.92)}
+.wa-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.wa-sum>div{padding:7px 4px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);text-align:center;min-width:0}
+.wa-sum>div>small{display:block;font:700 .5rem 'Space Grotesk',sans-serif;letter-spacing:.12em;color:#8fa6c8}
+.wa-sum>div>b{display:block;font:800 .88rem Orbitron,Outfit,sans-serif;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-sum .nx{grid-column:1/-1;margin:2px 0 0;font-size:.7rem;color:#9db2d1;text-align:center}
+.wa-sum .nx .wa-pbar{margin:6px 0 0}.wa-sum .nx b{color:#fde68a}
+.wa-tabs{display:flex;gap:4px;padding:3px;border-radius:99px;background:rgba(255,255,255,.07);margin-bottom:10px}
+.wa-tabs button{flex:1;border:0;border-radius:99px;padding:8px 6px;background:transparent;color:#b6c8e4;font:800 .74rem Outfit,sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.wa-tabs button.on{background:linear-gradient(135deg,#f97316,#ef4444);color:#fff}
+.wa-ml{display:flex;flex-direction:column;gap:7px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0;flex:1;padding-bottom:2px;touch-action:pan-y}
+.wa-hint{font-size:.68rem;color:#8fa6c8;line-height:1.4;text-align:center;padding:2px 4px}
+.wa-ar{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+.wa-ar.done{background:rgba(250,204,21,.07);border-color:rgba(250,204,21,.45)}
+.wa-ar .ic{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:#0b1220;border:2px solid var(--c);color:var(--c);font-size:.92rem}
+.wa-ar:not(.done) .ic{opacity:.75}
+.wa-ar .bd{flex:1;min-width:0}
+.wa-ar b{display:block;font:800 .78rem Outfit,sans-serif;letter-spacing:.03em}
+.wa-ar small{display:block;font-size:.64rem;color:#9db2d1;line-height:1.3}
+.wa-ar .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:.62rem;color:#9db2d1;max-width:96px}
+.wa-ar .rt em{font:800 .7rem Orbitron,Outfit,sans-serif;font-style:normal;color:#e6f1ff;font-variant-numeric:tabular-nums}
+.wa-ar.done .rt em{color:#4ade80}
+.wa-ar .rt span{color:#fde68a;font-weight:700}
+.wa-ti{border:1px solid rgba(253,224,71,.5);background:rgba(253,224,71,.12);color:#fde68a;border-radius:99px;padding:3px 8px;font:800 .54rem 'Space Grotesk',sans-serif;letter-spacing:.06em;cursor:pointer;white-space:nowrap}
+.wa-ti.on{background:linear-gradient(135deg,#fde047,#fb923c);color:#2a1503;border-color:transparent}
+.wa-rs{padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+.wa-rs h4{margin:0 0 4px;font:800 .72rem 'Space Grotesk',sans-serif;letter-spacing:.14em;color:#c4b5fd}
+.wa-rs p{margin:0 0 10px;font-size:.76rem;color:#9db2d1;line-height:1.45}
+.wa-rs .wa-opt{justify-content:space-between;margin-bottom:10px}
+.wa-crow{display:flex;gap:8px;margin-bottom:8px}
+.wa-crow input{flex:1;min-width:0;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;padding:10px 12px;font:900 1.15rem Orbitron,Outfit,sans-serif;letter-spacing:.3em;text-align:center;text-transform:uppercase;outline:0;-webkit-user-select:text;user-select:text}
+.wa-crow input:focus{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.25)}
+.wa-crow .wa-btn{width:auto;padding:0 16px}
+.wa-last{width:100%;border:1px dashed rgba(255,255,255,.2);background:transparent;color:#b6c8e4;border-radius:12px;padding:8px;font:700 .74rem Outfit,sans-serif;cursor:pointer}
+.wa-err{margin:8px 0 0 !important;color:#fca5a5 !important;font-weight:700}
+.wa-err[hidden]{display:none}
+.wa-rmc{display:flex;gap:6px;pointer-events:auto}
+.wa-rmc[hidden]{display:none}
+.wa-rmb{border:1px solid rgba(192,132,252,.5);background:rgba(8,16,32,.78);color:#e9d5ff;border-radius:99px;padding:5px 10px;font:800 .62rem 'Space Grotesk',sans-serif;letter-spacing:.07em;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);white-space:nowrap}
+.wa-rmb.inv{background:linear-gradient(135deg,#a855f7,#ec4899);border-color:transparent;color:#fff}
+.wa-rmb:active{transform:scale(.95)}
+.wa-at{position:absolute;left:50%;transform:translateX(-50%);top:calc(150px + env(safe-area-inset-top,0px));width:min(320px,calc(100vw - 32px));display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:7}
+.wa-atc{--c:#fde047;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:15px;background:rgba(8,16,32,.9);border:1.5px solid var(--c);box-shadow:0 0 24px -4px var(--c);animation:waAtIn .45s cubic-bezier(.2,.9,.3,1.2)}
+.wa-atc.out{animation:waAtOut .38s ease forwards}
+.wa-atc .ic{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:#0b1220;border:2px solid var(--c);color:var(--c);font-size:.85rem}
+.wa-atc div{flex:1;min-width:0}
+.wa-atc small{display:block;font:700 .5rem 'Space Grotesk',sans-serif;letter-spacing:.14em;color:var(--c)}
+.wa-atc b{display:block;font:800 .76rem Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-atc em{font:800 .8rem Orbitron,Outfit,sans-serif;font-style:normal;color:#fde68a}
+@keyframes waMdIn{from{opacity:0}to{opacity:1}}
+@keyframes waMdOut{to{opacity:0}}
+@keyframes waMpIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes waAtIn{from{opacity:0;transform:translateY(-16px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes waAtOut{to{opacity:0;transform:translateY(-10px) scale(.95)}}
+@media(max-height:430px){.wa-mp{padding:12px 12px 10px}.wa-sum{margin-bottom:6px}.wa-at{top:calc(104px + env(safe-area-inset-top,0px))}}
+@media (orientation:portrait) and (max-width:700px){.wa-at{top:calc(204px + env(safe-area-inset-top,0px));width:min(300px,calc(100vw - 32px))}}
+@media(prefers-reduced-motion:reduce){.wa-md,.wa-mp,.wa-atc{animation:none}.wa-pbar u{transition:none}}
 `;
   function injectCss() {
     if (document.getElementById('wa-css')) return;
@@ -1635,18 +1850,6 @@
     if (!name) name = 'Pemain' + ((Math.random() * 900 + 100) | 0);
     if (!/^(data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/)/i.test(av) || av.length > 60000) av = '';
     return { name: name.slice(0, 16), av: av };
-  }
-
-  function legendHtml() {
-    const gold = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fbbf24" stroke="#92400e" stroke-width="1.6"/><path d="M12 5.5l1.9 4 4.3.5-3.2 2.9.9 4.3L12 15l-3.9 2.2.9-4.3-3.2-2.9 4.3-.5z" fill="#fff7c2"/></svg>';
-    return PU.map((p, k) => '<div class="wa-lg" style="--c:' + p.c + '"><span class="ico">' + puSvg(k, 20) + '</span><div><b>' + p.n + ' · ' + p.dur + ' dtk</b><small>' + p.d + '</small></div></div>').join('') +
-      '<div class="wa-lg wide"><span class="ico">' + gold + '</span><div><b>GOLDEN FOOD</b><small>Makanan emas langka — bernilai ' + (CFG.GOLD_VALUE * 10) + ' poin (sekitar 10x makanan biasa). Terlihat di minimap.</small></div></div>';
-  }
-
-  function eventLegendHtml() {
-    return EVT.map((e, k) => '<div class="wa-lg wide" style="--c:' + e.c + '"><span class="ico">' + evSvg(k, 20) + '</span><div><b>' + e.n + '</b><small>' +
-      (k === EV_FEAST ? 'Zona hijau berisi puluhan makanan di dalam lingkaran selama ±' + e.dur + ' detik.' : k === EV_GIFT ? 'Peti hadiah muncul di arena: rebut untuk Jackpot (+500 skor, +9 panjang) atau Power Pack.' : 'Koin emas bernilai ' + (CFG.GOLD_VALUE * 10) + ' poin berjatuhan di zona kuning selama ±' + e.dur + ' detik.') + '</small></div></div>').join('') +
-      '<div class="wa-lg wide"><div><small>Event muncul acak sekitar tiap 1 menit dan sama untuk semua pemain di lobby. Panah di tepi layar &amp; minimap menunjukkan lokasinya.</small></div></div>';
   }
 
   function mount(root) {
@@ -1662,7 +1865,7 @@
     <div class="wa-logo"><b>WORM ZONE</b></div></div>
   <div class="wa-in">
     <div class="wa-me"><div class="wa-av">${prof.av ? '<img alt="" src="' + esc(prof.av) + '">' : esc(prof.name.charAt(0).toUpperCase())}</div>
-      <div><small>Bermain sebagai</small><b>${esc(prof.name)}</b></div><span class="wa-chip"><i class="fa-solid fa-circle-check"></i> PROFIL RYNTAX</span></div>
+      <div><small>Bermain sebagai</small><b>${esc(prof.name)}</b><em class="wa-ttl" data-r="ttl" hidden></em></div><span class="wa-chip"><i class="fa-solid fa-circle-check"></i> PROFIL RYNTAX</span></div>
     <div class="wa-sec">Skin cacing</div>
     <div class="wa-skins" data-r="skins"></div>
     <div class="wa-modes">
@@ -1674,10 +1877,15 @@
         <p>Multiplayer real-time. Otomatis masuk lobby yang tersedia; bot digantikan pemain asli.</p>
         <button type="button" class="wa-btn blue" data-r="on"><i class="fa-solid fa-bolt"></i> MAIN ONLINE</button></div>
     </div>
-    <div class="wa-sec">Power-up &amp; item langka</div>
-    <div class="wa-leg">${legendHtml()}</div>
-    <div class="wa-sec">Arena event acak</div>
-    <div class="wa-leg">${eventLegendHtml()}</div>
+    <div class="wa-modes">
+      <div class="wa-card ach"><h3><i class="fa-solid fa-trophy"></i> ACHIEVEMENT</h3>
+        <p data-r="achP">Tantangan harian &amp; penghargaan khusus.</p>
+        <div class="wa-pbar"><u data-r="achBar"></u></div>
+        <button type="button" class="wa-btn gold" data-r="achBtn"><i class="fa-solid fa-medal"></i> LIHAT</button></div>
+      <div class="wa-card prv"><h3><i class="fa-solid fa-lock"></i> PRIVATE ROOM</h3>
+        <p>Buat room, undang teman RYNTAX Tools &amp; mabar bareng.</p>
+        <button type="button" class="wa-btn violet" data-r="rmBtn"><i class="fa-solid fa-user-group"></i> BUKA ROOM</button></div>
+    </div>
     <div class="wa-sec">Rekor &amp; statistik</div>
     <div class="wa-rec" data-r="rec"></div>
     <div class="wa-opts">
@@ -1694,6 +1902,75 @@
       recEl.innerHTML = it.map(a => '<div><small>' + a[0] + '</small><b>' + a[1] + '</b></div>').join('');
     }
     renderRec();
+
+    /* ---------- Achievement, Tantangan Harian & Private Room (menu) ---------- */
+    let curUi = null, modal = null, roomCode = '';
+    const achP = q('achP'), achBar = q('achBar'), ttlEl = q('ttl'), achBtn = q('achBtn'), rmBtn = q('rmBtn');
+    const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    function renderAchCard() {
+      const st = Ach.state();
+      achP.innerHTML = '<b>' + st.done + '/' + st.total + '</b> terbuka · <b>' + st.pts + '</b> poin · ' + esc(st.rank);
+      achBar.style.transform = 'scaleX(' + (st.total ? st.done / st.total : 0).toFixed(3) + ')';
+      if (st.title) { ttlEl.hidden = false; ttlEl.textContent = st.title; } else ttlEl.hidden = true;
+    }
+    renderAchCard();
+    const unlisten = Ach.listen(u => { renderAchCard(); if (curUi && g) { curUi.toast(u); try { if (navigator.vibrate) navigator.vibrate(u.kind === 'daily' ? 30 : [40, 40, 60]); } catch (e) { /* */ } } });
+    function closeModal() { if (!modal) return; const m = modal; modal = null; m.classList.add('out'); setTimeout(() => { m.remove(); }, 220); }
+    function openModal(html) {
+      closeModal();
+      const m = document.createElement('div'); m.className = 'wa-md';
+      m.innerHTML = '<div class="wa-mp"><div class="wa-mh"><h3>' + html.title + '</h3><button type="button" class="wa-mx" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>' + html.body + '</div>';
+      m.addEventListener('click', e => { if (e.target === m) closeModal(); });
+      m.querySelector('.wa-mx').addEventListener('click', closeModal);
+      document.body.appendChild(m); modal = m; return m;
+    }
+    const pbar = (v, gl, c) => '<div class="wa-pbar"' + (c ? ' style="--c:' + c + '"' : '') + '><u style="transform:scaleX(' + clamp(gl ? v / gl : 0, 0, 1).toFixed(3) + ')"></u></div>';
+    function achRow(ic, c, name, v, gl, p, done, desc, ti, cur) {
+      return '<div class="wa-ar' + (done ? ' done' : '') + '" style="--c:' + c + '"><span class="ic"><i class="fa-solid ' + ic + '"></i></span><div class="bd"><b>' + esc(name) + '</b>' + (desc ? '<small>' + esc(desc) + '</small>' : '') + pbar(v, gl) + '</div>' +
+        '<div class="rt"><em>' + (done ? '<i class="fa-solid fa-circle-check"></i>' : fmtN(v) + '/' + fmtN(gl)) + '</em><span>+' + p + ' poin</span>' +
+        (done && ti ? '<button type="button" class="wa-ti' + (cur === ti ? ' on' : '') + '" data-ti="' + esc(ti) + '">' + (cur === ti ? 'DIPAKAI' : 'PAKAI GELAR') + '</button>' : '') + '</div></div>';
+    }
+    function openAch() {
+      let tab = 'daily';
+      const m = openModal({ title: '<i class="fa-solid fa-trophy"></i> ACHIEVEMENT', body: '<div class="wa-sum" data-m="sum"></div><div class="wa-tabs"><button type="button" class="on" data-t="daily">Tantangan Harian</button><button type="button" data-t="ach">Penghargaan</button></div><div class="wa-ml" data-m="list"></div>' });
+      const sum = m.querySelector('[data-m="sum"]'), list = m.querySelector('[data-m="list"]');
+      function draw() {
+        const st = Ach.state();
+        sum.innerHTML = '<div><small>PANGKAT</small><b>' + esc(st.rank) + '</b></div><div><small>POIN</small><b>' + fmtN(st.pts) + '</b></div><div><small>TERBUKA</small><b>' + st.done + '/' + st.total + '</b></div>' +
+          '<aside class="nx">' + (st.next ? (st.next[0] - st.pts) + ' poin lagi menuju <b>' + esc(st.next[1]) + '</b>' + pbar(st.pts - st.rankMin, st.next[0] - st.rankMin, '#fde047') : 'Pangkat tertinggi tercapai!') + '</aside>';
+        if (tab === 'daily') {
+          const h = (st.tr / 3600) | 0, mn = ((st.tr % 3600) / 60) | 0;
+          list.innerHTML = '<div class="wa-hint">3 tantangan baru tiap hari · reset tengah malam (sisa ' + h + 'j ' + mn + 'm)</div>' +
+            st.daily.map((r, i) => achRow(['fa-bullseye', 'fa-fire', 'fa-crown'][i], ['#38bdf8', '#fb923c', '#f472b6'][i], r.c.l, r.v, r.c.g, r.c.p, r.done, ['Mudah', 'Sedang', 'Sulit'][i], '', '')).join('');
+        } else {
+          const rows = st.rows.slice().sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : (b.v / b.a.g) - (a.v / a.a.g)));
+          list.innerHTML = '<div class="wa-hint">Buka penghargaan untuk poin &amp; gelar khusus yang tampil di profilmu.</div>' + rows.map(r => achRow(r.a.i, r.a.c, r.a.n, r.v, r.a.g, r.a.p, r.done, r.a.d, r.a.t, st.title)).join('');
+        }
+      }
+      m.querySelectorAll('.wa-tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; m.querySelectorAll('.wa-tabs button').forEach(x => x.classList.toggle('on', x === b)); list.scrollTop = 0; draw(); }));
+      list.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ti]'); if (!b) return; const t = b.dataset.ti; Ach.setTitle(Ach.title() === t ? '' : t); renderAchCard(); draw(); });
+      draw();
+    }
+    function openRoom() {
+      let bots = LS.get('rbots', '1') !== '0'; const last = LS.get('lastroom', '');
+      const m = openModal({ title: '<i class="fa-solid fa-lock"></i> PRIVATE ROOM', body:
+        '<div class="wa-ml">' +
+        '<div class="wa-rs"><h4>BUAT ROOM BARU</h4><p>Dapatkan kode unik, lalu undang teman RYNTAX Tools atau bagikan kodenya.</p>' +
+        '<label class="wa-opt">Bot pengisi (maks ' + CFG.ROOM_SLOTS + ' cacing) <button type="button" class="wa-tg' + (bots ? ' on' : '') + '" data-m="bots" aria-label="Bot pengisi"></button></label>' +
+        '<button type="button" class="wa-btn violet" data-m="create"><i class="fa-solid fa-plus"></i> BUAT ROOM &amp; MAIN</button></div>' +
+        '<div class="wa-rs"><h4>GABUNG DENGAN KODE</h4><div class="wa-crow"><input data-m="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="KODE" aria-label="Kode room"><button type="button" class="wa-btn blue" data-m="join">GABUNG</button></div>' +
+        (last ? '<button type="button" class="wa-last" data-m="last"><i class="fa-solid fa-clock-rotate-left"></i> Room terakhir: <b>' + esc(last) + '</b></button>' : '') + '<p class="wa-err" data-m="err" hidden></p></div>' +
+        '<div class="wa-hint">Room privat tidak muncul di matchmaking publik · maks ' + CFG.MAX_HUMANS + ' pemain · Achievement &amp; rekor tetap terhitung. Teman yang diundang bisa langsung masuk lewat notifikasi undangan.</div></div>' });
+      const $ = k => m.querySelector('[data-m="' + k + '"]'), inp = $('code'), err = $('err');
+      const bad = t => { err.hidden = false; err.textContent = t; };
+      $('bots').addEventListener('click', e => { bots = !bots; LS.set('rbots', bots ? '1' : '0'); e.currentTarget.classList.toggle('on', bots); });
+      inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); err.hidden = true; });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
+      $('create').addEventListener('click', () => { const code = rid(5).toUpperCase(); LS.set('lastroom', code); closeModal(); play('on', { room: code, create: true, bots: bots }); });
+      $('join').addEventListener('click', () => { const code = inp.value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) { bad('Kode room terdiri dari 5 huruf/angka.'); return; } LS.set('lastroom', code); closeModal(); play('on', { room: code, create: false }); });
+      if ($('last')) $('last').addEventListener('click', () => { inp.value = last; $('join').click(); });
+    }
+    achBtn.addEventListener('click', openAch); rmBtn.addEventListener('click', openRoom);
     SKINS.forEach((s, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'wa-sk' + (i === skin ? ' on' : ''); b.title = s.n; b.setAttribute('aria-label', 'Skin ' + s.n);
       b.style.background = 'radial-gradient(circle at 35% 30%,' + shade(s.a, 0.5) + ',' + s.a + ' 50%,' + s.b + ')';
@@ -1760,7 +2037,9 @@
   </div>
   <canvas class="wa-mini" width="184" height="184"></canvas>
   <div class="wa-net" data-r="net"></div>
+  <div class="wa-rmc" data-r="rmc" hidden><button type="button" class="wa-rmb" data-r="rmcopy" aria-label="Salin kode room"></button><button type="button" class="wa-rmb inv" data-r="rminv"><i class="fa-solid fa-user-plus"></i> UNDANG</button></div>
 </div>
+<div class="wa-at" data-r="at" aria-live="polite"></div>
 <div class="wa-lv" data-r="lv"></div>
 <div class="wa-rcol"><div class="wa-lb"><h4><span>TOP SKOR</span><span>SKOR·PJG</span></h4><ol data-r="lb"></ol></div>
   <div class="wa-kf" data-r="kf" aria-live="polite"></div></div>
@@ -1858,12 +2137,20 @@
             if (c.s.textContent !== d) c.s.textContent = d; if (c.em.textContent !== e) c.em.textContent = e;
           }
         },
+        toast(u) {
+          const el = document.createElement('div'), d = u.kind === 'daily', c = d ? '#38bdf8' : u.a.c;
+          el.className = 'wa-atc'; el.style.setProperty('--c', c);
+          el.innerHTML = '<span class="ic"><i class="fa-solid ' + (d ? 'fa-calendar-check' : u.a.i) + '"></i></span><div><small>' + (d ? 'TANTANGAN HARIAN SELESAI' : 'ACHIEVEMENT TERBUKA') + '</small><b>' + esc(d ? u.c.l : u.a.n) + '</b></div><em>+' + (d ? u.c.p : u.a.p) + '</em>';
+          while (E.at.children.length >= 2) E.at.firstChild.remove();
+          E.at.appendChild(el);
+          setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 380); }, 4200);
+        },
         feed(list) { const h = list.map(f => '<div>' + f.h + '</div>').join(''); if (E.feed._h !== h) { E.feed._h = h; E.feed.innerHTML = h; } },
         edge(v) { E.edge.style.opacity = v.toFixed(2); },
         level(n, name) { E.lv.textContent = 'LEVEL ' + n + ' • ' + name.toUpperCase(); },
         net(i) {
           E.net.className = 'wa-net ' + (i.ok ? 'ok' : 'bad');
-          E.net.innerHTML = '<i class="fa-solid fa-circle"></i>' + (i.ok ? 'ONLINE' : 'MENYAMBUNG ULANG…') + ' • LOBBY ' + esc(String(i.lobby).toUpperCase()) + ' • ' + i.humans + ' pemain • ' + i.bots + ' bot';
+          E.net.innerHTML = '<i class="fa-solid fa-circle"></i>' + (i.ok ? 'ONLINE' : 'MENYAMBUNG ULANG…') + (i.room ? ' • ROOM ' + esc(i.room) : ' • LOBBY ' + esc(String(i.lobby).toUpperCase())) + ' • ' + i.humans + ' pemain • ' + i.bots + ' bot';
         },
         netFail(msg) { showLoad('Koneksi terputus', msg + ' Coba sambungkan ulang atau main offline.', { retry: true, off: true, cancel: true, spin: false }); },
         status(t) { E.ldP.textContent = t; },
@@ -1948,15 +2235,27 @@
       if (onResize) { window.removeEventListener('resize', onResize); window.removeEventListener('orientationchange', onResize); onResize = null; }
       const e = eng; eng = null; if (e) { try { await e.stop(); } catch (er) { /* */ } }
       if (g) { g.remove(); g = null; }
-      leaveFull(); busy = false; curMode = ''; renderRec();
+      leaveFull(); busy = false; curMode = ''; curUi = null; roomCode = ''; window.RYNTAX_WORM_ROOM = ''; renderRec(); renderAchCard();
     }
-    async function play(mode) {
-      if (busy || destroyed) return; busy = true; curMode = mode; goFull();
+    async function play(mode, ropts) {
+      if (busy || destroyed) return; busy = true; curMode = mode; goFull(); closeModal();
       const E = buildGame(), ui = makeUi(E);
       eng = Engine({ cv: g.querySelector('.wa-cv'), mini: g.querySelector('.wa-mini'), ui: ui, profile: prof, skin: skin, quality: quality, sound: sound });
       eng.setQuality(quality); const me = eng;
       if (window.__WA_DEBUG) window.__WA_ENG = eng;
-      unbind = bindControls(E, eng);
+      curUi = ui; unbind = bindControls(E, eng);
+      if (ropts && ropts.room) {
+        /* Private Room: chip kode (ketuk = salin) + tombol Undang Teman (daftar teman RYNTAX Tools) */
+        roomCode = ropts.room; window.RYNTAX_WORM_ROOM = roomCode;
+        try { window.dispatchEvent(new CustomEvent('ryntax:game-room', { detail: { code: roomCode, game: 'worm' } })); } catch (e) { /* */ }
+        E.rmc.hidden = false; E.rmcopy.innerHTML = '<i class="fa-solid fa-lock"></i> ROOM ' + esc(roomCode) + ' <i class="fa-regular fa-copy"></i>';
+        const shareTxt = 'Ayo main WORM ZONE bareng di RyntaxTools! Buka Game → WORM ZONE → Private Room → Gabung dengan Kode, lalu masukkan kode: ' + roomCode;
+        E.rmcopy.addEventListener('click', async () => {
+          let ok = false; try { await navigator.clipboard.writeText(shareTxt); ok = true; } catch (e) { try { const ta = document.createElement('textarea'); ta.value = shareTxt; ta.style.cssText = 'position:fixed;opacity:0'; g.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (er) { /* */ } }
+          E.rmcopy.innerHTML = ok ? '<i class="fa-solid fa-check"></i> TERSALIN' : 'KODE: ' + esc(roomCode); setTimeout(() => { if (g && g._e && g._e.rmcopy) E.rmcopy.innerHTML = '<i class="fa-solid fa-lock"></i> ROOM ' + esc(roomCode) + ' <i class="fa-regular fa-copy"></i>'; }, 1600);
+        });
+        E.rminv.addEventListener('click', () => { if (window.RYNTAX_INVITE && window.RYNTAX_INVITE.open) window.RYNTAX_INVITE.open({ code: roomCode, game: 'worm' }); else E.rmcopy.click(); });
+      }
       /* ukur ulang berkali-kali sampai viewport stabil (rotasi / layar penuh butuh ~1 dtk di Android) */
       let rt = 0, settle = 0;
       const fit = () => { if (eng) eng.resize(); };
@@ -1970,7 +2269,7 @@
       onResize();
       
       E.boost.addEventListener('contextmenu', e => e.preventDefault());
-      E.exit.addEventListener('click', () => { E.cf.hidden = false; E.cfP.textContent = curMode === 'on' ? 'Kamu akan keluar dari lobby. Bot akan menggantikan posisimu.' : 'Permainan yang sedang berjalan akan dihentikan.'; });
+      E.exit.addEventListener('click', () => { E.cf.hidden = false; E.cfP.textContent = ropts && ropts.room ? 'Kamu akan keluar dari room ' + ropts.room + '. Kode tetap bisa dipakai untuk masuk lagi.' : curMode === 'on' ? 'Kamu akan keluar dari lobby. Bot akan menggantikan posisimu.' : 'Permainan yang sedang berjalan akan dihentikan.'; });
       E.cfNo.addEventListener('click', () => { E.cf.hidden = true; });
       E.cfYes.addEventListener('click', () => { closeGame(); });
       E.ovMenu.addEventListener('click', () => { closeGame(); });
@@ -1978,32 +2277,35 @@
       E.pGo.addEventListener('click', () => { E.pause.hidden = true; if (eng) eng.pause(false); });
       E.pMenu.addEventListener('click', () => { closeGame(); });
       E.ldCancel.addEventListener('click', () => { closeGame(); });
-      E.ldRetry.addEventListener('click', async () => { await closeGame(); play('on'); });
+      E.ldRetry.addEventListener('click', async () => { await closeGame(); play('on', ropts); });
       E.ldOff.addEventListener('click', async () => { await closeGame(); play('off'); });
 
       if (mode === 'off') { E.load.hidden = true; eng.startOffline(lvPick); }
       else {
-        E.lv.textContent = ''; showLoad('Mencari lawan…', 'Menghubungkan ke server…', { cancel: true });
-        try { await eng.startOnline(); if (g && eng === me) E.load.hidden = true; }
+        E.lv.textContent = ''; showLoad(ropts && ropts.room ? (ropts.create ? 'Membuat room…' : 'Masuk room…') : 'Mencari lawan…', 'Menghubungkan ke server…', { cancel: true });
+        try { await eng.startOnline(ropts); if (g && eng === me) E.load.hidden = true; }
         catch (err) {
           if (!g || eng !== me) return;
           const msg = String(err && err.message || err || 'Gagal terhubung');
-          showLoad('Tidak bisa online', msg + ' Pastikan internet aktif dan Realtime Supabase diaktifkan.', { retry: true, off: true, cancel: true, spin: false });
+          showLoad(ropts && ropts.room ? 'Tidak bisa masuk room' : 'Tidak bisa online', msg + (/ditemukan|penuh/.test(msg) ? '' : ' Pastikan internet aktif dan Realtime Supabase diaktifkan.'), { retry: true, off: true, cancel: true, spin: false });
         }
       }
     }
     btnOff.addEventListener('click', () => play('off'));
     btnOn.addEventListener('click', () => play('on'));
+    /* dipakai game-invite.js: teman menekan "Gabung" pada undangan -> langsung masuk room */
+    const api = { join(code) { code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); if (destroyed || busy || code.length !== 5) return false; LS.set('lastroom', code); play('on', { room: code, create: false }); return true; } };
+    window.RYNTAX_WORM = api;
 
     /* bersihkan saat root dilepas dari halaman */
-    const mo = new MutationObserver(() => { if (!root.isConnected && !destroyed) { destroyed = true; cancelAnimationFrame(pvRaf); closeGame(); mo.disconnect(); } });
+    const mo = new MutationObserver(() => { if (!root.isConnected && !destroyed) { destroyed = true; cancelAnimationFrame(pvRaf); closeGame(); closeModal(); unlisten(); if (window.RYNTAX_WORM === api) window.RYNTAX_WORM = null; mo.disconnect(); } });
     mo.observe(document.body, { childList: true, subtree: true });
   }
 
   registerGame({
     id: 'ryntax-worm-arena',
     name: 'WORM ZONE',
-    desc: 'Game cacing ala Worms Zone: makan, tumbuh, potong jalur lawan. Ada power-up (Magnet, Shield, Speed, Skor x2), Golden Food langka & kill feed, Arena Event acak (Zona Makanan Melimpah, Hadiah Spesial, Hujan Emas) dan Statistik Pertandingan dengan rekor terbaik. Offline lawan bot AI (level bertahap) atau Online multiplayer real-time dengan auto-matchmaking.',
+    desc: 'Game cacing ala Worms Zone: makan, tumbuh, potong jalur lawan. Ada power-up (Magnet, Shield, Speed, Skor x2), Golden Food langka & kill feed, Arena Event acak (Zona Makanan Melimpah, Hadiah Spesial, Hujan Emas) dan Statistik Pertandingan dengan rekor terbaik. Achievement & Tantangan Harian dengan gelar khusus, serta Private Room untuk mabar bareng teman RYNTAX Tools. Offline lawan bot AI (level bertahap) atau Online multiplayer real-time dengan auto-matchmaking.',
     mode: 'Multiplayer',
     badge: 'ONLINE',
     icon: 'fa-dragon',
