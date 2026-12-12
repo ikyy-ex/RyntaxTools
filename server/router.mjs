@@ -10,6 +10,7 @@ import * as m_health from './handlers/health.mjs';
 import * as m_google_drive from './handlers/google-drive.mjs';
 import * as m_instagram from './handlers/instagram.mjs';
 import * as m_katalog from './handlers/katalog.mjs';
+import * as m_koki from './handlers/koki.mjs';
 import * as m_manga from './handlers/manga.mjs';
 import * as m_nokos from './handlers/nokos.mjs';
 import * as m_npsn from './handlers/npsn.mjs';
@@ -41,6 +42,7 @@ const MODS = {
   'google': m_google_drive,
   'instagram': m_instagram,
   'katalog': m_katalog,
+  'koki': m_koki,
   'manga': m_manga,
   'nokos': m_nokos,
   'npsn': m_npsn,
