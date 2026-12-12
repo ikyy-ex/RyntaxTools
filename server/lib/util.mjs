@@ -3,7 +3,7 @@ export const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 
 export const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Deploy-Password'
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Deploy-Password, Range, If-Range'
 };
 
 export const json = (obj, status = 200, headers = {}) =>
