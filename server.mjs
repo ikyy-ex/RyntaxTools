@@ -36,6 +36,7 @@ function globalHeaders() {
 const BASE_HEADERS = globalHeaders();
 
 import { resolveHandler } from './server/router.mjs';
+import { sendResponse } from './server/lib/send.mjs';
 const resolveFn = resolveHandler;
 
 async function readBody(req) {
@@ -48,10 +49,8 @@ async function handleFunction(req, res, fn, url) {
   const hasBody = !['GET', 'HEAD'].includes(req.method);
   const request = new Request(url, { method: req.method, headers: req.headers, body: hasBody ? await readBody(req) : undefined });
   const response = await fn(request, {});
-  const headers = Object.fromEntries(Object.entries(BASE_HEADERS).map(([k, v]) => [k.toLowerCase(), v]));
-  response.headers.forEach((v, k) => { headers[k] = v; });
-  res.writeHead(response.status, headers);
-  res.end(Buffer.from(await response.arrayBuffer()));
+  const base = Object.fromEntries(Object.entries(BASE_HEADERS).map(([k, v]) => [k.toLowerCase(), v]));
+  await sendResponse(req, res, response, base);
 }
 
 async function handleStatic(req, res, pathname) {
