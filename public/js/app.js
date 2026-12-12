@@ -6413,8 +6413,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
           row('Impor Pustaka', 'Gabungkan dari file JSON ekspor.', act('Impor', 'data-set="import"') + '<input type="file" id="rm-imp" accept=".json,application/json" hidden>') +
           row('Riwayat pencarian', L.hist.length + ' pencarian tersimpan.', act('Hapus', 'data-set="clrhist"', 1)) +
           row('Riwayat pemutaran', L.recent.length + ' lagu tercatat.', act('Hapus', 'data-set="clrrecent"', 1)) +
-          row('Lagu offline', OFF.size + ' lagu \u00b7 ' + (OFF.bytes() / 1048576).toFixed(1) + ' MB di perangkat ini.', act('Hapus semua', 'data-set="clroff"', 1)), 'lib', 'Ekspor/impor, riwayat, lagu offline') +
-        '<p class="rm-note">Sumber: Audius (artis independen), Jamendo dan Internet Archive (musik Creative Commons/bebas). Unduhan hanya untuk lagu yang pemiliknya mengizinkan.</p>';
+          row('Lagu offline', OFF.size + ' lagu \u00b7 ' + (OFF.bytes() / 1048576).toFixed(1) + ' MB di perangkat ini.', act('Hapus semua', 'data-set="clroff"', 1)), 'lib', 'Ekspor/impor, riwayat, lagu offline');
     },
     recent() {
       return L.recent.length ? '<h3 class="rm-h"><span>Baru diputar \u00b7 ' + L.recent.length + '</span><span class="rm-btns"><button type="button" class="btn" data-playall="recent">' + I('play', 14) + ' Putar</button><button type="button" class="btn" data-ctl="clearrecent">Hapus riwayat</button></span></h3>' + list(L.recent, 'recent') : empty('clock', 'Riwayat pemutaran masih kosong.');
