@@ -1,7 +1,7 @@
 {
   "name": "ryntaxtools",
   "version": "2.3.3",
-  "description": "RyntaxTools - kumpulan tools, game, dan asisten SnifoxAI (chat, coding, foto, gambar) (situs statis + fungsi backend, siap Vercel).",
+  "description": "RyntaxTools - kumpulan tools, game, dan asisten RyntaxAI (chat, coding, foto, gambar) (situs statis + fungsi backend, siap Vercel).",
   "private": true,
   "type": "module",
   "engines": {
@@ -18,7 +18,8 @@
   "dependencies": {
     "@vercel/blob": "^1.1.1",
     "@capacitor/core": "^7.4.3",
-    "@capacitor/android": "^7.4.3"
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/local-notifications": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3"
