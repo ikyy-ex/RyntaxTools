@@ -13,6 +13,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = m => (RTX.toast ? RTX.toast(m) : null);
   const MUSIC_HASH = '#ryntax-music';
+  let musicPendingAt = 0;   /* tandai "Music sedang dibuka" sejak ketukan pertama agar tidak ada kedipan tampilan lama */
 
   // Tema Dark Charcoal Monochrome (selalu gelap, tanpa tombol ganti tema).
   document.documentElement.classList.add('rx-shell');
@@ -33,7 +34,7 @@
      Dicek dari halaman yang aktif (bukan dari hash), supaya tidak ikut terbawa ke halaman lain. */
   function musicViewOpen() {
     const pg = document.querySelector('.page.active');
-    return !!(pg && pg.id === 'tool-detail-page' && pg.querySelector('.rm'));
+    return !!(pg && pg.id === 'tool-detail-page' && (pg.querySelector('.rm') || Date.now() - musicPendingAt < 4000));
   }
   /* Navigasi bawah khusus layar Music (tab Music dipindah ke bawah; hanya ada selama layar Music terbuka) */
   function syncMusicNav(on) {
@@ -74,6 +75,7 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   })();
   function openMusic(query) {
+    musicPendingAt = Date.now(); document.body.classList.add('rx-music-view');
     const tool = (RTX.catalog ? RTX.catalog() : []).find(t => t.id === 'ryntax-music') || (window.tools || []).find(t => t.id === 'ryntax-music');
     if (!tool || typeof window.openToolDetail !== 'function') { toast('Ryntax Music sedang disiapkan.'); return; }
     window.openToolDetail(tool.raw || tool._tool || tool);
