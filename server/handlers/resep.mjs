@@ -2,18 +2,15 @@
 // Utama: RyntaxAI (resep berbahasa Indonesia). Cadangan tanpa kunci: TheMealDB.
 import { json, fail, wrap, getJson, param, rateLimit, tooMany, httpsUrl } from '../lib/util.mjs';
 import { askJson, hasSnifoxKey } from '../lib/snifox.mjs';
+import { FORMAT_RESEP, daftarResep } from '../lib/resep-format.mjs';
 
 export const config = { path: '/api/resep' };
 
 async function viaSnifox(q) {
   const r = await askJson(
-    `Berikan 5 resep masakan untuk kata kunci "${q}" (utamakan masakan Indonesia, bahan mudah didapat). ` +
-    'Balas HANYA JSON array. Tiap objek: {"title": string, "desc": string satu kalimat, "ing": array string bahan beserta takaran, "steps": array string langkah singkat}. Bahasa Indonesia.');
-  const list = Array.isArray(r) ? r : (r.resep || r.recipes || r.results || []);
-  return list.filter(x => x && x.title).slice(0, 8).map(x => ({
-    title: String(x.title).slice(0, 120), desc: String(x.desc || '').slice(0, 240), thumb: '',
-    ing: (x.ing || []).map(String).slice(0, 40), steps: (x.steps || []).map(String).slice(0, 30)
-  }));
+    `Berikan 5 resep masakan untuk kata kunci ${JSON.stringify(q)} (nama masakan atau bahan; utamakan masakan Indonesia, bahan mudah didapat). ` +
+    `Balas HANYA JSON array. Tiap objek: ${FORMAT_RESEP}. Bahasa Indonesia.`, { maxTokens: 6000 });
+  return daftarResep(r, 8);
 }
 
 // Kata kunci Indonesia -> Inggris agar pencarian TheMealDB (cadangan tanpa RyntaxAI) tetap menemukan hasil.
