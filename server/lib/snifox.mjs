@@ -99,12 +99,12 @@ const googleText = d => { const c = d && d.candidates && d.candidates[0]; return
 
 // ---- API publik ------------------------------------------------------------------------------
 // ask({ messages, mode }) -> teks jawaban
-export async function ask({ messages, mode = 'chat', json = false, temperature }) {
+export async function ask({ messages, mode = 'chat', json = false, temperature, maxTokens: batas }) {
   if (!hasSnifoxKey()) throw new SnifoxError('RyntaxAI belum dikonfigurasi di server (isi SNIFOX_API_URL + SNIFOX_API_KEY).', 503);
   const m = MODES.includes(mode) ? mode : 'chat';
   const msgs = cleanMessages(messages);
   if (!msgs.some(x => x.role === 'user')) throw new SnifoxError('Pesan kosong.', 400);
-  const maxTokens = m === 'code' ? 6000 : 2048, timeout = m === 'code' ? 52000 : 40000, temp = temperature != null ? temperature : (m === 'code' ? 0.3 : 0.7);
+  const maxTokens = batas || (m === 'code' ? 6000 : 2048), timeout = m === 'code' ? 52000 : 40000, temp = temperature != null ? temperature : (m === 'code' ? 0.3 : 0.7);
 
   let reply = '', why = '';
   if (provider() === 'openai') {
@@ -121,8 +121,8 @@ export async function ask({ messages, mode = 'chat', json = false, temperature }
 }
 
 // Minta jawaban JSON valid (dipakai resep, dll).
-export async function askJson(prompt, { temperature = 0.4 } = {}) {
-  const t = await ask({ messages: [{ role: 'user', content: prompt + '\n\nBalas HANYA JSON valid, tanpa teks lain dan tanpa blok kode.' }], json: true, temperature });
+export async function askJson(prompt, { temperature = 0.4, maxTokens } = {}) {
+  const t = await ask({ messages: [{ role: 'user', content: prompt + '\n\nBalas HANYA JSON valid, tanpa teks lain dan tanpa blok kode.' }], json: true, temperature, maxTokens });
   const clean = t.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
   try { return JSON.parse(clean); }
   catch { const a = clean.search(/[[{]/), b = Math.max(clean.lastIndexOf(']'), clean.lastIndexOf('}')); if (a >= 0 && b > a) { try { return JSON.parse(clean.slice(a, b + 1)); } catch { /* jatuh ke galat */ } } throw new SnifoxError('Jawaban RyntaxAI bukan JSON valid.', 502); }
