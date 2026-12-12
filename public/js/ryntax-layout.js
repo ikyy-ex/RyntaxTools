@@ -228,7 +228,7 @@
     side.innerHTML =
       '<div class="rx-sb-brand">' + LOGO + '<b>RYNTAX Tools</b><small>Explore • Create • Play</small></div>' +
       it('home', 'fas fa-house', 'Beranda') + it('ai', 'fas fa-wand-magic-sparkles', 'Tools AI') + it('games', 'fas fa-gamepad', 'Games') +
-      it('music', 'fas fa-music', 'RYNTAX Music') + it('chat', 'fas fa-comments', 'Chat') + it('koin', 'fas fa-circle-dollar-to-slot', 'Koin') +
+      it('music', 'fas fa-music', 'RYNTAX Music') + it('chat', 'fas fa-comments', 'Chat') + it('koin', 'fas fa-trophy', 'Leaderboard') +
       it('settings', 'fas fa-gear', 'Pengaturan') + it('help', 'fas fa-circle-question', 'Bantuan') +
       '<div class="rx-sb-sp"></div>' +
       '<div class="rx-sb-prem"><i class="fas fa-crown"></i><b>RYNTAX Premium</b><p>Dapatkan fitur eksklusif dan pengalaman terbaik!</p><button type="button" class="rx-cta" data-rx="shop">Upgrade Sekarang</button></div>';
@@ -311,7 +311,7 @@
   function homeHTML() {
     const coins = (RTX.xp && RTX.xp.data && RTX.xp.data.coins) || 0;
     const quick = [['home', 'fas fa-house', 'Beranda'], ['ai', 'fas fa-screwdriver-wrench', 'Tools AI'], ['games', 'fas fa-gamepad', 'Games'], ['tools', 'fas fa-toolbox', 'Tools'],
-      ['profile', 'fas fa-user', 'Profil'], ['koin', 'fas fa-coins', 'Koin'], ['settings', 'fas fa-gear', 'Pengaturan']];
+      ['profile', 'fas fa-user', 'Profil'], ['koin', 'fas fa-trophy', 'Leaderboard'], ['settings', 'fas fa-gear', 'Pengaturan']];
     const feats = [['ai', 'fas fa-robot', 'Tools AI', 'Asisten cerdas untuk produktivitas'], ['games', 'fas fa-gamepad', 'Games Seru', 'Main game online kapan saja'],
       ['tools', 'fas fa-cube', '3D Learning', 'Belajar dengan visual 3D'], ['tools', 'fas fa-table-cells-large', 'Dan Banyak Lagi!', 'Temukan fitur menarik lainnya']];
     return '<div class="rx-hero" id="rx-hero">' + SLIDES.map((s, i) =>
