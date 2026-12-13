@@ -66,6 +66,16 @@ if (!xml.includes('.LockLyricsActivity')) xml = xml.replace(/<\/application>/, `
             android:theme="@style/RxLockTheme"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout|smallestScreenSize|density|fontScale" />
     </application>`);
+/* Rak File di Dynamic Island: pemilih file transparan (ShelfPickActivity) */
+if (!xml.includes('.ShelfPickActivity')) xml = xml.replace(/<\/application>/, `
+        <activity
+            android:name="${appId}.ShelfPickActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>`);
 if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
@@ -92,6 +102,9 @@ const perms = [
   ['uses-permission', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'],
   /* Dynamic Island pemutar di luar aplikasi (kartu melayang di atas aplikasi lain) */
   ['uses-permission', 'android.permission.SYSTEM_ALERT_WINDOW'],
+  /* popup headset / earphone Bluetooth di Dynamic Island (nama perangkat + baterai) */
+  ['uses-permission', 'android.permission.BLUETOOTH'],
+  ['uses-permission', 'android.permission.BLUETOOTH_CONNECT'],
   /* layar kunci lirik: cadangan bila sistem menahan pembukaan Activity dari latar belakang */
   ['uses-permission', 'android.permission.USE_FULL_SCREEN_INTENT'],
   ['uses-feature', 'android.hardware.camera'],
