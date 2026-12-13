@@ -734,15 +734,14 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   }
   window.addEventListener('popstate', () => { if (isOpen) { show(false); paintPill(); } });
 
-  /* ---------------- pintu masuk di Ryntax Music (tambahan kecil, tidak mengubah elemen lama) ---------------- */
+  /* ---------------- pintu masuk di menu Chat (Community Center): chip tambahan, memakai gaya chip bawaan ---------------- */
   function entry() {
-    const brand = document.querySelector('.rm-brand');
-    if (!brand || brand.querySelector('[data-rxt-entry]')) return;
-    const h = document.createElement('span'); h.setAttribute('data-rxt-entry', ''); h.style.cssText = 'margin-left:auto;flex:none';
-    const s = h.attachShadow({ mode: 'open' });
-    s.innerHTML = '<style>button{display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid #4a4e54;background:#1c1f23;color:#fff;cursor:pointer}</style><button type="button" aria-label="Buka Ryntax Together" title="Ryntax Together">' + svg('live', 18) + '</button>';
-    s.querySelector('button').onclick = () => open();
-    brand.appendChild(h);
+    const row = document.querySelector('#community-page .rt-chip-row');
+    if (!row || row.querySelector('[data-rxt-entry]')) return;
+    const c = document.createElement('button');
+    c.type = 'button'; c.className = 'rt-chip'; c.setAttribute('data-rxt-entry', ''); c.textContent = 'Together';
+    c.onclick = () => open();
+    row.appendChild(c);
   }
   let queued = false;
   new MutationObserver(() => { if (queued) return; queued = true; setTimeout(() => { queued = false; entry(); }, 250); }).observe(document.body, { childList: true, subtree: true });
