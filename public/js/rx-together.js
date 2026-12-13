@@ -164,15 +164,6 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background:#000;margin-bottom:10px}
 .tag{font-size:12px;border:1px solid #4a4e54;border-radius:99px;padding:6px 12px;flex:none;font-weight:600}
 .toast{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);background:#f1f2f4;color:#111;font-size:13px;font-weight:600;padding:9px 16px;border-radius:99px;max-width:88%;text-align:center;z-index:9}
-.dock{position:fixed;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:960;display:flex;align-items:center;gap:8px;padding:5px 10px 8px 5px;border-radius:999px;color:#fff;overflow:hidden;border:1px solid rgba(255,255,255,.2);background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 46%,rgba(255,255,255,.05)),rgba(16,20,23,.78);-webkit-backdrop-filter:blur(24px) saturate(1.9);backdrop-filter:blur(24px) saturate(1.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 18px 44px rgba(0,0,0,.48),0 3px 10px rgba(0,0,0,.3)}
-@media(min-width:1024px){.dock{left:50%;right:auto;width:min(520px,92vw);transform:translateX(-50%);bottom:20px}}
-.dock .cv{width:40px;height:40px;border-radius:50%;flex:none;padding:0}
-.dock .tx{cursor:pointer}.dock .tx b{font-size:14px}.dock .tx small{font-size:12px;display:flex;align-items:center}.dock .tx small>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
-.dock .tx small>.chip{flex:none;display:inline-flex;gap:4px;align-items:center;background:rgba(255,255,255,.1);border-radius:99px;padding:1px 8px;margin-right:6px;font-size:10.5px}
-.dock .err{color:#ff6b5e}
-.dock .dbt{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none}
-.dock .dbt.big{width:46px;height:46px;background:#fff;color:#111}
-.dock .pg{position:absolute;left:26px;right:26px;bottom:3px;height:2px;border-radius:2px;background:rgba(255,255,255,.14)}.dock .pg i{display:block;height:100%;width:0;background:#fff}
 .pill{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 168px);z-index:97000;display:flex;align-items:center;gap:8px;max-width:220px;padding:10px 15px;border-radius:99px;background:#24282d;border:1px solid #4a4e54;color:#fff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .invite{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:98500;max-width:480px;margin:0 auto;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:18px;background:#f1f2f4;color:#111;box-shadow:0 12px 32px rgba(0,0,0,.5);font-size:13px}
@@ -184,7 +175,8 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   let room = null, members = [], queue = [], messages = [], rooms = null;
   let isOpen = false, offset = 0, roomCh = null, invCh = null;
   let timers = [], reply = null, sheetClean = null, sheetKind = '', lobbyErr = '', busy = false, unread = 0;
-  let host, root, app, pill, dock, invBox;
+  let host, root, app, pill, invBox;
+  let togHidden = false, miniOwned = false;
   const profiles = new Map();
   const amHost = () => !!(room && user && room.host_id === user.id);
   const serverNow = () => Date.now() + offset;
@@ -395,7 +387,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   }
   async function enter(st) {
     stopAudio(); closeSheet();
-    room = st.room; members = st.members || []; queue = st.queue || []; messages = []; reply = null; retries = 0; unread = 0;
+    room = st.room; members = st.members || []; queue = st.queue || []; messages = []; reply = null; retries = 0; unread = 0; togHidden = false;
     members.forEach(m => profiles.set(m.user_id, m));
     hookMusic(); clearTimers();
     timers = [setInterval(() => { sync(); watch(); prefetch(); paintTime(); }, 1000), setInterval(heartbeat, 20000), setInterval(() => { refresh(); pullChat(); }, 7000)]; // cadangan bila Realtime putus
@@ -552,9 +544,9 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   }
   let dragging = false;
   function paintTime() {
-    if (!room) return;
+    if (!room) { paintMini(); return; }
     const d = duration(), p = room.track ? Math.min(d || Infinity, expected()) : 0, pc = d ? Math.min(100, p / d * 100) : 0;
-    if (dock && !dock.hidden) { const di = dock.querySelector('.pg i'); if (di) di.style.width = pc + '%'; }
+    if (miniOwned) { const mb = document.getElementById('rx-mbar'); if (mb) mb.style.width = pc + '%'; paintMini(); }
     if (!app || !isOpen) return;
     const sk = app.querySelector('.sk'); if (sk) { sk.disabled = !amHost() || !d; if (!dragging) { sk.value = pc * 10; sk.style.setProperty('--p', pc + '%'); app.querySelector('#cu').textContent = fmt(p); } app.querySelector('#du').textContent = fmt(d); }
     const i = app.querySelector('.pg i'); if (i) i.style.width = pc + '%';
@@ -588,22 +580,40 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   }
   function paintPill() {
     if (!pill) return;
-    const has = !!room && !isOpen, t = has && room.track;
-    document.documentElement.classList.toggle('rxt-dock', !!t);
-    if (dock) { dock.hidden = !t; if (t) paintDock(); }
-    const show = has && !t;
+    const show = !!room && !isOpen && (!room.track || togHidden);
+    paintMini();
     pill.hidden = !show;
     if (show) pill.innerHTML = svg('live', 18) + '<span>' + esc(room.track ? room.track.title : room.name) + ' · ' + members.length + (unread ? ' · ' + unread + ' pesan' : '') + '</span>';
   }
-  function paintDock() {
-    const t = room.track, on = room.playing && !localPause && !blocked;
-    const sig = [t.id, t.title, on, members.length, unread, audioErr, amHost()].join('|');
-    if (dock.dataset.k === sig && dock.firstChild) return; dock.dataset.k = sig;
-    dock.innerHTML = '<button type="button" class="cv" data-a="dopen" aria-label="Buka ruangan">' + svg('note', 18) + (coverUrl(t.id) ? '<img src="' + coverUrl(t.id) + '" alt="" loading="lazy">' : '') + '</button>' +
-      '<div class="tx" data-a="dopen"><b>' + esc(t.title) + '</b><small>' + (audioErr ? '<span class="err">' + esc(audioErr) + '</span>' : '<span class="chip">' + svg('live', 12) + 'Dengar Bersama · ' + members.length + (unread ? ' · ' + unread + ' pesan' : '') + '</span><span>' + esc(t.artist) + '</span>') + '</small></div>' +
-      '<button type="button" class="dbt big" data-a="pp" aria-label="' + (on ? 'Jeda' : 'Putar') + '">' + svg(on ? 'pause' : 'play', 22) + '</button>' +
-      '<button type="button" class="dbt" data-a="next" aria-label="Berikutnya"' + (amHost() ? '' : ' disabled') + '>' + svg('next', 22) + '</button><div class="pg"><i></i></div>';
-    paintTime();
+  /* Lagu Together tampil di bar musik bawah milik Ryntax Music (#rx-mini), bukan bar baru */
+  function paintMini() {
+    const mini = document.getElementById('rx-mini'); if (!mini) return;
+    const t = room && room.track && !isOpen && !togHidden && room.track;
+    if (!mini.dataset.rxt) { mini.dataset.rxt = '1'; mini.addEventListener('click', miniClick, true); }
+    if (!t) {
+      if (!miniOwned) return; miniOwned = false;
+      ['rx-mprev', 'rx-mnext'].forEach(id => { const b = document.getElementById(id); if (b) { b.disabled = false; b.style.opacity = ''; } });
+      try { if (typeof RM !== 'undefined' && RM._audio) RM._audio.dispatchEvent(new Event('pause')); else mini.classList.remove('on'); } catch (e) { mini.classList.remove('on'); }
+      return;
+    }
+    miniOwned = true; mini.classList.add('on');
+    const g = id => document.getElementById(id), on = room.playing && !localPause && !blocked;
+    if (g('rx-mt')) g('rx-mt').textContent = t.title;
+    if (g('rx-ma')) g('rx-ma').textContent = (audioErr || t.artist) + ' · Together ' + members.length;
+    const cv = g('rx-mcv'); if (cv && cv.dataset.rxt !== t.id) { cv.dataset.rxt = t.id; cv.innerHTML = ''; cv.style.backgroundImage = coverUrl(t.id) ? 'url("' + coverUrl(t.id) + '")' : ''; }
+    const ic = document.querySelector('#rx-mplay i'); if (ic) ic.className = 'fas ' + (on ? 'fa-pause' : 'fa-play');
+    const nx = g('rx-mnext'), pv = g('rx-mprev');
+    if (nx) { nx.disabled = !amHost(); nx.style.opacity = amHost() ? '' : '.35'; }
+    if (pv) { pv.disabled = true; pv.style.opacity = '.35'; }
+  }
+  function miniClick(e) {
+    if (!miniOwned) return;
+    const b = e.target.closest('#rx-mcv,#rx-mt,#rx-mplay,#rx-mnext,#rx-mprev,#rx-mx'); if (!b) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (b.id === 'rx-mcv' || b.id === 'rx-mt') open();
+    else if (b.id === 'rx-mplay') toggle();
+    else if (b.id === 'rx-mnext') advance(true);
+    else if (b.id === 'rx-mx') { togHidden = true; localPause = true; sync(); paint(); paintPill(); }
   }
   let toastT = 0;
   function toast(msg) {
@@ -764,13 +774,8 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (host) return;
     host = document.createElement('div'); host.id = 'rx-together';
     root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = '<style>' + CSS + '</style><div class="app" role="dialog" aria-modal="true" aria-label="Ryntax Together" hidden><div class="col"></div></div><button type="button" class="pill" hidden></button><div class="dock" hidden></div><div></div>';
-    app = root.querySelector('.app'); pill = root.querySelector('.pill'); dock = root.querySelector('.dock'); invBox = root.lastElementChild;
-    if (!document.getElementById('rxt-dock-css')) { const st = document.createElement('style'); st.id = 'rxt-dock-css'; st.textContent = 'html.rxt-dock #rx-mini,html.rxt-dock .rx-mini{display:none!important}'; document.head.appendChild(st); }
-    dock.addEventListener('click', e => {
-      const b = e.target.closest('[data-a]'); if (!b) return;
-      if (b.dataset.a === 'dopen') open(); else if (b.dataset.a === 'pp') toggle(); else if (b.dataset.a === 'next') advance(true);
-    });
+    root.innerHTML = '<style>' + CSS + '</style><div class="app" role="dialog" aria-modal="true" aria-label="Ryntax Together" hidden><div class="col"></div></div><button type="button" class="pill" hidden></button><div></div>';
+    app = root.querySelector('.app'); pill = root.querySelector('.pill'); invBox = root.lastElementChild;
     /* jangan sampai tombol (mis. spasi saat mengetik) ditangkap pintasan Ryntax Music */
     ['keydown', 'keyup'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') { const d = app.querySelector('.sbd-back'); if (d) d.remove(); else if (app.querySelector('.veil')) closeSheet(); else close(); } e.stopPropagation(); }));
     app.addEventListener('click', onClick); app.addEventListener('submit', onSubmit);
@@ -798,7 +803,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   async function open() {
     build();
     if (!isOpen) { show(true); try { history.pushState({ rxt: 1 }, ''); } catch (e) { /* abaikan */ } }
-    unread = 0; paintPill();
+    unread = 0; togHidden = false; paintPill();
     if (!sb()) { app.firstElementChild.innerHTML = header('Dengar Bersama') + '<p class="empty">Menghubungkan ke server…</p>'; for (let i = 0; i < 40 && !sb(); i++) await new Promise(ok => setTimeout(ok, 200)); }
     try {
       const ok = await ensureUser();
