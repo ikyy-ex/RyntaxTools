@@ -53,6 +53,19 @@ if (!xml.includes('.MusicService')) xml = xml.replace(/<\/application>/, `
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
     </application>`);
+/* layar kunci lirik: tampil di atas layar kunci saat lagu diputar (LockLyricsActivity) */
+if (!xml.includes('.LockLyricsActivity')) xml = xml.replace(/<\/application>/, `
+        <activity
+            android:name="${appId}.LockLyricsActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:screenOrientation="portrait"
+            android:theme="@style/RxLockTheme"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout|smallestScreenSize|density|fontScale" />
+    </application>`);
 if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
@@ -79,6 +92,8 @@ const perms = [
   ['uses-permission', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'],
   /* Dynamic Island pemutar di luar aplikasi (kartu melayang di atas aplikasi lain) */
   ['uses-permission', 'android.permission.SYSTEM_ALERT_WINDOW'],
+  /* layar kunci lirik: cadangan bila sistem menahan pembukaan Activity dari latar belakang */
+  ['uses-permission', 'android.permission.USE_FULL_SCREEN_INTENT'],
   ['uses-feature', 'android.hardware.camera'],
   ['uses-feature', 'android.hardware.microphone'],
   ['uses-feature', 'android.hardware.location']
