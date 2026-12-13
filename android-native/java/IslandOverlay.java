@@ -867,6 +867,28 @@ public class IslandOverlay {
         return r;
     }
 
+    /* ---------- akses baca untuk layar kunci lirik (LockLyricsActivity); tidak mengubah perilaku island ---------- */
+
+    /** Salinan keadaan pemutar + lirik saat ini. msg != null berarti lirik belum siap (pesan penggantinya). */
+    static final class Snap {
+        String title = "", artist = "", msg;
+        Bitmap art;
+        boolean playing, synced;
+        long durMs, baseMs, baseAt;
+        long[] t;
+        String[] x;
+        int ver;
+    }
+
+    /** Harus dipanggil dari thread utama (sama dengan thread yang mengubah data island). */
+    Snap snapshot() {
+        Snap s = new Snap();
+        s.title = title; s.artist = artist; s.art = art; s.playing = playing;
+        s.durMs = durMs; s.baseMs = baseMs; s.baseAt = baseAt;
+        s.msg = lyMsg(); s.synced = lySynced && lyT != null; s.t = lyT; s.x = lyX; s.ver = lyVer;
+        return s;
+    }
+
     /* ---------- komponen tambahan ---------- */
 
     /** Bilah progres + waktu. Bisa diketuk atau diseret (membesar saat diseret); lagu baru loncat saat jari diangkat. */

@@ -110,6 +110,47 @@ public class MusicNotifPlugin extends Plugin {
         }
     }
 
+    /** Layar kunci lirik: pengaturan tersimpan + status izin (izin "Tampil di atas aplikasi lain" membantu layar ini muncul). */
+    @PluginMethod
+    public void lockLyricsStatus(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("enabled", LockLyricsActivity.enabled(getContext()));
+        o.put("awake", LockLyricsActivity.awake(getContext()));
+        o.put("granted", IslandOverlay.canDraw(getContext()));
+        call.resolve(o);
+    }
+
+    @PluginMethod
+    public void lockLyricsConfig(PluginCall call) {
+        Boolean en = call.getBoolean("enabled", true), aw = call.getBoolean("awake", false);
+        LockLyricsActivity.save(getContext(), en == null || en, aw != null && aw);
+        call.resolve();
+    }
+
+    /**
+     * Tes: tampilkan layar kunci lirik sekarang (tanpa perlu mengunci HP). Bila ada lagu yang sedang diputar, yang dipakai
+     * lagu itu; bila tidak, contoh lagu + lirik supaya tampilannya bisa dicoba.
+     */
+    @PluginMethod
+    public void lockLyricsTest(PluginCall call) {
+        try {
+            if (!MusicService.hasTrack) {
+                IslandOverlay io = IslandOverlay.get(getContext());
+                String t = call.getString("title", "Tes Layar Kunci"), a = call.getString("artist", "Ryntax Music");
+                io.set(t, a, null, 200000L, 0L, true);
+                io.setLyrics(t, a, "ok", true,
+                        new long[] { 0, 4500, 9000, 13500, 18000, 22500, 27000, 31500, 36000, 40500 },
+                        new String[] { "Layar kunci kini menampilkan lirik", "Baris yang dinyanyikan menyala per kata", "Seperti karaoke, mengikuti irama lagu",
+                                "Ketuk sebuah baris untuk meloncat ke sana", "Seret bilah progres untuk mencari posisi", "(Vokal latar tampil miring di bawahnya)",
+                                "Geser ke atas untuk membuka kunci", "Tombol sebelumnya, putar dan berikutnya", "Aktif otomatis saat HP terkunci", "Selamat menikmati Ryntax Music" }, "");
+            }
+            LockLyricsActivity.launch(getContext(), true);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Gagal membuka layar kunci lirik: " + e.getMessage());
+        }
+    }
+
     @PluginMethod
     public void islandPermission(PluginCall call) {
         if (getActivity() != null) getActivity().runOnUiThread(new Runnable() { @Override public void run() { PermissionAsk.overlay(getActivity(), true); } });

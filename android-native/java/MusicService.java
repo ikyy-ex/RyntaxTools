@@ -5,8 +5,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -21,6 +23,8 @@ import android.os.IBinder;
 import android.net.wifi.WifiManager;
 import android.os.Looper;
 import android.os.PowerManager;
+
+import androidx.core.content.ContextCompat;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -48,6 +52,7 @@ public class MusicService extends Service {
     private boolean started = false;
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifi;
+    private BroadcastReceiver lockRx;
     /** true selama lagu sedang diputar lewat service ini (dipakai MainActivity agar WebView tidak ikut dijeda saat layar mati). */
     static volatile boolean active = false;
     /** true selama aplikasi sedang terbuka di layar; Dynamic Island luar-aplikasi hanya tampil saat false. */
@@ -96,6 +101,26 @@ public class MusicService extends Service {
             @Override public void onSeekTo(long pos) { MusicNotifPlugin.emit("seek", pos / 1000.0); }
         });
         session.setActive(true);
+        registerLockReceiver();
+    }
+
+    /**
+     * Layar kunci lirik: layar menyala saat HP terkunci dan lagu diputar -> buka LockLyricsActivity (di atas layar kunci);
+     * layar mati atau HP dibuka -> tutup. Penerima ini hidup selama service musik hidup.
+     */
+    private void registerLockReceiver() {
+        try {
+            lockRx = new BroadcastReceiver() {
+                @Override public void onReceive(Context c, Intent i) {
+                    String a = i == null ? null : i.getAction();
+                    if (Intent.ACTION_SCREEN_ON.equals(a)) LockLyricsActivity.maybeShow(MusicService.this, main);
+                    else if (Intent.ACTION_SCREEN_OFF.equals(a) || Intent.ACTION_USER_PRESENT.equals(a)) { LockLyricsActivity.close(); LockLyricsActivity.clearNotif(MusicService.this); }
+                }
+            };
+            IntentFilter f = new IntentFilter();
+            f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_USER_PRESENT);
+            ContextCompat.registerReceiver(this, lockRx, f, ContextCompat.RECEIVER_NOT_EXPORTED);
+        } catch (Exception e) { lockRx = null; /* tanpa layar kunci lirik */ }
     }
 
     @Override
@@ -212,6 +237,9 @@ public class MusicService extends Service {
     public void onDestroy() {
         active = false;
         hasTrack = false;
+        try { if (lockRx != null) unregisterReceiver(lockRx); } catch (Exception e) { /* abaikan */ }
+        lockRx = null;
+        LockLyricsActivity.close();
         IslandOverlay.get(this).hide();
         keepAwake(false);
         try { session.setActive(false); session.release(); } catch (Exception e) { /* abaikan */ }
