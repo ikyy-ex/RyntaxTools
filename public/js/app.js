@@ -5325,7 +5325,7 @@ const RM = (() => {
   const PFK = 'ryntax-music-prefs';
   const EQB = [[60, 'lowshelf', '60 Hz'], [230, 'peaking', '230 Hz'], [910, 'peaking', '910 Hz'], [3600, 'peaking', '3,6 kHz'], [14000, 'highshelf', '14 kHz']];
   const EQP = { flat: ['Datar', [0, 0, 0, 0, 0]], bass: ['Bass', [7, 4, 0, -1, -1]], treble: ['Treble', [-2, -1, 0, 4, 7]], vocal: ['Vokal', [-2, 0, 4, 3, -1]], rock: ['Rock', [5, 2, -2, 3, 5]], pop: ['Pop', [-1, 3, 4, 2, -1]], dance: ['Dance', [6, 4, 0, 2, 3]], klasik: ['Klasik', [4, 3, -2, 3, 4]] };
-  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, bg: true, rand: true, stopEnd: false, skipErr: true, island: true, islandTime: 6, islNative: true, lyIsland: true, lyMode: 'compact' }, store.get(PFK, {}));
+  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, bg: true, rand: true, stopEnd: false, skipErr: true, island: true, islandTime: 6, islNative: true, lyIsland: true }, store.get(PFK, {}));
   if (!PF.randAll) { PF.rand = true; PF.randAll = true; try { store.set(PFK, PF); } catch (e) { /* abaikan */ } } /* acak semua lagu: aktif untuk semua pengguna */
   if (!Array.isArray(PF.gains) || PF.gains.length !== 5) PF.gains = [0, 0, 0, 0, 0];
   const pfSave = () => store.set(PFK, PF);
@@ -5742,6 +5742,7 @@ const RM = (() => {
   const npnOn = () => store.get('ryntax-music-notif', true) !== false;
   let npLast = { pos: 0, at: 0 }, npDur = 0;
   /* durasi biasanya baru diketahui setelah metadata audio termuat: kirim ulang supaya bilah progres & waktu di notifikasi terisi */
+  let npSeekT = 0; audio.addEventListener('seeked', () => { clearTimeout(npSeekT); npSeekT = setTimeout(npnSync, 120); }); /* lirik & bilah progres Dynamic Island memakai posisi terbaru */
   ['loadedmetadata', 'durationchange', 'playing'].forEach(ev => audio.addEventListener(ev, () => { const d = dur(); if (d && Math.abs(d - npDur) > 1) npnSync(); }));
   function npnSync() {
     try {
@@ -6229,270 +6230,18 @@ body.rm-on .rm{padding-bottom:9.5rem}
 .rm .rm-tabs .chip.active,.rm .rm-tabs .chip[aria-selected=true]{background:linear-gradient(135deg,rgba(144,148,153,.55),rgba(174,178,182,.45))!important;color:#fff!important}
 `;
 
-  subs.add(k => { if (k === 'state' || k === 'track') npnSync(); else if (k === 'time' && S.playing && Math.abs((audio.currentTime || 0) - (npLast.pos + (Date.now() - npLast.at) / 1000)) > 2.5) npnSync(); });
-  /* ===================== DYNAMIC ISLAND =====================
-     Dua bentuk: pil ringkas (sampul + gelombang) selama lagu diputar, dan kartu pemutar saat pil diketuk.
-     Bentuknya digerakkan pegas (spring) sehingga mulus dan bisa dibalik di tengah animasi.
-     Ketuk luar / geser ke atas pada kartu = kembali ke pil. Geser ke atas pada pil = sembunyikan. */
-  const DI = { el: null, mode: 'off', t: 0, idle: 0, raf: 0, ts: 0, last: '', pl: null, dismissed: false, sp: null, lyc: false, ly: null, lyKey: '', li: -2, lraf: 0, lt: 0, sig: '', lxKey: '', hold: 0, lx: null, lc: null };
-  const DIW = 264, DIH = 64, DICW = 702, DICH = 321; /* satuan u: lebar layar = 720 */
-  const DILW = 580, DILH = 84, DLXH = 640; /* Live Lyrics: pil ringkas (Compact) dan panel lirik (Expanded) */
-  /* Di dalam APK tidak ada pil: Dynamic Island native hanya muncul setelah keluar aplikasi. */
-  const diOn = () => PF.island !== false && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  const diU = () => Math.min(window.innerWidth, window.innerHeight, 520) / 720;
-  const diClock = s => { s = Math.max(0, Math.floor(s || 0)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-  const diSvg = (b, s) => '<svg style="--s:calc(var(--u) * ' + s + ')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>';
-  const DIP = {
-    prev: '<path d="M19 5.5v13L8.5 12z" fill="currentColor"/><path d="M5 5.5v13" stroke-width="2.6"/>',
-    next: '<path d="M5 5.5v13L15.5 12z" fill="currentColor"/><path d="M19 5.5v13" stroke-width="2.6"/>',
-    play: '<path d="M7.5 5v14L19 12z" fill="currentColor"/>',
-    pause: '<path d="M8 5v14M16 5v14" stroke-width="3.8" stroke-linecap="butt"/>',
-    add: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/>',
-    added: '<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',
-    out: '<circle cx="12" cy="10" r="2" fill="currentColor"/><path d="M12 14l3.5 6h-7z" fill="currentColor"/><path d="M7.5 15a6.5 6.5 0 1 1 9 0M5 18a10 10 0 1 1 14 0"/>',
-    cast: '<circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.7 18.3a9 9 0 0 1 0-12.6M18.3 5.7a9 9 0 0 1 0 12.6"/>',
-    lyr: '<path d="M4 5h16M4 10h10M4 15h16M4 20h7"/>',
-    shrink: '<path d="M8 3v5H3M21 8h-5V3M3 16h5v5M16 21v-5h5"/>',
-    grow: '<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/>',
-    card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.4v5.2l4.2-2.6z" fill="currentColor"/>'
-  };
-  function diBuild() {
-    if (DI.el) return DI.el;
-    const st = document.createElement('style'); st.id = 'rm-di-css';
-    st.textContent = `
-.rm-di{position:fixed;left:50%;top:max(calc(var(--u) * 9),calc((env(safe-area-inset-top,0px) - calc(var(--u) * 64)) / 2));z-index:2147483000;width:calc(var(--u) * 264);height:calc(var(--u) * 64);border-radius:calc(var(--u) * 32);overflow:hidden;background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 10px 30px rgba(0,0,0,.38);transform:translateX(-50%);transform-origin:50% 0;visibility:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit;contain:layout paint;cursor:pointer}
-.rm-di.card{cursor:default;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 22px 55px rgba(0,0,0,.55)}
-.rm-di *{box-sizing:border-box}
-.rm-di button{border:0;background:transparent;color:#fff;padding:0;margin:0;display:grid;place-items:center;cursor:pointer;font:inherit;min-width:0;min-height:0;box-shadow:none}
-.rm-di-min{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--u) * 20)}
-.rm-di-mcv{width:calc(var(--u) * 40);height:calc(var(--u) * 40);border-radius:calc(var(--u) * 11);background:linear-gradient(135deg,#73777d,#7f8389) center/cover no-repeat}
-.rm-di-wv{display:flex;align-items:center;gap:calc(var(--u) * 2.4);height:calc(var(--u) * 40)}
-.rm-di-wv i{width:calc(var(--u) * 4);height:calc(var(--u) * 38);border-radius:calc(var(--u) * 2);background:#85898e;transform:scaleY(.15);animation:rmdiwv .9s ease-in-out infinite alternate;animation-play-state:paused}
-.rm-di.playing .rm-di-wv i{animation-play-state:running}
-.rm-di-wv i:nth-child(1){animation-duration:.62s;animation-delay:-.2s}
-.rm-di-wv i:nth-child(2){animation-duration:.48s;animation-delay:-.4s}
-.rm-di-wv i:nth-child(3){animation-duration:.71s;animation-delay:-.1s}
-.rm-di-wv i:nth-child(4){animation-duration:.53s;animation-delay:-.33s}
-.rm-di-wv i:nth-child(5){animation-duration:.66s;animation-delay:-.55s}
-.rm-di-wv i:nth-child(6){animation-duration:.44s;animation-delay:-.15s}
-@keyframes rmdiwv{from{transform:scaleY(.16)}to{transform:scaleY(1)}}
-.rm-di-max{position:absolute;left:50%;top:0;width:calc(var(--u) * 702);height:calc(var(--u) * 321);transform-origin:50% 0}
-.rm-di-cvw{position:absolute;left:calc(var(--u) * 49);top:calc(var(--u) * 49);width:calc(var(--u) * 99);height:calc(var(--u) * 99);cursor:pointer}
-.rm-di-cv{display:block;width:100%;height:100%;border-radius:calc(var(--u) * 22);background:linear-gradient(135deg,#73777d,#7f8389) center/cover no-repeat}
-.rm-di-badge{position:absolute;right:-calc(var(--u) * 5);bottom:-calc(var(--u) * 5);width:calc(var(--u) * 32);height:calc(var(--u) * 32);border-radius:50%;border:calc(var(--u) * 3) solid #000;background:#000 url("img/logo-192.png") center/cover no-repeat}
-.rm-di-tt{position:absolute;left:calc(var(--u) * 171);right:calc(var(--u) * 112);top:calc(var(--u) * 61);cursor:pointer;text-align:left}
-.rm-di-tt b,.rm-di-tt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rm-di-tt b{font-size:calc(var(--u) * 33);font-weight:700;line-height:calc(var(--u) * 42)}
-.rm-di-tt span{font-size:calc(var(--u) * 25);line-height:calc(var(--u) * 32);margin-top:calc(var(--u) * 3);color:rgba(255,255,255,.5)}
-.rm-di .rm-di-out{position:absolute;right:calc(var(--u) * 40);top:calc(var(--u) * 37);width:calc(var(--u) * 60);height:calc(var(--u) * 60);color:rgba(255,255,255,.7)}
-.rm-di-pr{position:absolute;left:calc(var(--u) * 45);right:calc(var(--u) * 45);top:calc(var(--u) * 154);height:calc(var(--u) * 44);font-size:calc(var(--u) * 21);color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
-.rm-di-pr>span{position:absolute;top:0;line-height:calc(var(--u) * 44)}
-.rm-di-pr .cu{left:0}
-.rm-di-pr .du{right:0}
-.rm-di-bar{position:absolute;left:calc(var(--u) * 76);right:calc(var(--u) * 76);top:0;height:calc(var(--u) * 44);display:flex;align-items:center;cursor:pointer}
-.rm-di-bar>div{width:100%;height:calc(var(--u) * 8);border-radius:calc(var(--u) * 4);background:rgba(255,255,255,.16);overflow:hidden}
-.rm-di-bar i{display:block;height:100%;background:#fff;border-radius:calc(var(--u) * 4);transform-origin:0 50%;transform:scaleX(0);transition:transform .25s linear}
-.rm-di-ct{position:absolute;left:calc(var(--u) * 61);right:calc(var(--u) * 61);top:calc(var(--u) * 216);display:flex;align-items:center;justify-content:space-between}
-.rm-di .rm-di-ct button{width:calc(var(--u) * 72);height:calc(var(--u) * 72);border-radius:50%;transition:transform .16s ease,background-color .16s ease}
-.rm-di .rm-di-ct button:active{transform:scale(.86);background:rgba(255,255,255,.12)}
-.rm-di button svg{width:var(--s);height:var(--s)}
-.rm-di button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
-.rm-di [hidden]{display:none!important}
-.rm-di .rm-di-lyb{position:absolute;right:calc(var(--u) * 108);top:calc(var(--u) * 37);width:calc(var(--u) * 60);height:calc(var(--u) * 60);color:rgba(255,255,255,.45);transition:color .2s}
-.rm-di .rm-di-lyb.has{color:#fff}
-.rm-di.lyon .rm-di-tt{right:calc(var(--u) * 182)}
-.rm-di-lc{position:absolute;inset:0;display:flex;align-items:center;gap:calc(var(--u) * 20);padding:0 calc(var(--u) * 26) 0 calc(var(--u) * 18);opacity:0;visibility:hidden}
-.rm-di-lcv{flex:none;width:calc(var(--u) * 50);height:calc(var(--u) * 50);border-radius:calc(var(--u) * 14);background:linear-gradient(135deg,#73777d,#7f8389) center/cover no-repeat}
-.rm-di-ltx{position:relative;flex:1;min-width:0;height:100%;overflow:hidden}
-.rm-di-lln{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font-size:calc(var(--u) * 29);line-height:calc(var(--u) * 34);font-weight:700;color:#fff;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;will-change:transform,opacity}
-.rm-di-lln.in{animation:rmdiLi .46s cubic-bezier(.22,.9,.28,1) both}
-.rm-di-lln.out{animation:rmdiLo .3s cubic-bezier(.5,0,.8,.4) both;pointer-events:none}
-.rm-di-lln.in.rev{animation-name:rmdiLir}
-.rm-di-lln.out.rev{animation-name:rmdiLor}
-@keyframes rmdiLi{from{opacity:0;transform:translateY(calc(-50% + var(--u) * 26));filter:blur(calc(var(--u) * 5))}to{opacity:1;transform:translateY(-50%);filter:blur(0)}}
-@keyframes rmdiLo{from{opacity:1;transform:translateY(-50%)}to{opacity:0;transform:translateY(calc(-50% - var(--u) * 26));filter:blur(calc(var(--u) * 4))}}
-@keyframes rmdiLir{from{opacity:0;transform:translateY(calc(-50% - var(--u) * 26));filter:blur(calc(var(--u) * 5))}to{opacity:1;transform:translateY(-50%);filter:blur(0)}}
-@keyframes rmdiLor{from{opacity:1;transform:translateY(-50%)}to{opacity:0;transform:translateY(calc(-50% + var(--u) * 26));filter:blur(calc(var(--u) * 4))}}
-@keyframes rmdiFi{from{opacity:0}to{opacity:1}}
-@keyframes rmdiFo{from{opacity:1}to{opacity:0}}
-@media (prefers-reduced-motion:reduce){.rm-di-lln.in,.rm-di-lln.in.rev{animation-name:rmdiFi;animation-duration:.2s}.rm-di-lln.out,.rm-di-lln.out.rev{animation-name:rmdiFo;animation-duration:.15s}.rm-di-lxl .l{transition:none}}
-.rm-di-lx{position:absolute;left:50%;top:0;width:calc(var(--u) * 702);height:calc(var(--u) * 640);transform-origin:50% 0;opacity:0;visibility:hidden}
-.rm-di-lxh{position:absolute;left:calc(var(--u) * 44);right:calc(var(--u) * 30);top:calc(var(--u) * 44);height:calc(var(--u) * 80);display:flex;align-items:center;gap:calc(var(--u) * 6)}
-.rm-di-lxcv{flex:none;width:calc(var(--u) * 78);height:calc(var(--u) * 78);border-radius:calc(var(--u) * 18);background:linear-gradient(135deg,#73777d,#7f8389) center/cover no-repeat;margin-right:calc(var(--u) * 16);cursor:pointer}
-.rm-di-lxt{flex:1;min-width:0;text-align:left;cursor:pointer}
-.rm-di-lxt b,.rm-di-lxt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rm-di-lxt b{font-size:calc(var(--u) * 31);line-height:calc(var(--u) * 40);font-weight:700}
-.rm-di-lxt span{font-size:calc(var(--u) * 24);line-height:calc(var(--u) * 30);color:rgba(255,255,255,.5)}
-.rm-di .rm-di-lxh button{flex:none;width:calc(var(--u) * 64);height:calc(var(--u) * 64);border-radius:50%;color:rgba(255,255,255,.72);transition:transform .16s ease,background-color .16s ease}
-.rm-di .rm-di-lxh button:active{transform:scale(.86);background:rgba(255,255,255,.12)}
-.rm-di-lxl{position:absolute;left:calc(var(--u) * 40);right:calc(var(--u) * 40);top:calc(var(--u) * 140);height:calc(var(--u) * 340);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding:calc(var(--u) * 120) 0;text-align:left;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 80%,transparent);mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 80%,transparent)}
-.rm-di-lxl::-webkit-scrollbar{display:none}
-.rm-di-lxl .l{margin:0 0 calc(var(--u) * 14);font-size:calc(var(--u) * 38);line-height:1.28;font-weight:800;color:rgba(255,255,255,.3);transform-origin:0 50%;transition:color .35s ease,transform .4s cubic-bezier(.2,.8,.2,1);cursor:pointer;overflow-wrap:anywhere}
-.rm-di-lxl .l.past{color:rgba(255,255,255,.52)}
-.rm-di-lxl .l.on{color:#fff;transform:scale(1.045)}
-.rm-di-lxl .pl{white-space:pre-wrap;margin:0;font-family:inherit;font-size:calc(var(--u) * 31);line-height:1.5;font-weight:700;color:rgba(255,255,255,.9)}
-.rm-di-lxl .nt{margin:calc(var(--u) * 10) 0;font-size:calc(var(--u) * 27);line-height:1.4;color:rgba(255,255,255,.6)}
-.rm-di .rm-di-lxl button{display:inline;color:#fff;text-decoration:underline;font:inherit}
-.rm-di-lx .rm-di-pr{top:calc(var(--u) * 486)}
-.rm-di-lxc{position:absolute;left:calc(var(--u) * 170);right:calc(var(--u) * 170);top:calc(var(--u) * 548);display:flex;align-items:center;justify-content:space-between}
-.rm-di .rm-di-lxc button{width:calc(var(--u) * 76);height:calc(var(--u) * 76);border-radius:50%;transition:transform .16s ease,background-color .16s ease}
-.rm-di .rm-di-lxc button:active{transform:scale(.86);background:rgba(255,255,255,.12)}`;
-    document.head.appendChild(st);
-    const el = document.createElement('div'); el.className = 'rm-di'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Dynamic Island pemutar');
-    const btn = (d, label, ic, s, cls) => '<button type="button" data-d="' + d + '" aria-label="' + label + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + (ic ? diSvg(DIP[ic], s) : '') + '</button>';
-    el.innerHTML = '<div class="rm-di-min" data-d="expand" role="button" tabindex="0" aria-label="Perluas pemutar"><span class="rm-di-mcv"></span><span class="rm-di-wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>' +
-      '<div class="rm-di-max"><div class="rm-di-top"><span class="rm-di-cvw" data-d="open"><span class="rm-di-cv"></span><span class="rm-di-badge"></span></span><div class="rm-di-tt" data-d="open"><b></b><span></span></div>' + btn('open', 'Buka pemutar penuh', 'out', 46, 'rm-di-out') + btn('lyx', 'Tampilkan lirik', 'lyr', 40, 'rm-di-lyb') + '</div>' +
-      '<div class="rm-di-pr"><span class="cu">00:00</span><div class="rm-di-bar" data-d="seek"><div><i></i></div></div><span class="du">00:00</span></div>' +
-      '<div class="rm-di-ct">' + btn('like', 'Simpan ke Lagu Disukai') + btn('prev', 'Sebelumnya', 'prev', 56) + btn('pp', 'Putar atau jeda') + btn('next', 'Berikutnya', 'next', 56) + btn('share', 'Bagikan lagu', 'cast', 48) + '</div></div>' + diLyHtml(btn);
-    let y0 = null, swiped = false;
-    el.addEventListener('pointerdown', e => { y0 = (e.target.closest && e.target.closest('.rm-di-lxl')) ? null : e.clientY; swiped = false; clearTimeout(DI.t); }); /* menggulir daftar lirik bukan geser-tutup */
-    window.addEventListener('pointermove', e => {
-      if (y0 == null || e.clientY - y0 > -24) return;
-      y0 = null; swiped = true;
-      if (DI.mode === 'card' || DI.mode === 'lyx') diMode('pill'); else { DI.dismissed = true; diMode('off'); }
-    });
-    el.addEventListener('pointerup', () => { y0 = null; diKeep(); });
-    el.addEventListener('pointercancel', () => { y0 = null; diKeep(); });
-    el.addEventListener('keydown', e => { if (e.key === 'Escape') diMode('pill'); else if ((e.key === 'Enter' || e.key === ' ') && DI.mode === 'pill') { e.preventDefault(); diMode(DI.lyc ? 'lyx' : 'card'); } });
-    el.addEventListener('click', e => {
-      e.stopPropagation();
-      if (swiped) { swiped = false; return; }
-      if (DI.mode === 'pill') { diMode(DI.lyc ? 'lyx' : 'card'); return; }
-      const b = e.target.closest('[data-d]'); if (!b) return; const d = b.dataset.d, t = cur();
-      if (d === 'seek') { const r = b.getBoundingClientRect(), dd = dur(); if (dd && r.width) seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dd); }
-      else if (d === 'open') { diMode('off'); openNp(); return; }
-      else if (d === 'lyx') { diMode('lyx'); return; }
-      else if (d === 'lyc') { diMode('pill'); return; }
-      else if (d === 'lyback') { diMode('card'); return; }
-      else if (d === 'lyfull') { diMode('off'); openNp(); setLyFull(true); return; }
-      else if (d === 'lyline') { const tt = +b.dataset.t; if (isFinite(tt)) { seek(tt); if (audio.paused) toggle(); } }
-      else if (d === 'lyretry') { LY.st = ''; loadLyrics(); return; }
-      else if (d === 'pp') toggle(); else if (d === 'next') next(false); else if (d === 'prev') prev(); else if (d === 'like' && t) L.like(t); else if (d === 'share') shareTrack(t);
-      diKeep(); diPaint();
-    });
-    document.addEventListener('pointerdown', e => { if (DI.mode === 'card' && !el.contains(e.target)) diMode('pill'); }, true);
-    window.addEventListener('resize', () => { if (DI.mode !== 'off') diKick(); });
-    el.style.setProperty('--u', diU() + 'px');
-    document.body.appendChild(el); DI.el = el;
-    /* x: nilai sekarang, v: kecepatan, to: tujuan */
-    const s = x => ({ x, v: 0, to: x });
-    DI.sp = { w: s(DIH), h: s(DIH), a: s(0), m: s(0), r: s(0), x: s(0), l: s(0) }; /* a = tampil, m = isi kartu, r = isi pil menajam, x = panel lirik, l = pil lirik */
-    DI.lx = el.querySelector('.rm-di-lx'); DI.lc = el.querySelector('.rm-di-lc');
-    ['touchstart', 'touchmove', 'wheel', 'pointerdown'].forEach(n => el.querySelector('.rm-di-lxl').addEventListener(n, () => { DI.hold = Date.now(); }, { passive: true }));
-    return el;
-  }
-  /* Satu langkah pegas. resp = lama respons (detik), damp = redaman (1 = tanpa pantulan). */
-  function diSpring(p, resp, damp, dt) {
-    const k = Math.pow(2 * Math.PI / resp, 2), c = 4 * Math.PI * damp / resp;
-    p.v += (k * (p.to - p.x) - c * p.v) * dt; p.x += p.v * dt;
-  }
-  function diFrame(now) {
-    const el = DI.el, S2 = DI.sp, card = DI.mode === 'card', lyx = DI.mode === 'lyx', open = card || lyx, lyc = DI.mode === 'pill' && DI.lyc;
-    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let left = Math.min(.05, DI.ts ? (now - DI.ts) / 1000 : 1 / 60); DI.ts = now;
-    const U = diU(); el.style.setProperty('--u', U + 'px');
-    if (DI.mode !== 'off' && S2.a.x < .01) { S2.w.x = DIH; S2.r.x = 0; S2.w.v = S2.r.v = 0; } /* muncul dari bulatan kecil */
-    S2.r.to = DI.mode === 'off' ? 0 : 1;
-    S2.w.to = open ? DICW : DI.mode === 'pill' ? (lyc ? DILW : DIW) : DIH;
-    S2.h.to = lyx ? DLXH : card ? DICH : lyc ? DILH : DIH;
-    S2.a.to = DI.mode === 'off' ? 0 : 1;
-    S2.m.to = card ? 1 : 0; S2.x.to = lyx ? 1 : 0; S2.l.to = lyc ? 1 : 0;
-    while (left > 0) {
-      const dt = Math.min(left, 1 / 240); left -= dt;
-      diSpring(S2.w, open ? .38 : .34, open ? .84 : .68, dt);
-      diSpring(S2.h, open ? .38 : .28, open ? .86 : .9, dt);
-      diSpring(S2.a, DI.mode === 'off' ? .3 : .12, 1, dt);
-      diSpring(S2.r, .55, 1, dt);
-      diSpring(S2.m, open ? .34 : .18, 1, dt);
-      diSpring(S2.x, lyx ? .34 : .18, 1, dt);
-      diSpring(S2.l, lyc ? .3 : .16, 1, dt);
-    }
-    const done = calm || Object.values(S2).every(p => Math.abs(p.to - p.x) < .002 * (Math.abs(p.to) + 1) && Math.abs(p.v) < .05 * (Math.abs(p.to) + 1));
-    if (done) Object.values(S2).forEach(p => { p.x = p.to; p.v = 0; });
-    const w = Math.max(64, S2.w.x), h = Math.max(52, S2.h.x), a = Math.min(1, Math.max(0, S2.a.x)), m = Math.min(1, Math.max(0, S2.m.x)), X = Math.min(1, Math.max(0, S2.x.x)), Lc = Math.min(1, Math.max(0, S2.l.x));
-    const grow = Math.min(1, Math.max(0, (h - DIH) / (DICH - DIH)));
-    el.style.width = w * U + 'px'; el.style.height = h * U + 'px';
-    el.style.borderRadius = Math.min(h / 2, 32 + grow * 38) * U + 'px';
-    el.style.opacity = a; el.style.transform = 'translateX(-50%) scale(' + (.9 + .1 * a) + ')';
-    el.style.visibility = done && DI.mode === 'off' ? 'hidden' : 'visible';
-    /* isi kartu: mengikuti ukuran wadah, muncul dari buram ke tajam */
-    const mx = el.querySelector('.rm-di-max'), mn = el.querySelector('.rm-di-min');
-    const cm = Math.min(1, Math.max(0, (m - .25) / .75));
-    mx.style.transform = 'translateX(-50%) scale(' + Math.min(1, w / DICW) + ')';
-    mx.style.opacity = cm; mx.style.filter = cm < .99 ? 'blur(' + (1 - cm) * 10 + 'px)' : 'none';
-    mx.style.visibility = cm > .01 ? 'visible' : 'hidden'; mx.style.pointerEvents = card ? 'auto' : 'none';
-    /* isi pil: baru muncul setelah kartu hampir selesai mengecil */
-    const cc = Math.max(m, X), pm = (open ? Math.max(0, 1 - cc * 5) : Math.min(1, Math.max(0, 1 - cc * 4)) * Math.max(0, 1 - grow * 6)) * Math.min(1, Math.max(0, (S2.r.x - .3) / .6)) * (1 - Lc);
-    mn.style.opacity = pm; mn.style.filter = pm < .99 ? 'blur(' + (1 - pm) * 6 + 'px)' : 'none';
-    mn.style.visibility = pm > .01 ? 'visible' : 'hidden'; mn.style.pointerEvents = open ? 'none' : 'auto';
-    /* panel lirik (Expanded) dan pil lirik (Compact) */
-    const lx = DI.lx, lc = DI.lc, cx = Math.min(1, Math.max(0, (X - .25) / .75)), lm = Math.min(1, Math.max(0, (Lc - .35) / .65));
-    lx.style.transform = 'translateX(-50%) scale(' + Math.min(1, w / DICW) + ')';
-    lx.style.opacity = cx; lx.style.filter = cx < .99 ? 'blur(' + (1 - cx) * 10 + 'px)' : 'none';
-    lx.style.visibility = cx > .01 ? 'visible' : 'hidden'; lx.style.pointerEvents = lyx ? 'auto' : 'none';
-    lc.style.opacity = lm; lc.style.filter = lm < .99 ? 'blur(' + (1 - lm) * 6 + 'px)' : 'none';
-    lc.style.visibility = lm > .01 ? 'visible' : 'hidden'; lc.style.pointerEvents = lyc ? 'auto' : 'none';
-    if (done && lyx) diLxMark(DI.li, false);
-    if (done) { DI.raf = 0; DI.ts = 0; } else DI.raf = requestAnimationFrame(diFrame);
-  }
-  function diKick() { if (DI.el && !DI.raf) DI.raf = requestAnimationFrame(diFrame); }
-  function diMode(mode) {
-    if (!DI.el) { if (mode === 'off') return; diBuild(); }
-    clearTimeout(DI.t); DI.mode = mode;
-    DI.lyc = mode === 'pill' && diLyAvail();
-    DI.el.classList.toggle('card', mode === 'card' || mode === 'lyx');
-    if (mode !== 'off') {
-      diPaint();
-      if (mode === 'lyx') { diLxRender(); if (diLyOn()) diLyLoadSoon(0); }
-      if (diLyHas()) { DI.li = -2; diLyTick(); } /* samakan semua tampilan lirik dengan posisi lagu sekarang */
-    }
-    diKick(); diLyKick(); diKeep(); diIdle();
-  }
-  function diTime() {
-    const el = DI.el; if (!el || (DI.mode !== 'card' && DI.mode !== 'lyx')) return;
-    const d = dur(), pos = audio.getAttribute('src') ? audio.currentTime || 0 : S.resumeAt || 0;
-    el.querySelectorAll('.cu').forEach(n => { n.textContent = diClock(pos); }); el.querySelectorAll('.du').forEach(n => { n.textContent = diClock(d); });
-    el.querySelectorAll('.rm-di-bar i').forEach(n => { n.style.transform = 'scaleX(' + (d ? Math.min(1, pos / d) : 0) + ')'; });
-  }
-  function diPaint() {
-    const el = DI.el, t = cur(); if (!el || !t) return;
-    el.querySelector('.rm-di-tt b').textContent = t.title || 'Tanpa judul';
-    el.querySelector('.rm-di-tt span').textContent = t.artist || 'Ryntax Music';
-    const u = !PF.saver && okImg(t.cover) ? 'url("' + t.cover.replace(/"/g, '%22') + '")' : '';
-    el.querySelector('.rm-di-cv').style.backgroundImage = u; el.querySelector('.rm-di-mcv').style.backgroundImage = u;
-    el.querySelector('.rm-di-lcv').style.backgroundImage = u; el.querySelector('.rm-di-lxcv').style.backgroundImage = u;
-    el.querySelector('.rm-di-lxt b').textContent = t.title || 'Tanpa judul'; el.querySelector('.rm-di-lxt span').textContent = t.artist || 'Ryntax Music';
-    el.classList.toggle('lyon', diLyOn());
-    const lyb = el.querySelector('.rm-di-lyb'); lyb.hidden = !diLyOn(); lyb.classList.toggle('has', diLyHas()); lyb.title = diLyHas() ? 'Lirik langsung' : 'Lirik';
-    el.classList.toggle('playing', !!S.playing);
-    const lk = !!L.liked(t.id), lb = el.querySelector('[data-d=like]');
-    if (lb.dataset.v !== String(lk)) { lb.dataset.v = lk; lb.innerHTML = diSvg(DIP[lk ? 'added' : 'add'], 45); lb.setAttribute('aria-pressed', lk); }
-    const v = S.loading && !S.err ? 'busy' : S.playing ? 'pause' : 'play';
-    el.querySelectorAll('[data-d=pp]').forEach(pp => { if (pp.dataset.v !== v) { pp.dataset.v = v; pp.innerHTML = v === 'busy' ? '<span class="is-busy" style="margin:0"></span>' : diSvg(DIP[v], 60); } });
-    diTime();
-  }
-  /* kartu menutup sendiri menjadi pil sesuai pengaturan (0 = tetap terbuka) */
-  function diKeep() {
-    clearTimeout(DI.t); if (DI.mode !== 'card') return;
-    const sec = +PF.islandTime || 0; if (sec > 0) DI.t = setTimeout(() => diMode('pill'), sec * 1000);
-  }
-  /* dijeda cukup lama: pil disembunyikan */
-  function diIdle() {
-    if (S.playing || S.loading || DI.mode !== 'pill') { clearTimeout(DI.idle); DI.idle = 0; return; }
-    if (!DI.idle) DI.idle = setTimeout(() => { DI.idle = 0; if (!S.playing && DI.mode === 'pill') diMode('off'); }, 8000);
-  }
-  /* ===================== Live Lyrics Dynamic Island =====================
-     Lirik tersinkron (LRC) tampil di dalam Dynamic Island:
-       Compact  = pil melebar berisi SATU baris lirik yang sedang dinyanyikan (ganti baris dengan animasi geser + blur).
-       Expanded = panel lirik: seluruh baris, baris aktif disorot, otomatis bergulir mengikuti lagu, ketuk baris untuk loncat ke sana.
-     Sumber data = LY (sama dengan kartu lirik di layar pemutar; dimuat dari LRCLIB lewat backend). Waktu dibaca langsung dari
-     audio.currentTime di setiap frame (requestAnimationFrame) selama lagu berjalan, jadi tetap tepat saat dijeda, dilanjutkan,
-     digeser (seek) maupun kecepatan putar berubah, tanpa menyentuh jalur streaming/background playback. */
-  const DI_LEAD = .12; /* detik: tampil sedikit lebih awal untuk menutup jeda render/animasi */
+  subs.add(k => { if (k === 'state' || k === 'track') npnSync(); else if (k === 'time' && S.playing && Math.abs((audio.currentTime || 0) - (npLast.pos + (Date.now() - npLast.at) / 1000)) > (document.hidden ? .7 : 2.5)) npnSync(); });
+  /* ===================== LIRIK UNTUK DYNAMIC ISLAND (APK) =====================
+     Dynamic Island HANYA ada di luar aplikasi (kartu native Android yang muncul setelah pengguna keluar dari aplikasi).
+     Di dalam aplikasi tidak ada pil/kartu Dynamic Island sama sekali, jadi tidak ada lagi kode tampilannya di sini.
+     Bagian ini hanya memuat lirik lagu yang sedang diputar lalu mengirimnya ke native (RxNotif.island.lyrics):
+       - lirik tersinkron (LRC) dikirim sekali sebagai daftar {t: detik, x: teks};
+       - native menghitung baris aktif dari posisi lagunya sendiri, jadi lirik tetap real-time (juga saat dijeda,
+         dilanjutkan, atau digeser) tanpa kirim data setiap baris;
+       - lirik tanpa waktu dikirim sebagai teks biasa. */
+  const DI = { last: '', lt: 0, sig: '' };
   const diLyOn = () => PF.lyIsland !== false;
-  const diLyHas = () => { const t = cur(); return !!(DI.ly && DI.ly.length && t && DI.lyKey === t.id); };
-  const diLyAvail = () => diLyOn() && diLyHas();
-  const diPos = () => (audio.getAttribute('src') ? audio.currentTime : S.resumeAt) || 0;
+  const islNative = () => { try { return !!(window.RxNotif && RxNotif.island && RxNotif.island.available() && RxNotif.island.lyrics); } catch (e) { return false; } };
   /* Parser LRC: banyak cap waktu per baris ([00:12.00][00:45.10]teks), [mm:ss], [mm:ss.x/.xx/.xxx], [offset:±ms], tag per kata <mm:ss.xx>, urut waktu */
   function lrcX(txt) {
     const out = []; let off = 0;
@@ -6508,118 +6257,31 @@ body.rm-on .rm{padding-bottom:9.5rem}
     out.sort((a, b) => a.t - b.t);
     return out.map(o => ({ t: Math.max(0, o.t - off), x: o.x })); /* offset positif = lirik muncul lebih awal */
   }
-  /* indeks baris terakhir yang waktunya <= pos (pencarian biner, -1 = belum mulai) */
-  function diIdx(pos) {
-    const a = DI.ly; if (!a || !a.length) return -1;
-    let lo = 0, hi = a.length - 1, r = -1;
-    while (lo <= hi) { const mid = (lo + hi) >> 1; if (a[mid].t <= pos) { r = mid; lo = mid + 1; } else hi = mid - 1; }
-    return r;
-  }
-  const diLyLine = i => { const l = DI.ly && DI.ly[i]; return i < 0 || !l ? '♪' : (l.x || '♪'); };
-  function diLyHtml(btn) {
-    const wv = '<span class="rm-di-wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
-    return '<div class="rm-di-lc" data-d="lyexpand" role="button" tabindex="0" aria-label="Buka panel lirik"><span class="rm-di-lcv"></span><span class="rm-di-ltx" aria-live="off"></span>' + wv + '</div>' +
-      '<div class="rm-di-lx"><div class="rm-di-lxh"><span class="rm-di-lxcv" data-d="open" role="button" aria-label="Buka pemutar penuh"></span><div class="rm-di-lxt" data-d="open"><b></b><span></span></div>' +
-      btn('lyc', 'Mode Compact', 'shrink', 40) + btn('lyfull', 'Buka lirik layar penuh', 'grow', 40) + btn('lyback', 'Kembali ke kartu pemutar', 'card', 42) + '</div>' +
-      '<div class="rm-di-lxl" role="log" aria-label="Lirik lagu"></div>' +
-      '<div class="rm-di-pr"><span class="cu">00:00</span><div class="rm-di-bar" data-d="seek"><div><i></i></div></div><span class="du">00:00</span></div>' +
-      '<div class="rm-di-lxc">' + btn('prev', 'Sebelumnya', 'prev', 54) + btn('pp', 'Putar atau jeda') + btn('next', 'Berikutnya', 'next', 54) + '</div></div>';
-  }
-  /* satu baris pada pil Compact: baris lama keluar, baris baru masuk (dir 1 = maju, -1 = mundur/seek balik) */
-  function diLySet(text, dir, instant) {
-    const box = DI.el && DI.el.querySelector('.rm-di-ltx'); if (!box) return;
-    const old = box.querySelector('.rm-di-lln:not(.out)');
-    if (old && old.textContent === text) return;
-    const n = document.createElement('span'); n.className = 'rm-di-lln'; n.textContent = text;
-    if (instant || !old || DI.mode !== 'pill') { box.textContent = ''; box.appendChild(n); return; }
-    const rev = dir < 0 ? ' rev' : '';
-    n.className = 'rm-di-lln in' + rev; old.className = 'rm-di-lln out' + rev;
-    box.appendChild(n);
-    while (box.children.length > 3) box.removeChild(box.firstChild);
-    setTimeout(() => { if (old.parentNode) old.parentNode.removeChild(old); }, 420);
-  }
-  /* panel Expanded: isi sesuai status lirik */
-  function diLxRender() {
-    const el = DI.el, box = el && el.querySelector('.rm-di-lxl'), t = cur(); if (!box) return;
-    const mine = !!(t && LY.key === t.id), st = mine ? LY.st : 'loading', txt = mine ? (LY.plain || (LY.lines || []).map(l => l.x).join('\n')) : '';
-    const key = (t ? t.id : '') + '|' + st + '|' + (DI.ly ? DI.ly.length : 0) + '|' + txt.length;
-    if (key === DI.lxKey) return; DI.lxKey = key;
-    const n = x => '<p class="nt">' + x + '</p>';
-    let h;
-    if (!st || st === 'loading') h = n('Mencari lirik...');
-    else if (st === 'off') h = n('Lirik butuh koneksi internet.');
-    else if (st === 'err') h = n('Gagal memuat lirik. <button type="button" data-d="lyretry">Coba lagi</button>');
-    else if (st === 'ok' && DI.ly && diLyHas()) h = DI.ly.map((l, i) => '<p class="l" data-d="lyline" data-i="' + i + '" data-t="' + l.t + '">' + (esc(l.x) || '♪') + '</p>').join('') + n('Lirik: LRCLIB');
-    else if (st === 'ok' && txt) h = '<pre class="pl">' + esc(txt) + '</pre>' + n(!LY.sync && LY.lines.length ? 'Ini cuplikan 30 detik, jadi lirik tidak bergulir.' : 'Lirik ini belum tersinkron dengan lagu.') + n('Lirik: LRCLIB');
-    else h = n('Lirik untuk lagu ini belum tersedia.');
-    box.innerHTML = h; box.scrollTop = 0;
-  }
-  /* sorot baris aktif + gulir otomatis (setelah jari menggulir, tunggu 3 detik sebelum mengikuti lagu lagi) */
-  function diLxMark(i, smooth) {
-    const box = DI.el && DI.mode === 'lyx' && DI.el.querySelector('.rm-di-lxl'); if (!box || !DI.ly || !diLyHas()) return;
-    const ps = box.children; if (!ps.length || !ps[0].classList.contains('l')) return;
-    const on = box.querySelector('.l.on'); if (on && on !== ps[i]) on.classList.remove('on');
-    for (let k = 0, n = DI.ly.length; k < n && ps[k]; k++) ps[k].classList.toggle('past', k < i);
-    const el = i >= 0 ? ps[i] : null;
-    if (el) el.classList.add('on');
-    if (smooth && Date.now() - DI.hold < 3000) return;
-    if (!el) { box.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' }); return; }
-    const bb = box.getBoundingClientRect(), sc = box.offsetHeight ? bb.height / box.offsetHeight : 1, dy = (el.getBoundingClientRect().top - bb.top) / (sc || 1);
-    box.scrollTo({ top: Math.max(0, box.scrollTop + dy - (box.clientHeight - el.offsetHeight) * .4), behavior: smooth ? 'smooth' : 'auto' });
-  }
-  /* hitung ulang baris aktif dari posisi lagu sekarang; dipanggil tiap frame saat lagu berjalan */
-  function diLyTick() {
-    if (!DI.el || DI.mode === 'off' || !diLyHas()) return;
-    const i = diIdx(diPos() + DI_LEAD); if (i === DI.li) return;
-    const prev = DI.li; DI.li = i;
-    diLySet(diLyLine(i), prev === -2 || i >= prev ? 1 : -1, prev === -2);
-    diLxMark(i, prev !== -2 && Math.abs(i - prev) <= 4);
-  }
-  const diLyLive = () => !!DI.el && DI.mode !== 'off' && diLyHas() && (DI.mode === 'lyx' || DI.lyc);
-  function diLyLoop() { DI.lraf = 0; if (!diLyLive()) return; diLyTick(); if (!audio.paused && !audio.ended && !document.hidden) DI.lraf = requestAnimationFrame(diLyLoop); }
-  function diLyKick() { if (!DI.lraf && diLyLive()) DI.lraf = requestAnimationFrame(diLyLoop); }
-  function diLyLoadSoon(ms) { clearTimeout(DI.lt); DI.lt = setTimeout(() => { if (diLyOn() && cur()) loadLyrics(); }, ms == null ? 350 : ms); }
-  /* data lirik (LY) berubah: baca ulang baris tersinkron untuk lagu yang sedang diputar */
+  function diLyLoadSoon(ms) { clearTimeout(DI.lt); DI.lt = setTimeout(() => { if (diLyOn() && islNative() && cur()) loadLyrics(); }, ms == null ? 350 : ms); }
+  /* data lirik (LY) berubah atau lagu berganti: kirim keadaan terbaru ke native */
   function diLyData() {
-    const t = cur(); let lines = null;
-    if (t && LY.key === t.id && LY.st === 'ok' && LY.sync && LY.raw) { const a = lrcX(LY.raw); if (a.length) lines = a; }
-    const sig = (t ? t.id : '') + '|' + LY.st + '|' + (lines ? lines.length : 0) + '|' + (LY.plain || '').length + '|' + (LY.raw || '').length;
+    if (!islNative()) return;
+    const t = cur(); if (!t) return;
+    let status = 'none', lines = [], plain = '', synced = false;
+    if (!diLyOn()) status = 'disabled';
+    else if (LY.key !== t.id || !LY.st || LY.st === 'loading') status = 'loading';
+    else if (LY.st === 'ok') {
+      const a = LY.sync && LY.raw ? lrcX(LY.raw) : [];
+      if (a.length) { synced = true; lines = a.map(l => ({ t: Math.round(l.t * 1000) / 1000, x: l.x })); }
+      else plain = LY.plain || (LY.lines || []).map(l => l.x).join('\n');
+      status = lines.length || plain ? 'ok' : 'none';
+    } else status = LY.st; /* none | off | err */
+    const title = t.title || 'Ryntax Music', artist = t.artist || '';
+    const sig = t.id + '|' + status + '|' + lines.length + '|' + plain.length + '|' + (LY.raw || '').length;
     if (sig === DI.sig) return; DI.sig = sig;
-    DI.ly = lines; DI.lyKey = lines ? t.id : ''; DI.li = -2; DI.lxKey = '';
-    if (DI.el && DI.mode !== 'off') { diLxRender(); diPaint(); diLyTick(); }
-    diSync();
-  }
-  /* sesuaikan bentuk Island dengan keberadaan lirik: pil lirik muncul/hilang, dan Island muncul bila ada lirik */
-  function diSync() {
-    const lyc = DI.mode === 'pill' && diLyAvail();
-    if (DI.mode === 'pill' && !diOn() && !lyc) { diMode('off'); return; }
-    if (lyc !== DI.lyc) { DI.lyc = lyc; DI.li = -2; diLyTick(); diKick(); }
-    diLyKick();
-    if (DI.mode === 'off' && (S.playing || S.loading)) diShow();
-  }
-  audio.addEventListener('seeked', () => { diLyTick(); diLyKick(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { diLyTick(); diLyKick(); } });
-
-  function diShow() {
-    if ((!diOn() && !diLyOn()) || !cur() || DI.dismissed || document.querySelector('.rm-np.open')) return;
-    const want = diLyOn() && PF.lyMode === 'expanded' ? 'lyx' : 'pill';
-    if (want === 'pill' && !diOn() && !diLyAvail()) return; /* di APK tanpa lirik tersinkron: tidak ada pil */
-    if (DI.mode === 'off') diMode(want); else diPaint();
+    RxNotif.island.lyrics({ title, artist, status, synced, lines, plain }).catch(() => { /* APK lama / tanpa izin: abaikan */ });
   }
   subs.add(k => {
-    const t = cur();
-    if (!t || (!diOn() && !diLyOn())) { diMode('off'); return; }
-    if (k === 'track') {
-      if (t.id !== DI.last) { DI.last = t.id; DI.dismissed = false; DI.li = -2; diLyData(); if (diLyOn()) diLyLoadSoon(); if (S.playing || S.loading) diShow(); }
-      diPaint(); diSync();
-    }
-    else if (k === 'state') {
-      const was = DI.pl; DI.pl = !!S.playing;
-      if (S.playing && !was) { DI.dismissed = false; diShow(); }
-      diPaint(); diIdle(); diLyTick(); diLyKick();
-    }
-    else if (k === 'time') { diTime(); diLyTick(); }
-    else if (k === 'lib') diPaint();
+    if (k !== 'track' || !islNative()) return;
+    const t = cur(); if (!t || t.id === DI.last) return;
+    DI.last = t.id; DI.sig = '';
+    diLyData(); /* langsung kosongkan lirik lagu sebelumnya di native */
+    if (diLyOn()) diLyLoadSoon();
   });
   /* ===================== UI ===================== */
   const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
@@ -6769,9 +6431,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
           row('Sinkron akun', 'Simpan Pustaka (disukai, playlist) ke akunmu.', sw('data-set="sync"', on, 'Sinkron akun')) +
           row('Sinkronkan sekarang', esc(SYNC.msg || 'Perbarui Pustaka dari/ke akun.'), act('Sinkron', 'data-set="syncnow"')) +
           row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi. Juga menjaga lagu tetap jalan saat layar mati.', sw('data-set="npn"', npnOn(), 'Notifikasi pemutar')) +
-          row('Dynamic Island', 'Pil kecil di bagian atas layar selama lagu diputar. Ketuk untuk membuka kartu pemutar, geser ke atas untuk menutup.', tg('island', PF.island !== false, 'Dynamic Island')) +
-          row('Live Lyrics Island', 'Lirik berjalan langsung di Dynamic Island dan selalu sinkron dengan lagu. Ketuk pil lirik untuk membuka panel lirik.', tg('lyIsland', PF.lyIsland !== false, 'Live Lyrics Island')) +
-          (PF.lyIsland !== false ? stack('Mode lirik', 'Compact: satu baris lirik di pil. Expanded: panel lirik yang bergulir otomatis langsung terbuka.', seg('lyMode', [['compact', 'Compact'], ['expanded', 'Expanded']], PF.lyMode === 'expanded' ? 'expanded' : 'compact')) : '') +
+          row('Dynamic Island', 'Pil kecil di sekitar kamera yang muncul saat kamu keluar dari aplikasi selama ada lagu. Ketuk untuk membuka kartu pemutar; geser kartu ke kiri/kanan untuk halaman Lirik dan Jam, geser ke atas untuk menutup.', tg('island', PF.island !== false, 'Dynamic Island')) +
+          row('Lirik di Dynamic Island', 'Lirik tersinkron tampil real-time di halaman Lirik pada kartu Dynamic Island (di luar aplikasi). Ketuk baris untuk loncat ke bagian itu.', tg('lyIsland', PF.lyIsland !== false, 'Lirik di Dynamic Island')) +
           (PF.island !== false ? stack('Kartu menutup otomatis', 'Berapa lama kartu terbuka sebelum kembali menjadi pil.', seg('islandTime', [[3, '3 dtk'], [6, '6 dtk'], [12, '12 dtk'], [0, 'Tidak']], +PF.islandTime || 0)) : '') +
           row('Tes notifikasi', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', act('Tes', 'data-set="npntest"')), 'acct', 'Sinkron akun, notifikasi, Dynamic Island') +
         sec('lib', 'Pustaka & penyimpanan',
@@ -7141,8 +6802,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
     try { if (navigator.share) { await navigator.share({ title: t.title, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(text + '\n' + url); Util.toast('Tautan lagu disalin'); } catch (e) { Util.toast('Gagal membagikan lagu'); }
   }
-  function openNp() { diMode('off'); np.classList.add('open'); document.documentElement.style.overflow = 'hidden'; $('.rm-np-in', np).scrollTop = 0; paintPlayer('track'); loadLyrics(); setTimeout(() => { const b = $('[data-c=pp]', np); if (b) b.focus(); }, 30); }
-  function closeNp() { np.classList.remove('open'); document.documentElement.style.overflow = ''; if (LY.full) setLyFull(false); if (S.playing) diShow(); }
+  function openNp() { np.classList.add('open'); document.documentElement.style.overflow = 'hidden'; $('.rm-np-in', np).scrollTop = 0; paintPlayer('track'); loadLyrics(); setTimeout(() => { const b = $('[data-c=pp]', np); if (b) b.focus(); }, 30); }
+  function closeNp() { np.classList.remove('open'); document.documentElement.style.overflow = ''; if (LY.full) setLyFull(false); }
   function pfSet(spec) {
     const i = spec.indexOf(':'), k = spec.slice(0, i), v = spec.slice(i + 1);
     if (k === 'quality') PF.quality = v;
@@ -7155,10 +6816,9 @@ body.rm-on .rm{padding-bottom:2rem!important}
     else if (k === 'bg') PF.bg = !PF.bg;
     else if (k === 'stopEnd') { PF.stopEnd = !PF.stopEnd; Util.toast(PF.stopEnd ? 'Musik akan berhenti di akhir antrean' : 'Musik tidak akan berhenti sendiri'); }
     else if (k === 'skipErr') PF.skipErr = !PF.skipErr;
-    else if (k === 'island') { PF.island = !PF.island; if (!PF.island) diMode('off'); else { DI.dismissed = false; setTimeout(diShow, 60); try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.permission().catch(() => { }); } catch (e) { /* abaikan */ } } setTimeout(islPush, 0); }
-    else if (k === 'islandTime') { PF.islandTime = +v || 0; diKeep(); islPush(); }
-    else if (k === 'lyIsland') { PF.lyIsland = PF.lyIsland === false; if (PF.lyIsland) { DI.dismissed = false; diLyLoadSoon(0); setTimeout(() => { diSync(); diShow(); }, 80); } else { if (DI.mode === 'lyx') diMode('pill'); DI.lyc = false; setTimeout(() => { diSync(); if (DI.mode === 'pill' && !diOn()) diMode('off'); else diPaint(); diKick(); }, 0); } }
-    else if (k === 'lyMode') { PF.lyMode = v === 'expanded' ? 'expanded' : 'compact'; if (diLyOn() && cur() && !DI.dismissed && (S.playing || S.loading) && !document.querySelector('.rm-np.open')) setTimeout(() => { diMode(PF.lyMode === 'expanded' ? 'lyx' : 'pill'); diSync(); }, 60); }
+    else if (k === 'island') { PF.island = !PF.island; if (PF.island) { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.permission().catch(() => { }); } catch (e) { /* abaikan */ } } setTimeout(islPush, 0); }
+    else if (k === 'islandTime') { PF.islandTime = +v || 0; islPush(); }
+    else if (k === 'lyIsland') { PF.lyIsland = PF.lyIsland === false; DI.sig = ''; if (PF.lyIsland) diLyLoadSoon(0); setTimeout(diLyData, 0); }
     pfSave(); eqApply(); applyVol(); npnSync(); render();
   }
   function sleepSheet() {

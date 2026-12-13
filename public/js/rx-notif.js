@@ -266,6 +266,7 @@
     config: function (enabled, seconds) { return isl('islandConfig', { enabled: !!enabled, seconds: +seconds || 0 }); },
     permission: function () { return isl('islandPermission'); },
     ask: function () { return isl('askPermissions'); },
+    lyrics: function (d) { return isl('islandLyrics', d || {}); },
     test: function (t) { return isl('islandTest', { title: (t && t.title) || 'Tes Dynamic Island', artist: (t && t.artist) || 'Ryntax Music' }); }
   };
   window.RxNotif = { island: island, testMusic: testMusic, TONES: TONES, native: native, prepare: prepare, schedule: schedule, cancel: cancel, sound: makeSound, nowPlaying: nowPlaying };
