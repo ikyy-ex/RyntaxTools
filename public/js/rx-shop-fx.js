@@ -44,7 +44,7 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   /* cadangan: bila index.html tidak memuat mesin efek 3D, muat sendiri (kanvas dipasang otomatis setelah termuat) */
   if (!window.RXFX3D && !document.querySelector('script[src*="rx-profile-fx3d"]')) {
-    var fx3d = document.createElement("script"); fx3d.src = "/js/rx-profile-fx3d.js?v=20261213-fx3d"; document.head.appendChild(fx3d);
+    var fx3d = document.createElement("script"); fx3d.src = "/js/rx-profile-fx3d.js?v=20261213-fx3d2"; document.head.appendChild(fx3d);
   }
   window.RXSHOP = {
     KINDS: ["color", "frame", "title", "bubble", "fx", "badge"],
