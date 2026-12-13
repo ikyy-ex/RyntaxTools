@@ -551,7 +551,7 @@
 <script src="js/rx-gate.js?v=20261210-gate3-cc1"></script>
 <script src="js/rx-immersive.js?v=20261208-im1"></script>
 <script src="js/rx-liquid.js?v=20261210-lg1"></script>
-<script src="js/rx-together.js?v=20261213-tg1"></script>
+<script src="js/rx-together.js?v=20261213-tg2"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -745,6 +745,7 @@ function shell(sec) {
     </div>
     <div class="rt-chip-row" style="margin-bottom:14px">
       <button class="rt-chip active" data-sb-tab="chat">Global Chat</button>
+      <button class="rt-chip" type="button" data-rx-together><i class="fas fa-headphones"></i> Together</button>
       <button class="rt-chip" data-sb-tab="friends">Teman</button>
       <button class="rt-chip" data-sb-tab="shop">Toko Koin</button>
     </div>
@@ -753,6 +754,8 @@ function shell(sec) {
     currentTab = b.dataset.sbTab;
     renderTab(sec);
   }));
+  /* Together bukan tab: membuka layar Dengar Bersama di atas halaman */
+  sec.querySelector("[data-rx-together]")?.addEventListener("click", () => window.RyntaxTogether?.open());
 }
 /* ===== Akun terpadu: memakai akun Profil (RT.auth), tanpa login kedua ===== */
 const localMe = () => { try { return window.RT?.auth?.me() || null; } catch (e) { return null; } };
