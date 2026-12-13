@@ -10,5 +10,15 @@
       "www.ryntaxtools.my.id",
       "*.ryntaxtools.my.id"
     ]
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_rx",
+      "iconColor": "#5D6167"
+    }
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
   }
 }
