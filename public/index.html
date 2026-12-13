@@ -561,6 +561,7 @@
 <script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
 <script src="js/rx-together.js?v=20261213-tg9"></script>
+<script src="js/rx-public-profile.js?v=20261213-pp1"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -1352,16 +1353,17 @@ async function renderFriends(sec) {
     allBtn.style.display=onl.length>5?"":"none";
     allBtn.textContent=showAllOn?"Ringkas ←":"Lihat semua →";
     body.querySelector("#fx-online").innerHTML=(showAllOn?onl:onl.slice(0,5)).map(r=>
-      `<div class="fx-on"><span class="fx-av">${avatarImg(r.uid,nameOf(r.p),52)}<span class="fx-dot on"></span></span><span class="n">${esc(nameOf(r.p))}</span></div>`
+      `<div class="fx-on" data-pf="${esc(r.uid)}" data-pn="${esc(nameOf(r.p))}" data-pu="${esc(r.p?.username||"")}" style="cursor:pointer"><span class="fx-av">${avatarImg(r.uid,nameOf(r.p),52)}<span class="fx-dot on"></span></span><span class="n">${esc(nameOf(r.p))}</span></div>`
     ).join("")||`<span class="fr-empty">Belum ada teman yang online.</span>`;
     const shown=rows.filter(r=>!fq||(nameOf(r.p)+" "+(r.p?.username||"")).toLowerCase().includes(fq));
     $list.innerHTML=shown.map(r=>{
       const on=onlineIds.has(r.uid);
-      return `<div class="fr-row"><span class="fx-av">${avatarImg(r.uid,nameOf(r.p),52)}<span class="fx-dot ${on?"on":"off"}" title="${on?"Online":"Offline"}"></span></span>
-        <div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.p))}</div><div class="fr-user">@${esc(r.p?.username||"")}</div>
+      return `<div class="fr-row"><span class="fx-av" data-pf="${esc(r.uid)}" data-pn="${esc(nameOf(r.p))}" data-pu="${esc(r.p?.username||"")}" style="cursor:pointer">${avatarImg(r.uid,nameOf(r.p),52)}<span class="fx-dot ${on?"on":"off"}" title="${on?"Online":"Offline"}"></span></span>
+        <div style="flex:1;min-width:0;cursor:pointer" data-pf="${esc(r.uid)}" data-pn="${esc(nameOf(r.p))}" data-pu="${esc(r.p?.username||"")}"><div class="fr-name">${esc(nameOf(r.p))}</div><div class="fr-user">@${esc(r.p?.username||"")}</div>
         <div class="fr-sub ${on?"on":""}"><i class="s"></i>${on?"Online":"Offline"}</div></div>
         <button class="fx-more" type="button" title="Hapus teman" aria-label="Hapus teman" data-unfriend="${r.id}" data-n="${esc(nameOf(r.p))}"><i class="fas fa-ellipsis"></i></button></div>`;
     }).join("")||`<span class="fr-empty">${rows.length?"Teman tidak ditemukan.":"Belum ada teman."}</span>`;
+    body.querySelectorAll("[data-pf]").forEach(n=>n.onclick=()=>showProfile(n.dataset.pf,n.dataset.pn,n.dataset.pu));
     $list.querySelectorAll("[data-unfriend]").forEach(b=>b.onclick=async()=>{
       if(!confirm("Hapus "+b.dataset.n+" dari daftar teman?"))return;
       b.disabled=true;
@@ -1385,7 +1387,7 @@ async function renderFriends(sec) {
     friendsCache=all.filter(r=>r.status==="accepted").map(r=>{const mine=r.sender_id===me;return {id:r.id,uid:mine?r.receiver_id:r.sender_id,p:mine?r.receiver:r.sender};}).filter(r=>!blockedIds.has(r.uid));
     await loadAvatars(friendsCache.map(r=>r.uid).concat(incoming.map(r=>r.sender_id)));
     body.querySelector("#sb-fr-badge").innerHTML=incoming.length?`<span class="fx-badge">${incoming.length} baru</span>`:"";
-    $in.innerHTML=incoming.map(r=>`<div class="fr-row"><span class="fr-av">${avatarImg(r.sender_id,nameOf(r.sender),38)}</span><div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.sender))}</div><div class="fr-sub">@${esc(r.sender?.username||"")} ingin berteman</div></div>
+    $in.innerHTML=incoming.map(r=>`<div class="fr-row"><span class="fr-av" data-pf="${esc(r.sender_id)}" data-pn="${esc(nameOf(r.sender))}" data-pu="${esc(r.sender?.username||"")}" style="cursor:pointer">${avatarImg(r.sender_id,nameOf(r.sender),38)}</span><div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.sender))}</div><div class="fr-sub">@${esc(r.sender?.username||"")} ingin berteman</div></div>
       <button class="fr-btn ok" type="button" data-accept="${r.id}">Terima</button><button class="fr-btn no" type="button" data-reject="${r.id}">Tolak</button></div>`).join("")||`<span class="fr-empty">Tidak ada permintaan.</span>`;
     body.querySelector("#sb-friend-out-card").style.display=outgoing.length?"":"none";
     $out.innerHTML=outgoing.map(r=>`<div class="fr-row"><div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.receiver))} <span style="font-weight:400;opacity:.65">(@${esc(r.receiver?.username||"")})</span></div><div class="fr-sub">Menunggu persetujuan…</div></div>
@@ -1728,7 +1730,18 @@ function avatarImg(id, name, size) {
   return src ? `<img src="${src}" alt="" style="${box}object-fit:cover">`
     : `<span style="${box}display:grid;place-items:center;background:linear-gradient(145deg,#9ea2a7,#7a7e84);color:#fff;font-weight:700;font-size:${Math.round(size * .42)}px">${esc(String(name || "?").trim().charAt(0).toUpperCase())}</span>`;
 }
+/* Profil publik baru (js/rx-public-profile.js). Bila belum tersedia / SQL belum dijalankan, dialog lama di bawah dipakai. */
+const ppCtx = () => ({
+  sb, notice, localMe, legacy: showProfileLegacy, fetchStyles, styles: () => styles,
+  styledName: (id, name) => styledName(id, name),
+  isOnline: id => onlineIds.has(id), blockedIds: () => blockedIds,
+  setBlocked: (id, on) => { if (on) blockedIds.add(id); else blockedIds.delete(id); window.dispatchEvent(new Event("rt:presence")); }
+});
 function showProfile(id, name, username) {
+  if (window.RxPublicProfile) { window.RxPublicProfile.open(ppCtx(), { id, name, username }); return; }
+  showProfileLegacy(id, name, username);
+}
+function showProfileLegacy(id, name, username) {
   const src = avatarOf(id), bio = avatars[id]?.bio;
   const back = document.createElement("div");
   back.className = "sbd-back";
@@ -1794,6 +1807,7 @@ if (window.RT) {
     });
   };
 }
+try { window.RxPublicProfile && window.RxPublicProfile.configure(ppCtx()); } catch (e) { }
 sb.auth.onAuthStateChange((_event,session)=>{
   const prevId=currentUser?.id;
   currentUser=session?.user||null;
