@@ -1,10 +1,11 @@
 /* Ryntax Service Worker: menyimpan cadangan halaman & skrip aplikasi supaya Ryntax Music
    (dan lagu offline di penyimpanan aplikasi) tetap bisa dibuka walau tanpa internet.
    Strategi: jaringan dulu (selalu versi terbaru), cadangan dipakai saat offline / koneksi lambat. */
-const CACHE = 'ryntax-shell-v97';
+const CACHE = 'ryntax-shell-v99';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
+  try { if (self.registration.navigationPreload) await self.registration.navigationPreload.enable(); } catch (err) { /* abaikan */ } /* halaman diminta ke jaringan sambil service worker bangun: buka aplikasi lebih cepat */
   for (const k of await caches.keys()) if (k.startsWith('ryntax-shell-') && k !== CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
@@ -18,14 +19,27 @@ async function store(cache, req, res) {
       for (const k of await cache.keys()) { const u = new URL(k.url); if (u.origin === url.origin && u.pathname === url.pathname && u.search !== url.search) await cache.delete(k); }
     }
     await cache.put(req, res);
+    if ((++puts % 12) === 0) { const ks = await cache.keys(); if (ks.length > 320) for (const k of ks.slice(0, ks.length - 300)) await cache.delete(k); } /* batasi ukuran cache (hemat penyimpanan) */
   } catch (e) { /* abaikan */ }
 }
+let puts = 0;
 
-async function netFirst(req, isNav) {
+/* Berkas ber-versi (?v=...) & pustaka CDN: tampilkan cache seketika, perbarui diam-diam di belakang (URL berubah bila versi dinaikkan) */
+async function swr(e, req) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(req);
+  const net = fetch(req).then(res => { store(cache, req, res.clone()); return res; }).catch(() => null);
+  if (cached) { e.waitUntil(net); return cached; }
+  return (await net) || Response.error();
+}
+const SWR_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.gstatic.com', 'fonts.googleapis.com', 'cdn.tailwindcss.com', 'esm.sh'];
+
+async function netFirst(req, isNav, pre) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(req);
   try {
-    const res = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), cached ? 6000 : 30000))]);
+    const net = pre ? pre.then(r => r || fetch(req)) : fetch(req);
+    const res = await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), cached ? 3000 : 30000))]);
     store(cache, req, res.clone());
     return res;
   } catch (err) {
@@ -43,7 +57,9 @@ self.addEventListener('fetch', e => {
   const same = url.origin === location.origin;
   if (same && (url.pathname.startsWith('/api/') || url.pathname === '/sw.js')) return;
   if (same && url.pathname.indexOf('/img/lobi/') >= 0) return; /* foto Fake Lobby tidak ikut disimpan di cache aplikasi (hemat penyimpanan) */
-  if (req.mode === 'navigate') { if (same) e.respondWith(netFirst(req, true)); return; }
+  if (req.mode === 'navigate') { if (same) e.respondWith(netFirst(req, true, e.preloadResponse)); return; }
+  if (same && /\.(js|css)$/.test(url.pathname) && url.searchParams.has('v')) return e.respondWith(swr(e, req));
+  if (!same && SWR_HOSTS.includes(url.hostname) && ['script', 'style', 'font'].includes(req.destination)) return e.respondWith(swr(e, req));
   if (same || ['script', 'style', 'font'].includes(req.destination)) e.respondWith(netFirst(req, false));
 });
 

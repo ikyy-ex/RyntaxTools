@@ -53,6 +53,12 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- koneksi lebih awal ke server yang pasti dipakai (CDN, Supabase) -->
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://esm.sh" crossorigin>
+    <link rel="preconnect" href="https://wgmblihbgvxyobxtdvxa.supabase.co" crossorigin>
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700;1,800&display=swap" rel="stylesheet">
     
@@ -116,6 +122,7 @@
 <div class="rx-moon" aria-hidden="true"></div>
 
     <!-- Animasi pembuka: Loading (langit bintang + warp) -> Sambutan -> Web (langit bintang yang sama) -->
+    <script src="js/rx-perf.js?v=20261213-pf1"></script>
     <script src="js/rx-apk-lite.js?v=20261211-2"></script>
     <script src="js/rx-notif.js?v=20261213-isl2"></script>
     <script src="js/rx-shop-fx.js?v=20261209-dice1"></script>
@@ -553,7 +560,7 @@
 <script src="js/rx-liquid.js?v=20261210-lg1"></script>
 <script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
-<script src="js/rx-together.js?v=20261213-tg8"></script>
+<script src="js/rx-together.js?v=20261213-tg9"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -891,7 +898,7 @@ async function renderChat(sec) {
     .gc-lb .gc-x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:1.1rem;cursor:pointer;z-index:2}
     .gc-hint{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:.72rem;color:#fff;background:rgba(0,0,0,.55);padding:5px 12px;border-radius:14px;pointer-events:none;animation:gcHint 4s forwards}
     @keyframes gcHint{0%,70%{opacity:1}100%{opacity:0}}
-    .gc-bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .15s ease,filter .15s ease}
+    .gc-bub{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .15s ease,filter .15s ease}
     .gc-bub.press{transform:scale(.96);filter:brightness(.85)}
     .gc-online{flex:none;text-align:center;font-size:.72rem;color:var(--rt-muted,#a9acb1);padding:8px 10px 0}
     .gc-online button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0 2px}
@@ -902,6 +909,7 @@ async function renderChat(sec) {
     .gc-prev.rep .gc-pn small{display:block;font-size:.72rem;opacity:.75;overflow:hidden;text-overflow:ellipsis}
     .gc-prev.rep.on{animation:gcRp .18s ease}@keyframes gcRp{from{opacity:0;transform:translateY(6px)}}
     .gc-name[data-copy-user]{cursor:pointer}
+    .gc-swi{position:absolute;top:50%;width:30px;height:30px;border-radius:50%;background:rgba(127,127,127,.35);color:#e8eaed;display:grid;place-items:center;font-size:.8rem;opacity:0;pointer-events:none;transform:translateY(-50%) scale(.6)}.gc-swi.ok{background:#e8eaed;color:#111}
     .gcm-back{position:fixed;inset:0;z-index:99998;background:rgba(10,12,14,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:sbdFade .15s ease}
     .gcm-msg{position:fixed;margin:0;pointer-events:none}
     .gcm-msg .gc-bub{max-width:none;width:100%}
@@ -1147,12 +1155,38 @@ async function renderChat(sec) {
       el.addEventListener("pointermove", e => { if (timer && pt && Math.hypot(e.clientX - pt.x, e.clientY - pt.y) > 10) cancel(); });
       ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, cancel));
       el.addEventListener("contextmenu", e => { e.preventDefault(); lpAt = Date.now(); openMenu(el, rows[+el.dataset.mi]); });
-      el.addEventListener("click", e => {
-        if (Date.now() - lpAt < 700 || e.target.closest("[data-open],[data-copy-user]")) return;
-        const m = rows[+el.dataset.mi]; if (!m) return;
-        const pl = (m.media_url && !(m.content || "").replace(/[\u200B\uFEFF\s📷🎥]/gu, "")) ? "" : cz(m.content || "");
-        setReply({ name: nameOf(m), uname: m.profiles?.username || nameOf(m), body: (pl || (m.media_type === "video" ? "🎥 Video" : "📷 Foto")).slice(0, 100) });
+      /* geser pesan ke kanan = balas */
+      let sw = null;
+      const end = fire => {
+        if (!sw) return; const x = sw; sw = null; if (!x.on) return;
+        lpAt = Date.now(); el.style.transition = "transform .22s cubic-bezier(.2,.9,.3,1.1)"; el.style.transform = "";
+        x.ic.style.transition = "opacity .2s,left .22s"; x.ic.style.opacity = "0"; x.ic.style.left = el.offsetLeft - 38 + "px"; setTimeout(() => x.ic.remove(), 240);
+        if (fire) {
+          const m = rows[+el.dataset.mi]; if (!m) return;
+          const pl = (m.media_url && !(m.content || "").replace(/[\u200B\uFEFF\s📷🎥]/gu, "")) ? "" : cz(m.content || "");
+          setReply({ name: nameOf(m), uname: m.profiles?.username || nameOf(m), body: (pl || (m.media_type === "video" ? "🎥 Video" : "📷 Foto")).slice(0, 100) });
+        }
+      };
+      el.addEventListener("pointerdown", e => { if (e.button > 0) return; sw = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false, hit: false }; });
+      el.addEventListener("pointermove", e => {
+        if (!sw || e.pointerId !== sw.id) return;
+        const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+        if (!sw.on) {
+          if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }
+          if (!(dx > 12 && dx > Math.abs(dy) * 1.3)) return;
+          sw.on = true; cancel(); el.style.transition = "none";
+          const row = el.parentElement; row.style.position = "relative";
+          sw.ic = document.createElement("span"); sw.ic.className = "gc-swi"; sw.ic.innerHTML = '<i class="fas fa-reply"></i>'; row.appendChild(sw.ic);
+          try { el.setPointerCapture(e.pointerId); } catch (er) { }
+        }
+        const d = Math.max(0, Math.min(72, dx * .75));
+        el.style.transform = `translateX(${d}px)`;
+        const pr = Math.min(1, d / 56); sw.ic.style.left = el.offsetLeft + d - 38 + "px"; sw.ic.style.opacity = pr; sw.ic.style.transform = `translateY(-50%) scale(${.6 + .4 * pr})`;
+        if (d >= 56 && !sw.hit) { sw.hit = true; try { navigator.vibrate && navigator.vibrate(14); } catch (er) { } sw.ic.classList.add("ok"); }
+        else if (d < 56 && sw.hit) { sw.hit = false; sw.ic.classList.remove("ok"); }
       });
+      el.addEventListener("pointerup", () => end(sw && sw.hit));
+      el.addEventListener("pointercancel", () => end(false));
     });
     list.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { if (Date.now() - lpAt < 700) return; const m = rows[+el.dataset.open]; openMedia(m.media_type, m.media_url); });
     list.querySelectorAll(".gc-media img").forEach(im => {
