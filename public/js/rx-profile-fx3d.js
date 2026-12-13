@@ -1,7 +1,11 @@
-/* RYNTAX Efek Profil 3D - mesin kanvas ringan tanpa pustaka.
-   Setiap <span class="rxfx" data-fx="kunci"> otomatis diberi kanvas (Toko, Preview, Profil sendiri, Profil pengguna lain).
-   Alur satu siklus: glitch masuk -> objek 3D melompat turun -> lantai heksagon -> tebasan silang -> badai partikel
-   -> close-up -> glitch keluar -> tenang. Semua objek & motif dibuat prosedural (asli, bukan aset pihak lain). */
+/* RYNTAX Efek Profil 3D v4 - mesin kanvas ringan tanpa pustaka.
+   <span class="rxfx" data-fx="kunci" data-mode="..."> otomatis ditangani mesin ini:
+     data-mode="still" -> Toko: HANYA gambar statis (thumbnail), dibuat sekali lalu kanvas dibuang. Tanpa animasi, tanpa rAF.
+     data-mode="play"  -> Preview (tombol Preview): animasi HD penuh, bisa dihentikan, berhenti otomatis setelah beberapa putaran.
+     (tanpa data-mode) -> Profil sendiri / profil orang lain: diputar otomatis sekali saat dibuka, lalu istirahat (0% CPU)
+                          dan diulang beberapa kali dengan jeda panjang; berhenti saat di luar layar / tab disembunyikan.
+   Tiap tema punya karakter sendiri: model 3D, palet, pencahayaan (arah, sorot, kedip), gerak kamera, ritme waktu,
+   pola partikel, latar, dan klimaks. Semua dibuat prosedural (asli, bukan aset pihak lain). */
 (function () {
   "use strict";
   if (window.RXFX3D) return;
@@ -10,6 +14,7 @@
   var seg = function (t, a, b) { return clamp((t - a) / (b - a)); };
   var ease = function (x) { return 1 - Math.pow(1 - x, 3); };
   var rnd = function (n) { var x = sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  var DET = 1; /* kerapatan geometri: dipakai saat membangun mesh (HD lebih halus) */
   var rgb = function (c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (a == null ? 1 : a) + ")"; };
 
   /* ---------------- pembuat mesh 3D (y ke atas, ukuran kira-kira -1..1) ---------------- */
@@ -23,7 +28,8 @@
     for (i = 0; i < n; i++) { j = (i + 1) % n; F(o, [[pts[i][0], pts[i][1], z + d], [pts[i][0], pts[i][1], z - d], [pts[j][0], pts[j][1], z - d], [pts[j][0], pts[j][1], z + d]], side, g, w); }
   }
   /* benda putar dari profil [[radius,y],...] */
-  function lathe(o, prof, n, c, ox, oy, oz, g, w) {
+  function lathe(o, prof, n, c, ox, oy, oz, g, w, fixed) {
+    if (!fixed) n = max(3, Math.round(n * DET));
     for (var i = 0; i < prof.length - 1; i++) for (var j = 0; j < n; j++) {
       var a = j / n * TAU, b = (j + 1) / n * TAU, r = prof[i], s = prof[i + 1];
       var pt = function (q, t) { return [ox + q[0] * cos(t), oy + q[1], oz + q[0] * sin(t)]; };
@@ -31,14 +37,14 @@
     }
   }
   function sphere(o, r, x, y, z, c, g, w, n, m) {
-    n = n || 12; m = m || 7; var p = [];
+    n = max(5, Math.round((n || 12) * DET)); m = max(3, Math.round((m || 7) * DET)); var p = [];
     for (var i = 0; i <= m; i++) { var a = -Math.PI / 2 + i / m * Math.PI; p.push([max(.001, cos(a) * r), sin(a) * r]); }
     lathe(o, p, n, c, x, y, z, g, w);
   }
-  function gem(o, x, y, z, r, h, c, g, w) { lathe(o, [[.001, -h], [r, -h * .35], [r, h * .45], [.001, h]], 6, c, x, y, z, g, w); }
+  function gem(o, x, y, z, r, h, c, g, w) { lathe(o, [[.001, -h], [r, -h * .35], [r, h * .45], [.001, h]], 6, c, x, y, z, g, w, 1); }
   /* tabung mengikuti kurva; rad(u) = jari-jari */
   function tube(o, curve, steps, sides, rad, col, g, w) {
-    var ring = [], i, j;
+    var ring = [], i, j; steps = max(2, Math.round(steps * DET)); sides = max(3, Math.round(sides * DET));
     for (i = 0; i <= steps; i++) {
       var u = i / steps, p = curve(u), q = curve(u + .01);
       var tx = q[0] - p[0], ty = q[1] - p[1], tz = q[2] - p[2], l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
@@ -236,48 +242,107 @@
   };
   Object.keys(CHOREO).forEach(function (k) { var c = CHOREO[k], P = THEME[k]; P.en = c[0]; P.mv = c[1]; P.sc = c[2]; P.fx = c[3]; P.mo = c[4]; P.gl = c[5]; P.zoom = c[6]; });
 
-  var cache = {};
-  function mesh(key) { if (!cache[key]) { var o = []; HERO[THEME[key].hero](o, THEME[key]); cache[key] = o; } return cache[key]; }
+  /* karakter visual tiap tema (ritme, cahaya, kamera berbeda-beda)
+     spd kecepatan waktu | tl [akhir masuk, awal klimaks, akhir klimaks, awal keluar] | d arah cahaya utama | am ambient | df difus
+     sp sorot spekular | pw ketajaman sorot | rm rim | rc warna rim | fg kabut kedalaman | lc warna cahaya | fl pola kedip cahaya
+     cam [orbit, dolly, getar, miring] | tr jumlah bayangan gerak | fr kilau lensa | sh bayangan lantai | gs kaca (alfa) | pp titik poster (0-1 di klimaks) */
+  var LOOK = {
+    "profile-glow":      { spd: 1.12, tl: [1.5, 3.3, 5.1, 6.3], d: [-.55, .6, .6], am: .24, df: .85, sp: 1.0, pw: 18, rm: .8, rc: "b", fg: .12, lc: [1, .94, 1], fl: "neon", cam: [.1, .04, 1, .02], tr: 3, fr: 0, sh: 0, gs: 1, pp: .72 },
+    "star-particles":    { spd: 1.0, tl: [1.9, 4.0, 5.9, 7.0], d: [.3, .8, .5], am: .32, df: .75, sp: 1.4, pw: 24, rm: .5, rc: "k", fg: .06, lc: [1, .97, .86], fl: "sparkle", cam: [0, .06, 0, 0], tr: 0, fr: 1, sh: 1, gs: 1, pp: .55 },
+    "snowfall":          { spd: .88, tl: [2.4, 4.6, 6.4, 7.6], d: [-.2, .9, .4], am: .38, df: .6, sp: .8, pw: 12, rm: 1.0, rc: "k", fg: .2, lc: [.88, .96, 1], fl: "frost", cam: [0, .08, 0, 0], tr: 0, fr: 0, sh: 1, gs: .9, pp: .6 },
+    "fire-particles":    { spd: 1.15, tl: [1.7, 3.8, 5.5, 6.6], d: [0, -.7, .7], am: .2, df: .95, sp: .7, pw: 10, rm: .6, rc: "a", fg: .1, lc: [1, .8, .55], fl: "fire", cam: [.05, .05, .7, .03], tr: 4, fr: 1, sh: 0, gs: 1, pp: .5 },
+    "floating-hearts":   { spd: .95, tl: [1.6, 4.2, 6.0, 7.2], d: [-.3, .7, .65], am: .5, df: .5, sp: .55, pw: 8, rm: .45, rc: "k", fg: .04, lc: [1, .92, .95], fl: "beat", cam: [0, .04, 0, 0], tr: 0, fr: 0, sh: 1, gs: 1, pp: .5 },
+    "galaxy-background": { spd: .8, tl: [2.6, 4.8, 6.6, 7.8], d: [.85, .25, .45], am: .1, df: 1.15, sp: .35, pw: 8, rm: .9, rc: "b", fg: .25, lc: [1, .95, 1], fl: "none", cam: [.18, .1, 0, .05], tr: 0, fr: 1, sh: 0, gs: 1, pp: .55 },
+    "neon-background":   { spd: 1.22, tl: [1.4, 3.2, 5.0, 6.2], d: [0, .5, .8], am: .14, df: .5, sp: .5, pw: 8, rm: 1.1, rc: "b", fg: 0, lc: [1, 1, 1], fl: "neon2", cam: [0, .05, .4, .08], tr: 2, fr: 0, sh: 0, gs: 1, pp: .5 },
+    "matrix-background": { spd: 1.0, tl: [1.6, 3.6, 5.5, 6.7], d: [0, .6, .8], am: .2, df: .9, sp: .6, pw: 10, rm: .7, rc: "a", fg: .18, lc: [.6, 1, .7], fl: "scan", cam: [0, .03, .3, 0], tr: 0, fr: 0, sh: 1, gs: 1, pp: .5 },
+    "aurora-background": { spd: .74, tl: [2.5, 4.8, 6.7, 7.9], d: [-.2, .8, .5], am: .4, df: .6, sp: .6, pw: 10, rm: .9, rc: "k", fg: .15, lc: [.9, 1, .95], fl: "drift", cam: [0, .07, 0, .04], tr: 0, fr: 1, sh: 0, gs: .94, pp: .55 },
+    "cyber-background":  { spd: 1.3, tl: [1.3, 3.0, 4.8, 5.9], d: [.6, .4, .7], am: .16, df: .95, sp: 1.1, pw: 14, rm: .85, rc: "b", fg: .1, lc: [1, .8, .85], fl: "strobe", cam: [.08, .06, 1.2, .05], tr: 3, fr: 0, sh: 0, gs: 1, pp: .5 },
+    "royal-background":  { spd: .85, tl: [2.2, 4.4, 6.2, 7.4], d: [.4, .75, .55], am: .3, df: .8, sp: 1.5, pw: 30, rm: .5, rc: "k", fg: .05, lc: [1, .92, .72], fl: "sparkle", cam: [.2, .05, 0, 0], tr: 0, fr: 1, sh: 1, gs: 1, pp: .5 },
+    "space-portal":      { spd: 1.0, tl: [1.9, 4.0, 5.8, 7.0], d: [0, 0, 1], am: .18, df: .55, sp: .9, pw: 12, rm: 1.2, rc: "b", fg: 0, lc: [.9, .95, 1], fl: "pulse", cam: [0, .22, 0, 0], tr: 0, fr: 0, sh: 0, gs: 1, pp: .55 },
+    "cosmic-storm":      { spd: 1.1, tl: [1.8, 3.9, 5.7, 6.8], d: [-.3, .9, .3], am: .14, df: .9, sp: .9, pw: 14, rm: .8, rc: "k", fg: .22, lc: [.85, .92, 1], fl: "lightning", cam: [0, .06, 1.3, 0], tr: 2, fr: 0, sh: 0, gs: 1, pp: .45 },
+    "mythic-universe":   { spd: .9, tl: [2.0, 4.2, 6.0, 7.2], d: [-.4, .6, .7], am: .42, df: .6, sp: .8, pw: 10, rm: .7, rc: "k", fg: .06, lc: [1, 1, 1], fl: "prism", cam: [0, .05, 0, .06], tr: 0, fr: 1, sh: 0, gs: 1, pp: .5 },
+    "divine-universe":   { spd: .72, tl: [2.6, 4.8, 6.6, 7.8], d: [0, 1, .35], am: .45, df: .6, sp: 1.2, pw: 22, rm: .7, rc: "k", fg: 0, lc: [1, .97, .88], fl: "halo", cam: [0, .12, 0, 0], tr: 0, fr: 1, sh: 0, gs: 1, pp: .55 }
+  };
+  Object.keys(LOOK).forEach(function (k) { var L = LOOK[k], P = THEME[k], d = L.d, l = Math.hypot(d[0], d[1], d[2]) || 1; for (var q in L) P[q] = L[q]; P.ld = [d[0] / l, d[1] / l, d[2] / l]; });
+
+  /* kedip & warna cahaya per tema (satu objek dipakai ulang: tanpa alokasi per frame) */
+  var LT = { b: 1, r: 1, g: 1, l: 1 };
+  function lighting(P, t, pk) {
+    var b = 1, r = 1, g = 1, l = 1, x;
+    switch (P.fl) {
+      case "neon": b = .92 + .08 * sin(t * 11) + (pk > 0 ? .55 * max(0, sin(pk * TAU * 3)) : 0); break;
+      case "neon2": b = .8 + .45 * max(0, sin(t * 7.5)); break;
+      case "fire": b = .84 + .16 * sin(t * 13) + .1 * sin(t * 29 + 1) + .06 * sin(t * 47); g = .88 + .12 * sin(t * 9); l = .8 + .2 * sin(t * 6); break;
+      case "lightning": x = pk > 0 ? Math.pow(1 - (pk * 7) % 1, 3) * 1.7 : 0; b = .72 + x; r = g = l = 1 + x * .2; break;
+      case "scan": b = .86 + .14 * sin(t * 6); break;
+      case "strobe": x = sin(t * TAU * 1.6) > .55 ? 1 : 0; b = .78 + .4 * x; g = 1 - .3 * x; l = 1 - .2 * x; break;
+      case "sparkle": b = .94 + .1 * sin(t * 5) * sin(t * 7.3); break;
+      case "frost": b = .95 + .05 * sin(t * 2.3); break;
+      case "beat": x = (t * 1.25) % 1; b = .9 + (x < .35 ? .35 * max(0, sin(x * 18)) : 0); break;
+      case "drift": x = .5 + .5 * sin(t * .6); r = .6 + .4 * (P.a[0] * (1 - x) + P.b[0] * x) / 255; g = .6 + .4 * (P.a[1] * (1 - x) + P.b[1] * x) / 255; l = .6 + .4 * (P.a[2] * (1 - x) + P.b[2] * x) / 255; break;
+      case "prism": r = .72 + .28 * sin(t * 1.3); g = .72 + .28 * sin(t * 1.3 + 2.1); l = .72 + .28 * sin(t * 1.3 + 4.2); break;
+      case "pulse": b = .9 + .15 * sin(t * 2.4); break;
+      case "halo": b = .95 + .12 * sin(t * 1.6) + (pk > 0 ? .3 * sin(pk * Math.PI) : 0); break;
+    }
+    LT.b = b; LT.r = r; LT.g = g; LT.l = l; return LT;
+  }
+
+  var cache = {}, order = [];
+  function mesh(key, det) {
+    det = det || 1; var ck = key + "@" + det;
+    if (!cache[ck]) {
+      DET = det; var o = []; try { HERO[THEME[key].hero](o, THEME[key]); } finally { DET = 1; }
+      cache[ck] = o; order.push(ck); if (order.length > 4) delete cache[order.shift()];
+    }
+    return cache[ck];
+  }
 
   /* ---------------- render mesh ---------------- */
-  var LX = -.45, LY = .6, LZ = .66, D = 4.2;
-  function drawMesh(g, faces, P, cx, cy, S, yaw, pitch, roll, t, alpha) {
+  /* pencahayaan per tema: ambient + difus + sorot spekular + rim + kabut kedalaman, dikalikan warna & kedip cahaya */
+  function drawMesh(g, faces, P, cx, cy, S, yaw, pitch, roll, t, alpha, scat, lt) {
     var cyw = cos(yaw), syw = sin(yaw), cp = cos(pitch), sp = sin(pitch), cr = cos(roll), sr = sin(roll);
-    var flap = sin(t * 3.4) * .5 + .1, list = [], i, k;
-    for (i = 0; i < faces.length; i++) {
-      var f = faces[i], w = f.w, q = [], z = 0;
+    var flap = sin(t * 3.4) * .5 + .1, i, k;
+    var list = faces._l; if (!list) { list = faces._l = []; for (i = 0; i < faces.length; i++) list.push({ q: [], z: 0, f: faces[i] }); }
+    for (i = 0; i < list.length; i++) {
+      var it = list[i], f = it.f, w = f.w, q = it.q, z = 0, pts = f.p, np = pts.length;
       var a = w === 1 ? t * .9 : w === 2 ? flap : w === 3 ? -flap : w === 4 ? t * 2.2 : w === 6 ? t * 7 : w === 7 ? -t * 7 : 0;
       var ca = a ? cos(a) : 1, sa = a ? sin(a) : 0;
-      for (k = 0; k < f.p.length; k++) {
-        var x = f.p[k][0], y = f.p[k][1], zz = f.p[k][2], x1, z1;
+      if (scat > .01 && f.sx === undefined) { f.sx = rnd(i) - .5; f.sy = rnd(i + 99) - .5; f.sz = rnd(i + 199) - .5; }
+      for (k = 0; k < np; k++) {
+        var x = pts[k][0], y = pts[k][1], zz = pts[k][2], x1, z1;
         if (a) {
           if (w === 6 || w === 7) { var px = w === 6 ? 1.02 : -1.02; x1 = px + (x - px) * ca - zz * sa; zz = (x - px) * sa + zz * ca; x = x1; }
           else { x1 = x * ca + zz * sa; zz = -x * sa + zz * ca; x = x1; }
         }
         if (w === 5) { x += sin(t * 2.6 + y * 4) * .07 * -min(0, y); }
+        if (scat > .01) { x += f.sx * scat; y += f.sy * scat; zz += f.sz * scat; }
         x1 = x * cyw + zz * syw; z1 = -x * syw + zz * cyw;
         var y1 = y * cp - z1 * sp; z1 = y * sp + z1 * cp;
-        var x2 = x1 * cr - y1 * sr, y2 = x1 * sr + y1 * cr;
-        q.push(x2, y2, z1); z += z1;
+        q[k * 3] = x1 * cr - y1 * sr; q[k * 3 + 1] = x1 * sr + y1 * cr; q[k * 3 + 2] = z1; z += z1;
       }
-      list.push({ q: q, z: z / f.p.length, f: f });
+      it.z = z / np;
     }
     list.sort(function (m, n) { return m.z - n.z; });
-    g.globalAlpha = alpha; g.lineJoin = "round";
+    var L = P.ld, lx = L[0], ly = L[1], lz = L[2], amb = P.am, dk = P.df, sk = P.sp, pw = P.pw, rk = P.rm * .6, rc = P[P.rc], bg = P.bg, fg = P.fg, lc = P.lc;
+    var br = lt.b, lr = lc[0] * lt.r, lgc = lc[1] * lt.g, lb = lc[2] * lt.l;
+    g.globalAlpha = alpha * (P.gs || 1); g.lineJoin = "round"; g.lineWidth = .7;
     for (i = 0; i < list.length; i++) {
-      var it = list[i], v = it.q, c = it.f.c;
+      var m = list[i], v = m.q, c = m.f.c;
       var ux = v[3] - v[0], uy = v[4] - v[1], uz = v[5] - v[2], wx = v[6] - v[0], wy = v[7] - v[1], wz = v[8] - v[2];
       var nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, nl = Math.hypot(nx, ny, nz) || 1;
       if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
-      var dif = max(0, (nx * LX + ny * LY + nz * LZ) / nl), rim = Math.pow(1 - nz / nl, 2), em = it.f.g;
-      var sh = .3 + .78 * dif + em * .55, spec = Math.pow(dif, 14) * 150;
-      var col = "rgb(" + (min(255, c[0] * sh + P.b[0] * rim * .6 + spec) | 0) + "," + (min(255, c[1] * sh + P.b[1] * rim * .6 + spec) | 0) + "," + (min(255, c[2] * sh + P.b[2] * rim * .6 + spec) | 0) + ")";
+      var dif = max(0, (nx * lx + ny * ly + nz * lz) / nl), rim = Math.pow(1 - nz / nl, 2.2), em = m.f.g;
+      var sh = (amb + dk * dif) * br + em * .55, spec = Math.pow(dif, pw) * 150 * sk * br, rr = rim * rk;
+      var R = c[0] * sh * lr + rc[0] * rr + spec * lr, G = c[1] * sh * lgc + rc[1] * rr + spec * lgc, B = c[2] * sh * lb + rc[2] * rr + spec * lb;
+      if (fg) { var fz = clamp((.7 - m.z) / 1.6) * fg; R += (bg[0] * 1.6 - R) * fz; G += (bg[1] * 1.6 - G) * fz; B += (bg[2] * 1.6 - B) * fz; }
+      var col = "rgb(" + (min(255, R) | 0) + "," + (min(255, G) | 0) + "," + (min(255, B) | 0) + ")";
       g.beginPath();
       for (k = 0; k < v.length; k += 3) { var s = D / (D - v[k + 2]) * S, X = cx + v[k] * s, Y = cy - v[k + 1] * s; if (k) g.lineTo(X, Y); else g.moveTo(X, Y); }
-      g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = col; g.lineWidth = .7; g.stroke();
+      g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = col; g.stroke();
     }
     g.globalAlpha = 1;
   }
+  var D = 4.2;
 
   /* ---------------- lapisan 2D ---------------- */
   var sprites = {};
@@ -325,22 +390,26 @@
       default: g.arc(0, 0, s * (kind === "ember" ? .7 : 1), 0, TAU); g.fill();
     }
   }
-  /* partikel tanpa status: posisi = fungsi waktu; pola gerak (mo) berbeda tiap tema */
+  /* partikel tanpa status: posisi = fungsi waktu; pola gerak (mo) berbeda tiap tema.
+     Ada kedalaman (zd): partikel jauh lebih kecil, redup, dan lambat (paralaks); partikel cepat berekor. */
+  var TAILK = { ember: 1, shard: 1, bit: 1, spark: 1, star: 1 };
   function particles(g, P, W, H, t, n, a, rush) {
-    var u = min(W, H) / 100, mo = P.mo, CX = W * .5, CY = H * .42, R = max(W, H) * .62;
+    var u = min(W, H) / 100, mo = P.mo, CX = W * .5, CY = H * .42, R = max(W, H) * .62, tail = TAILK[P.pt];
     for (var i = 0; i < n; i++) {
-      var d = rnd(i), e = rnd(i + 7), h = rnd(i + 19), sp = .045 + d * .1, p = (e + t * sp * (1 + rush * 2)) % 1, x, y, rot = i + t * (d - .5) * 3, q = a;
-      if (mo === "rise") { y = H * 1.05 - p * H * 1.1; x = h * W + sin(t * (1 + d * 2) + i) * u * (4 + p * 9); q *= 1 - p * .6; }
-      else if (mo === "snow") { y = p * H * 1.1 - H * .05; x = h * W + sin(t * .7 + i) * u * 12 + rush * sin(y * .02 + t * 5) * u * 22; }
-      else if (mo === "rain") { p = (e + t * (.2 + d * .3)) % 1; x = (i % 17 + .5) / 17 * W; y = p * H * 1.15 - H * .08; rot = 0; q *= .4 + p * .8; }
-      else if (mo === "vortex") { p = (e + t * (.08 + d * .12)) % 1; var an = h * TAU + p * 7 + t * .4, rr = (1 - p) * R; x = CX + cos(an) * rr; y = CY + sin(an) * rr * .7; rot = an + 1.57; q *= min(1, p * 5); }
-      else if (mo === "burst") { p = (e + t * (.18 + d * .2)) % 1; var bn = h * TAU, br = p * R; x = CX + cos(bn) * br; y = CY + sin(bn) * br; rot = bn; q *= 1 - p; }
-      else if (mo === "orbit") { var on = h * TAU + t * (.15 + d * .35), ox = (.12 + e * .5) * W; x = CX + cos(on) * ox; y = CY + sin(on) * ox * .36 + (rnd(i + 3) - .5) * H * .5; }
-      else if (mo === "side") { p = (e + t * sp * 3) % 1; x = (i % 2 ? p : 1 - p) * W * 1.2 - W * .1; y = h * H; rot = 0; }
+      var d = rnd(i), e = rnd(i + 7), h = rnd(i + 19), zd = rnd(i + 41), ds = .7 + zd * .6, sp = (.045 + d * .1) * ds, p = (e + t * sp * (1 + rush * 2)) % 1, x, y, rot = i + t * (d - .5) * 3, q = a, vx = 0, vy = 0;
+      if (mo === "rise") { y = H * 1.05 - p * H * 1.1; x = h * W + sin(t * (1 + d * 2) + i) * u * (4 + p * 9); q *= 1 - p * .6; vy = -1; }
+      else if (mo === "snow") { y = p * H * 1.1 - H * .05; x = h * W + sin(t * .7 + i) * u * 12 + rush * sin(y * .02 + t * 5) * u * 22; vx = .15; vy = 1; }
+      else if (mo === "rain") { p = (e + t * (.2 + d * .3) * ds) % 1; x = (i % 17 + .5) / 17 * W; y = p * H * 1.15 - H * .08; rot = 0; q *= .4 + p * .8; vy = 1; }
+      else if (mo === "vortex") { p = (e + t * (.08 + d * .12) * ds) % 1; var an = h * TAU + p * 7 + t * .4, rr = (1 - p) * R; x = CX + cos(an) * rr; y = CY + sin(an) * rr * .7; rot = an + 1.57; q *= min(1, p * 5); vx = -sin(an) * .7; vy = cos(an) * .5; }
+      else if (mo === "burst") { p = (e + t * (.18 + d * .2) * ds) % 1; var bn = h * TAU, br = p * R; x = CX + cos(bn) * br; y = CY + sin(bn) * br; rot = bn; q *= 1 - p; vx = cos(bn); vy = sin(bn); }
+      else if (mo === "orbit") { var on = h * TAU + t * (.15 + d * .35) * ds, ox = (.12 + e * .5) * W; x = CX + cos(on) * ox; y = CY + sin(on) * ox * .36 + (rnd(i + 3) - .5) * H * .5; }
+      else if (mo === "side") { p = (e + t * sp * 3) % 1; x = (i % 2 ? p : 1 - p) * W * 1.2 - W * .1; y = h * H; rot = 0; vx = i % 2 ? 1 : -1; }
       else if (mo === "float") { x = h * W + sin(t * (.4 + d) + i) * u * 16; y = e * H + cos(t * (.3 + d * .5) + i * 2) * u * 14; }
-      else { y = p * H * 1.1 - H * .05; x = h * W * 1.1 - W * .05 + sin(t * (.6 + d) + i) * u * 5 - rush * p * W * .4; if (rush > .1) rot = -.6; }
-      var s = u * (.55 + d * d * 1.7), c = i % 3 === 0 ? P.k : i % 3 === 1 ? P.a : P.b;
+      else { y = p * H * 1.1 - H * .05; x = h * W * 1.1 - W * .05 + sin(t * (.6 + d) + i) * u * 5 - rush * p * W * .4; if (rush > .1) rot = -.6; vx = -.3 - rush * .4; vy = 1; }
+      q *= .5 + .5 * zd;
+      var s = u * (.55 + d * d * 1.7) * (.6 + zd * .8), c = i % 3 === 0 ? P.k : i % 3 === 1 ? P.a : P.b;
       if (d > .72) blob(g, P.a, x, y, s * 4, q * .55);
+      if (tail && zd > .3 && (vx || vy)) { var tl_ = s * (4 + rush * 6); g.globalAlpha = clamp(q * .32); g.strokeStyle = rgb(c); g.lineWidth = max(.7, s * .45); g.beginPath(); g.moveTo(x, y); g.lineTo(x - vx * tl_, y - vy * tl_); g.stroke(); }
       g.save(); g.translate(x, y); g.rotate(P.pt === "code" || P.pt === "heart" ? sin(t + i) * .3 : rot);
       g.globalAlpha = clamp(q * (.75 + .25 * sin(t * 3 + i * 2)));
       shape(g, P.pt, s, c, P.k, i, t); g.restore();
@@ -553,94 +622,203 @@
     solemn: function (o, t) { o.yaw = sin(t * .4) * .3; o.y += sin(t * .8) * .022; o.pitch = .06; }
   };
 
-  var CYCLE = 11, LOOP_MINI = 7.6;
-  function render(it, t) {
-    var g = it.g, W = it.w, H = it.h, P = it.P, mini = it.mini, tier = P.tier;
-    var c = mini ? (t < LOOP_MINI ? t : 1.6 + (t - LOOP_MINI) % (LOOP_MINI - 1.6)) : t % CYCLE;
+  /* ---------------- pose objek 3D (gerak masuk + gerak diam + kamera) pada waktu tema c ---------------- */
+  function pose(it, tt, c, poster) {
+    var P = it.P, W = it.w, H = it.h, u = min(W, H), tl = P.tl, cam = P.cam, mini = it.mini;
+    var lin = poster ? 1 : seg(c, .45, tl[0]), l = ease(lin);
+    var o = it.o || (it.o = {});
+    o.x = 0; o.y = 0; o.s = 1; o.sx = 1; o.sy = 1; o.yaw = 0; o.pitch = .14; o.roll = 0; o.alpha = 1; o.scatter = 0;
+    IDLE[P.mv](o, tt, u); ENTER[P.en](o, 1 - l, lin, tt);
+    o.yaw += cam[0] * sin(tt * .45) * 2; o.roll += cam[3] * sin(tt * .8);
+    var pk = seg(c, tl[1], tl[2]);
+    var close = P.zoom ? ease(seg(c, tl[2], tl[2] + .55)) * (1 - ease(seg(c, tl[3] - .1, tl[3] + .4))) : 0;
+    var shk = cam[2] * sin(pk * Math.PI) * u * .012, fr = (tt * 45) | 0;
+    var base_ = min(W * .34, H * (mini ? .33 : .25));
+    o.S = base_ * o.s * (1 + close * 1.35 + sin(pk * Math.PI) * .12 + cam[1] * seg(c, tl[0], tl[2]));
+    o.cx = W * (.5 + o.x) + (shk ? (rnd(fr) - .5) * shk : 0);
+    o.cy = H * ((mini ? .47 : .41) + o.y) + close * H * .05 + (shk ? (rnd(fr + 9) - .5) * shk : 0);
+    return o;
+  }
+  function vignette(P) {
+    if (P._vig) return P._vig;
+    var cv = document.createElement("canvas"); cv.width = cv.height = 96; var g = cv.getContext("2d");
+    var gr = g.createRadialGradient(48, 44, 14, 48, 48, 70); gr.addColorStop(0, rgb(P.bg, 0)); gr.addColorStop(1, rgb(P.bg, .75));
+    g.fillStyle = gr; g.fillRect(0, 0, 96, 96); return (P._vig = cv);
+  }
+
+  /* waktu tema c: 0 .. tl[3]+1. poster=true -> satu bingkai "poster" tetap (untuk thumbnail Toko) */
+  function dur(P) { return (P.tl[3] + 1) / P.spd; }
+  function render(it, t, poster) {
+    var g = it.g, W = it.w, H = it.h, P = it.P, tier = P.tier, mini = it.mini, Q = it.Q;
+    var tl = P.tl, E1 = tl[0], K0 = tl[1], K1 = tl[2], O0 = tl[3];
+    var c = poster ? K0 + (K1 - K0) * P.pp : t * P.spd, tt = poster ? c + 1.7 : c;
     g.clearRect(0, 0, W, H);
-    var u = min(W, H), big = max(W, H), n = mini ? 16 + tier * 3 : min(90, 30 + tier * 9);
-    /* latar: tema penuh saat aksi, tipis saat tenang agar profil tetap terbaca */
-    var on = seg(c, .25, 1.1) * (1 - seg(c, 7, 7.8)), base = mini ? .92 : .08 + on * .46;
+    var u = min(W, H), big = max(W, H), n = ((mini ? 16 + tier * 3 : min(90, 30 + tier * 9)) * Q.pn) | 0;
+    /* latar: tema penuh saat aksi, tipis di awal; poster = padat */
+    var on = poster ? 1 : seg(c, .25, 1.1) * (1 - seg(c, O0 - .05, O0 + .75)), base = poster ? .93 : .06 + on * .5;
     var gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, rgb(P.bg, base)); gr.addColorStop(.6, rgb(P.bg, base * .7)); gr.addColorStop(1, rgb(P.bg, mini ? .9 : base * .2));
+    gr.addColorStop(0, rgb(P.bg, base)); gr.addColorStop(.6, rgb(P.bg, base * .7)); gr.addColorStop(1, rgb(P.bg, poster ? .9 : base * .2));
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = "lighter";
-    blob(g, P.a, W * (.2 + sin(t * .4) * .08), H * .22, big * .34, .1 + on * .24);
-    blob(g, P.b, W * (.82 - sin(t * .33) * .08), H * .55, big * .32, .08 + on * .2);
+    blob(g, P.a, W * (.2 + sin(tt * .4) * .08), H * .22, big * .34, .1 + on * .24);
+    blob(g, P.b, W * (.82 - sin(tt * .33) * .08), H * .55, big * .32, .08 + on * .2);
     g.globalCompositeOperation = "source-over";
-    var sa = seg(c, .5, 1.6) * (1 - seg(c, 6.8, 7.6));
-    if (sa > 0) SCENE[P.sc](g, P, W, H, t, sa);
-    particles(g, P, W, H, t, Math.round(n * (mini ? .55 : .45)), .55, 0);
+    var sa = poster ? 1 : seg(c, .5, 1.6) * (1 - seg(c, O0 - .25, O0 + .55));
+    if (sa > 0) SCENE[P.sc](g, P, W, H, tt, sa);
+    particles(g, P, W, H, tt, Math.round(n * (mini ? .55 : .45)), .55, 0);
 
-    var vis = mini ? 1 : seg(c, .45, .75) * (1 - seg(c, 7.05, 7.45));
-    var pk = seg(c, 4.1, 5.9);
+    var pk = seg(c, K0, K1), pkOn = pk > 0 && pk < 1, lt = lighting(P, tt, pkOn ? pk : -1);
+    var vis = poster ? 1 : seg(c, .45, .75) * (1 - seg(c, O0, O0 + .4)), hx = W * .5, hy = H * .42, o, k;
     if (vis > 0) {
-      var l = ease(seg(c, .45, 1.9)), close = P.zoom ? ease(seg(c, 5.9, 6.45)) * (1 - ease(seg(c, 6.95, 7.45))) : 0;
-      var o = { x: 0, y: 0, s: 1, sx: 1, sy: 1, yaw: 0, pitch: .14, roll: 0, alpha: 1, scatter: 0 };
-      IDLE[P.mv](o, t, u); ENTER[P.en](o, 1 - l, seg(c, .45, 1.9), t);
-      var base_ = min(W * .34, H * (mini ? .33 : .25));
-      var S = base_ * o.s * (1 + close * 1.35 + sin(pk * Math.PI) * .12);
-      var cx = W * (.5 + o.x), cy = H * ((mini ? .47 : .41) + o.y) + close * H * .05;
-      var faces = it.mesh;
-      if (o.scatter > .01) faces = it.mesh.map(function (f, i) { var dx = (rnd(i) - .5) * o.scatter, dy = (rnd(i + 99) - .5) * o.scatter, dz = (rnd(i + 199) - .5) * o.scatter; return { c: f.c, g: f.g, w: f.w, p: f.p.map(function (p) { return [p[0] + dx, p[1] + dy, p[2] + dz]; }) }; });
-      g.globalCompositeOperation = "lighter"; blob(g, P.a, cx, cy, S * 1.9, .42 * vis * o.alpha); g.globalCompositeOperation = "source-over";
-      g.save(); g.translate(cx, cy); g.scale(o.sx, o.sy);
-      drawMesh(g, faces, P, 0, 0, S, o.yaw, o.pitch, o.roll, t, clamp(vis * o.alpha));
+      /* bayangan gerak (afterimage) saat masuk & klimaks pada tema yang bergerak cepat */
+      if (P.tr && Q.trail && !poster && (c < E1 + .5 || pkOn)) {
+        for (k = P.tr; k > 0; k--) {
+          o = pose(it, tt - k * .05, c - k * .05, false);
+          g.save(); g.translate(o.cx, o.cy); g.scale(o.sx, o.sy);
+          drawMesh(g, it.mesh, P, 0, 0, o.S, o.yaw, o.pitch, o.roll, tt - k * .05, clamp(vis * o.alpha) * .3 / k, o.scatter, lt);
+          g.restore();
+        }
+      }
+      o = pose(it, tt, c, poster); hx = o.cx; hy = o.cy;
+      var S = o.S, va = clamp(vis * o.alpha);
+      if (P.sh) { /* bayangan & pantulan lantai */
+        g.save(); g.translate(hx, hy + S * 1.04); g.scale(1, .2); blob(g, [0, 0, 0], 0, 0, S * 1.15, .5 * vis);
+        g.globalCompositeOperation = "lighter"; blob(g, P.a, 0, 0, S * .95, .3 * vis * lt.b); g.restore();
+      }
+      g.globalCompositeOperation = "lighter"; blob(g, P.a, hx, hy, S * 1.9, clamp(.42 * va * lt.b)); g.globalCompositeOperation = "source-over";
+      g.save(); g.translate(hx, hy); g.scale(o.sx, o.sy);
+      drawMesh(g, it.mesh, P, 0, 0, S, o.yaw, o.pitch, o.roll, tt, va, o.scatter, lt);
       g.restore();
     }
 
     g.globalCompositeOperation = "lighter";
-    if (pk > 0 && pk < 1) CLIMAX[P.fx](g, P, W, H, pk, t, u, big * .95);
+    if (pkOn) CLIMAX[P.fx](g, P, W, H, pk, tt, u, big * .95);
     /* tema tingkat tinggi: klimaks kedua saat close-up */
-    var pk2 = seg(c, 6, 6.9);
-    if (tier >= 5 && pk2 > 0 && pk2 < 1) CLIMAX[P.fx](g, P, W, H, pk2, t + 5, u, big);
+    var pk2 = seg(c, K1 + .1, K1 + 1);
+    if (tier >= 5 && pk2 > 0 && pk2 < 1) CLIMAX[P.fx](g, P, W, H, pk2, tt + 5, u, big);
+    if (P.fr && pkOn) { /* kilau lensa */
+      var fa = sin(pk * Math.PI) * .8;
+      g.save(); g.translate(hx, hy); g.scale(1, .045); blob(g, P.k, 0, 0, big * .75, fa); g.restore();
+      g.save(); g.translate(hx, hy); g.rotate(1.5708); g.scale(1, .03); blob(g, P.k, 0, 0, big * .36, fa * .6); g.restore();
+    }
     g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-    var storm = seg(c, 4.6, 5.2) * (1 - seg(c, 6.4, 7.2));
-    particles(g, P, W, H, t + 31, Math.round(n * (.25 + storm * .45)), .65 + storm * .35, storm);
-    var edge = max(seg(c, .1, .35) * (1 - seg(c, .75, 1.35)), seg(c, 6.95, 7.2) * (1 - seg(c, 7.45, 8)));
-    if (P.gl) glitch(g, P, W, H, t, edge * (.45 + tier * .1));
-    else if (edge > 0) { g.globalCompositeOperation = "lighter"; for (var r = 0; r < 3; r++) ring(g, W * .5, H * .42, u * (c < 4 ? 1.1 - edge * .8 : .3 + (1 - edge) * .9) * (1 + r * .22), u * (c < 4 ? 1.1 - edge * .8 : .3 + (1 - edge) * .9) * (1 + r * .22), r % 2 ? P.a : P.k, edge * .6, 3 - r * .7); g.globalCompositeOperation = "source-over"; }
+    var storm = seg(c, K0 + .5, K0 + 1.1) * (1 - seg(c, K1 + .5, K1 + 1.3));
+    particles(g, P, W, H, tt + 31, Math.round(n * (.25 + storm * .45)), .65 + storm * .35, storm);
+    if (on > 0) { g.globalAlpha = on * .9; g.drawImage(vignette(P), 0, 0, W, H); g.globalAlpha = 1; }
+    var edge = poster ? 0 : max(seg(c, .1, .35) * (1 - seg(c, .75, 1.35)), seg(c, O0 - .1, O0 + .15) * (1 - seg(c, O0 + .4, O0 + .95)));
+    if (P.gl) glitch(g, P, W, H, tt, edge * (.45 + tier * .1));
+    else if (edge > 0) { g.globalCompositeOperation = "lighter"; for (var r = 0; r < 3; r++) ring(g, W * .5, H * .42, u * (c < K0 ? 1.1 - edge * .8 : .3 + (1 - edge) * .9) * (1 + r * .22), u * (c < K0 ? 1.1 - edge * .8 : .3 + (1 - edge) * .9) * (1 + r * .22), r % 2 ? P.a : P.k, edge * .6, 3 - r * .7); g.globalCompositeOperation = "source-over"; }
   }
 
-  /* ---------------- daur hidup: satu loop rAF bersama, 30 fps, jeda di luar layar ---------------- */
-  var items = [], raf = 0, last = 0;
-  var still = window.matchMedia ? window.matchMedia("(prefers-reduced-motion:reduce)") : { matches: false };
-  var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { var it = e.target._rxfx; if (it) it.on = e.isIntersecting; }); kick(); }, { rootMargin: "60px" }) : null;
+  /* ---------------- kualitas perangkat ---------------- */
+  var nav = navigator, conn = nav.connection || {};
+  var LOW = !!(conn.saveData || (nav.deviceMemory && nav.deviceMemory <= 2) || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 3));
+  /* dpr: batas rasio piksel | px: batas total piksel kanvas | fps | det: kerapatan geometri | pn: pengali partikel | trail: bayangan gerak */
+  var QUAL = {
+    hd:   { dpr: 3, px: 2.2e6, fps: 60, det: 1.5, pn: 1, trail: 1 },
+    std:  { dpr: 2, px: 1.15e6, fps: 60, det: 1.2, pn: .85, trail: 1 },
+    lite: { dpr: 1.25, px: 4.5e5, fps: 30, det: .8, pn: .55, trail: 0 }
+  };
+  var reduced = window.matchMedia ? window.matchMedia("(prefers-reduced-motion:reduce)") : { matches: false };
+
+  /* ---------------- daur hidup: satu loop rAF bersama; berhenti total saat tidak ada yang aktif ---------------- */
+  var items = [], raf = 0;
+  var LIVE_REST = 16000, LIVE_REPEAT = 3, PLAY_REST = 1700, PLAY_LOOPS = 4;
+  var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { var it = e.target._rxfx; if (it) it.on = e.isIntersecting; }); kick();
+  }, { rootMargin: "40px" }) : null;
 
   function size(it) {
     var w = it.el.clientWidth, h = it.el.clientHeight; if (!w || !h) return false;
-    if (w !== it.w || h !== it.h) {
-      /* batasi piksel kanvas agar ringan di HP */
-      var k = min(window.devicePixelRatio || 1, h < 220 ? 1.5 : 1.35, Math.sqrt(560000 / (w * h)));
+    if (w !== it.w || h !== it.h || it.kd) {
+      var k = max(.5, min(window.devicePixelRatio || 1, it.Q.dpr, Math.sqrt(it.Q.px / (w * h))) * it.kq);
       it.cv.width = max(1, w * k | 0); it.cv.height = max(1, h * k | 0); it.g.setTransform(k, 0, 0, k, 0, 0);
-      it.w = w; it.h = h; it.mini = h < 220; it.dirty = true;
+      it.w = w; it.h = h; it.mini = h < 220; it.kd = false;
+      if (!it.mesh) it.mesh = mesh(it.key, it.Q.det);
     }
     return true;
   }
+  function setState(it, st) { it.st = st; if (it.onst) it.onst(st); }
+  function clearCv(it) { if (it.w) it.g.clearRect(0, 0, it.w, it.h); }
+  function finish(it) {
+    clearCv(it); it.loops++;
+    var live = it.mode === "live", max_ = live ? LIVE_REPEAT + 1 : PLAY_LOOPS;
+    if (it.loops >= max_) { setState(it, "off"); return; }
+    setState(it, "rest");
+    it.timer = setTimeout(function () { it.timer = 0; if (!it.el.isConnected || it.st !== "rest") return; it.t = 0; it.ts = performance.now(); setState(it, "run"); kick(); }, live ? LIVE_REST : PLAY_REST);
+  }
   function tick(now) {
-    raf = 0;
-    if (now - last >= 31) {
-      var dt = min(.1, (now - last) / 1000); last = now; var active = 0;
-      for (var i = items.length - 1; i >= 0; i--) {
-        var it = items[i];
-        if (!it.el.isConnected) { if (io) io.unobserve(it.el); it.el._rxfx = null; items.splice(i, 1); continue; }
-        if (!it.on || !size(it)) continue;
-        if (still.matches) { if (it.dirty) { render(it, 2.8); it.dirty = false; } continue; }
-        it.t += dt; active++; render(it, it.t);
-      }
-      if (!active) return;
+    raf = 0; var active = 0;
+    for (var i = items.length - 1; i >= 0; i--) {
+      var it = items[i];
+      if (!it.el.isConnected) { unmount(it); continue; }
+      if (it.st !== "run" || !it.on || !size(it)) continue;
+      active++;
+      var iv = 1000 / it.Q.fps; if (now - it.ts < iv - 2) continue;
+      var dtm = now - it.ts, dt = min(.05, dtm / 1000); it.ts = now; it.t += dt;
+      var w0 = performance.now(); render(it, it.t); var cost = performance.now() - w0;
+      /* kualitas adaptif: bila kerja render atau jeda antar-frame terlalu besar, kecilkan resolusi kanvas sedikit demi sedikit (halus, tanpa patah) */
+      it.fa = it.fa ? it.fa * .9 + min(dtm, 100) * .1 : iv; it.ca = it.ca ? it.ca * .9 + cost * .1 : cost; it.n++;
+      if (it.n > 24 && it.kq > .55 && (it.fa > iv * 1.4 || it.ca > iv * .8)) { it.kq = max(.55, it.kq * .86); it.kd = true; it.n = 0; it.fa = 0; it.ca = 0; if (it.kq < .75) it.Q = { dpr: it.Q.dpr, px: it.Q.px, fps: it.Q.fps, det: it.Q.det, pn: .6, trail: 0 }; }
+      if (it.t >= dur(it.P)) finish(it);
     }
-    kick();
+    if (active) kick();
   }
   function kick() { if (!raf && items.length && !document.hidden) raf = requestAnimationFrame(tick); }
+  function unmount(it) {
+    var i = items.indexOf(it); if (i >= 0) items.splice(i, 1);
+    if (it.timer) clearTimeout(it.timer); it.timer = 0; if (io) io.unobserve(it.el);
+    it.st = "off"; it.cv.width = it.cv.height = 0; it.el._rxfx = null; it.mesh = null;
+  }
 
+  /* ---------------- thumbnail statis (Toko): satu bingkai poster -> gambar, kanvas langsung dibuang ---------------- */
+  var stillCache = {}, stillOrder = [], stillQ = [], stillBusy = false;
+  var ric = window.requestIdleCallback ? function (f) { window.requestIdleCallback(f, { timeout: 400 }); } : function (f) { setTimeout(f, 30); };
+  var ioStill = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { ioStill.unobserve(e.target); stillQ.push(e.target); } }); pump();
+  }, { rootMargin: "300px" }) : null;
+  function setImg(el, url) {
+    var old = el.querySelector("img,canvas"); if (old) old.remove();
+    var im = new Image(); im.alt = ""; im.decoding = "async"; im.draggable = false;
+    im.onload = function () { im.classList.add("on"); };
+    im.src = url; el.appendChild(im);
+  }
+  function pump() { if (stillBusy || !stillQ.length) return; stillBusy = true; ric(function () { var el = stillQ.shift(); try { if (el && el.isConnected) makeStill(el); } catch (e) { } stillBusy = false; pump(); }); }
+  function makeStill(el) {
+    var key = el.getAttribute("data-fx"), P = THEME[key], w = el.clientWidth, h = el.clientHeight;
+    if (!P) return;
+    if (!w || !h) { if ((el._tries = (el._tries || 0) + 1) < 6) setTimeout(function () { stillQ.push(el); pump(); }, 400); return; }
+    var k = min(window.devicePixelRatio || 1, 2), ck = key + ":" + w + "x" + h + "@" + k;
+    if (stillCache[ck]) { setImg(el, stillCache[ck]); return; }
+    var cv = document.createElement("canvas"); cv.width = max(1, w * k | 0); cv.height = max(1, h * k | 0);
+    var g = cv.getContext("2d"); if (!g) return; g.setTransform(k, 0, 0, k, 0, 0);
+    var it = { g: g, w: w, h: h, P: P, key: key, mini: h < 220, Q: QUAL.hd, mesh: mesh(key, 1.5), o: null };
+    render(it, 0, true);
+    var done = function (url) {
+      cv.width = cv.height = 0; stillCache[ck] = url; stillOrder.push(ck);
+      if (stillOrder.length > 48) { var d = stillOrder.shift(), u = stillCache[d]; delete stillCache[d]; if (u.indexOf("blob:") === 0) URL.revokeObjectURL(u); }
+      if (el.isConnected) setImg(el, url);
+    };
+    if (cv.toBlob) cv.toBlob(function (b) { if (b) done(URL.createObjectURL(b)); else done(cv.toDataURL()); }, "image/webp", .92); else done(cv.toDataURL());
+  }
+  function mountStill(el) {
+    el._rxfx = { still: true }; el.classList.add("rxfx-still");
+    if (ioStill) ioStill.observe(el); else { stillQ.push(el); pump(); }
+  }
+
+  /* ---------------- pasang ke elemen ---------------- */
   function mount(el) {
     var key = el.getAttribute("data-fx");
     if (el._rxfx || !THEME[key]) return;
+    var mode = el.getAttribute("data-mode") || "live";
+    if (mode === "still" || (mode === "live" && reduced.matches)) return mountStill(el);
     var cv = el.querySelector("canvas") || el.appendChild(document.createElement("canvas")), g = cv.getContext("2d");
     if (!g) return;
-    var it = el._rxfx = { el: el, cv: cv, g: g, P: THEME[key], mesh: mesh(key), t: 0, w: 0, h: 0, on: !io, mini: false, dirty: true };
-    items.push(it); if (io) io.observe(el); kick();
+    var Q = QUAL[mode === "play" ? (LOW ? "std" : "hd") : (LOW ? "lite" : "std")];
+    var it = el._rxfx = { el: el, cv: cv, g: g, key: key, P: THEME[key], mesh: null, Q: Q, mode: mode, t: 0, ts: 0, w: 0, h: 0, mini: false, on: !io, st: "rest", loops: 0, kq: 1, kd: false, fa: 0, ca: 0, n: 0, timer: 0, o: null };
+    items.push(it); if (io) io.observe(el);
+    /* mulai sedikit tertunda supaya animasi buka-sheet selesai dulu */
+    it.timer = setTimeout(function () { it.timer = 0; if (it.st === "rest") { it.ts = performance.now(); setState(it, "run"); kick(); } }, mode === "play" ? 120 : 380);
   }
   function scan(n) {
     if (n.nodeType !== 1) return;
@@ -648,35 +826,56 @@
     var l = n.querySelectorAll(".rxfx[data-fx]"); for (var i = 0; i < l.length; i++) mount(l[i]);
   }
   function start() {
-    new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) scan(ms[i].addedNodes[j]); kick(); })
+    new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) scan(ms[i].addedNodes[j]); })
       .observe(document.documentElement, { childList: true, subtree: true });
     scan(document.documentElement);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  document.addEventListener("visibilitychange", function () { last = performance.now(); kick(); });
-  window.addEventListener("resize", function () { items.forEach(function (i) { i.dirty = true; }); kick(); });
+  document.addEventListener("visibilitychange", function () { var now = performance.now(); items.forEach(function (i) { i.ts = now; }); kick(); });
+  window.addEventListener("resize", function () { items.forEach(function (i) { i.kd = true; }); kick(); });
 
-  /* ---------------- Preview sebelum membeli ---------------- */
+  /* kendali: hentikan / putar / ulang (dipakai tombol Preview) */
+  function ctl(el) {
+    var it = el && el._rxfx; if (!it || it.still) return null;
+    return {
+      stop: function () { if (it.timer) clearTimeout(it.timer); it.timer = 0; clearCv(it); setState(it, "off"); },
+      play: function () { if (it.timer) clearTimeout(it.timer); it.timer = 0; it.t = 0; it.loops = 0; it.ts = performance.now(); setState(it, "run"); kick(); },
+      state: function () { return it.st; }
+    };
+  }
+
+  /* ---------------- Preview sebelum membeli (animasi hanya jalan di sini, atas perintah pengguna) ---------------- */
   function preview(key, info) {
     if (!THEME[key]) return;
     info = info || {};
     var back = document.createElement("div"); back.className = "rxpv"; back.setAttribute("role", "dialog"); back.setAttribute("aria-modal", "true"); back.setAttribute("aria-label", "Preview efek profil");
-    back.innerHTML = '<div class="rxpv-card"><div class="rxpv-cover"></div><div class="rxpv-body"><div class="rxpv-av"></div><h3></h3><p></p><div class="rxpv-line"></div><div class="rxpv-line s"></div></div><span class="rxfx" data-fx="' + key + '" aria-hidden="true"></span><div class="rxpv-acts"><button type="button" data-a="replay">Ulangi</button><button type="button" data-a="close">Tutup</button></div></div>';
+    back.innerHTML = '<div class="rxpv-card"><div class="rxpv-cover"></div><div class="rxpv-body"><div class="rxpv-av"></div><h3></h3><p></p><div class="rxpv-line"></div><div class="rxpv-line s"></div></div><span class="rxfx" data-fx="' + key + '" data-mode="play" aria-hidden="true"></span><div class="rxpv-acts"><button type="button" data-a="toggle">Hentikan</button><button type="button" data-a="replay">Ulangi</button><button type="button" data-a="close">Tutup</button></div></div>';
     back.querySelector(".rxpv-av").innerHTML = info.avatar || "";
     back.querySelector("h3").textContent = info.name || "Kamu";
     back.querySelector("p").textContent = "Preview: " + (info.item || "Efek Profil");
     var cover = back.querySelector(".rxpv-cover"), P = THEME[key]; cover.style.background = "linear-gradient(135deg," + rgb(P.bg) + "," + rgb(P.a, .7) + ")";
-    var close = function () { back.remove(); document.removeEventListener("keydown", esc); };
+    var fxEl = back.querySelector(".rxfx"), tg = back.querySelector('[data-a="toggle"]'), c_;
+    var close = function () { var it = fxEl._rxfx; if (it && !it.still) unmount(it); back.remove(); document.removeEventListener("keydown", esc); };
     var esc = function (e) { if (e.key === "Escape") close(); };
+    var label = function () { tg.textContent = c_ && c_.state() === "off" ? "Putar" : "Hentikan"; };
     back.onclick = function (e) {
       var a = e.target.getAttribute("data-a");
       if (e.target === back || a === "close") close();
-      else if (a === "replay") { var el = back.querySelector(".rxfx"); if (el._rxfx) { el._rxfx.t = 0; kick(); } }
+      else if (a === "replay" && c_) { c_.play(); label(); }
+      else if (a === "toggle" && c_) { if (c_.state() === "off") c_.play(); else c_.stop(); label(); }
     };
     document.addEventListener("keydown", esc);
     document.body.appendChild(back);
+    mount(fxEl); c_ = ctl(fxEl);
+    if (fxEl._rxfx && !fxEl._rxfx.still) fxEl._rxfx.onst = label;
     back.querySelector('[data-a="close"]').focus();
   }
 
-  window.RXFX3D = { has: function (k) { return !!THEME[k] && Object.prototype.hasOwnProperty.call(THEME, k); }, preview: preview, _render: function (el, t) { var it = el._rxfx; if (it && size(it)) { it.t = t; render(it, t); } } };
+  window.RXFX3D = {
+    has: function (k) { return !!THEME[k] && Object.prototype.hasOwnProperty.call(THEME, k); },
+    preview: preview, control: ctl,
+    _render: function (el, t, poster) { var it = el._rxfx; if (it && !it.still && size(it)) { it.t = t; render(it, t, !!poster); } },
+    _poster: function (cv, key, w, h, k) { var g = cv.getContext("2d"); cv.width = w * k; cv.height = h * k; g.setTransform(k, 0, 0, k, 0, 0); var it = { g: g, w: w, h: h, P: THEME[key], key: key, mini: h < 220, Q: QUAL.hd, mesh: mesh(key, 1.5) }; render(it, 0, true); },
+    _dur: function (k) { return dur(THEME[k]); }
+  };
 })();

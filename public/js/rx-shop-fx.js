@@ -44,7 +44,7 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   /* cadangan: bila index.html tidak memuat mesin efek 3D, muat sendiri (kanvas dipasang otomatis setelah termuat) */
   if (!window.RXFX3D && !document.querySelector('script[src*="rx-profile-fx3d"]')) {
-    var fx3d = document.createElement("script"); fx3d.src = "/js/rx-profile-fx3d.js?v=20261213-fx3d3"; document.head.appendChild(fx3d);
+    var fx3d = document.createElement("script"); fx3d.src = "/js/rx-profile-fx3d.js?v=20261214-fx3d4"; document.head.appendChild(fx3d);
   }
   window.RXSHOP = {
     KINDS: ["color", "frame", "title", "bubble", "fx", "badge"],
@@ -67,15 +67,16 @@
                : '<span class="rxt rxt-plain">' + esc(text) + "</span>";
     },
     /* efek profil 3D: kanvasnya dipasang otomatis oleh js/rx-profile-fx3d.js */
-    fx: function (v) {
-      return KEY.test(v || "") ? '<span class="rxfx" data-fx="' + v + '" aria-hidden="true"></span>' : "";
+    /* mode: "still" = gambar statis tanpa animasi (Toko) | "play" = animasi HD (Preview) | kosong = otomatis (profil) */
+    fx: function (v, mode) {
+      return KEY.test(v || "") ? '<span class="rxfx" data-fx="' + v + '"' + (mode === "still" || mode === "play" ? ' data-mode="' + mode + '"' : "") + ' aria-hidden="true"></span>' : "";
     },
     /* pasang efek ke wadah: wadah diberi kelas rxfx-host, efek lama dibuang */
-    applyFx: function (host, v) {
+    applyFx: function (host, v, mode) {
       if (!host) return;
       var old = host.querySelector(":scope > .rxfx"); if (old) old.remove();
       host.classList.remove("rxfx-host");
-      var h = this.fx(v); if (!h) return;
+      var h = this.fx(v, mode); if (!h) return;
       host.classList.add("rxfx-host"); host.insertAdjacentHTML("afterbegin", h);
     },
     /* badge identitas kosmetik (bukan verifikasi / admin). size opsional, mis. "64px"; bawaan 1.5em */
