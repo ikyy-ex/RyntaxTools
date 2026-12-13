@@ -37,6 +37,7 @@
     play: '<path d="M7 5l12 7-12 7z" fill="currentColor"/>', pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>',
     next: '<path d="M4 6l8 6-8 6zM13 6l8 6-8 6z" fill="currentColor" stroke="none"/>', heart: '<path d="M12 20s-8-4.8-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6.200-8 11-8 11z"/>',
     note: '<circle cx="8" cy="18" r="3"/><path d="M11 18V4l8 2v4l-8-2"/>', live: '<circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 000 8M16 8a6 6 0 010 8M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/>',
+    out: '<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>', go: '<path d="M9 6l6 6-6 6"/>',
     crown: '<path d="M3 8l5 4 4-7 4 7 5-4-2 11H5z" fill="#fff" stroke="none"/>'
   };
   const svg = (n, s) => '<svg viewBox="0 0 24 24" width="' + (s || 22) + '" height="' + (s || 22) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[n] + '</svg>';
@@ -57,8 +58,26 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 .seg button{flex:1;padding:10px;border-radius:99px;font-size:13px;font-weight:600;color:#e8eaed}
 .seg button.on{background:#565a60;color:#fff}
 .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 16px 12px}
-.big{width:100%;height:52px;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:700;background:#202327;border:1px solid #4a4e54;margin-bottom:8px}
-.big.w{background:#f1f2f4;color:#111316;border-color:#fff}
+.big{width:100%;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:.92rem;font-weight:700;color:#edeeef;background:rgba(22,26,29,.78);border:1px solid rgba(184,187,191,.28);margin-bottom:10px;transition:transform .15s}
+.big:active{transform:scale(.98)}
+.big.w{background:linear-gradient(135deg,#7f8388,#73777d);color:#fff;border-color:transparent;box-shadow:0 8px 20px rgba(115,119,125,.35)}
+.big.dg{color:#ff8a80}
+.card{display:flex;align-items:center;gap:13px;width:100%;padding:12px 14px;margin-bottom:10px;text-align:left;border-radius:18px;background:rgba(22,26,29,.78);border:1px solid rgba(184,187,191,.16);transition:transform .15s,border-color .15s}
+.card:active{transform:scale(.985);border-color:rgba(184,187,191,.28)}
+.card .cv{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,rgba(158,162,167,.2),rgba(92,96,102,.22));border:1px solid rgba(184,187,191,.28)}
+.card .go{flex:none;color:#767a7f}
+.sbd-back{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,20,23,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:sbdFade .18s ease}
+.sbd-card{width:100%;max-width:360px;border-radius:22px;padding:26px 22px 20px;text-align:center;color:#edeeef;background:linear-gradient(180deg,rgba(37,40,43,.98),rgba(23,27,30,.98));border:1px solid rgba(171,174,179,.28);box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03) inset;animation:sbdPop .22s cubic-bezier(.2,.9,.3,1.2)}
+.sbd-ico{width:58px;height:58px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:rgba(117,121,127,.15);color:#9b9fa4;box-shadow:0 0 0 6px rgba(117,121,127,.08)}
+.sbd-title{font-size:1.05rem;font-weight:700;margin:0 0 6px}
+.sbd-msg{font-size:.88rem;line-height:1.5;color:#a4a8ad;white-space:pre-wrap;overflow-wrap:anywhere}
+.sbd-row{display:flex;gap:10px;margin-top:18px}
+.sbd-btn{flex:1;border-radius:14px;padding:12px;font-weight:700;font-size:.92rem;color:#fff;background:linear-gradient(135deg,#7f8388,#73777d);box-shadow:0 8px 20px rgba(115,119,125,.35)}
+.sbd-btn:active{transform:scale(.98)}
+.sbd-btn.ghost{background:rgba(171,174,179,.12);box-shadow:none;border:1px solid rgba(171,174,179,.28)}
+.sbd-btn.danger{background:linear-gradient(135deg,#777b81,#595c62);box-shadow:0 8px 20px rgba(89,92,98,.35)}
+@keyframes sbdFade{from{opacity:0}to{opacity:1}}
+@keyframes sbdPop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
 .lbl{font-size:13px;font-weight:600;color:#a7abb0;margin:20px 0 8px}
 .row{display:flex;align-items:center;gap:13px;width:100%;padding:9px 0;text-align:left}
 .cv{width:52px;height:52px;flex:none;border-radius:8px;background:#23272c center/cover;display:grid;place-items:center;color:#6d737a;overflow:hidden;position:relative}
@@ -131,8 +150,8 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
 
   /* ---------------- status ---------------- */
   let user = null, me = null;            // sesi Supabase + profil tampilan
-  let room = null, members = [], queue = [], messages = [], lobbyMsgs = [], rooms = null;
-  let tab = 'rooms', isOpen = false, offset = 0, roomCh = null, globCh = null, invCh = null;
+  let room = null, members = [], queue = [], messages = [], rooms = null;
+  let isOpen = false, offset = 0, roomCh = null, invCh = null;
   let timers = [], reply = null, sheetClean = null, sheetKind = '', lobbyErr = '', busy = false, unread = 0;
   let host, root, app, pill, invBox;
   const profiles = new Map();
@@ -331,7 +350,6 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   async function pullChat() {
     const id = room && room.id;
     if (id) { const l = await loadMessages(id); if (l && room && room.id === id) { const n = messages.length && messages[messages.length - 1].id; mergeMsgs(messages, l); if ((messages.length && messages[messages.length - 1].id) !== n) paintChat(); } }
-    if (isOpen && !room && tab === 'global') { const l = await loadMessages(null); if (l) { const n = lobbyMsgs.length; mergeMsgs(lobbyMsgs, l); if (n !== lobbyMsgs.length) paintChat(); } }
   }
   function unsubscribeRoom() { if (roomCh) { sb().removeChannel(roomCh); roomCh = null; } }
   function subscribeRoom() {
@@ -355,6 +373,16 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function clearTimers() { timers.forEach(clearInterval); timers = []; }
   function reset() { clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(); render(); paintPill(); }
   function dropped() { if (!room) return; reset(); toast('Kamu sudah keluar dari ruangan.'); loadRooms(); }
+  function confirmLeave() {
+    if (!app || app.querySelector('.sbd-back')) return;
+    const back = document.createElement('div'); back.className = 'sbd-back'; back.setAttribute('role', 'alertdialog'); back.setAttribute('aria-modal', 'true');
+    back.innerHTML = '<div class="sbd-card"><div class="sbd-ico">' + svg('out', 26) + '</div><h3 class="sbd-title">Keluar dari ruangan?</h3><p class="sbd-msg">Kamu akan berhenti mendengarkan bersama di "' + esc(room ? room.name : '') + '". Kamu bisa bergabung lagi lewat daftar ruang atau kode.</p><div class="sbd-row"><button type="button" class="sbd-btn ghost" data-d="no">Batal</button><button type="button" class="sbd-btn danger" data-d="yes">Keluar</button></div></div>';
+    back.addEventListener('click', e => {
+      const b = e.target.closest('[data-d]');
+      if (b || e.target === back) { e.stopPropagation(); back.remove(); if (b && b.dataset.d === 'yes') leave(); }
+    });
+    app.firstElementChild.appendChild(back); back.querySelector('[data-d="no"]').focus();
+  }
   async function leave() { try { await rpc('together_leave'); } catch (e) { toast(errText(e)); return; } reset(); loadRooms(); }
   async function join(args) {
     if (busy) return; busy = true;
@@ -427,9 +455,8 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (view === 'login') {
       h = header('Dengar Bersama') + '<div class="scroll"><p class="empty">Masuk ke akun RYNTAX untuk membuat atau bergabung ke ruangan.</p><button type="button" class="big w" data-a="login">Masuk / Daftar</button></div>';
     } else if (view === 'lobby') {
-      h = header('Dengar Bersama', true) + '<div class="seg" role="tablist"><button type="button" role="tab" data-a="tab" data-v="rooms" class="' + (tab === 'rooms' ? 'on' : '') + '">Ruang</button><button type="button" role="tab" data-a="tab" data-v="global" class="' + (tab === 'global' ? 'on' : '') + '">Obrolan umum</button></div>' +
-        (tab === 'rooms' ? '<div class="scroll"><button type="button" class="big w" data-a="create">' + svg('plus') + 'Buka ruang</button><button type="button" class="big" data-a="code">' + svg('qr') + 'Gabung dengan kode</button><div class="lbl">Ruang aktif</div><div id="rooms"></div></div>'
-          : '<div class="chat"></div>' + chatBar());
+      h = header('Dengar Bersama', true) +
+        '<div class="scroll"><button type="button" class="big w" data-a="create">' + svg('plus') + 'Buka ruang</button><button type="button" class="big" data-a="code">' + svg('qr') + 'Gabung dengan kode</button><div class="lbl">Ruang aktif</div><div id="rooms"></div></div>';
     } else {
       h = header(room.name, true) +
         '<div class="top"><div class="now"><div id="ncv"></div><div class="tx"><b id="nt"></b><small id="na"></small><div class="by" id="nb"></div><input type="range" class="sk" min="0" max="1000" value="0" aria-label="Posisi lagu"><div class="times"><span id="cu">0:00</span><span id="du">0:00</span></div></div></div>' +
@@ -445,7 +472,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (lobbyErr) el.innerHTML = '<p class="empty">' + esc(lobbyErr) + '</p>';
     else if (!rooms) el.innerHTML = '<p class="empty">Memuat ruangan…</p>';
     else if (!rooms.length) el.innerHTML = '<p class="empty">Belum ada ruang publik yang aktif.<br>Jadilah yang pertama membuka ruang.</p>';
-    else el.innerHTML = rooms.map(r => '<button type="button" class="row" data-a="join" data-v="' + esc(r.id) + '">' + cover(r.track_id) + '<div class="tx"><b>' + esc(r.name) + '</b><small>@' + esc(r.username || r.host_name) + ' · ' + (+r.listeners) + ' pendengar</small></div></button>').join('');
+    else el.innerHTML = rooms.map(r => '<button type="button" class="card" data-a="join" data-v="' + esc(r.id) + '">' + cover(r.track_id) + '<div class="tx"><b>' + esc(r.name) + '</b><small>@' + esc(r.username || r.host_name) + ' · ' + (+r.listeners) + ' pendengar</small></div><span class="go">' + svg('go', 18) + '</span></button>').join('');
   }
   async function loadRooms() {
     if (!user || room || !isOpen) return;
@@ -499,7 +526,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     paintPill();
     if (!app || !isOpen) return;
     const el = app.querySelector('.chat'); if (!el) return;
-    const list = room ? messages : lobbyMsgs, stick = force || el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+    const list = messages, stick = force || el.scrollHeight - el.scrollTop - el.clientHeight < 90;
     el.innerHTML = list.length ? list.map((m, i) => {
       const mine = user && m.user_id === user.id, p = profiles.get(m.user_id), lastOfRun = !list[i + 1] || list[i + 1].user_id !== m.user_id, first = !i || list[i - 1].user_id !== m.user_id;
       return '<div class="msg' + (mine ? ' me' : '') + '">' + (mine ? '' : lastOfRun ? avatar(p, true) : '<div style="width:28px;flex:none"></div>') + '<div class="mb">' + (!mine && first ? '<div class="who">' + esc(p ? p.name : 'Pengguna') + '</div>' : '') +
@@ -625,7 +652,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   }
   function menuSheet() {
     if (!room) return sheet('menu', 'Dengar Bersama', '<button type="button" class="big" data-a="reload">Muat ulang daftar</button>');
-    sheet('menu', room.name, '<button type="button" class="big" data-a="members">Daftar anggota (' + members.length + ')</button><button type="button" class="big" data-a="resync">Samakan ulang lagu</button><button type="button" class="big" style="color:#ff6b5e" data-a="leave">Keluar dari ruangan</button>');
+    sheet('menu', room.name, '<button type="button" class="big" data-a="members">Daftar anggota (' + members.length + ')</button><button type="button" class="big" data-a="resync">Samakan ulang lagu</button><button type="button" class="big dg" data-a="leave">' + svg('out', 18) + 'Keluar dari ruangan</button>');
   }
 
   /* ---------------- aksi ---------------- */
@@ -637,7 +664,6 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       else if (a === 'login') { close(); if (window.RT && RT.authModal) RT.authModal('login'); }
       else if (a === 'menu') menuSheet();
       else if (a === 'close') closeSheet();
-      else if (a === 'tab') { tab = v; reply = null; render(); if (v === 'global') pullChat(); else loadRooms(); }
       else if (a === 'create') createSheet();
       else if (a === 'code') codeSheet();
       else if (a === 'join') join({ p_room: v });
@@ -653,7 +679,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       else if (a === 'jump') { askedNext = 0; advance(true, +v); }
       else if (a === 'unq') apply(await rpc('together_remove', { p_room: room.id, p_qid: +v }));
       else if (a === 'kick') apply(await rpc('together_kick', { p_room: room.id, p_user: v }));
-      else if (a === 'leave') leave();
+      else if (a === 'leave') { closeSheet(); confirmLeave(); }
       else if (a === 'resync') { closeSheet(); localPause = false; retries = 0; await refresh(); reload(); }
       else if (a === 'like') { if (typeof RM !== 'undefined' && RM._L && room.track) { const t = room.track; RM._L.like({ id: t.id, src: 'drive', title: t.title, artist: t.artist, album: 'Koleksi Ryntax', cover: location.origin + coverUrl(t.id), coverLg: location.origin + coverUrl(t.id), dl: true }); paintPlayer(); toast(RM._L.liked(t.id) ? 'Disimpan ke Lagu Disukai' : 'Dihapus dari Lagu Disukai'); } }
       else if (a === 'copy' || a === 'share') {
@@ -663,7 +689,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       }
       else if (a === 'invf') { b.disabled = true; await rpc('together_invite', { p_room: room.id, p_user: v }); b.textContent = 'Terkirim'; }
       else if (a === 'reply') {
-        const m = (room ? messages : lobbyMsgs).find(x => x.id === +v); if (!m) return;
+        const m = messages.find(x => x.id === +v); if (!m) return;
         reply = m; const r = app.querySelector('.reply'); r.hidden = false; r.firstChild.textContent = 'Balas ' + ((profiles.get(m.user_id) || {}).name || '') + ': ' + m.body; app.querySelector('.bar input').focus();
       }
       else if (a === 'noreply') { reply = null; app.querySelector('.reply').hidden = true; }
@@ -676,7 +702,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     const input = e.target.m, text = input.value.trim(); if (!text || sending) return;
     sending = true;
     try {
-      await rpc('together_send', { p_room: room ? room.id : null, p_body: text, p_reply: reply ? reply.id : null });
+      if (!room) return; await rpc('together_send', { p_room: room.id, p_body: text, p_reply: reply ? reply.id : null });
       input.value = ''; reply = null; app.querySelector('.reply').hidden = true; await pullChat(); paintChat(true);
     } catch (x) { toast(errText(x)); }
     finally { sending = false; }
@@ -690,7 +716,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     root.innerHTML = '<style>' + CSS + '</style><div class="app" role="dialog" aria-modal="true" aria-label="Ryntax Together" hidden><div class="col"></div></div><button type="button" class="pill" hidden></button><div></div>';
     app = root.querySelector('.app'); pill = root.querySelector('.pill'); invBox = root.lastElementChild;
     /* jangan sampai tombol (mis. spasi saat mengetik) ditangkap pintasan Ryntax Music */
-    ['keydown', 'keyup'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') { if (app.querySelector('.veil')) closeSheet(); else close(); } e.stopPropagation(); }));
+    ['keydown', 'keyup'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') { const d = app.querySelector('.sbd-back'); if (d) d.remove(); else if (app.querySelector('.veil')) closeSheet(); else close(); } e.stopPropagation(); }));
     app.addEventListener('click', onClick); app.addEventListener('submit', onSubmit);
     app.addEventListener('input', e => { if (e.target.classList.contains('sk')) { dragging = true; e.target.style.setProperty('--p', e.target.value / 10 + '%'); app.querySelector('#cu').textContent = fmt(e.target.value / 1000 * duration()); } });
     app.addEventListener('change', e => { if (e.target.classList.contains('sk')) { dragging = false; control(room.playing, e.target.value / 1000 * duration()); } });
@@ -710,8 +736,8 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function show(on) {
     if (isOpen === on) return; isOpen = on; app.hidden = !on;
     const de = document.documentElement;
-    if (on) { prevOverflow = de.style.overflow; de.style.overflow = 'hidden'; lobbyT = setInterval(() => { if (!room) { loadRooms(); pullChat(); } }, 8000); }
-    else { de.style.overflow = prevOverflow; clearInterval(lobbyT); closeSheet(); app.style.height = app.style.top = ''; if (globCh) { sb().removeChannel(globCh); globCh = null; } }
+    if (on) { prevOverflow = de.style.overflow; de.style.overflow = 'hidden'; lobbyT = setInterval(() => { if (!room) loadRooms(); }, 8000); }
+    else { de.style.overflow = prevOverflow; clearInterval(lobbyT); closeSheet(); app.style.height = app.style.top = ''; }
   }
   async function open() {
     build();
@@ -724,7 +750,6 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       if (!room) { const mine = await rpc('together_mine'); if (mine && !room) await enter(mine); }
       if (!room) {
         loadRooms();
-        if (!globCh) globCh = sb().channel('together-umum').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'together_messages' }, p => { if (p.new.room_id == null && !room && tab === 'global') pullChat(); }).subscribe();
       } else { render(); sync(); }
     } catch (e) { lobbyErr = errText(e); render(); }
   }
@@ -733,19 +758,6 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (history.state && history.state.rxt) history.back(); else { show(false); paintPill(); }
   }
   window.addEventListener('popstate', () => { if (isOpen) { show(false); paintPill(); } });
-
-  /* ---------------- pintu masuk di menu Chat (Community Center): chip tambahan, memakai gaya chip bawaan ---------------- */
-  function entry() {
-    const row = document.querySelector('#community-page .rt-chip-row');
-    if (!row || row.querySelector('[data-rxt-entry]')) return;
-    const c = document.createElement('button');
-    c.type = 'button'; c.className = 'rt-chip'; c.setAttribute('data-rxt-entry', ''); c.textContent = 'Together';
-    c.onclick = () => open();
-    row.appendChild(c);
-  }
-  let queued = false;
-  new MutationObserver(() => { if (queued) return; queued = true; setTimeout(() => { queued = false; entry(); }, 250); }).observe(document.body, { childList: true, subtree: true });
-  entry();
 
   /* ---------------- tautan undangan & sesi ---------------- */
   build();
