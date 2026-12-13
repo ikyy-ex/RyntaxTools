@@ -41,23 +41,7 @@
     wings:  G + '<path d="M10.8 8.6C8.4 5.6 4.6 4.4 1.6 5.2c.3 4.9 2.6 8.6 7.7 10.4l1.5-.8zM13.2 8.6c2.4-3 6.2-4.2 9.2-3.4-.3 4.9-2.6 8.6-7.7 10.4l-1.5-.8z"/><path d="M12 6.2l1.5 3.6-1.5 8.4-1.5-8.4z"/></svg>',
     inf:    G + '<path d="M18.2 7.6c5.1 0 5.1 8.8 0 8.8-5 0-7.2-8.8-12.4-8.8-4.8 0-4.8 8.8 0 8.8 5.2 0 7.4-8.8 12.4-8.8z" fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round"/></svg>'
   };
-  var FX = { "profile-glow": 1, "star-particles": 1, "snowfall": 2, "fire-particles": 2, "floating-hearts": 2, "galaxy-background": 3, "neon-background": 3, "matrix-background": 3, "aurora-background": 3, "cyber-background": 4, "royal-background": 4, "space-portal": 4, "cosmic-storm": 5, "mythic-universe": 5, "divine-universe": 5 };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  /* Jeda animasi efek profil yang sedang di luar layar (hemat baterai di Android; Toko menampilkan 15 efek sekaligus). */
-  (function () {
-    if (!("IntersectionObserver" in window) || !("MutationObserver" in window)) return;
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle("rxfx-off", !e.isIntersecting); }); }, { rootMargin: "60px" });
-    var q = [], raf = 0;
-    function flush() { raf = 0; var n; while ((n = q.pop())) { try { if (n.classList && n.classList.contains("rxfx")) io.observe(n); if (n.querySelectorAll) { var l = n.querySelectorAll(".rxfx"); for (var i = 0; i < l.length; i++) io.observe(l[i]); } } catch (e) { /* abaikan */ } } }
-    function watch() {
-      new MutationObserver(function (ms) {
-        for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType === 1) q.push(n); }
-        if (q.length && !raf) raf = requestAnimationFrame(flush);
-      }).observe(document.documentElement, { childList: true, subtree: true });
-      q.push(document.documentElement); if (!raf) raf = requestAnimationFrame(flush);
-    }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
-  })();
   window.RXSHOP = {
     KINDS: ["color", "frame", "title", "bubble", "fx", "badge"],
     LABEL: { color: "Nama", frame: "Bingkai", title: "Gelar", bubble: "Efek Chat", fx: "Efek Profil", badge: "Badge" },
@@ -78,9 +62,9 @@
       return d ? '<span class="rxt rxt-g' + d.g + '" style="--c1:' + d.c[0] + ";--c2:" + d.c[1] + '">' + esc(text) + "</span>"
                : '<span class="rxt rxt-plain">' + esc(text) + "</span>";
     },
-    /* efek latar/partikel profil (murni CSS, ringan; dipasang di dalam wadah position:relative) */
+    /* efek profil 3D: kanvasnya dipasang otomatis oleh js/rx-profile-fx3d.js */
     fx: function (v) {
-      return KEY.test(v || "") && FX[v] ? '<span class="rxfx rxfx-' + v + ' rxfx-t' + FX[v] + '" aria-hidden="true"><i></i><b></b><u></u><s></s><em></em></span>' : "";
+      return KEY.test(v || "") && window.RXFX3D && window.RXFX3D.has(v) ? '<span class="rxfx" data-fx="' + v + '" aria-hidden="true"></span>' : "";
     },
     /* pasang efek ke wadah: wadah diberi kelas rxfx-host, efek lama dibuang */
     applyFx: function (host, v) {
