@@ -10,6 +10,7 @@
 
   const API = '/api/ryntax-music';
   const sb = () => window.RYNTAX_SUPABASE || null;
+  const cz = s => (window.RxCensor ? window.RxCensor(s) : s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* abaikan */ } } };
@@ -37,6 +38,8 @@
     play: '<path d="M7 5l12 7-12 7z" fill="currentColor"/>', pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>',
     next: '<path d="M4 6l8 6-8 6zM13 6l8 6-8 6z" fill="currentColor" stroke="none"/>', heart: '<path d="M12 20s-8-4.8-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6.200-8 11-8 11z"/>',
     note: '<circle cx="8" cy="18" r="3"/><path d="M11 18V4l8 2v4l-8-2"/>', live: '<circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 000 8M16 8a6 6 0 010 8M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/>',
+    reply: '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 016 6v3"/>', copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',
+    warn: '<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>', eye: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0112 6c5 0 8.5 4 9.5 6a14 14 0 01-2.7 3.4M6.3 7.6C4.2 9 2.8 11 2.5 12c1 2 4.5 6 9.5 6 1.4 0 2.7-.3 3.8-.8"/>',
     out: '<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>', go: '<path d="M9 6l6 6-6 6"/>',
     crown: '<path d="M3 8l5 4 4-7 4 7 5-4-2 11H5z" fill="#fff" stroke="none"/>'
   };
@@ -98,6 +101,17 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 /* Halaman pilih lagu: gaya gambar 2 (layar penuh) */
 .veil.full{background:#0e1114;align-items:stretch;z-index:30}
 .veil.full .sheet{max-height:none;height:100%;border-radius:0;border:0;background:#0e1114;padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
+/* menu pesan (tekan-tahan) & daftar blokir */
+.bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.onl{flex:none;padding:0 20px 6px;font-size:12px;color:#a7abb0}
+.onl button{text-decoration:underline;color:inherit;padding:0 2px}
+.col.folded .onl{display:none}
+.gcm-back{position:fixed;inset:0;z-index:25;background:rgba(10,12,14,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:sbdFade .15s ease}
+.gcm-msg{position:fixed;pointer-events:none}.gcm-msg .bub{max-width:none;width:100%}
+.gcm-menu{position:fixed;width:232px;padding:6px;border-radius:18px;background:linear-gradient(180deg,rgba(37,40,43,.98),rgba(23,27,30,.98));border:1px solid rgba(171,174,179,.28);box-shadow:0 24px 60px rgba(0,0,0,.55);animation:sbdPop .18s cubic-bezier(.2,.9,.3,1.2)}
+.gcm-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 14px;border-radius:12px;font-size:14.5px;font-weight:600;text-align:left}
+.gcm-menu button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcm-menu button:active{background:rgba(255,255,255,.08)}.gcm-menu button.red{color:#ff6b5e}
 @keyframes sbdFade{from{opacity:0}to{opacity:1}}
 @keyframes sbdPop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
 .lbl{font-size:13px;font-weight:600;color:#a7abb0;margin:20px 0 8px}
@@ -176,7 +190,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   let isOpen = false, offset = 0, roomCh = null, invCh = null;
   let timers = [], reply = null, sheetClean = null, sheetKind = '', lobbyErr = '', busy = false, unread = 0;
   let host, root, app, pill, invBox;
-  let togHidden = false, miniOwned = false;
+  let togHidden = false, miniOwned = false, blockedUsers = new Set(), lpT = 0, lpAt = 0, lpPt = null;
   const profiles = new Map();
   const amHost = () => !!(room && user && room.host_id === user.id);
   const serverNow = () => Date.now() + offset;
@@ -396,6 +410,75 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function clearTimers() { timers.forEach(clearInterval); timers = []; }
   function reset() { clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(); render(); paintPill(); }
   function dropped() { if (!room) return; reset(); toast('Kamu sudah keluar dari ruangan.'); loadRooms(); }
+  function confirmBox(title, msg, okText, icon) {
+    return new Promise(res => {
+      if (!app) return res(false);
+      app.querySelectorAll('.sbd-back').forEach(n => n.remove());
+      const back = document.createElement('div'); back.className = 'sbd-back'; back.setAttribute('role', 'alertdialog'); back.setAttribute('aria-modal', 'true');
+      back.innerHTML = '<div class="sbd-card"><div class="sbd-ico">' + svg(icon, 26) + '</div><h3 class="sbd-title">' + esc(title) + '</h3><p class="sbd-msg">' + esc(msg) + '</p><div class="sbd-row"><button type="button" class="sbd-btn ghost" data-d="no">Batal</button><button type="button" class="sbd-btn danger" data-d="yes">' + esc(okText) + '</button></div></div>';
+      back.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b || e.target === back) { e.stopPropagation(); back.remove(); res(!!b && b.dataset.d === 'yes'); } });
+      app.firstElementChild.appendChild(back); back.querySelector('[data-d="no"]').focus();
+    });
+  }
+  const closeMsgMenu = () => { app && app.querySelectorAll('.gcm-back').forEach(n => n.remove()); };
+  function setReplyTo(m) {
+    reply = m; const r = app.querySelector('.reply'); if (!r) return; r.hidden = false;
+    r.firstChild.textContent = 'Balas ' + ((profiles.get(m.user_id) || {}).name || '') + ': ' + cz(m.body); app.querySelector('.bar input').focus();
+  }
+  function msgMenu(el) {
+    if (!el.isConnected || !room) return;
+    const m = messages.find(x => x.id === +el.dataset.v); if (!m) return;
+    closeMsgMenu(); lpAt = Date.now();
+    try { navigator.vibrate && navigator.vibrate(18); } catch (e) { /* abaikan */ }
+    const mine = user && m.user_id === user.id, p = profiles.get(m.user_id) || {}, uname = p.username || p.name || 'pengguna';
+    const act = [['reply', 'Balas', 'reply'], ['copy', 'Salin', 'copy']];
+    if (!mine) { act.push(['report', 'Laporkan', 'warn']); act.push(['block', 'Blokir @' + uname, 'eye', 'red']); }
+    const col = app.firstElementChild, r = el.getBoundingClientRect();
+    const back = document.createElement('div'); back.className = 'gcm-back';
+    const wrap = document.createElement('div'); wrap.className = 'gcm-msg' + (mine ? ' me' : '');
+    wrap.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px';
+    const clone = el.cloneNode(true); clone.removeAttribute('data-v'); wrap.appendChild(clone);
+    const menu = document.createElement('div'); menu.className = 'gcm-menu'; menu.setAttribute('role', 'menu');
+    menu.innerHTML = act.map(a => '<button type="button" role="menuitem" data-k="' + a[0] + '"' + (a[3] ? ' class="red"' : '') + '><span>' + esc(a[1]) + '</span>' + svg(a[2], 18) + '</button>').join('');
+    back.append(wrap, menu); col.appendChild(back);
+    const mh = menu.offsetHeight, vh = innerHeight, vw = innerWidth; let top = r.top; const over = top + r.height + 8 + mh - (vh - 16);
+    if (over > 0) top = Math.max(16, top - over);
+    wrap.style.top = top + 'px'; menu.style.top = Math.min(top + r.height + 8, vh - mh - 12) + 'px';
+    menu.style.left = Math.max(12, Math.min(mine ? r.right - 232 : r.left, vw - 244)) + 'px';
+    back.addEventListener('click', async e => {
+      const b = e.target.closest('[data-k]'); if (!b) { if (e.target === back) closeMsgMenu(); return; }
+      const k = b.dataset.k; closeMsgMenu();
+      try {
+        if (k === 'reply') setReplyTo(m);
+        else if (k === 'copy') { try { await navigator.clipboard.writeText(cz(m.body)); toast('Pesan disalin'); } catch (x) { toast('Tidak bisa menyalin'); } }
+        else if (k === 'report') {
+          if (!(await confirmBox('Laporkan pesan?', 'Pesan dari @' + uname + ' akan dikirim ke admin untuk ditinjau.', 'Laporkan', 'warn'))) return;
+          const r2 = await sb().from('community_reports').insert({ reporter_id: user.id, reported_id: m.user_id, message_id: 'together:' + m.id, content: String(m.body || '').slice(0, 300), reason: 'laporan pengguna (Together)' });
+          toast(r2.error ? 'Laporan gagal dikirim. Jalankan SQL-GLOBAL-CHAT-ACTIONS.sql.' : 'Laporan terkirim. Terima kasih.');
+        } else if (k === 'block') {
+          if (!(await confirmBox('Blokir @' + uname + '?', 'Pesan dari akun ini tidak akan tampil lagi untukmu, di Together maupun Global Chat. Kamu bisa membuka blokir lewat tombol "Diblokir" di atas chat.', 'Blokir', 'eye'))) return;
+          const r2 = await sb().from('community_blocks').insert({ blocker_id: user.id, blocked_id: m.user_id });
+          if (r2.error && !/duplicate|23505/i.test((r2.error.message || '') + (r2.error.code || ''))) return toast('Gagal memblokir. Jalankan SQL-GLOBAL-CHAT-ACTIONS.sql.');
+          blockedUsers.add(m.user_id); paintChat(); paintOnl(); toast('@' + uname + ' diblokir');
+        }
+      } catch (x) { toast(errText(x)); }
+    });
+  }
+  async function blockedSheet() {
+    const v = sheet('blocked', 'Akun diblokir', '<p class="empty">Memuat…</p>'), ids = [...blockedUsers];
+    let names = []; try { if (ids.length) names = (await sb().from('profiles').select('id,username,display_name').in('id', ids)).data || []; } catch (e) { /* abaikan */ }
+    const draw = () => {
+      const el = v.querySelector('.body'); if (!el) return;
+      el.innerHTML = blockedUsers.size ? [...blockedUsers].map(id => { const n = names.find(x => x.id === id) || {}; return '<div class="row"><div class="tx"><b>' + esc(n.display_name || n.username || 'Pengguna') + '</b><small>' + (n.username ? '@' + esc(n.username) : '') + '</small></div><button type="button" class="tag" data-ub="' + esc(id) + '">Buka blokir</button></div>'; }).join('') : '<p class="empty">Tidak ada akun yang diblokir.</p>';
+    };
+    draw();
+    v.addEventListener('click', async e => {
+      const b = e.target.closest('[data-ub]'); if (!b) return; b.disabled = true;
+      const r = await sb().from('community_blocks').delete().eq('blocker_id', user.id).eq('blocked_id', b.dataset.ub);
+      if (r.error) { b.disabled = false; return toast('Gagal membuka blokir'); }
+      blockedUsers.delete(b.dataset.ub); draw(); paintChat(); paintOnl();
+    });
+  }
   function confirmLeave() {
     if (!app || app.querySelector('.sbd-back')) return;
     const back = document.createElement('div'); back.className = 'sbd-back'; back.setAttribute('role', 'alertdialog'); back.setAttribute('aria-modal', 'true');
@@ -439,9 +522,12 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       const p = localProfile() || {}, md = user.user_metadata || {};
       me = { name: p.displayName || md.display_name || md.full_name || (user.email || 'Pengguna').split('@')[0], username: p.username || md.username || '', avatar: await smallAvatar(p.avatar || md.avatar_url || '') };
       await rpc('together_hello', { p_name: me.name, p_username: me.username, p_avatar: me.avatar });
-      helloFor = user.id; subscribeInvites();
+      helloFor = user.id; subscribeInvites(); loadBlocks();
     }
     return true;
+  }
+  async function loadBlocks() {
+    try { const r = await sb().from('community_blocks').select('blocked_id').eq('blocker_id', user.id); blockedUsers = new Set((r.data || []).map(x => x.blocked_id)); paintChat(); paintOnl(); } catch (e) { /* tabel belum ada */ }
   }
   function subscribeInvites() {
     if (invCh) sb().removeChannel(invCh);
@@ -486,7 +572,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
         '<div class="top"><div class="now"><div id="ncv"></div><div class="tx"><b id="nt"></b><small id="na"></small><div class="by" id="nb"></div><input type="range" class="sk" min="0" max="1000" value="0" aria-label="Posisi lagu"><div class="times"><span id="cu">0:00</span><span id="du">0:00</span></div></div></div>' +
         '<button type="button" class="tap" data-a="tap" hidden>Ketuk untuk mendengarkan</button><div class="people" id="people"></div>' +
         '<div class="acts"><button type="button" class="act" data-a="queue"><i>' + svg('list') + '</i>Berikutnya</button><button type="button" class="act" data-a="request"><i>' + svg('plus') + '</i>Minta lagu</button><button type="button" class="act" data-a="invite"><i>' + svg('share') + '</i>Undang</button></div></div>' +
-        '<div class="panel"><button type="button" class="chh" data-a="fold" aria-expanded="true">Obrolan ruang' + svg('down', 20) + '</button><div class="chat"></div>' + chatBar() + '</div>';
+        '<div class="panel"><button type="button" class="chh" data-a="fold" aria-expanded="true">Obrolan ruang' + svg('down', 20) + '</button><div class="onl" id="onl"></div><div class="chat"></div>' + chatBar() + '</div>';
     }
     col.innerHTML = h + '<div id="mini"></div>';
     paint(); paintChat(true); if (view === 'lobby') paintRooms();
@@ -528,7 +614,12 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       }
     }
     if (sheetKind === 'queue' || sheetKind === 'members') paintSheetList();
-    paintPlayer(); paintTime();
+    paintOnl(); paintPlayer(); paintTime();
+  }
+  function paintOnl() {
+    const o = app && app.querySelector('#onl'); if (!o || !room) return;
+    const k = members.length + '|' + blockedUsers.size; if (o.dataset.k === k) return; o.dataset.k = k;
+    o.innerHTML = members.length + ' orang di ruangan' + (blockedUsers.size ? ' · <button type="button" data-a="blocked">Diblokir (' + blockedUsers.size + ')</button>' : '');
   }
   function paintPlayer() {
     paintPill();
@@ -555,11 +646,11 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     paintPill();
     if (!app || !isOpen) return;
     const el = app.querySelector('.chat'); if (!el) return;
-    const list = messages, stick = force || el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+    const list = messages.filter(m => !blockedUsers.has(m.user_id)), stick = force || el.scrollHeight - el.scrollTop - el.clientHeight < 90;
     el.innerHTML = list.length ? list.map((m, i) => {
       const mine = user && m.user_id === user.id, p = profiles.get(m.user_id), lastOfRun = !list[i + 1] || list[i + 1].user_id !== m.user_id, first = !i || list[i - 1].user_id !== m.user_id;
       return '<div class="msg' + (mine ? ' me' : '') + '">' + (mine ? '' : lastOfRun ? avatar(p, true) : '<div style="width:28px;flex:none"></div>') + '<div class="mb">' + (!mine && first ? '<div class="who">' + esc(p ? p.name : 'Pengguna') + '</div>' : '') +
-        '<button type="button" class="bub" data-a="reply" data-v="' + m.id + '" title="Ketuk untuk membalas">' + (m.reply_body ? '<span class="q"><b>' + esc(m.reply_name) + '</b>' + esc(m.reply_body) + '</span>' : '') + esc(m.body) + '</button></div></div>';
+        '<button type="button" class="bub" data-v="' + m.id + '" title="Tekan lama untuk opsi">' + (m.reply_body ? '<span class="q"><b>' + esc(m.reply_name) + '</b>' + esc(cz(m.reply_body)) + '</span>' : '') + esc(cz(m.body)) + '</button></div></div>';
     }).join('') : '<p class="empty">Belum ada pesan. Sapa yang lain!</p>';
     if (stick) el.scrollTop = el.scrollHeight;
   }
@@ -749,9 +840,10 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
         else { await navigator.clipboard.writeText(link); toast('Tautan disalin'); }
       }
       else if (a === 'invf') { b.disabled = true; await rpc('together_invite', { p_room: room.id, p_user: v }); b.textContent = 'Terkirim'; }
+      else if (a === 'blocked') blockedSheet();
       else if (a === 'reply') {
         const m = messages.find(x => x.id === +v); if (!m) return;
-        reply = m; const r = app.querySelector('.reply'); r.hidden = false; r.firstChild.textContent = 'Balas ' + ((profiles.get(m.user_id) || {}).name || '') + ': ' + m.body; app.querySelector('.bar input').focus();
+        reply = m; const r = app.querySelector('.reply'); r.hidden = false; r.firstChild.textContent = 'Balas ' + ((profiles.get(m.user_id) || {}).name || '') + ': ' + cz(m.body); app.querySelector('.bar input').focus();
       }
       else if (a === 'noreply') { reply = null; app.querySelector('.reply').hidden = true; }
     } catch (x) { toast(errText(x)); }
@@ -763,7 +855,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     const input = e.target.m, text = input.value.trim(); if (!text || sending) return;
     sending = true;
     try {
-      if (!room) return; await rpc('together_send', { p_room: room.id, p_body: text, p_reply: reply ? reply.id : null });
+      if (!room) return; await rpc('together_send', { p_room: room.id, p_body: cz(text), p_reply: reply ? reply.id : null });
       input.value = ''; reply = null; app.querySelector('.reply').hidden = true; await pullChat(); paintChat(true);
     } catch (x) { toast(errText(x)); }
     finally { sending = false; }
@@ -777,8 +869,13 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     root.innerHTML = '<style>' + CSS + '</style><div class="app" role="dialog" aria-modal="true" aria-label="Ryntax Together" hidden><div class="col"></div></div><button type="button" class="pill" hidden></button><div></div>';
     app = root.querySelector('.app'); pill = root.querySelector('.pill'); invBox = root.lastElementChild;
     /* jangan sampai tombol (mis. spasi saat mengetik) ditangkap pintasan Ryntax Music */
-    ['keydown', 'keyup'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') { const d = app.querySelector('.sbd-back'); if (d) d.remove(); else if (app.querySelector('.veil')) closeSheet(); else close(); } e.stopPropagation(); }));
+    ['keydown', 'keyup'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') { const d = app.querySelector('.sbd-back') || app.querySelector('.gcm-back'); if (d) d.remove(); else if (app.querySelector('.veil')) closeSheet(); else close(); } e.stopPropagation(); }));
     app.addEventListener('click', onClick); app.addEventListener('submit', onSubmit);
+    const lpCancel = () => { clearTimeout(lpT); lpT = 0; };
+    app.addEventListener('pointerdown', e => { const b = e.target.closest('.bub'); if (!b || e.button > 0 || b.closest('.gcm-back')) return; lpPt = { x: e.clientX, y: e.clientY }; lpCancel(); lpT = setTimeout(() => { lpT = 0; msgMenu(b); }, 450); });
+    app.addEventListener('pointermove', e => { if (lpT && lpPt && Math.hypot(e.clientX - lpPt.x, e.clientY - lpPt.y) > 10) lpCancel(); });
+    ['pointerup', 'pointercancel', 'scroll'].forEach(n => app.addEventListener(n, lpCancel, true));
+    app.addEventListener('contextmenu', e => { const b = e.target.closest('.bub'); if (b) { e.preventDefault(); lpCancel(); msgMenu(b); } });
     app.addEventListener('input', e => { if (e.target.classList.contains('sk')) { dragging = true; e.target.style.setProperty('--p', e.target.value / 10 + '%'); app.querySelector('#cu').textContent = fmt(e.target.value / 1000 * duration()); } });
     app.addEventListener('change', e => { if (e.target.classList.contains('sk')) { dragging = false; control(room.playing, e.target.value / 1000 * duration()); } });
     app.addEventListener('focusin', e => { if (room && e.target.name === 'm') app.firstElementChild.classList.add('typing'); });
