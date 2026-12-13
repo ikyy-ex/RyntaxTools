@@ -551,8 +551,9 @@
 <script src="js/rx-gate.js?v=20261210-gate3-cc1"></script>
 <script src="js/rx-immersive.js?v=20261208-im1"></script>
 <script src="js/rx-liquid.js?v=20261210-lg1"></script>
+<script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
-<script src="js/rx-together.js?v=20261213-tg7"></script>
+<script src="js/rx-together.js?v=20261213-tg8"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -897,6 +898,10 @@ async function renderChat(sec) {
     .gc-q{display:block;border-left:3px solid #c3c7cc;background:rgba(255,255,255,.08);border-radius:8px;padding:4px 8px;margin:2px 0 5px;font-size:.78rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
     .gc-q b{display:block;font-size:.72rem;overflow:hidden;text-overflow:ellipsis}
     .gc-prev.rep{border-left:3px solid #c3c7cc;border-radius:8px}
+    .gc-prev.rep .gc-pn b{display:block;font-size:.74rem;overflow:hidden;text-overflow:ellipsis}
+    .gc-prev.rep .gc-pn small{display:block;font-size:.72rem;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+    .gc-prev.rep.on{animation:gcRp .18s ease}@keyframes gcRp{from{opacity:0;transform:translateY(6px)}}
+    .gc-name[data-copy-user]{cursor:pointer}
     .gcm-back{position:fixed;inset:0;z-index:99998;background:rgba(10,12,14,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:sbdFade .15s ease}
     .gcm-msg{position:fixed;margin:0;pointer-events:none}
     .gcm-msg .gc-bub{max-width:none;width:100%}
@@ -1003,7 +1008,8 @@ async function renderChat(sec) {
   const replyBar = body.querySelector("#sb-reply");
   const setReply = r => {
     replyTo = r; replyBar.classList.toggle("on", !!r);
-    body.querySelector("#sb-reply-txt").textContent = r ? "Balas " + r.name + ": " + r.body : "";
+    const rt = body.querySelector("#sb-reply-txt"); rt.textContent = "";
+    if (r) { const b = document.createElement("b"), sm = document.createElement("small"); b.textContent = "Membalas @" + (r.uname || r.name); sm.textContent = r.body; rt.append(b, sm); }
     if (r) body.querySelector("#sb-chat-input").focus();
   };
   body.querySelector("#sb-reply-x").onclick = () => setReply(null);
@@ -1071,7 +1077,7 @@ async function renderChat(sec) {
       const av = cont ? "" : `<button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}">${RXSHOP.frame(avatarImg(m.user_id, nameOf(m), 30), styles[m.user_id]?.frame, 30)}</button>`;
       return `<div class="gc-row${mine ? " mine" : ""}${cont ? " cont" : ""}">
         <div class="gc-av">${av}</div>
-        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}${RXSHOP.bubbleClass(styles[m.user_id]?.bubble)}" data-mi="${i}">${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${m.reply_body ? `<span class="gc-q"><b>${esc(m.reply_name || "Pengguna")}</b>${esc(cz(m.reply_body))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(cz(txt))}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
+        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}${RXSHOP.bubbleClass(styles[m.user_id]?.bubble)}" data-mi="${i}">${!mine && !cont ? `<span class="gc-name"${m.profiles?.username ? ` data-copy-user="${esc(m.profiles.username)}"` : ""}>${styledName(m.user_id, nameOf(m))}</span>` : ""}${m.reply_body ? `<span class="gc-q"><b>${esc(m.reply_name || "Pengguna")}</b>${esc(cz(m.reply_body))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(cz(txt))}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
     }).join("") || `<p style="color:var(--rt-muted);text-align:center;margin:auto">Belum ada pesan. Mulai percakapan!</p>`;
     const doDelete = async m => {
       const what = m.media_url ? (m.media_type === "video" ? "video" : "foto") : "pesan";
@@ -1091,7 +1097,6 @@ async function renderChat(sec) {
       const mine = m.user_id === currentUser.id, uname = m.profiles?.username || nameOf(m);
       const plain = (m.media_url && !(m.content || "").replace(/[\u200B\uFEFF\s📷🎥]/gu, "")) ? "" : cz(m.content || "");
       const act = [["reply", "Balas", "fa-reply"]];
-      if (plain) act.push(["copy", "Salin", "fa-copy"]);
       if (mine) act.push(["del", "Hapus", "fa-trash-can", "red"]);
       else { act.push(["report", "Laporkan", "fa-triangle-exclamation"]); act.push(["block", "Blokir @" + uname, "fa-eye-slash", "red"]); }
       const back = document.createElement("div"); back.className = "gcm-back";
@@ -1111,8 +1116,7 @@ async function renderChat(sec) {
       back.addEventListener("click", async e => {
         const b = e.target.closest("[data-k]"); if (!b) { if (e.target === back) closeMenu(); return; }
         const k = b.dataset.k; closeMenu();
-        if (k === "reply") setReply({ name: nameOf(m), body: (plain || (m.media_type === "video" ? "🎥 Video" : "📷 Foto")).slice(0, 100) });
-        else if (k === "copy") { try { await navigator.clipboard.writeText(plain); } catch (er) { const t = document.createElement("textarea"); t.value = plain; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e2) { } t.remove(); } }
+        if (k === "reply") setReply({ name: nameOf(m), uname: uname, body: (plain || (m.media_type === "video" ? "🎥 Video" : "📷 Foto")).slice(0, 100) });
         else if (k === "del") doDelete(m);
         else if (k === "report") {
           if (!(await askConfirm("Laporkan pesan?", "Pesan dari @" + uname + " akan dikirim ke admin untuk ditinjau.", "Laporkan", "fa-triangle-exclamation"))) return;
@@ -1143,6 +1147,12 @@ async function renderChat(sec) {
       el.addEventListener("pointermove", e => { if (timer && pt && Math.hypot(e.clientX - pt.x, e.clientY - pt.y) > 10) cancel(); });
       ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, cancel));
       el.addEventListener("contextmenu", e => { e.preventDefault(); lpAt = Date.now(); openMenu(el, rows[+el.dataset.mi]); });
+      el.addEventListener("click", e => {
+        if (Date.now() - lpAt < 700 || e.target.closest("[data-open],[data-copy-user]")) return;
+        const m = rows[+el.dataset.mi]; if (!m) return;
+        const pl = (m.media_url && !(m.content || "").replace(/[\u200B\uFEFF\s📷🎥]/gu, "")) ? "" : cz(m.content || "");
+        setReply({ name: nameOf(m), uname: m.profiles?.username || nameOf(m), body: (pl || (m.media_type === "video" ? "🎥 Video" : "📷 Foto")).slice(0, 100) });
+      });
     });
     list.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { if (Date.now() - lpAt < 700) return; const m = rows[+el.dataset.open]; openMedia(m.media_type, m.media_url); });
     list.querySelectorAll(".gc-media img").forEach(im => {
