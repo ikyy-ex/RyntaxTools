@@ -31,6 +31,7 @@
       '@media(min-width:768px){.pp-back{align-items:center;padding:24px}.pp-sheet{max-width:680px;max-height:90vh;border-radius:28px;border-bottom:1px solid rgba(255,255,255,.12);animation:ppPop .3s cubic-bezier(.2,.9,.25,1)}}',
       '.pp-sheet *{box-sizing:border-box}',
       '.pp-scroll{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px));scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}',
+      '.pp-sheet>.rxfx.pp-fx{inset:0 0 auto 0;height:min(440px,72%);z-index:2;opacity:.7;-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 60%,transparent)}.pp-sheet>.rxfx.pp-fx i{opacity:.3!important}',
       '.pp-top{position:absolute;z-index:5;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}',
       '.pp-top button{pointer-events:auto;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(10,11,13,.55);color:#fff;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .15s,background .15s}',
       '.pp-top button:hover{background:rgba(10,11,13,.8)}.pp-top button:active{transform:scale(.92)}.pp-top button[hidden]{visibility:hidden;display:grid}',
@@ -376,6 +377,15 @@
     }
     if (d.joined_at) h += '<div class="pp-note"><i class="far fa-calendar"></i><span>Bergabung sejak ' + esc(fmtDate(d.joined_at)) + '</span></div>';
     if (!self && (d.xp == null || d.achievements == null)) h += '<div class="pp-note"><i class="fas fa-shield-halved"></i><span>Sebagian informasi disembunyikan sesuai pengaturan privasi pengguna ini.</span></div>';
+    /* Efek Profil (Toko): lapisan animasi di bagian atas sheet; hanya dipasang ulang bila kunci efeknya berubah */
+    try {
+      var sheet = $('.pp-sheet'), fxk = (s.fx && RX && RX.isKey(s.fx)) ? s.fx : '', fxo = sheet && sheet.querySelector(':scope > .rxfx');
+      if (sheet && (fxo ? fxo.dataset.k : '') !== fxk) {
+        if (fxo) fxo.remove();
+        var fxh = fxk ? RX.fx(fxk) : '';
+        if (fxh) { sheet.insertAdjacentHTML('afterbegin', fxh); var fxe = sheet.firstElementChild; fxe.classList.add('pp-fx'); fxe.dataset.k = fxk; }
+      }
+    } catch (e) { /* efek hanya hiasan */ }
     sc.innerHTML = h;
     if (!soft) sc.classList.remove('pp-in'), void sc.offsetWidth, sc.classList.add('pp-in');
     paintListening(d); wire(d, t);
