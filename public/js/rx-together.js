@@ -76,6 +76,28 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 .sbd-btn:active{transform:scale(.98)}
 .sbd-btn.ghost{background:rgba(171,174,179,.12);box-shadow:none;border:1px solid rgba(171,174,179,.28)}
 .sbd-btn.danger{background:linear-gradient(135deg,#777b81,#595c62);box-shadow:0 8px 20px rgba(89,92,98,.35)}
+/* Tema "Community" (gambar 1): dipakai di ruangan yang sedang memutar lagu */
+.panel{flex:1;min-height:0;display:flex;flex-direction:column}
+.col.folded .panel{flex:none}
+.col.rt{background:#030507 radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.6px) 0 0/97px 89px}
+.col.rt .hd{background:rgba(8,10,12,.92)!important;border-bottom:1px solid rgba(184,187,191,.16);padding-bottom:12px}
+.col.rt .hd h1{text-align:left;font-size:20px;font-weight:800}
+.col.rt .rb{background:rgba(22,26,29,.78);border-color:rgba(184,187,191,.28)}
+.col.rt .top{background:none!important;border:0}
+.col.rt .act i{background:rgba(22,26,29,.78);border-color:rgba(184,187,191,.28)}
+.col.rt .panel{margin:6px 16px 0;border:1px solid rgba(184,187,191,.16);border-radius:28px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012)),rgba(10,12,14,.88);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.col.rt .chh{padding:14px 20px}
+.col.rt .chat{padding:4px 14px 10px}
+.col.rt .bub{background:rgba(255,255,255,.05);border-color:rgba(184,187,191,.16)}
+.col.rt .me .bub{background:#4b4f55;border-color:#5d6167}
+.col.rt .bar{margin:0;padding:12px;gap:10px;border:0;border-top:1px solid rgba(184,187,191,.16);border-radius:0;background:transparent}
+.col.rt .bar input{height:46px;padding:0 18px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid rgba(184,187,191,.2)}
+.col.rt .send{width:48px;height:48px;background:#8a8d92;color:#fff}
+.col.rt .mini{background:linear-gradient(180deg,rgba(40,43,46,.96),rgba(18,20,22,.96));border-color:rgba(184,187,191,.28);padding:8px 12px 8px 8px}
+.col.rt .mini button[data-a=pp]{width:46px;height:46px;border-radius:50%;background:#fff;color:#111}
+/* Halaman pilih lagu: gaya gambar 2 (layar penuh) */
+.veil.full{background:#0e1114;align-items:stretch;z-index:30}
+.veil.full .sheet{max-height:none;height:100%;border-radius:0;border:0;background:#0e1114;padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
 @keyframes sbdFade{from{opacity:0}to{opacity:1}}
 @keyframes sbdPop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
 .lbl{font-size:13px;font-weight:600;color:#a7abb0;margin:20px 0 8px}
@@ -142,6 +164,15 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background:#000;margin-bottom:10px}
 .tag{font-size:12px;border:1px solid #4a4e54;border-radius:99px;padding:6px 12px;flex:none;font-weight:600}
 .toast{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);background:#f1f2f4;color:#111;font-size:13px;font-weight:600;padding:9px 16px;border-radius:99px;max-width:88%;text-align:center;z-index:9}
+.dock{position:fixed;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:960;display:flex;align-items:center;gap:8px;padding:5px 10px 8px 5px;border-radius:999px;color:#fff;overflow:hidden;border:1px solid rgba(255,255,255,.2);background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 46%,rgba(255,255,255,.05)),rgba(16,20,23,.78);-webkit-backdrop-filter:blur(24px) saturate(1.9);backdrop-filter:blur(24px) saturate(1.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 18px 44px rgba(0,0,0,.48),0 3px 10px rgba(0,0,0,.3)}
+@media(min-width:1024px){.dock{left:50%;right:auto;width:min(520px,92vw);transform:translateX(-50%);bottom:20px}}
+.dock .cv{width:40px;height:40px;border-radius:50%;flex:none;padding:0}
+.dock .tx{cursor:pointer}.dock .tx b{font-size:14px}.dock .tx small{font-size:12px;display:flex;align-items:center}.dock .tx small>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dock .tx small>.chip{flex:none;display:inline-flex;gap:4px;align-items:center;background:rgba(255,255,255,.1);border-radius:99px;padding:1px 8px;margin-right:6px;font-size:10.5px}
+.dock .err{color:#ff6b5e}
+.dock .dbt{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none}
+.dock .dbt.big{width:46px;height:46px;background:#fff;color:#111}
+.dock .pg{position:absolute;left:26px;right:26px;bottom:3px;height:2px;border-radius:2px;background:rgba(255,255,255,.14)}.dock .pg i{display:block;height:100%;width:0;background:#fff}
 .pill{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 168px);z-index:97000;display:flex;align-items:center;gap:8px;max-width:220px;padding:10px 15px;border-radius:99px;background:#24282d;border:1px solid #4a4e54;color:#fff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .invite{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:98500;max-width:480px;margin:0 auto;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:18px;background:#f1f2f4;color:#111;box-shadow:0 12px 32px rgba(0,0,0,.5);font-size:13px}
@@ -153,7 +184,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   let room = null, members = [], queue = [], messages = [], rooms = null;
   let isOpen = false, offset = 0, roomCh = null, invCh = null;
   let timers = [], reply = null, sheetClean = null, sheetKind = '', lobbyErr = '', busy = false, unread = 0;
-  let host, root, app, pill, invBox;
+  let host, root, app, pill, dock, invBox;
   const profiles = new Map();
   const amHost = () => !!(room && user && room.host_id === user.id);
   const serverNow = () => Date.now() + offset;
@@ -451,6 +482,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     const col = app.firstElementChild;
     view = !user ? 'login' : room ? 'room' : 'lobby';
     col.classList.remove('folded', 'typing');
+    theme();
     let h = '';
     if (view === 'login') {
       h = header('Dengar Bersama') + '<div class="scroll"><p class="empty">Masuk ke akun RYNTAX untuk membuat atau bergabung ke ruangan.</p><button type="button" class="big w" data-a="login">Masuk / Daftar</button></div>';
@@ -462,11 +494,13 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
         '<div class="top"><div class="now"><div id="ncv"></div><div class="tx"><b id="nt"></b><small id="na"></small><div class="by" id="nb"></div><input type="range" class="sk" min="0" max="1000" value="0" aria-label="Posisi lagu"><div class="times"><span id="cu">0:00</span><span id="du">0:00</span></div></div></div>' +
         '<button type="button" class="tap" data-a="tap" hidden>Ketuk untuk mendengarkan</button><div class="people" id="people"></div>' +
         '<div class="acts"><button type="button" class="act" data-a="queue"><i>' + svg('list') + '</i>Berikutnya</button><button type="button" class="act" data-a="request"><i>' + svg('plus') + '</i>Minta lagu</button><button type="button" class="act" data-a="invite"><i>' + svg('share') + '</i>Undang</button></div></div>' +
-        '<button type="button" class="chh" data-a="fold" aria-expanded="true">Obrolan ruang' + svg('down', 20) + '</button><div class="chat"></div>' + chatBar();
+        '<div class="panel"><button type="button" class="chh" data-a="fold" aria-expanded="true">Obrolan ruang' + svg('down', 20) + '</button><div class="chat"></div>' + chatBar() + '</div>';
     }
     col.innerHTML = h + '<div id="mini"></div>';
     paint(); paintChat(true); if (view === 'lobby') paintRooms();
   }
+  /* gaya gambar 1 hanya di ruangan yang sudah punya lagu; lobi & ruangan baru memakai gaya gambar 2 */
+  function theme() { const c = app && app.firstElementChild; if (c) c.classList.toggle('rt', !!(user && room && room.track)); }
   function paintRooms() {
     const el = app && app.querySelector('#rooms'); if (!el) return;
     if (lobbyErr) el.innerHTML = '<p class="empty">' + esc(lobbyErr) + '</p>';
@@ -482,6 +516,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function paint() {
     if (!app || !isOpen) { paintPill(); return; }
     if ((view === 'room') !== !!room) return render();
+    theme();
     if (room) {
       const t = room.track, q = s => app.querySelector(s);
       app.querySelector('.hd h1').textContent = room.name;
@@ -517,8 +552,10 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   }
   let dragging = false;
   function paintTime() {
-    if (!app || !isOpen || !room) return;
+    if (!room) return;
     const d = duration(), p = room.track ? Math.min(d || Infinity, expected()) : 0, pc = d ? Math.min(100, p / d * 100) : 0;
+    if (dock && !dock.hidden) { const di = dock.querySelector('.pg i'); if (di) di.style.width = pc + '%'; }
+    if (!app || !isOpen) return;
     const sk = app.querySelector('.sk'); if (sk) { sk.disabled = !amHost() || !d; if (!dragging) { sk.value = pc * 10; sk.style.setProperty('--p', pc + '%'); app.querySelector('#cu').textContent = fmt(p); } app.querySelector('#du').textContent = fmt(d); }
     const i = app.querySelector('.pg i'); if (i) i.style.width = pc + '%';
   }
@@ -551,9 +588,22 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   }
   function paintPill() {
     if (!pill) return;
-    const show = !!room && !isOpen;
+    const has = !!room && !isOpen, t = has && room.track;
+    document.documentElement.classList.toggle('rxt-dock', !!t);
+    if (dock) { dock.hidden = !t; if (t) paintDock(); }
+    const show = has && !t;
     pill.hidden = !show;
     if (show) pill.innerHTML = svg('live', 18) + '<span>' + esc(room.track ? room.track.title : room.name) + ' · ' + members.length + (unread ? ' · ' + unread + ' pesan' : '') + '</span>';
+  }
+  function paintDock() {
+    const t = room.track, on = room.playing && !localPause && !blocked;
+    const sig = [t.id, t.title, on, members.length, unread, audioErr, amHost()].join('|');
+    if (dock.dataset.k === sig && dock.firstChild) return; dock.dataset.k = sig;
+    dock.innerHTML = '<button type="button" class="cv" data-a="dopen" aria-label="Buka ruangan">' + svg('note', 18) + (coverUrl(t.id) ? '<img src="' + coverUrl(t.id) + '" alt="" loading="lazy">' : '') + '</button>' +
+      '<div class="tx" data-a="dopen"><b>' + esc(t.title) + '</b><small>' + (audioErr ? '<span class="err">' + esc(audioErr) + '</span>' : '<span class="chip">' + svg('live', 12) + 'Dengar Bersama · ' + members.length + (unread ? ' · ' + unread + ' pesan' : '') + '</span><span>' + esc(t.artist) + '</span>') + '</small></div>' +
+      '<button type="button" class="dbt big" data-a="pp" aria-label="' + (on ? 'Jeda' : 'Putar') + '">' + svg(on ? 'pause' : 'play', 22) + '</button>' +
+      '<button type="button" class="dbt" data-a="next" aria-label="Berikutnya"' + (amHost() ? '' : ' disabled') + '>' + svg('next', 22) + '</button><div class="pg"><i></i></div>';
+    paintTime();
   }
   let toastT = 0;
   function toast(msg) {
@@ -630,6 +680,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function requestSheet() {
     let results = [], timer = 0, n = 0;
     sheet('request', 'Minta lagu', '<input class="inp" type="search" placeholder="Cari lagu di Google Drive" aria-label="Cari lagu"><div id="res"><p class="empty">Memuat…</p></div>', v => {
+      v.classList.add('full');
       const el = v.querySelector('#res');
       const search = async q => {
         const my = ++n; el.innerHTML = '<p class="empty">Memuat…</p>';
@@ -713,8 +764,13 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (host) return;
     host = document.createElement('div'); host.id = 'rx-together';
     root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = '<style>' + CSS + '</style><div class="app" role="dialog" aria-modal="true" aria-label="Ryntax Together" hidden><div class="col"></div></div><button type="button" class="pill" hidden></button><div></div>';
-    app = root.querySelector('.app'); pill = root.querySelector('.pill'); invBox = root.lastElementChild;
+    root.innerHTML = '<style>' + CSS + '</style><div class="app" role="dialog" aria-modal="true" aria-label="Ryntax Together" hidden><div class="col"></div></div><button type="button" class="pill" hidden></button><div class="dock" hidden></div><div></div>';
+    app = root.querySelector('.app'); pill = root.querySelector('.pill'); dock = root.querySelector('.dock'); invBox = root.lastElementChild;
+    if (!document.getElementById('rxt-dock-css')) { const st = document.createElement('style'); st.id = 'rxt-dock-css'; st.textContent = 'html.rxt-dock #rx-mini,html.rxt-dock .rx-mini{display:none!important}'; document.head.appendChild(st); }
+    dock.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'dopen') open(); else if (b.dataset.a === 'pp') toggle(); else if (b.dataset.a === 'next') advance(true);
+    });
     /* jangan sampai tombol (mis. spasi saat mengetik) ditangkap pintasan Ryntax Music */
     ['keydown', 'keyup'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') { const d = app.querySelector('.sbd-back'); if (d) d.remove(); else if (app.querySelector('.veil')) closeSheet(); else close(); } e.stopPropagation(); }));
     app.addEventListener('click', onClick); app.addEventListener('submit', onSubmit);
