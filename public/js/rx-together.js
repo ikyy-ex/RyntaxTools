@@ -413,6 +413,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     hookMusic(); clearTimers();
     timers = [setInterval(() => { sync(); watch(); prefetch(); paintTime(); }, 1000), setInterval(heartbeat, 20000), setInterval(() => { refresh(); pullChat(); }, 7000)]; // cadangan bila Realtime putus
     subscribeRoom(); render(); sync(); pullChat();
+    try { window.dispatchEvent(new CustomEvent('rx-room-entered', { detail: { code: room.code } })); } catch (e) { /* abaikan */ }
   }
   function clearTimers() { timers.forEach(clearInterval); timers = []; }
   function reset() { clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(); render(); paintPill(); }

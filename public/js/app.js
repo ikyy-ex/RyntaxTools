@@ -5748,6 +5748,10 @@ const RM = (() => {
   let npSeekT = 0; audio.addEventListener('seeked', () => { clearTimeout(npSeekT); npSeekT = setTimeout(npnSync, 120); }); /* lirik & bilah progres Dynamic Island memakai posisi terbaru */
   ['loadedmetadata', 'durationchange', 'playing'].forEach(ev => audio.addEventListener(ev, () => { const d = dur(); if (d && Math.abs(d - npDur) > 1) npnSync(); }));
   function npnSync() {
+    try { /* Currently Listening (profil publik): hanya diteruskan ke server bila pengguna mengizinkannya di Privasi Profil */
+      const lt = S.queue[S.idx], lp = !!lt && (!!S.playing || (S.loading && !audio.paused));
+      window.dispatchEvent(new CustomEvent('rx-listening', { detail: lp ? { title: lt.title, artist: lt.artist, cover: lt.cover || '', playing: true } : { playing: false } }));
+    } catch (e) { /* abaikan */ }
     try {
       if (!window.RxNotif || !RxNotif.nowPlaying) return;
       const t = S.queue[S.idx];
