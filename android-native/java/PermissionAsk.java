@@ -30,6 +30,7 @@ import android.widget.TextView;
  */
 final class PermissionAsk {
     static final int REQ_NOTIF = 7701;
+    static final int REQ_BT = 7702;
     private static final String PREF = "rx_ask";
     private static boolean started = false; /* sekali per aplikasi dibuka */
     private static Dialog dialog;
@@ -41,6 +42,15 @@ final class PermissionAsk {
         started = true;
         if (Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, REQ_NOTIF);
+        } else {
+            afterNotif(a);
+        }
+    }
+
+    /** Android 12+: izin "Perangkat di sekitar" supaya Dynamic Island bisa menampilkan popup headset Bluetooth; setelah itu izin overlay. */
+    static void afterNotif(Activity a) {
+        if (Build.VERSION.SDK_INT >= 31 && a.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            a.requestPermissions(new String[] { Manifest.permission.BLUETOOTH_CONNECT }, REQ_BT);
         } else {
             overlay(a, false);
         }

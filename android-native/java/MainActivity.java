@@ -138,7 +138,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == PermissionAsk.REQ_NOTIF) PermissionAsk.overlay(this, false);
+        if (requestCode == PermissionAsk.REQ_NOTIF) PermissionAsk.afterNotif(this);
+        else if (requestCode == PermissionAsk.REQ_BT) PermissionAsk.overlay(this, false);
     }
 
     private void fallback(OnBackPressedCallback self) {

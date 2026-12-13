@@ -1,12 +1,18 @@
 package id.my.ryntaxtools.app;
 
 import android.app.Activity;
+import android.bluetooth.BluetoothClass;
+import android.bluetooth.BluetoothDevice;
+import android.content.BroadcastReceiver;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -20,18 +26,26 @@ import android.graphics.PixelFormat;
 import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.os.Vibrator;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.text.Layout;
+import android.text.InputType;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.DisplayCutout;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -39,13 +53,23 @@ import android.view.ViewOutlineProvider;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -56,10 +80,13 @@ import java.util.Locale;
  * DisplayCutout. Posisinya mutlak dari tepi atas layar (FLAG_LAYOUT_NO_LIMITS) supaya tidak bergeser-geser ketika
  * aplikasi di depan mengubah status bar / mode layar penuh.
  *
- * Ukuran pil (264x64 u), kartu (702x321 u), radius, posisi, dan fisika pegas TIDAK diubah. Yang ditambahkan:
- *  - pil: cincin baterai + jam di samping lubang kamera;
- *  - kartu: tiga halaman yang digeser (Pemutar, Lirik langsung, Jam) dengan titik halaman + panah, header tanggal/jam,
- *    bilah progres yang bisa diseret, lirik tersinkron yang bergulir otomatis (ketuk baris = loncat ke sana).
+ * Ukuran pil (264x64 u), kartu (702x321 u), radius, posisi, dan fisika pegas TIDAK diubah. Isinya:
+ *  - pil: sampul + gelombang di samping lubang kamera (sisa waktu Pomodoro muncul di sini saat timer jalan);
+ *  - kartu: enam halaman yang digeser (Pemutar, Lirik langsung, Pomodoro, Pengingat Minum, Rak File, Daftar Tugas)
+ *    dengan titik halaman + panah, bilah progres yang bisa diseret, lirik tersinkron yang bergulir otomatis
+ *    (ketuk baris = loncat ke sana);
+ *  - popup singkat (mode TOAST) saat headset / earphone tersambung, serta saat Pomodoro selesai atau waktunya minum.
+ * Tidak ada lagi jam, tanggal, maupun cincin baterai di island.
  */
 public class IslandOverlay {
     private static final String PREF = "rx_island";
@@ -119,15 +146,22 @@ public class IslandOverlay {
         return best;
     }
 
-    private static final int OFF = 0, PILL = 1, CARD = 2;
+    private static final int OFF = 0, PILL = 1, CARD = 2, TOAST = 3;
     private static final float PILL_W = 264, PILL_H = 64, CARD_W = 702, CARD_H = 321, TOP_MIN = 9; /* satuan u: lebar layar = 720 */
+    private static final float TOAST_W = 580, TOAST_H = 132; /* popup headset / pengingat */
     private static final float TOUCH_PAD_DP = 18; /* area sentuh tak terlihat di bawah status bar */
     private static final int MUTED = 0x80FFFFFF;
+    private static final int PAGES = 6, PG_PLAYER = 0, PG_LYRICS = 1, PG_POMO = 2, PG_WATER = 3, PG_SHELF = 4, PG_TODO = 5;
+    private static final int BLUE = 0xFF4DA3FF, RED = 0xFFFF453A, GREEN = 0xFF30D158;
+    private static final int[] POMO_SEC = { 25 * 60, 5 * 60 }; /* fokus, istirahat singkat */
+    private static final long WATER_EVERY = 60L * 60L * 1000L; /* jeda pengingat minum */
+    private static final int WATER_GLASS = 250; /* ml per gelas */
+    private static final String BT_BATT = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED";
 
     private final Context ctx;
     private final WindowManager wm;
     private final Handler h = new Handler(Looper.getMainLooper());
-    private FrameLayout stage, island, max, mini, pg0, pg1, pg2;
+    private FrameLayout stage, island, max, mini, toastV, pg0, pg1, pg2, pg3, pg4, pg5;
     private FrameLayout[] pages;
     private GradientDrawable shape;
     private ImageView cover, miniCover, cover1;
@@ -135,26 +169,61 @@ public class IslandOverlay {
     private Seek seek0, seek1;
     private Icon bPlay, bPlay1, bLike, bLyr, chevL, chevR;
     private Wave wave;
-    private Ring miniRing, headRing, bigRing;
-    private TextView miniTime, headDate, headTime, bigTime, bigDate, bigNow, bigPct;
+    private TextView miniTime; /* sisa waktu Pomodoro di pil (kosong bila timer mati) */
     private LyricsView lyricsView;
     private Dots dots;
     private View tintView;
+    /* popup (TOAST) */
+    private Ring toastRing;
+    private Icon toastIconL, toastIconR;
+    private TextView toastTitle, toastSub;
+    private String toastAddr = "";
+    /* Pomodoro */
+    private int pomoMode = 0, pomoLeft = POMO_SEC[0];
+    private boolean pomoRun = false;
+    private long pomoEnd = 0;
+    private Ring pomoRing;
+    private TextView pomoTime, pomoSub;
+    private Icon pomoPlayIcon;
+    private LinearLayout chipRest, chipFocus;
+    /* Pengingat minum */
+    private int[] waterHours = new int[24];
+    private String waterDay = "";
+    private long waterNext = 0;
+    private int waterPanel = 0; /* 0 = busur persen, 1 = grafik per jam */
+    private TextView waterAmount, waterSub;
+    private FrameLayout waterBarTrack;
+    private View waterBarFill;
+    private Toggle waterTog;
+    private Gauge gauge;
+    private Bars bars;
+    private MiniDots waterDots;
+    /* Rak file */
+    private final ArrayList<String[]> shelf = new ArrayList<String[]>(); /* {uri, nama, mime} */
+    private ShelfView shelfView;
+    private LinearLayout shelfEmpty;
+    /* Daftar tugas */
+    private final ArrayList<String> todoT = new ArrayList<String>();
+    private final ArrayList<Boolean> todoD = new ArrayList<Boolean>();
+    private boolean todoEdit = false;
+    private int todoIdx = -1;
+    private TodoView todoView;
+    private TextView todoCount;
+    private LinearLayout todoChipEdit;
+    private FrameLayout todoRow;
+    private EditText todoInput;
+    private boolean inputOn = false;
     private int mode = OFF, cardW, page = 0;
     private float radius;
     private boolean playing = false, liked = false, animating = false;
     private long durMs = 0, baseMs = 0, baseAt = 0, lastFrame = 0;
     private String title = "", artist = "";
     private Bitmap art;
-    /* tampilan baru: jam/baterai, lirik, warna sampul */
-    private float batt = 1f;
-    private boolean charging = false;
-    private long lastBatt = 0;
-    private String lastClock = "", shownKey = null;
+    /* lirik, warna sampul */
+    private String shownKey = null;
     private Bitmap tintFor;
     private final SimpleDateFormat dfTime = new SimpleDateFormat("HH:mm", Locale.getDefault());
-    private final SimpleDateFormat dfDate = new SimpleDateFormat("EEE d MMM yyyy", new Locale("id", "ID"));
-    private final SimpleDateFormat dfLong = new SimpleDateFormat("EEEE, d MMMM yyyy", new Locale("id", "ID"));
+    private final SimpleDateFormat dfDay = new SimpleDateFormat("yyyyMMdd", Locale.US);
     private String lyTitle = "", lyArtist = "", lyStatus = "none";
     private boolean lySynced = false;
     private String[] lyX = new String[0];
@@ -164,7 +233,8 @@ public class IslandOverlay {
 
     /* pegas: lebar, tinggi (dp), tampil (0..1), isi kartu (0..1) */
     private final Spring sw = new Spring(PILL_H), sh = new Spring(PILL_H), sa = new Spring(0), sm = new Spring(0), sr = new Spring(0), /* sr = isi pil menajam */
-            spg = new Spring(0), spp = new Spring(1); /* spg = halaman kartu (0..2), spp = skala saat pil ditekan */
+            spg = new Spring(0), spp = new Spring(1), /* spg = halaman kartu (0..PAGES-1), spp = skala saat pil ditekan */
+            stt = new Spring(0); /* stt = isi popup (TOAST) */
 
     private static final class Spring {
         float x, v, to;
@@ -182,12 +252,28 @@ public class IslandOverlay {
         @Override public void run() {
             if (mode == OFF) return;
             if (mode == CARD) paintProgress();
-            paintClock();
+            paintLive();
             h.postDelayed(this, 500);
         }
     };
     private final Runnable collapse = new Runnable() { @Override public void run() { if (mode == CARD && page == 0) setMode(PILL); } };
-    private final Runnable idleHide = new Runnable() { @Override public void run() { if (!playing && mode == PILL) setMode(OFF); } };
+    private final Runnable idleHide = new Runnable() { @Override public void run() { if (!playing && !pomoRun && mode == PILL) setMode(OFF); } };
+    private final Runnable toastEnd = new Runnable() { @Override public void run() { if (mode == TOAST) afterToast(); } };
+    private final Runnable pomoDone = new Runnable() { @Override public void run() { pomoFinished(); } };
+    private final Runnable waterRem = new Runnable() { @Override public void run() { waterRemind(); } };
+    private final BroadcastReceiver devRx = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            try {
+                String a = i.getAction();
+                if (a == null) return;
+                if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(a)) btConnected((BluetoothDevice) i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE));
+                else if (BT_BATT.equals(a)) btBattery((BluetoothDevice) i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE), i.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL", -1));
+                else if (Intent.ACTION_HEADSET_PLUG.equals(a) && !isInitialStickyBroadcast() && i.getIntExtra("state", 0) == 1) {
+                    toast("Headset terhubung", "Earphone kabel", "headset", 1f, BLUE, "headset", 3800);
+                }
+            } catch (Exception e) { /* abaikan */ }
+        }
+    };
 
     private final Choreographer.FrameCallback frame = new Choreographer.FrameCallback() {
         @Override public void doFrame(long now) {
@@ -203,21 +289,35 @@ public class IslandOverlay {
                 sm.step(open ? .34f : .18f, 1f, dt);
                 spg.step(.34f, .9f, dt);
                 spp.step(.2f, .8f, dt);
+                stt.step(.3f, 1f, dt);
             }
-            boolean done = sw.settled() && sh.settled() && sa.settled() && sm.settled() && sr.settled() && spg.settled() && spp.settled();
-            if (done) { sw.snap(); sh.snap(); sa.snap(); sm.snap(); sr.snap(); spg.snap(); spp.snap(); }
+            boolean done = sw.settled() && sh.settled() && sa.settled() && sm.settled() && sr.settled() && spg.settled() && spp.settled() && stt.settled();
+            if (done) { sw.snap(); sh.snap(); sa.snap(); sm.snap(); sr.snap(); spg.snap(); spp.snap(); stt.snap(); }
             apply();
             if (!done) { Choreographer.getInstance().postFrameCallback(this); return; }
             animating = false;
             if (mode == OFF) detach();
             else if (mode == PILL) resize(ue(PILL_W), pillWindowH()); /* jendela diperkecil agar tidak menghalangi sentuhan */
+            else if (mode == TOAST) resize(ue(TOAST_W), u(TOAST_H) + dp(TOUCH_PAD_DP));
         }
     };
 
     private IslandOverlay(Context c) {
         ctx = c;
         wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
+        shelfLoad(); todoLoad();
+        if (sp().getBoolean("waterOn", false)) scheduleWater();
+        try {
+            IntentFilter f = new IntentFilter();
+            f.addAction(BluetoothDevice.ACTION_ACL_CONNECTED); f.addAction(BT_BATT); f.addAction(Intent.ACTION_HEADSET_PLUG);
+            if (Build.VERSION.SDK_INT >= 33) c.registerReceiver(devRx, f, Context.RECEIVER_EXPORTED); else c.registerReceiver(devRx, f);
+        } catch (Exception e) { /* tanpa popup headset */ }
     }
+
+    /** Dipanggil RxIslandService (layanan aksesibilitas opsional). Island memakai jendela overlay biasa, jadi tidak ada yang perlu dilakukan. */
+    void hostChanged() { }
+
+    private SharedPreferences sp() { return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE); }
 
     private int dp(float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.getResources().getDisplayMetrics())); }
 
@@ -261,15 +361,16 @@ public class IslandOverlay {
     }
 
     private void setMode(int m) {
-        h.removeCallbacks(collapse); h.removeCallbacks(tick); h.removeCallbacks(idleHide);
+        h.removeCallbacks(collapse); h.removeCallbacks(tick); h.removeCallbacks(idleHide); h.removeCallbacks(toastEnd);
+        if (m != CARD) endInput();
         mode = m;
         cardW = ue(CARD_W);
         spp.to = 1;
         long wait = 0; /* beri 2 frame setelah ukuran jendela berubah, supaya animasi tidak tersentak */
         if (m != OFF) {
             if (stage.getParent() == null) {
-                sw.x = PILL_H; sh.x = PILL_H; sa.x = 0; sm.x = 0; sr.x = 0; /* mulai dari bulatan kecil */
-                sw.v = sh.v = sa.v = sm.v = sr.v = 0;
+                sw.x = PILL_H; sh.x = PILL_H; sa.x = 0; sm.x = 0; sr.x = 0; stt.x = 0; /* mulai dari bulatan kecil */
+                sw.v = sh.v = sa.v = sm.v = sr.v = stt.v = 0;
                 page = 0; spg.x = spg.to = 0; spg.v = 0; spp.x = spp.to = 1; spp.v = 0;
                 apply();
                 wm.addView(stage, params(cardW, u(CARD_H)));
@@ -278,10 +379,11 @@ public class IslandOverlay {
             paint();
             h.post(tick);
         }
-        sw.to = m == CARD ? CARD_W : m == PILL ? PILL_W : PILL_H;
-        sh.to = m == CARD ? CARD_H : PILL_H;
+        sw.to = m == CARD ? CARD_W : m == PILL ? PILL_W : m == TOAST ? TOAST_W : PILL_H;
+        sh.to = m == CARD ? CARD_H : m == TOAST ? TOAST_H : PILL_H;
         sa.to = m == OFF ? 0 : 1;
         sm.to = m == CARD ? 1 : 0;
+        stt.to = m == TOAST ? 1 : 0;
         sr.to = m == OFF ? 0 : 1;
         if (!animating) { animating = true; lastFrame = 0; Choreographer.getInstance().postFrameCallbackDelayed(frame, wait); }
         armCollapse(); armIdle();
@@ -338,7 +440,7 @@ public class IslandOverlay {
         max.setAlpha(cm); max.setVisibility(cm > .01f ? View.VISIBLE : View.INVISIBLE);
         blur(max, (1 - cm) * dp(10));
 
-        /* halaman kartu (Pemutar / Lirik / Jam): bergeser + memudar + sedikit buram, mengikuti pegas halaman */
+        /* halaman kartu (Pemutar / Lirik / Pomodoro / Minum / Rak / Tugas): bergeser + memudar + sedikit buram, mengikuti pegas halaman */
         if (mode != CARD && m < .01f && (page != 0 || spg.x != 0f)) { page = 0; spg.x = spg.to = 0; spg.v = 0; }
         float pgx = spg.x;
         if (pages != null) {
@@ -350,11 +452,17 @@ public class IslandOverlay {
                 blur(pv, ad < .02f ? 0 : Math.min(1f, ad) * dp(9));
             }
             if (dots != null) dots.invalidate();
-            if (chevL != null) { chevL.setAlpha(clamp(pgx)); chevR.setAlpha(clamp(2f - pgx)); }
+            if (chevL != null) { chevL.setAlpha(clamp(pgx)); chevR.setAlpha(clamp(PAGES - 1 - pgx)); }
         }
 
+        /* popup headset / pengingat */
+        float ta = clamp(stt.x), tw = ue(TOAST_W), kt = Math.min(1f, iw / tw);
+        toastV.setPivotX(tw / 2f); toastV.setPivotY(0); toastV.setScaleX(kt); toastV.setScaleY(kt);
+        toastV.setAlpha(ta); toastV.setVisibility(ta > .01f ? View.VISIBLE : View.INVISIBLE);
+        blur(toastV, (1 - ta) * dp(8));
+
         float pm = mode == CARD ? Math.max(0, 1 - m * 5) : clamp(1 - m * 4) * Math.max(0, 1 - grow * 6);
-        pm *= clamp((sr.x - .3f) / .6f);
+        pm *= clamp((sr.x - .3f) / .6f) * (1 - ta);
         mini.setAlpha(pm); mini.setVisibility(pm > .01f ? View.VISIBLE : View.INVISIBLE);
         blur(mini, (1 - pm) * dp(6));
     }
@@ -463,6 +571,31 @@ public class IslandOverlay {
                 case "chevL": line(c, 14.5f, 6, 8.5f, 12); line(c, 8.5f, 12, 14.5f, 18); break;
                 case "chevR": line(c, 9.5f, 6, 15.5f, 12); line(c, 15.5f, 12, 9.5f, 18); break;
                 case "lyr": c.drawRoundRect(new RectF(3, 4, 21, 17), 4.5f, 4.5f, p); tri(c, 8, 17, 8, 21.5f, 12.5f, 17); dot(c, 9, 10.5f, 1.3f); dot(c, 15, 10.5f, 1.3f); break;
+                case "timer": c.drawCircle(12, 13.5f, 7.5f, p); line(c, 10, 2.8f, 14, 2.8f); line(c, 12, 2.8f, 12, 6); line(c, 12, 13.5f, 12, 9.5f); line(c, 17.6f, 7.4f, 19, 6); break;
+                case "reset": c.drawArc(new RectF(5, 5, 19, 19), -60, 300, false, p); line(c, 10.7f, 4.7f, 9.2f, 8.1f); line(c, 10.7f, 4.7f, 7f, 4.3f); break;
+                case "coffee": c.drawRoundRect(new RectF(4.5f, 9, 15.5f, 19.5f), 2.5f, 2.5f, p); c.drawArc(new RectF(12.5f, 10.5f, 19.5f, 16.5f), -90, 180, false, p); line(c, 8, 3.5f, 8, 6); line(c, 11.5f, 3.5f, 11.5f, 6); break;
+                case "target": c.drawCircle(12, 12, 9.5f, p); c.drawCircle(12, 12, 5.2f, p); dot(c, 12, 12, 1.5f); break;
+                case "drop": {
+                    Path d = new Path(); d.moveTo(12, 3); d.cubicTo(12, 3, 5.5f, 10, 5.5f, 14.5f); d.cubicTo(5.5f, 18.2f, 8.4f, 21, 12, 21);
+                    d.cubicTo(15.6f, 21, 18.5f, 18.2f, 18.5f, 14.5f); d.cubicTo(18.5f, 10, 12, 3, 12, 3); c.drawPath(d, p); break;
+                }
+                case "sliders": line(c, 4, 8, 6.6f, 8); line(c, 11.4f, 8, 20, 8); line(c, 4, 16, 12.6f, 16); line(c, 17.4f, 16, 20, 16); c.drawCircle(9, 8, 2.4f, p); c.drawCircle(15, 16, 2.4f, p); break;
+                case "tray": {
+                    line(c, 12, 3, 12, 11); line(c, 8.5f, 8, 12, 11.5f); line(c, 15.5f, 8, 12, 11.5f);
+                    Path t = new Path(); t.moveTo(4, 14); t.lineTo(4, 19); t.lineTo(20, 19); t.lineTo(20, 14); t.lineTo(15.5f, 14); t.lineTo(14.5f, 16.5f); t.lineTo(9.5f, 16.5f); t.lineTo(8.5f, 14); t.close();
+                    c.drawPath(t, p); break;
+                }
+                case "pencil": {
+                    Path t = new Path(); t.moveTo(4, 20); t.lineTo(4.8f, 16.2f); t.lineTo(16.5f, 4.5f); t.lineTo(19.5f, 7.5f); t.lineTo(7.8f, 19.2f); t.close();
+                    c.drawPath(t, p); line(c, 14, 7, 17, 10); break;
+                }
+                case "plus": line(c, 12, 5, 12, 19); line(c, 5, 12, 19, 12); break;
+                case "check": line(c, 5, 12.5f, 10, 17.5f); line(c, 10, 17.5f, 19, 7); break;
+                case "bt": {
+                    Path t = new Path(); t.moveTo(7, 7.5f); t.lineTo(17, 16.5f); t.lineTo(12, 21); t.lineTo(12, 3); t.lineTo(17, 7.5f); t.lineTo(7, 16.5f);
+                    c.drawPath(t, p); break;
+                }
+                case "headset": c.drawArc(new RectF(4.5f, 4.5f, 19.5f, 19.5f), 180, 180, false, p); c.drawRoundRect(new RectF(3.5f, 12, 7.5f, 19.5f), 2, 2, p); c.drawRoundRect(new RectF(16.5f, 12, 20.5f, 19.5f), 2, 2, p); break;
                 case "out": dot(c, 12, 10, 2); tri(c, 12, 14.5f, 15.5f, 20, 8.5f, 20); arc(c, 5.5f, 135, 270, 10); arc(c, 9.5f, 135, 270, 10); break;
                 default: dot(c, 12, 12, 1.8f); arc(c, 5, 135, 90, 12); arc(c, 5, -45, 90, 12); arc(c, 9, 135, 90, 12); arc(c, 9, -45, 90, 12); break;
             }
@@ -554,7 +687,7 @@ public class IslandOverlay {
                     float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                     /* geser datar pada kartu = ganti halaman */
                     if (mode == CARD && Math.abs(dx) > dp(24) && Math.abs(dx) > Math.abs(dy) * 1.4f) { hSwipe = true; swiped = true; return true; }
-                    if (dy < -dp(20)) { swiped = true; setMode(mode == CARD ? PILL : OFF); return true; }
+                    if (dy < -dp(20)) { swiped = true; dismissUp(); return true; }
                 }
                 else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) armCollapse();
                 return false;
@@ -567,10 +700,18 @@ public class IslandOverlay {
                         float dx = e.getRawX() - x0;
                         if (dx < -dp(40)) goPage(page + 1); else if (dx > dp(40)) goPage(page - 1);
                         armCollapse();
-                    } else if (!swiped && mode == PILL) setMode(CARD); /* ketukan di area tambahan */
+                    } else if (!swiped && (mode == PILL || mode == TOAST)) setMode(CARD); /* ketukan di area tambahan */
                     hSwipe = false; swiped = false;
                 } else if (a == MotionEvent.ACTION_CANCEL) { hSwipe = false; swiped = false; }
                 return true;
+            }
+            /* tombol Kembali saat mengetik tugas: tutup kotak isian, bukan keluar dari aplikasi di belakang */
+            @Override public boolean dispatchKeyEvent(KeyEvent e) {
+                if (inputOn && e.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+                    if (e.getAction() == KeyEvent.ACTION_UP) endInput();
+                    return true;
+                }
+                return super.dispatchKeyEvent(e);
             }
         };
 
@@ -582,34 +723,33 @@ public class IslandOverlay {
         island.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius); }
         });
-        island.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (mode == PILL) setMode(CARD); } });
+        island.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (mode == PILL || mode == TOAST) setMode(CARD); } });
         /* umpan balik sentuhan: pil sedikit mengempis saat ditekan lalu memantul kembali */
         island.setOnTouchListener(new View.OnTouchListener() {
             @Override public boolean onTouch(View v, MotionEvent e) {
                 int a = e.getActionMasked();
-                if (mode == PILL && a == MotionEvent.ACTION_DOWN) { spp.to = .93f; kick(); }
+                if ((mode == PILL || mode == TOAST) && a == MotionEvent.ACTION_DOWN) { spp.to = .93f; kick(); }
                 else if ((a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) && spp.to != 1f) { spp.to = 1f; kick(); }
                 return false;
             }
         });
         stage.addView(island, new FrameLayout.LayoutParams(u(PILL_W), u(PILL_H), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
 
-        /* pil ringkas: sampul | cincin baterai | (lubang kamera) | jam | gelombang */
+        /* pil ringkas: sampul | (lubang kamera) | sisa waktu Pomodoro (hanya saat timer jalan) | gelombang */
         mini = new FrameLayout(ctx);
         miniCover = art(11);
         mini.addView(miniCover, at(u(40), u(40), Gravity.CENTER_VERTICAL | Gravity.LEFT, u(20), 0, 0));
-        miniRing = new Ring(3.2f);
-        mini.addView(miniRing, at(u(26), u(26), Gravity.CENTER_VERTICAL | Gravity.LEFT, u(78), 0, 0));
-        miniTime = text(20, 0xD9FFFFFF); miniTime.setTypeface(null, Typeface.BOLD); miniTime.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
-        mini.addView(miniTime, at(u(56), u(40), Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, u(66)));
+        miniTime = text(20, 0xFFFF6B61); miniTime.setTypeface(null, Typeface.BOLD); miniTime.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+        mini.addView(miniTime, at(u(62), u(40), Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, u(66)));
         wave = new Wave();
         mini.addView(wave, at(u(36), u(40), Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, u(20)));
         island.addView(mini, new FrameLayout.LayoutParams(match, match));
 
-        /* kartu pemutar: tiga halaman */
+        /* kartu: enam halaman */
         max = new FrameLayout(ctx);
         pg0 = new FrameLayout(ctx); pg1 = new FrameLayout(ctx); pg2 = new FrameLayout(ctx);
-        pages = new FrameLayout[] { pg0, pg1, pg2 };
+        pg3 = new FrameLayout(ctx); pg4 = new FrameLayout(ctx); pg5 = new FrameLayout(ctx);
+        pages = new FrameLayout[] { pg0, pg1, pg2, pg3, pg4, pg5 };
         for (FrameLayout pv : pages) max.addView(pv, new FrameLayout.LayoutParams(match, match));
 
         actPlay = new Runnable() { @Override public void run() {
@@ -620,7 +760,7 @@ public class IslandOverlay {
         actNext = new Runnable() { @Override public void run() { MusicNotifPlugin.emit("next", 0); } };
         final View.OnClickListener open = new View.OnClickListener() { @Override public void onClick(View v) { openApp(); } };
 
-        /* ---------- halaman 1: Pemutar (tata letak lama + header jam + tombol lirik) ---------- */
+        /* ---------- halaman 1: Pemutar (tata letak lama + tombol lirik) ---------- */
         cover = art(22);
         pg0.addView(cover, at(u(99), u(99), tl, u(49), u(49), 0));
         ImageView badge = new ImageView(ctx);
@@ -637,14 +777,6 @@ public class IslandOverlay {
         pg0.addView(button("out", 46, "Buka aplikasi", new Runnable() { @Override public void run() { openApp(); } }), at(u(60), u(60), tr, 0, u(37), u(40)));
         bLyr = button("lyr", 40, "Lirik langsung", new Runnable() { @Override public void run() { goPage(1); } });
         pg0.addView(bLyr, at(u(60), u(60), tr, 0, u(37), u(108)));
-
-        /* header: [cincin baterai] tanggal ...(lubang kamera)... jam */
-        headRing = new Ring(3f);
-        pg0.addView(headRing, at(u(22), u(22), tl, u(96), u(17), 0));
-        headDate = text(22, 0xBFFFFFFF); headDate.setGravity(Gravity.CENTER_VERTICAL);
-        pg0.addView(headDate, at(u(190), u(32), tl, u(126), u(12), 0));
-        headTime = text(24, Color.WHITE); headTime.setTypeface(null, Typeface.BOLD); headTime.setGravity(Gravity.CENTER_VERTICAL);
-        pg0.addView(headTime, at(u(110), u(32), tl, u(388), u(12), 0));
 
         seek0 = new Seek(pg0, 45, 45, 154, 70, 21);
 
@@ -693,18 +825,11 @@ public class IslandOverlay {
         lyricsView = new LyricsView();
         pg1.addView(lyricsView, at(u(296), u(262), tl, u(366), u(30), 0));
 
-        /* ---------- halaman 3: Jam + baterai ---------- */
-        bigRing = new Ring(10f);
-        pg2.addView(bigRing, at(u(156), u(156), tl, u(64), u(64), 0));
-        bigPct = text(40, Color.WHITE); bigPct.setTypeface(null, Typeface.BOLD); bigPct.setGravity(Gravity.CENTER);
-        pg2.addView(bigPct, at(u(156), u(156), tl, u(64), u(64), 0));
-        bigTime = text(100, Color.WHITE); bigTime.setTypeface(null, Typeface.BOLD); bigTime.setGravity(Gravity.CENTER_VERTICAL);
-        pg2.addView(bigTime, at(u(400), u(120), tl, u(262), u(52), 0));
-        bigDate = text(29, 0xB3FFFFFF); bigDate.setGravity(Gravity.CENTER_VERTICAL);
-        pg2.addView(bigDate, at(u(400), u(40), tl, u(266), u(172), 0));
-        bigNow = text(24, MUTED); bigNow.setGravity(Gravity.CENTER_VERTICAL);
-        bigNow.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { goPage(0); } });
-        pg2.addView(bigNow, at(u(400), u(34), tl, u(266), u(216), 0));
+        /* ---------- halaman 3-6: Pomodoro, Pengingat Minum, Rak File, Daftar Tugas ---------- */
+        buildPomo();
+        buildWater();
+        buildShelf();
+        buildTodo();
 
         /* panah halaman + titik halaman (di atas semua halaman) */
         chevL = button("chevL", 28, "Halaman sebelumnya", new Runnable() { @Override public void run() { goPage(page - 1); } });
@@ -716,7 +841,26 @@ public class IslandOverlay {
         max.addView(dots, at(u(120), u(14), Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, u(298), 0));
 
         island.addView(max, new FrameLayout.LayoutParams(cardW, u(CARD_H), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-        pg1.setVisibility(View.INVISIBLE); pg2.setVisibility(View.INVISIBLE);
+
+        /* popup: [cincin + ikon] judul / keterangan [ikon] */
+        toastV = new FrameLayout(ctx);
+        toastRing = new Ring(5f);
+        toastV.addView(toastRing, at(u(72), u(72), tl, u(36), u(50), 0));
+        toastIconL = new Icon("bt", 38);
+        toastV.addView(toastIconL, at(u(72), u(72), tl, u(36), u(50), 0));
+        toastTitle = text(31, Color.WHITE); toastTitle.setTypeface(null, Typeface.BOLD); toastTitle.setGravity(Gravity.CENTER_VERTICAL);
+        toastV.addView(toastTitle, at(u(TOAST_W - 126 - 130), u(40), tl, u(126), u(52), 0));
+        toastSub = text(23, MUTED); toastSub.setGravity(Gravity.CENTER_VERTICAL);
+        toastV.addView(toastSub, at(u(TOAST_W - 126 - 130), u(32), tl, u(126), u(94), 0));
+        FrameLayout rb = new FrameLayout(ctx);
+        GradientDrawable rbg = new GradientDrawable(); rbg.setShape(GradientDrawable.OVAL); rbg.setColor(0x14FFFFFF); rbg.setStroke(dp(1), 0x26FFFFFF);
+        rb.setBackground(rbg);
+        toastIconR = new Icon("headset", 40);
+        rb.addView(toastIconR, new FrameLayout.LayoutParams(match, match));
+        toastV.addView(rb, at(u(72), u(72), tl, u(TOAST_W - 36 - 72), u(50), 0));
+        island.addView(toastV, new FrameLayout.LayoutParams(ue(TOAST_W), u(TOAST_H), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        toastV.setVisibility(View.INVISIBLE);
+        for (int i = 1; i < pages.length; i++) pages[i].setVisibility(View.INVISIBLE);
     }
 
     private void kick() {
@@ -725,12 +869,24 @@ public class IslandOverlay {
         Choreographer.getInstance().postFrameCallback(frame);
     }
 
-    /** Pindah halaman kartu (0 = Pemutar, 1 = Lirik, 2 = Jam). Pegas halaman menganimasikan peralihannya. */
+    /** Pindah halaman kartu (0 Pemutar, 1 Lirik, 2 Pomodoro, 3 Minum, 4 Rak, 5 Tugas). Pegas halaman menganimasikan peralihannya. */
     private void goPage(int p) {
-        p = Math.max(0, Math.min(2, p));
+        p = Math.max(0, Math.min(PAGES - 1, p));
         if (p == page || mode != CARD) return;
+        if (page == PG_TODO) endInput();
         page = p; spg.to = p; kick(); armCollapse();
         if (lyricsView != null) lyricsView.invalidate();
+        if (p == PG_POMO) paintPomo();
+        else if (p == PG_WATER) paintWater();
+        else if (p == PG_SHELF) shelfPaint();
+        else if (p == PG_TODO) todoPaint();
+    }
+
+    /** Geser ke atas: kartu -> pil; pil / popup -> tutup (popup kembali ke pil bila masih ada lagu / timer). */
+    private void dismissUp() {
+        if (mode == CARD) setMode(PILL);
+        else if (mode == TOAST) afterToast();
+        else setMode(OFF);
     }
 
     private long curPos() {
@@ -754,7 +910,6 @@ public class IslandOverlay {
         shownKey = key;
         tTitle.setText(tt); tTitle1.setText(tt);
         tArtist.setText(aa); tArtist1.setText(aa);
-        bigNow.setText("\u266A  " + tt + " \u2014 " + aa);
         cover.setImageBitmap(art); cover1.setImageBitmap(art); miniCover.setImageBitmap(art);
         bPlay.set(playing ? "pause" : "play"); bPlay1.set(playing ? "pause" : "play");
         bLike.set(liked ? "added" : "add");
@@ -763,7 +918,7 @@ public class IslandOverlay {
         if (swapped) swapAnim();
         wave.invalidate();
         lyricsView.invalidate();
-        paintClock();
+        paintLive();
         paintProgress();
     }
 
@@ -796,33 +951,10 @@ public class IslandOverlay {
         tintView.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x00000000, (c & 0x00FFFFFF) | 0x6A000000 }));
     }
 
-    /* ---------- jam & baterai ---------- */
-
-    private void readBattery() {
-        try {
-            Intent i = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-            if (i == null) return;
-            int l = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), s = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-            if (l >= 0 && s > 0) batt = Math.max(0f, Math.min(1f, l / (float) s));
-            int st = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-            charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL;
-        } catch (Exception e) { /* abaikan */ }
-    }
-
-    private void paintClock() {
+    /** Diperbarui tiap 500 ms selama island tampil: hitung mundur Pomodoro (kartu + pil). */
+    private void paintLive() {
         if (stage == null || miniTime == null) return;
-        long now = System.currentTimeMillis();
-        if (now - lastBatt > 10000) { lastBatt = now; readBattery(); }
-        Date d = new Date(now);
-        String tm = dfTime.format(d), ds = dfDate.format(d);
-        String key = tm + "|" + ds + "|" + Math.round(batt * 100) + "|" + charging;
-        if (key.equals(lastClock)) return;
-        lastClock = key;
-        int col = batt <= .15f && !charging ? 0xFFFF453A : 0xFF30D158;
-        miniTime.setText(tm); headTime.setText(tm); bigTime.setText(tm);
-        headDate.setText(ds); bigDate.setText(dfLong.format(d));
-        miniRing.set(batt, col); headRing.set(batt, col); bigRing.set(batt, col);
-        bigPct.setText(Math.round(batt * 100) + "%");
+        paintPomo();
     }
 
     /* ---------- lirik ---------- */
@@ -887,6 +1019,938 @@ public class IslandOverlay {
         s.durMs = durMs; s.baseMs = baseMs; s.baseAt = baseAt;
         s.msg = lyMsg(); s.synced = lySynced && lyT != null; s.t = lyT; s.x = lyX; s.ver = lyVer;
         return s;
+    }
+
+    /* ================= komponen bersama halaman baru ================= */
+
+    /** Umpan balik sentuhan: sedikit mengecil saat ditekan (tidak menelan klik). */
+    private void pressFx(View v) {
+        v.setOnTouchListener(new View.OnTouchListener() {
+            @Override public boolean onTouch(View view, MotionEvent e) {
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) view.animate().scaleX(.92f).scaleY(.92f).setDuration(90).start();
+                else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) view.animate().scaleX(1f).scaleY(1f).setDuration(160).start();
+                return false;
+            }
+        });
+    }
+
+    /** Judul halaman di kiri atas (sebelah kiri lubang kamera). */
+    private TextView title(FrameLayout pg, CharSequence t) {
+        TextView v = text(27, Color.WHITE);
+        v.setTypeface(null, Typeface.BOLD); v.setGravity(Gravity.CENTER_VERTICAL); v.setText(t);
+        pg.addView(v, at(u(250), u(36), Gravity.TOP | Gravity.LEFT, u(66), u(14), 0));
+        return v;
+    }
+
+    /** Tombol kapsul: ikon + teks. Warna latar bisa diganti lewat setChipOn. */
+    private LinearLayout chip(String icon, String label, int bg, float sp, final Runnable r) {
+        LinearLayout l = new LinearLayout(ctx);
+        l.setOrientation(LinearLayout.HORIZONTAL); l.setGravity(Gravity.CENTER);
+        GradientDrawable g = new GradientDrawable(); g.setColor(bg); g.setCornerRadius(u(30));
+        l.setBackground(g);
+        l.setPadding(u(16), 0, u(20), 0);
+        l.addView(new Icon(icon, sp + 5), new LinearLayout.LayoutParams(u(sp + 9), u(sp + 9)));
+        TextView t = text(sp, Color.WHITE); t.setTypeface(null, Typeface.BOLD); t.setGravity(Gravity.CENTER_VERTICAL); t.setText(label);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, u(sp + 9));
+        tl.leftMargin = u(4);
+        l.addView(t, tl);
+        l.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { r.run(); armCollapse(); } });
+        pressFx(l);
+        return l;
+    }
+
+    private void setChipOn(LinearLayout c, boolean on, int onColor, int offColor) {
+        if (c != null && c.getBackground() instanceof GradientDrawable) ((GradientDrawable) c.getBackground()).setColor(on ? onColor : offColor);
+    }
+
+    private void buzz() {
+        try {
+            Vibrator v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null) return;
+            long[] pat = { 0, 120, 90, 120 };
+            if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createWaveform(pat, -1)); else v.vibrate(pat, -1);
+        } catch (Exception e) { /* tanpa getar */ }
+    }
+
+    /* ================= popup (headset, Pomodoro selesai, waktunya minum) ================= */
+
+    /**
+     * Tampilkan popup singkat. Tidak muncul bila island dimatikan, aplikasi sedang terbuka, izin overlay belum ada,
+     * atau kartu sedang dipakai (halamannya sendiri sudah menunjukkan keadaan terbaru).
+     */
+    void toast(final String t, final String sub, final String iconL, final float ring, final int ringColor, final String iconR, final long ms) {
+        h.post(new Runnable() { @Override public void run() {
+            if (!enabled(ctx) || MusicService.appVisible || !canDraw(ctx) || mode == CARD) return;
+            try {
+                if (stage == null) build();
+                toastTitle.setText(t); toastSub.setText(sub);
+                toastIconL.set(iconL); toastIconR.set(iconR);
+                toastRing.set(Math.max(0f, Math.min(1f, ring)), ringColor);
+                setMode(TOAST);
+                h.postDelayed(toastEnd, ms);
+            } catch (Exception e) { mode = OFF; detach(); }
+        } });
+    }
+
+    private boolean keepPill() { return enabled(ctx) && (playing || MusicService.hasTrack || pomoRun); }
+
+    private void afterToast() { setMode(keepPill() ? PILL : OFF); }
+
+    private void btConnected(BluetoothDevice d) {
+        if (d == null) return;
+        try {
+            BluetoothClass bc = d.getBluetoothClass();
+            if (bc != null && bc.getMajorDeviceClass() != BluetoothClass.Device.Major.AUDIO_VIDEO) return; /* hanya perangkat audio */
+        } catch (SecurityException e) { /* tanpa izin: anggap audio */ }
+        String n = null;
+        try { n = d.getName(); } catch (SecurityException e) { /* tanpa izin */ }
+        final String name = n == null || n.isEmpty() ? "Perangkat audio" : n;
+        final String addr = d.getAddress() == null ? "" : d.getAddress();
+        final BluetoothDevice dev = d;
+        /* kadar baterai headset baru tersedia sesaat setelah tersambung */
+        h.postDelayed(new Runnable() { @Override public void run() {
+            int lv = btLevel(dev);
+            toastAddr = addr;
+            toast(name, lv >= 0 ? "Terhubung \u00B7 " + lv + "%" : "Terhubung", "bt", lv >= 0 ? lv / 100f : 1f, BLUE, "headset", 4500);
+        } }, 1400);
+    }
+
+    private void btBattery(final BluetoothDevice d, final int lv) {
+        if (d == null || lv < 0 || lv > 100) return;
+        h.post(new Runnable() { @Override public void run() {
+            if (mode != TOAST || toastSub == null || !String.valueOf(d.getAddress()).equals(toastAddr)) return;
+            toastSub.setText("Terhubung \u00B7 " + lv + "%");
+            toastRing.set(lv / 100f, BLUE);
+        } });
+    }
+
+    /** Baterai headset lewat API tersembunyi; -1 bila HP tidak menyediakannya. */
+    private int btLevel(BluetoothDevice d) {
+        try {
+            Object o = d.getClass().getMethod("getBatteryLevel").invoke(d);
+            if (o instanceof Integer) { int v = (Integer) o; return v >= 0 && v <= 100 ? v : -1; }
+        } catch (Throwable t) { /* tidak tersedia */ }
+        return -1;
+    }
+
+    /* ================= Pomodoro ================= */
+
+    private int pomoRemain() {
+        return pomoRun ? (int) Math.max(0, (pomoEnd - SystemClock.elapsedRealtime() + 999) / 1000) : pomoLeft;
+    }
+
+    private static String mmss(int s) { return String.format(Locale.US, "%02d:%02d", s / 60, s % 60); }
+
+    private void buildPomo() {
+        final int tl = Gravity.TOP | Gravity.LEFT, match = FrameLayout.LayoutParams.MATCH_PARENT;
+        title(pg2, "Pomodoro");
+        pomoRing = new Ring(9f);
+        pg2.addView(pomoRing, at(u(150), u(150), tl, u(66), u(96), 0));
+        pg2.addView(new Icon("timer", 78), at(u(150), u(150), tl, u(66), u(96), 0));
+        pomoTime = text(96, Color.WHITE); pomoTime.setTypeface(null, Typeface.BOLD); pomoTime.setGravity(Gravity.CENTER);
+        pg2.addView(pomoTime, at(u(300), u(116), tl, u(250), u(66), 0));
+        pg2.addView(button("reset", 34, "Atur ulang", new Runnable() { @Override public void run() { pomoReset(); } }), at(u(56), u(56), tl, u(556), u(96), 0));
+        pomoSub = text(25, MUTED); pomoSub.setGravity(Gravity.CENTER);
+        pg2.addView(pomoSub, at(u(300), u(36), tl, u(250), u(180), 0));
+
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER);
+        chipRest = chip("coffee", "Rehat", 0x1FFFFFFF, 22, new Runnable() { @Override public void run() { pomoSet(1); } });
+        chipFocus = chip("target", "Fokus", 0x40FFFFFF, 22, new Runnable() { @Override public void run() { pomoSet(0); } });
+        LinearLayout play = new LinearLayout(ctx);
+        play.setGravity(Gravity.CENTER);
+        GradientDrawable pgd = new GradientDrawable(); pgd.setColor(0xFFFF3B30); pgd.setCornerRadius(u(32));
+        play.setBackground(pgd);
+        pomoPlayIcon = new Icon("play", 36);
+        play.addView(pomoPlayIcon, new LinearLayout.LayoutParams(u(44), u(44)));
+        play.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { pomoToggle(); } });
+        pressFx(play);
+        row.addView(chipRest, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, u(56)));
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(u(104), u(62));
+        pl.leftMargin = u(14); pl.rightMargin = u(14);
+        row.addView(play, pl);
+        row.addView(chipFocus, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, u(56)));
+        pg2.addView(row, at(u(440), u(64), tl, u(214), u(226), 0));
+        paintPomo();
+    }
+
+    private void pomoToggle() {
+        h.removeCallbacks(pomoDone);
+        if (pomoRun) {
+            pomoLeft = pomoRemain(); pomoRun = false;
+        } else {
+            if (pomoLeft <= 0) pomoLeft = POMO_SEC[pomoMode];
+            pomoRun = true; pomoEnd = SystemClock.elapsedRealtime() + pomoLeft * 1000L;
+            h.postDelayed(pomoDone, pomoLeft * 1000L);
+        }
+        paintPomo();
+    }
+
+    private void pomoReset() { h.removeCallbacks(pomoDone); pomoRun = false; pomoLeft = POMO_SEC[pomoMode]; paintPomo(); }
+
+    private void pomoSet(int m) { h.removeCallbacks(pomoDone); pomoRun = false; pomoMode = m; pomoLeft = POMO_SEC[m]; paintPomo(); }
+
+    private void pomoFinished() {
+        boolean wasFocus = pomoMode == 0;
+        pomoRun = false; pomoMode = wasFocus ? 1 : 0; pomoLeft = POMO_SEC[pomoMode];
+        buzz(); paintPomo();
+        toast(wasFocus ? "Fokus selesai" : "Istirahat selesai", wasFocus ? "Saatnya rehat sebentar" : "Siap fokus lagi?", "timer", 1f, RED, "check", 5000);
+    }
+
+    private void paintPomo() {
+        if (pomoTime == null) return;
+        int rem = pomoRemain();
+        String t = mmss(rem);
+        pomoTime.setText(t);
+        pomoSub.setText(pomoMode == 0 ? "Waktu fokus" : "Istirahat singkat");
+        pomoRing.set(Math.max(0f, Math.min(1f, rem / (float) POMO_SEC[pomoMode])), pomoMode == 0 ? RED : GREEN);
+        pomoPlayIcon.set(pomoRun ? "pause" : "play");
+        setChipOn(chipFocus, pomoMode == 0, 0x40FFFFFF, 0x1FFFFFFF);
+        setChipOn(chipRest, pomoMode == 1, 0x40FFFFFF, 0x1FFFFFFF);
+        if (miniTime != null) miniTime.setText(pomoRun ? t : "");
+    }
+
+    /* ================= Pengingat minum ================= */
+
+    private int waterGoal() { return sp().getInt("waterGoal", 1500); }
+
+    private void waterLoad() {
+        String d = dfDay.format(new Date());
+        if (d.equals(waterDay)) return;
+        waterDay = d; waterHours = new int[24];
+        SharedPreferences p = sp();
+        if (d.equals(p.getString("waterDay", ""))) {
+            String[] s = p.getString("waterLog", "").split(",");
+            for (int i = 0; i < 24 && i < s.length; i++) {
+                try { waterHours[i] = Integer.parseInt(s[i].trim()); } catch (Exception e) { /* kosong */ }
+            }
+        }
+    }
+
+    private void waterSave() {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 24; i++) { if (i > 0) b.append(','); b.append(waterHours[i]); }
+        sp().edit().putString("waterDay", waterDay).putString("waterLog", b.toString()).apply();
+    }
+
+    private int waterTotal() {
+        waterLoad();
+        int s = 0;
+        for (int v : waterHours) s += v;
+        return s;
+    }
+
+    private void waterAdd(int ml) {
+        waterLoad();
+        waterHours[Calendar.getInstance().get(Calendar.HOUR_OF_DAY)] += ml;
+        waterSave();
+        if (sp().getBoolean("waterOn", false)) scheduleWater();
+        paintWater();
+    }
+
+    private void scheduleWater() {
+        h.removeCallbacks(waterRem);
+        waterNext = System.currentTimeMillis() + WATER_EVERY;
+        h.postDelayed(waterRem, WATER_EVERY);
+    }
+
+    private void waterRemind() {
+        if (!sp().getBoolean("waterOn", false)) return;
+        int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY), tot = waterTotal(), goal = waterGoal();
+        if (hr >= 6 && hr < 22 && tot < goal) { /* tidak mengganggu malam hari / setelah target tercapai */
+            int pct = Math.min(100, tot * 100 / Math.max(1, goal));
+            buzz();
+            toast("Waktunya minum", "Hari ini " + pct + "% dari target", "drop", pct / 100f, BLUE, "drop", 4500);
+        }
+        scheduleWater();
+        paintWater();
+    }
+
+    private void buildWater() {
+        final int tl = Gravity.TOP | Gravity.LEFT, match = FrameLayout.LayoutParams.MATCH_PARENT;
+        SpannableString st = new SpannableString("Pengingat Minum");
+        st.setSpan(new ForegroundColorSpan(BLUE), 10, 15, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        title(pg3, st);
+        waterAmount = text(70, Color.WHITE); waterAmount.setTypeface(null, Typeface.BOLD); waterAmount.setGravity(Gravity.CENTER_VERTICAL);
+        pg3.addView(waterAmount, at(u(236), u(90), tl, u(66), u(56), 0));
+        waterTog = new Toggle();
+        pg3.addView(waterTog, at(u(76), u(44), tl, u(308), u(80), 0));
+        waterSub = text(22, MUTED); waterSub.setGravity(Gravity.CENTER_VERTICAL);
+        pg3.addView(waterSub, at(u(310), u(30), tl, u(66), u(152), 0));
+        waterBarTrack = new FrameLayout(ctx);
+        GradientDrawable bt = new GradientDrawable(); bt.setColor(0x29FFFFFF); bt.setCornerRadius(u(4));
+        waterBarTrack.setBackground(bt);
+        waterBarFill = new View(ctx);
+        GradientDrawable bf = new GradientDrawable(); bf.setColor(BLUE); bf.setCornerRadius(u(4));
+        waterBarFill.setBackground(bf);
+        waterBarTrack.addView(waterBarFill, new FrameLayout.LayoutParams(0, match));
+        pg3.addView(waterBarTrack, at(u(250), u(8), tl, u(66), u(192), 0));
+
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout drink = chip("drop", "Minum", 0x404DA3FF, 22, new Runnable() { @Override public void run() { waterAdd(WATER_GLASS); } });
+        LinearLayout set = chip("sliders", "Atur", 0x1FFFFFFF, 22, new Runnable() { @Override public void run() {
+            int[] goals = { 1000, 1500, 2000, 2500, 3000 };
+            int cur = waterGoal(), next = goals[0];
+            for (int i = 0; i < goals.length; i++) if (goals[i] == cur) { next = goals[(i + 1) % goals.length]; break; }
+            sp().edit().putInt("waterGoal", next).apply();
+            paintWater();
+        } });
+        row.addView(drink, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, u(56)));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, u(56)); sl.leftMargin = u(12);
+        row.addView(set, sl);
+        pg3.addView(row, at(u(300), u(60), tl, u(60), u(226), 0));
+
+        /* kanan: busur persen <-> grafik per jam (ketuk untuk berganti) */
+        FrameLayout wp = new FrameLayout(ctx);
+        gauge = new Gauge(); bars = new Bars();
+        wp.addView(gauge, new FrameLayout.LayoutParams(match, match));
+        wp.addView(bars, new FrameLayout.LayoutParams(match, match));
+        bars.setAlpha(0f);
+        wp.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            waterPanel = 1 - waterPanel;
+            gauge.animate().alpha(waterPanel == 0 ? 1f : 0f).setDuration(220).start();
+            bars.animate().alpha(waterPanel == 1 ? 1f : 0f).setDuration(220).start();
+            waterDots.set(waterPanel);
+        } });
+        pg3.addView(wp, at(u(250), u(190), tl, u(392), u(60), 0));
+        waterDots = new MiniDots(2);
+        pg3.addView(waterDots, at(u(44), u(14), tl, u(495), u(258), 0));
+        paintWater();
+    }
+
+    private void paintWater() {
+        if (waterAmount == null) return;
+        int tot = waterTotal(), goal = Math.max(1, waterGoal());
+        float f = Math.min(1f, tot / (float) goal);
+        int pct = Math.min(100, tot * 100 / goal);
+        String a = String.format(Locale.US, "%.1f", tot / 1000f), g = String.format(Locale.US, " / %.1f L", goal / 1000f);
+        SpannableString s = new SpannableString(a + g);
+        s.setSpan(new RelativeSizeSpan(.34f), a.length(), s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        s.setSpan(new ForegroundColorSpan(0xB3FFFFFF), a.length(), s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        waterAmount.setText(s);
+        boolean on = sp().getBoolean("waterOn", false);
+        waterSub.setText(pct + "% \u00B7 " + (on && waterNext > 0 ? "Berikutnya " + dfTime.format(new Date(waterNext)) : "Pengingat mati"));
+        waterTog.set(on);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) waterBarFill.getLayoutParams();
+        int nw = Math.round(u(250) * f);
+        if (lp.width != nw) { lp.width = nw; waterBarFill.setLayoutParams(lp); }
+        gauge.set(f);
+        bars.invalidate();
+    }
+
+    /** Saklar pengingat. */
+    private final class Toggle extends View {
+        private boolean on;
+        private float pos;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rc = new RectF();
+        Toggle() {
+            super(ctx);
+            setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                boolean n = !sp().getBoolean("waterOn", false);
+                sp().edit().putBoolean("waterOn", n).apply();
+                if (n) scheduleWater(); else { h.removeCallbacks(waterRem); waterNext = 0; }
+                paintWater();
+            } });
+            pressFx(this);
+        }
+        void set(boolean v) { if (v != on) { on = v; invalidate(); } }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), hg = getHeight(), tgt = on ? 1f : 0f;
+            pos += (tgt - pos) * .3f;
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(on ? 0xFF2F7BFF : 0x38FFFFFF);
+            rc.set(0, 0, w, hg); c.drawRoundRect(rc, hg / 2f, hg / 2f, p);
+            p.setColor(Color.WHITE);
+            c.drawCircle(hg / 2f + pos * (w - hg), hg / 2f, hg / 2f - u(5), p);
+            if (Math.abs(tgt - pos) > .01f) postInvalidateOnAnimation(); else pos = tgt;
+        }
+    }
+
+    /** Busur persen target minum hari ini. */
+    private final class Gauge extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rc = new RectF();
+        private final Path drop = new Path();
+        private float f, shown;
+        Gauge() { super(ctx); }
+        void set(float v) { f = v; invalidate(); }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), hg = getHeight(), sw = u(14), r = Math.min(w, hg) / 2f - sw, cx = w / 2f, cy = hg / 2f;
+            if (r <= 0) return;
+            shown += (f - shown) * .18f;
+            if (Math.abs(f - shown) < .002f) shown = f; else postInvalidateOnAnimation();
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(sw);
+            rc.set(cx - r, cy - r, cx + r, cy + r);
+            p.setColor(0x2EFFFFFF); c.drawArc(rc, 135, 270, false, p);
+            if (shown > .004f) { p.setColor(BLUE); c.drawArc(rc, 135, 270 * shown, false, p); }
+            tp.setTypeface(Typeface.DEFAULT_BOLD); tp.setColor(Color.WHITE); tp.setTextAlign(Paint.Align.CENTER);
+            tp.setTextSize(u(66));
+            c.drawText(String.valueOf(Math.min(100, (int) (shown * 100 + .5f))), cx, cy + u(14), tp);
+            tp.setTextSize(u(25)); tp.setColor(0xB3FFFFFF);
+            c.drawText("%", cx + u(10), cy + u(52), tp);
+            /* tetes air kecil di kiri tanda persen */
+            float dx = cx - u(12), dy = cy + u(38), s = u(8);
+            drop.reset(); drop.moveTo(dx, dy - s * 1.3f);
+            drop.cubicTo(dx, dy - s * 1.3f, dx - s, dy - s * .1f, dx - s, dy + s * .35f);
+            drop.cubicTo(dx - s, dy + s, dx - s * .5f, dy + s * 1.25f, dx, dy + s * 1.25f);
+            drop.cubicTo(dx + s * .5f, dy + s * 1.25f, dx + s, dy + s, dx + s, dy + s * .35f);
+            drop.cubicTo(dx + s, dy - s * .1f, dx, dy - s * 1.3f, dx, dy - s * 1.3f);
+            p.setStyle(Paint.Style.FILL); p.setColor(BLUE); c.drawPath(drop, p);
+        }
+    }
+
+    /** Grafik batang jumlah minum per jam. */
+    private final class Bars extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rc = new RectF();
+        Bars() { super(ctx); }
+        @Override protected void onDraw(Canvas c) {
+            waterLoad();
+            float w = getWidth(), hg = getHeight(), left = u(4), right = w - u(62), top = u(16), bottom = hg - u(40);
+            if (right <= left || bottom <= top) return;
+            int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY), first = Math.max(0, Math.min(hr - 5, 16)), mx = 300;
+            for (int v : waterHours) mx = Math.max(mx, v);
+            int scale = ((mx + 299) / 300) * 300;
+            tp.setTextSize(u(18)); tp.setColor(0x80FFFFFF);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1.5f))); p.setColor(0x1AFFFFFF);
+            for (int i = 0; i < 3; i++) {
+                float y = bottom - (bottom - top) * i / 2f;
+                c.drawLine(left, y, right, y, p);
+                tp.setTextAlign(Paint.Align.LEFT);
+                c.drawText(i == 0 ? "0 ml" : String.valueOf(scale * i / 2), right + u(8), y + u(6), tp);
+            }
+            float slot = (right - left) / 8f, bw = slot * .44f;
+            p.setStyle(Paint.Style.FILL);
+            tp.setTextAlign(Paint.Align.CENTER);
+            for (int i = 0; i < 8; i++) {
+                int hour = first + i;
+                if (hour > 23) break;
+                float cx = left + slot * (i + .5f), val = waterHours[hour];
+                if (val > 0) {
+                    float bh = (bottom - top) * Math.min(1f, val / (float) scale);
+                    p.setColor(hour == hr ? BLUE : 0xB32F7BFF);
+                    rc.set(cx - bw / 2f, bottom - bh, cx + bw / 2f, bottom);
+                    c.drawRoundRect(rc, bw / 2f, bw / 2f, p);
+                }
+                if (i % 2 == 0 || hour == hr) c.drawText(String.valueOf(hour), cx, bottom + u(26), tp);
+            }
+        }
+    }
+
+    /** Titik penanda panel (busur / grafik). */
+    private final class MiniDots extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int n;
+        private int cur;
+        MiniDots(int count) { super(ctx); n = count; }
+        void set(int i) { cur = i; invalidate(); }
+        @Override protected void onDraw(Canvas c) {
+            float d = u(8), gap = u(10), x = (getWidth() - (n * d + (n - 1) * gap)) / 2f + d / 2f, cy = getHeight() / 2f;
+            for (int i = 0; i < n; i++) {
+                p.setColor(Color.WHITE); p.setAlpha(i == cur ? 235 : 80);
+                c.drawCircle(x, cy, i == cur ? d / 2f : d / 2.6f, p);
+                x += d + gap;
+            }
+        }
+    }
+
+    /* ================= Rak file ================= */
+
+    private void buildShelf() {
+        final int tl = Gravity.TOP | Gravity.LEFT;
+        title(pg4, "Rak File");
+        shelfView = new ShelfView();
+        pg4.addView(shelfView, at(u(560), u(196), tl, u(66), u(66), 0));
+        shelfEmpty = new LinearLayout(ctx);
+        shelfEmpty.setOrientation(LinearLayout.VERTICAL); shelfEmpty.setGravity(Gravity.CENTER);
+        shelfEmpty.addView(new Icon("tray", 60), new LinearLayout.LayoutParams(u(76), u(76)));
+        TextView a = text(28, Color.WHITE); a.setTypeface(null, Typeface.BOLD); a.setGravity(Gravity.CENTER); a.setText("Taruh file di sini");
+        shelfEmpty.addView(a, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, u(40)));
+        TextView b = text(21, MUTED); b.setGravity(Gravity.CENTER); b.setText("Ketuk untuk memilih file \u00B7 tahan untuk menyeret");
+        shelfEmpty.addView(b, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, u(30)));
+        pg4.addView(shelfEmpty, at(u(560), u(196), tl, u(66), u(66), 0));
+        shelfPaint();
+    }
+
+    private void shelfLoad() {
+        shelf.clear();
+        try {
+            JSONArray a = new JSONArray(sp().getString("shelf", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                shelf.add(new String[] { o.optString("u"), o.optString("n"), o.optString("m") });
+            }
+        } catch (Exception e) { /* rak kosong */ }
+    }
+
+    private void shelfSave() {
+        try {
+            JSONArray a = new JSONArray();
+            for (String[] it : shelf) a.put(new JSONObject().put("u", it[0]).put("n", it[1]).put("m", it[2]));
+            sp().edit().putString("shelf", a.toString()).apply();
+        } catch (Exception e) { /* abaikan */ }
+    }
+
+    private void shelfPaint() {
+        if (shelfView == null) return;
+        shelfEmpty.setVisibility(shelf.isEmpty() ? View.VISIBLE : View.GONE);
+        shelfView.invalidate();
+    }
+
+    /** Dipanggil ShelfPickActivity setelah pengguna memilih file. */
+    void shelfAdd(final List<Uri> list) {
+        h.post(new Runnable() { @Override public void run() {
+            boolean any = false;
+            for (Uri u : list) {
+                String us = u.toString();
+                boolean dup = false;
+                for (String[] it : shelf) if (it[0].equals(us)) { dup = true; break; }
+                if (dup) continue;
+                if (shelf.size() >= 30) { Toast.makeText(ctx, "Rak penuh (maks. 30 file)", Toast.LENGTH_SHORT).show(); break; }
+                String name = null, mime = null;
+                try {
+                    mime = ctx.getContentResolver().getType(u);
+                    Cursor c = ctx.getContentResolver().query(u, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null);
+                    if (c != null) { try { if (c.moveToFirst()) name = c.getString(0); } finally { c.close(); } }
+                } catch (Exception e) { /* pakai nama cadangan */ }
+                if (name == null || name.isEmpty()) name = u.getLastPathSegment() == null ? "File" : u.getLastPathSegment();
+                shelf.add(new String[] { us, name, mime == null ? "" : mime });
+                any = true;
+            }
+            if (!any) return;
+            shelfSave(); shelfPaint();
+            /* buka kembali kartu langsung di halaman Rak */
+            if (enabled(ctx) && canDraw(ctx)) {
+                try {
+                    if (stage == null) build();
+                    setMode(CARD);
+                    page = PG_SHELF; spg.x = spg.to = PG_SHELF; spg.v = 0;
+                    kick();
+                } catch (Exception e) { /* abaikan */ }
+            }
+        } });
+    }
+
+    private void pickFiles() {
+        try {
+            Intent i = new Intent(ctx, ShelfPickActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+            setMode(PILL);
+        } catch (Exception e) {
+            Toast.makeText(ctx, "Tidak bisa membuka pemilih file", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void shelfOpen(String[] it) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(Uri.parse(it[0]), it[2] == null || it[2].isEmpty() ? "*/*" : it[2]);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            ctx.startActivity(i);
+            setMode(PILL);
+        } catch (Exception e) {
+            Toast.makeText(ctx, "Tidak ada aplikasi untuk membuka file ini", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Rak: kotak putus-putus; berisi ubin file yang bisa digulir. Ketuk = buka, tahan = seret keluar, silang = hapus dari rak. */
+    private final class ShelfView extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rc = new RectF();
+        private float scroll, x0, y0, sx0;
+        private boolean down, drag, longDone;
+        private int hit = -2; /* -1 = ubin tambah, >= 0 = file, -2 = kosong */
+        private final Runnable lp = new Runnable() { @Override public void run() {
+            if (down && !drag && hit >= 0 && hit < shelf.size()) { longDone = true; beginDrag(hit); }
+        } };
+
+        ShelfView() { super(ctx); }
+
+        private float tileW() { return u(124); }
+        private float tileH() { return u(136); }
+        private float gap() { return u(14); }
+        private float pad() { return u(24); }
+        private float tileTop() { return (getHeight() - tileH()) / 2f; }
+        private float tileX(int i) { return pad() + (i + 1) * (tileW() + gap()) - scroll; }
+        private float maxScroll() { return Math.max(0f, pad() * 2 + (shelf.size() + 1) * tileW() + shelf.size() * gap() - getWidth()); }
+
+        private int hitAt(float x, float y) {
+            if (shelf.isEmpty()) return -1;
+            float ty = tileTop();
+            if (y < ty || y > ty + tileH()) return -2;
+            for (int i = -1; i < shelf.size(); i++) { float tx = tileX(i); if (x >= tx && x <= tx + tileW()) return i; }
+            return -2;
+        }
+
+        private boolean onClose(int i, float x, float y) {
+            return Math.hypot(x - (tileX(i) + tileW() - u(16)), y - (tileTop() + u(16))) < u(26);
+        }
+
+        private String ext(String n) {
+            int d = n.lastIndexOf('.');
+            String e = d >= 0 && d < n.length() - 1 ? n.substring(d + 1) : "FILE";
+            return (e.length() > 4 ? e.substring(0, 4) : e).toUpperCase(Locale.ROOT);
+        }
+
+        private void drawTile(Canvas c, int i, float x, float y, boolean shadow) {
+            float tw = tileW(), th = tileH();
+            p.setStyle(Paint.Style.FILL); p.setColor(shadow ? 0xE62A2D31 : 0x1FFFFFFF);
+            rc.set(x, y, x + tw, y + th); c.drawRoundRect(rc, u(22), u(22), p);
+            tp.setTextAlign(Paint.Align.CENTER);
+            if (i < 0) {
+                p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(u(4)); p.setColor(0xCCFFFFFF);
+                float cx = x + tw / 2f, cy = y + th / 2f - u(10), r = u(17);
+                c.drawLine(cx - r, cy, cx + r, cy, p); c.drawLine(cx, cy - r, cx, cy + r, p);
+                tp.setTypeface(Typeface.DEFAULT); tp.setTextSize(u(20)); tp.setColor(0x99FFFFFF);
+                c.drawText("Tambah", cx, y + th - u(24), tp);
+                return;
+            }
+            String[] it = shelf.get(i);
+            float bw = u(66), bh = u(54), bx = x + (tw - bw) / 2f, by = y + u(26);
+            p.setStyle(Paint.Style.FILL); p.setColor(0x404DA3FF);
+            rc.set(bx, by, bx + bw, by + bh); c.drawRoundRect(rc, u(14), u(14), p);
+            tp.setTypeface(Typeface.DEFAULT_BOLD); tp.setTextSize(u(22)); tp.setColor(0xFFBBDDFF);
+            c.drawText(ext(it[1]), bx + bw / 2f, by + bh / 2f + u(8), tp);
+            tp.setTypeface(Typeface.DEFAULT); tp.setTextSize(u(20)); tp.setColor(Color.WHITE);
+            c.drawText(TextUtils.ellipsize(it[1], tp, tw - u(20), TextUtils.TruncateAt.MIDDLE).toString(), x + tw / 2f, y + th - u(26), tp);
+            if (!shadow) {
+                float cx = x + tw - u(16), cy = y + u(16), r = u(11);
+                p.setStyle(Paint.Style.FILL); p.setColor(0x66000000); c.drawCircle(cx, cy, u(14), p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(u(2.4f)); p.setColor(0xE6FFFFFF);
+                c.drawLine(cx - r / 2f, cy - r / 2f, cx + r / 2f, cy + r / 2f, p); c.drawLine(cx + r / 2f, cy - r / 2f, cx - r / 2f, cy + r / 2f, p);
+            }
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), hg = getHeight();
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(2)); p.setColor(0x47FFFFFF);
+            p.setPathEffect(new DashPathEffect(new float[] { u(9), u(9) }, 0));
+            rc.set(u(1), u(1), w - u(1), hg - u(1)); c.drawRoundRect(rc, u(30), u(30), p);
+            p.setPathEffect(null);
+            if (shelf.isEmpty()) return;
+            scroll = Math.max(0f, Math.min(maxScroll(), scroll));
+            c.save(); c.clipRect(u(6), 0, w - u(6), hg);
+            float ty = tileTop();
+            for (int i = -1; i < shelf.size(); i++) {
+                float tx = tileX(i);
+                if (tx + tileW() < 0 || tx > w) continue;
+                drawTile(c, i, tx, ty, false);
+            }
+            c.restore();
+        }
+
+        private void beginDrag(int i) {
+            if (Build.VERSION.SDK_INT < 24 || i < 0 || i >= shelf.size()) return;
+            try {
+                String[] it = shelf.get(i);
+                String mime = it[2] == null || it[2].isEmpty() ? "*/*" : it[2];
+                ClipData cd = new ClipData(it[1], new String[] { mime }, new ClipData.Item(Uri.parse(it[0])));
+                final int idx = i;
+                final float tw = tileW(), th = tileH();
+                View.DragShadowBuilder sb = new View.DragShadowBuilder(this) {
+                    @Override public void onProvideShadowMetrics(android.graphics.Point size, android.graphics.Point touch) {
+                        size.set((int) tw, (int) th); touch.set((int) tw / 2, (int) th / 2);
+                    }
+                    @Override public void onDrawShadow(Canvas c) { drawTile(c, idx, 0, 0, true); }
+                };
+                if (startDragAndDrop(cd, sb, null, View.DRAG_FLAG_GLOBAL | View.DRAG_FLAG_GLOBAL_URI_READ)) setMode(PILL); /* kartu mengecil agar tujuan seret terlihat */
+            } catch (Exception e) { /* seret tidak tersedia */ }
+        }
+
+        private void tap(float x, float y) {
+            int i = hitAt(x, y);
+            if (shelf.isEmpty() || i == -1) { pickFiles(); return; }
+            if (i < 0 || i >= shelf.size()) return;
+            if (onClose(i, x, y)) {
+                shelf.remove(i); shelfSave(); shelfPaint();
+            } else shelfOpen(shelf.get(i));
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    down = true; drag = false; longDone = false; x0 = e.getX(); y0 = e.getY(); sx0 = scroll;
+                    hit = hitAt(x0, y0);
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                    h.removeCallbacks(collapse);
+                    if (hit >= 0) h.postDelayed(lp, 480);
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = e.getX() - x0, dy = e.getY() - y0;
+                    int sl = ViewConfiguration.get(ctx).getScaledTouchSlop();
+                    if (!drag && !longDone) {
+                        if (Math.abs(dx) > sl && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                            h.removeCallbacks(lp);
+                            if (maxScroll() > 0) drag = true;
+                            else { getParent().requestDisallowInterceptTouchEvent(false); return true; } /* ganti halaman */
+                        } else if (Math.abs(dy) > sl * 2) {
+                            h.removeCallbacks(lp);
+                            getParent().requestDisallowInterceptTouchEvent(false); return true; /* geser atas = tutup kartu */
+                        }
+                    }
+                    if (drag) { scroll = Math.max(0f, Math.min(maxScroll(), sx0 - dx)); invalidate(); }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                    h.removeCallbacks(lp);
+                    if (down && !drag && !longDone) tap(e.getX(), e.getY());
+                    down = false; drag = false; armCollapse();
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    h.removeCallbacks(lp);
+                    down = false; drag = false;
+                    return true;
+                default:
+                    return super.onTouchEvent(e);
+            }
+        }
+    }
+
+    /* ================= Daftar tugas ================= */
+
+    private void todoLoad() {
+        todoT.clear(); todoD.clear();
+        try {
+            JSONArray a = new JSONArray(sp().getString("todo", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                todoT.add(o.optString("t")); todoD.add(o.optBoolean("d", false));
+            }
+        } catch (Exception e) { /* daftar kosong */ }
+    }
+
+    private void todoSave() {
+        try {
+            JSONArray a = new JSONArray();
+            for (int i = 0; i < todoT.size(); i++) a.put(new JSONObject().put("t", todoT.get(i)).put("d", todoD.get(i)));
+            sp().edit().putString("todo", a.toString()).apply();
+        } catch (Exception e) { /* abaikan */ }
+    }
+
+    private void todoPaint() {
+        if (todoView == null) return;
+        int done = 0;
+        for (Boolean b : todoD) if (b) done++;
+        String a = String.valueOf(done), s = "/" + todoT.size();
+        SpannableString sp = new SpannableString(a + s);
+        sp.setSpan(new RelativeSizeSpan(.52f), a.length(), sp.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sp.setSpan(new ForegroundColorSpan(0x99FFFFFF), a.length(), sp.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        todoCount.setText(sp);
+        setChipOn(todoChipEdit, todoEdit, 0x40FFFFFF, 0x1FFFFFFF);
+        todoView.invalidate();
+    }
+
+    private void buildTodo() {
+        final int tl = Gravity.TOP | Gravity.LEFT;
+        title(pg5, "Daftar Tugas");
+        todoCount = text(84, Color.WHITE); todoCount.setTypeface(null, Typeface.BOLD); todoCount.setGravity(Gravity.CENTER_VERTICAL);
+        pg5.addView(todoCount, at(u(240), u(100), tl, u(66), u(56), 0));
+        TextView lbl = text(23, MUTED); lbl.setGravity(Gravity.CENTER_VERTICAL); lbl.setText("tugas selesai");
+        pg5.addView(lbl, at(u(240), u(32), tl, u(70), u(158), 0));
+
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout add = chip("plus", "Tambah", 0x4030D158, 21, new Runnable() { @Override public void run() {
+            todoEdit = false; beginInput(-1, "");
+        } });
+        todoChipEdit = chip("pencil", "Edit", 0x1FFFFFFF, 21, new Runnable() { @Override public void run() {
+            if (todoT.isEmpty()) return;
+            todoEdit = !todoEdit; todoPaint();
+        } });
+        row.addView(add, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, u(52)));
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, u(52)); el.leftMargin = u(10);
+        row.addView(todoChipEdit, el);
+        pg5.addView(row, at(u(262), u(52), tl, u(58), u(228), 0));
+
+        todoView = new TodoView();
+        pg5.addView(todoView, at(u(338), u(152), tl, u(326), u(58), 0));
+
+        /* kotak isian: muncul saat Tambah / mengubah tugas */
+        todoRow = new FrameLayout(ctx);
+        todoInput = new EditText(ctx);
+        todoInput.setTextColor(Color.WHITE); todoInput.setHintTextColor(0x66FFFFFF); todoInput.setHint("Tulis tugas...");
+        todoInput.setTextSize(TypedValue.COMPLEX_UNIT_PX, u(24));
+        todoInput.setSingleLine(true);
+        todoInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        todoInput.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        todoInput.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(60) });
+        todoInput.setPadding(u(20), 0, u(20), 0);
+        GradientDrawable ibg = new GradientDrawable(); ibg.setColor(0x2EFFFFFF); ibg.setCornerRadius(u(30));
+        todoInput.setBackground(ibg);
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                GradientDrawable cur = new GradientDrawable(); cur.setColor(Color.WHITE); cur.setSize(Math.max(2, dp(2)), u(30));
+                todoInput.setTextCursorDrawable(cur);
+            } catch (Exception e) { /* kursor bawaan */ }
+        }
+        todoInput.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override public boolean onEditorAction(TextView v, int actionId, KeyEvent ev) { commitInput(); return true; }
+        });
+        todoRow.addView(todoInput, new FrameLayout.LayoutParams(u(268), u(62), Gravity.TOP | Gravity.LEFT));
+        Icon ok = button("check", 34, "Simpan tugas", new Runnable() { @Override public void run() { commitInput(); } });
+        GradientDrawable okbg = new GradientDrawable(); okbg.setShape(GradientDrawable.OVAL); okbg.setColor(0x6630D158);
+        ok.setBackground(okbg);
+        todoRow.addView(ok, new FrameLayout.LayoutParams(u(62), u(62), Gravity.TOP | Gravity.RIGHT));
+        pg5.addView(todoRow, at(u(338), u(62), tl, u(326), u(220), 0));
+        todoRow.setVisibility(View.GONE);
+        todoPaint();
+    }
+
+    private void beginInput(int idx, String prefill) {
+        if (todoInput == null) return;
+        todoIdx = idx;
+        todoInput.setText(prefill); todoInput.setSelection(todoInput.getText().length());
+        todoRow.setVisibility(View.VISIBLE);
+        inputOn = true;
+        h.removeCallbacks(collapse);
+        focusable(true);
+        h.postDelayed(new Runnable() { @Override public void run() {
+            if (!inputOn) return;
+            todoInput.requestFocus();
+            InputMethodManager im = (InputMethodManager) ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (im != null) im.showSoftInput(todoInput, InputMethodManager.SHOW_IMPLICIT);
+        } }, 160);
+    }
+
+    private void commitInput() {
+        String s = todoInput.getText().toString().trim();
+        boolean added = false;
+        if (!s.isEmpty()) {
+            if (todoIdx >= 0 && todoIdx < todoT.size()) todoT.set(todoIdx, s);
+            else { todoT.add(s); todoD.add(Boolean.FALSE); added = true; }
+            todoSave();
+        }
+        endInput();
+        todoPaint();
+        if (added) todoView.scrollToEnd();
+    }
+
+    private void endInput() {
+        if (!inputOn) return;
+        inputOn = false;
+        try {
+            InputMethodManager im = (InputMethodManager) ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (im != null && todoInput != null) im.hideSoftInputFromWindow(todoInput.getWindowToken(), 0);
+        } catch (Exception e) { /* abaikan */ }
+        if (todoRow != null) todoRow.setVisibility(View.GONE);
+        if (todoInput != null) todoInput.clearFocus();
+        focusable(false);
+    }
+
+    /** Jendela overlay biasanya tidak bisa fokus (tidak mencuri tombol dari aplikasi lain); hanya dibuat fokus saat mengetik. */
+    private void focusable(boolean on) {
+        if (stage == null || stage.getParent() == null) return;
+        try {
+            WindowManager.LayoutParams lp = (WindowManager.LayoutParams) stage.getLayoutParams();
+            int f = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+            int nf = on ? (lp.flags & ~f) : (lp.flags | f);
+            if (on) lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
+            if (nf != lp.flags || on) { lp.flags = nf; wm.updateViewLayout(stage, lp); }
+        } catch (Exception e) { /* abaikan */ }
+    }
+
+    /** Daftar tugas: ketuk = centang, mode Edit: ketuk teks = ubah, silang = hapus. Bisa digulir. */
+    private final class TodoView extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rc = new RectF();
+        private float scroll, grab, x0, y0;
+        private boolean drag, down;
+
+        TodoView() { super(ctx); tp.setTextSize(u(25)); }
+
+        private float rowH() { return u(52); }
+        private float maxScroll() { return Math.max(0f, todoT.size() * rowH() - getHeight()); }
+        void scrollToEnd() { scroll = maxScroll(); invalidate(); }
+
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), hg = getHeight(), rh = rowH();
+            int n = todoT.size();
+            if (n == 0) {
+                tp.setTextAlign(Paint.Align.CENTER); tp.setTypeface(Typeface.DEFAULT); tp.setColor(0x80FFFFFF); tp.setStrikeThruText(false);
+                c.drawText("Belum ada tugas", w / 2f, hg / 2f - u(4), tp);
+                tp.setTextSize(u(20)); tp.setColor(0x59FFFFFF);
+                c.drawText("Ketuk Tambah untuk mulai", w / 2f, hg / 2f + u(28), tp);
+                tp.setTextSize(u(25));
+                return;
+            }
+            scroll = Math.max(0f, Math.min(maxScroll(), scroll));
+            tp.setTextAlign(Paint.Align.LEFT);
+            for (int i = 0; i < n; i++) {
+                float y = i * rh - scroll;
+                if (y > hg || y + rh < 0) continue;
+                boolean dn = todoD.get(i);
+                p.setStyle(Paint.Style.FILL); p.setColor(dn ? 0x2430D158 : 0x14FFFFFF);
+                rc.set(0, y + u(3), w, y + rh - u(3)); c.drawRoundRect(rc, u(18), u(18), p);
+                float cx = u(26), cy = y + rh / 2f, r = u(13);
+                if (dn) {
+                    p.setColor(GREEN); c.drawCircle(cx, cy, r, p);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setStrokeWidth(u(2.6f)); p.setColor(Color.BLACK);
+                    c.drawLine(cx - r * .42f, cy + r * .02f, cx - r * .1f, cy + r * .36f, p); c.drawLine(cx - r * .1f, cy + r * .36f, cx + r * .46f, cy - r * .32f, p);
+                } else {
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(2.4f)); p.setColor(0x99FFFFFF); c.drawCircle(cx, cy, r, p);
+                }
+                float right = w - u(14) - (todoEdit ? u(44) : 0);
+                tp.setTypeface(Typeface.DEFAULT_BOLD); tp.setColor(dn ? 0x88FFFFFF : Color.WHITE); tp.setStrikeThruText(dn);
+                String t = TextUtils.ellipsize(todoT.get(i), tp, right - u(58), TextUtils.TruncateAt.END).toString();
+                c.drawText(t, u(58), cy + u(9), tp);
+                tp.setStrikeThruText(false);
+                if (todoEdit) {
+                    float ex = w - u(30), er = u(13);
+                    p.setStyle(Paint.Style.FILL); p.setColor(0x38FF453A); c.drawCircle(ex, cy, u(18), p);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(u(2.6f)); p.setColor(RED);
+                    c.drawLine(ex - er / 2f, cy - er / 2f, ex + er / 2f, cy + er / 2f, p); c.drawLine(ex + er / 2f, cy - er / 2f, ex - er / 2f, cy + er / 2f, p);
+                }
+            }
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    down = true; drag = false; x0 = e.getX(); y0 = e.getY(); grab = scroll;
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                    h.removeCallbacks(collapse);
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = e.getX() - x0, dy = e.getY() - y0;
+                    int sl = ViewConfiguration.get(ctx).getScaledTouchSlop();
+                    if (!drag) {
+                        if (Math.abs(dx) > sl * 2 && Math.abs(dx) > Math.abs(dy) * 1.4f) { getParent().requestDisallowInterceptTouchEvent(false); return true; } /* ganti halaman */
+                        if (Math.abs(dy) > sl) {
+                            if (maxScroll() > 0) drag = true;
+                            else { getParent().requestDisallowInterceptTouchEvent(false); return true; } /* geser atas = tutup kartu */
+                        }
+                    }
+                    if (drag) { scroll = Math.max(0f, Math.min(maxScroll(), grab - dy)); invalidate(); }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP: {
+                    if (down && !drag) {
+                        int row = (int) ((e.getY() + scroll) / rowH());
+                        if (row >= 0 && row < todoT.size()) {
+                            if (todoEdit) {
+                                if (e.getX() > getWidth() - u(56)) { todoT.remove(row); todoD.remove(row); todoSave(); if (todoT.isEmpty()) todoEdit = false; todoPaint(); }
+                                else beginInput(row, todoT.get(row));
+                            } else { todoD.set(row, !todoD.get(row)); todoSave(); todoPaint(); }
+                        }
+                    }
+                    down = false; drag = false; armCollapse();
+                    return true;
+                }
+                case MotionEvent.ACTION_CANCEL:
+                    down = false; drag = false;
+                    return true;
+                default:
+                    return super.onTouchEvent(e);
+            }
+        }
     }
 
     /* ---------- komponen tambahan ---------- */
@@ -967,7 +2031,7 @@ public class IslandOverlay {
         }
     }
 
-    /** Cincin progres melingkar (dipakai untuk baterai): jalur redup + busur berwarna. */
+    /** Cincin progres melingkar (Pomodoro, popup headset / minum): jalur redup + busur berwarna. */
     private final class Ring extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rc = new RectF();
@@ -995,7 +2059,7 @@ public class IslandOverlay {
         private final RectF rc = new RectF();
         Dots() { super(ctx); }
         @Override protected void onDraw(Canvas c) {
-            int n = 3;
+            int n = PAGES;
             float dot = u(7), wide = u(22), gap = u(9), total = (n - 1) * (dot + gap) + wide, x = (getWidth() - total) / 2f, cy = getHeight() / 2f;
             for (int i = 0; i < n; i++) {
                 float k = 1f - Math.min(1f, Math.abs(i - spg.x));
