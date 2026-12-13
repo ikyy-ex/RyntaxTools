@@ -160,7 +160,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 .reply span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reply b{display:block;color:#fff;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
 .reply small{display:block;font-size:12px;color:#a7abb0;overflow:hidden;text-overflow:ellipsis}
-.bub{transition:transform .12s ease,filter .12s ease;cursor:pointer}.bub:active{transform:scale(.97);filter:brightness(.88)}
+.bub{touch-action:pan-y}.mb{position:relative}
+.swi{position:absolute;left:-40px;top:50%;width:30px;height:30px;border-radius:50%;background:#3a3f45;color:#e8eaed;display:grid;place-items:center;opacity:0;pointer-events:none;transform:translateY(-50%) scale(.6)}.swi.ok{background:#e8eaed;color:#111}
 .who[data-copy-user]{cursor:pointer;width:fit-content}
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input:not([readonly]):not([disabled]){-webkit-user-select:text;user-select:text}
 .bar{display:flex;gap:8px;margin:6px 10px;padding:5px 6px 5px 16px;background:#1c1f23;border:1px solid #3a3f45;border-radius:99px;align-items:center}
@@ -880,11 +881,36 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     /* jangan sampai tombol (mis. spasi saat mengetik) ditangkap pintasan Ryntax Music */
     ['keydown', 'keyup'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') { const d = app.querySelector('.sbd-back') || app.querySelector('.gcm-back'); if (d) d.remove(); else if (app.querySelector('.veil')) closeSheet(); else close(); } e.stopPropagation(); }));
     app.addEventListener('click', onClick); app.addEventListener('submit', onSubmit);
-    /* ketuk pesan = balas (seperti video): bar "Membalas @username" muncul di atas kolom ketik */
-    app.addEventListener('click', e => {
-      const b = e.target.closest('.bub'); if (!b || b.closest('.gcm-back') || !room || Date.now() - lpAt < 700) return;
-      const m = messages.find(x => x.id === +b.dataset.v); if (m) showReply(m);
+    /* geser pesan ke kanan = balas: bar "Membalas @username" muncul di atas kolom ketik */
+    let sw = null;
+    const swEnd = (fire) => {
+      if (!sw) return; const x = sw; sw = null; if (!x.on) return;
+      lpAt = Date.now(); x.mb.style.transition = 'transform .22s cubic-bezier(.2,.9,.3,1.1)'; x.mb.style.transform = '';
+      x.ic.style.transition = 'opacity .2s'; x.ic.style.opacity = '0'; setTimeout(() => x.ic.remove(), 240);
+      if (fire) { const m = messages.find(v => v.id === +x.b.dataset.v); if (m) showReply(m); }
+    };
+    app.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.bub'); if (!b || b.closest('.gcm-back') || e.button > 0 || !room) return;
+      sw = { b, mb: b.closest('.mb'), x: e.clientX, y: e.clientY, id: e.pointerId, on: false, hit: false, d: 0 };
     });
+    app.addEventListener('pointermove', e => {
+      if (!sw || e.pointerId !== sw.id) return;
+      const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+      if (!sw.on) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }
+        if (!(dx > 12 && dx > Math.abs(dy) * 1.3) || !sw.mb) return;
+        sw.on = true; lpCancel(); sw.mb.style.transition = 'none';
+        sw.ic = document.createElement('span'); sw.ic.className = 'swi'; sw.ic.innerHTML = svg('reply', 17); sw.mb.appendChild(sw.ic);
+        try { sw.b.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ }
+      }
+      const d = Math.max(0, Math.min(72, dx * .75)); sw.d = d;
+      sw.mb.style.transform = 'translateX(' + d + 'px)';
+      const pr = Math.min(1, d / 56); sw.ic.style.opacity = pr; sw.ic.style.transform = 'translateY(-50%) scale(' + (.6 + .4 * pr) + ')';
+      if (d >= 56 && !sw.hit) { sw.hit = true; try { navigator.vibrate && navigator.vibrate(14); } catch (x) { /* abaikan */ } sw.ic.classList.add('ok'); }
+      else if (d < 56 && sw.hit) { sw.hit = false; sw.ic.classList.remove('ok'); }
+    });
+    app.addEventListener('pointerup', () => swEnd(sw && sw.hit));
+    app.addEventListener('pointercancel', () => swEnd(false));
     const lpCancel = () => { clearTimeout(lpT); lpT = 0; };
     app.addEventListener('pointerdown', e => { const b = e.target.closest('.bub'); if (!b || e.button > 0 || b.closest('.gcm-back')) return; lpPt = { x: e.clientX, y: e.clientY }; lpCancel(); lpT = setTimeout(() => { lpT = 0; msgMenu(b); }, 450); });
     app.addEventListener('pointermove', e => { if (lpT && lpPt && Math.hypot(e.clientX - lpPt.x, e.clientY - lpPt.y) > 10) lpCancel(); });
