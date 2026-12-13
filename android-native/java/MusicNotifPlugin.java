@@ -4,6 +4,11 @@ import android.content.Intent;
 
 import androidx.core.content.ContextCompat;
 
+import org.json.JSONObject;
+
+import java.util.Arrays;
+
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -74,6 +79,37 @@ public class MusicNotifPlugin extends Plugin {
         call.resolve();
     }
 
+    /**
+     * Lirik lagu yang sedang diputar untuk Dynamic Island luar aplikasi.
+     * lines = [{t: detik, x: teks}] (tersinkron) atau plain = teks biasa; status: ok | loading | none | off | err | disabled.
+     * Baris aktif dihitung native dari posisi lagu, jadi tidak perlu dikirim ulang tiap baris.
+     */
+    @PluginMethod
+    public void islandLyrics(PluginCall call) {
+        try {
+            String status = call.getString("status", "none");
+            Boolean sy = call.getBoolean("synced", false);
+            JSArray arr = call.getArray("lines");
+            int n = arr == null ? 0 : arr.length(), k = 0;
+            long[] ts = new long[n];
+            String[] xs = new String[n];
+            for (int i = 0; i < n; i++) {
+                try {
+                    JSONObject o = arr.getJSONObject(i);
+                    ts[k] = Math.round(o.optDouble("t", 0) * 1000);
+                    xs[k] = o.optString("x", "");
+                    k++;
+                } catch (Exception skip) { /* baris rusak dilewati */ }
+            }
+            if (k != n) { ts = Arrays.copyOf(ts, k); xs = Arrays.copyOf(xs, k); }
+            IslandOverlay.get(getContext()).setLyrics(call.getString("title", ""), call.getString("artist", ""), status,
+                    sy != null && sy, ts, xs, call.getString("plain", ""));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Gagal mengirim lirik: " + e.getMessage());
+        }
+    }
+
     @PluginMethod
     public void islandPermission(PluginCall call) {
         if (getActivity() != null) getActivity().runOnUiThread(new Runnable() { @Override public void run() { PermissionAsk.overlay(getActivity(), true); } });
@@ -92,7 +128,12 @@ public class MusicNotifPlugin extends Plugin {
     public void islandTest(PluginCall call) {
         if (!IslandOverlay.canDraw(getContext())) { call.reject("Izin 'Tampil di atas aplikasi lain' belum diberikan"); return; }
         IslandOverlay io = IslandOverlay.get(getContext());
-        io.set(call.getString("title", "Tes Dynamic Island"), call.getString("artist", "Ryntax Music"), null, 200000L, 12000L, true);
+        String t = call.getString("title", "Tes Dynamic Island"), a = call.getString("artist", "Ryntax Music");
+        io.set(t, a, null, 200000L, 12000L, true);
+        /* contoh lirik tersinkron supaya halaman Lirik bisa dicoba saat tes */
+        io.setLyrics(t, a, "ok", true, new long[] { 0, 6000, 12000, 18000, 24000, 30000, 36000 },
+                new String[] { "Ini contoh lirik langsung", "Baris aktif menyala dan membesar", "Geser kartu untuk pindah halaman",
+                        "Ketuk sebuah baris untuk meloncat", "Seret bilah progres untuk mencari", "Gulir sendiri, lalu otomatis kembali", "Selamat menikmati Ryntax Music" }, "");
         io.show(true);
         call.resolve();
     }

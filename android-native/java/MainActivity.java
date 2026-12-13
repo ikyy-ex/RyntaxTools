@@ -100,7 +100,7 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         MusicService.appVisible = true;
         IslandOverlay.rememberCutout(this);
-        IslandOverlay.get(this).hide(); /* di dalam aplikasi, Dynamic Island versi web yang dipakai */
+        IslandOverlay.get(this).hide(); /* Dynamic Island hanya tampil di luar aplikasi: di dalam aplikasi tidak ada pil sama sekali */
         hideStatusBar();
     }
 
