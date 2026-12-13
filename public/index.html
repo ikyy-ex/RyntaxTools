@@ -551,7 +551,8 @@
 <script src="js/rx-gate.js?v=20261210-gate3-cc1"></script>
 <script src="js/rx-immersive.js?v=20261208-im1"></script>
 <script src="js/rx-liquid.js?v=20261210-lg1"></script>
-<script src="js/rx-together.js?v=20261213-tg5"></script>
+<script src="js/rx-censor.js?v=20261213-c1"></script>
+<script src="js/rx-together.js?v=20261213-tg7"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -889,16 +890,34 @@ async function renderChat(sec) {
     .gc-lb .gc-x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:1.1rem;cursor:pointer;z-index:2}
     .gc-hint{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:.72rem;color:#fff;background:rgba(0,0,0,.55);padding:5px 12px;border-radius:14px;pointer-events:none;animation:gcHint 4s forwards}
     @keyframes gcHint{0%,70%{opacity:1}100%{opacity:0}}
-    .gc-row.mine .gc-bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .15s ease,filter .15s ease}
-    .gc-row.mine .gc-bub.press{transform:scale(.96);filter:brightness(.85)}
+    .gc-bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .15s ease,filter .15s ease}
+    .gc-bub.press{transform:scale(.96);filter:brightness(.85)}
+    .gc-online{flex:none;text-align:center;font-size:.72rem;color:var(--rt-muted,#a9acb1);padding:8px 10px 0}
+    .gc-online button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0 2px}
+    .gc-q{display:block;border-left:3px solid #c3c7cc;background:rgba(255,255,255,.08);border-radius:8px;padding:4px 8px;margin:2px 0 5px;font-size:.78rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .gc-q b{display:block;font-size:.72rem;overflow:hidden;text-overflow:ellipsis}
+    .gc-prev.rep{border-left:3px solid #c3c7cc;border-radius:8px}
+    .gcm-back{position:fixed;inset:0;z-index:99998;background:rgba(10,12,14,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:sbdFade .15s ease}
+    .gcm-msg{position:fixed;margin:0;pointer-events:none}
+    .gcm-msg .gc-bub{max-width:none;width:100%}
+    .gcm-menu{position:fixed;width:232px;padding:6px;border-radius:18px;background:linear-gradient(180deg,rgba(37,40,43,.98),rgba(23,27,30,.98));border:1px solid rgba(171,174,179,.28);box-shadow:0 24px 60px rgba(0,0,0,.55);animation:sbdPop .18s cubic-bezier(.2,.9,.3,1.2)}
+    .gcm-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 14px;border:0;border-radius:12px;background:none;color:#edeeef;font:inherit;font-size:.92rem;font-weight:600;text-align:left;cursor:pointer}
+    .gcm-menu button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gcm-menu button:active{background:rgba(255,255,255,.08)}
+    .gcm-menu button.red{color:#ff6b5e}
+    .gcm-list{margin-top:14px;text-align:left;max-height:40vh;overflow-y:auto}
+    .gcm-list div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;font-size:.88rem}
+    .gcm-list .sbd-btn{margin:0;flex:none;width:auto;padding:7px 12px;font-size:.78rem}
     .sbd-row{display:flex;gap:10px;margin-top:18px}
     .sbd-row .sbd-btn{margin-top:0;flex:1}
     .sbd-btn.ghost{background:rgba(171,174,179,.12);box-shadow:none;border:1px solid var(--rt-line2,rgba(171,174,179,.28))}
     .sbd-btn.danger{background:linear-gradient(135deg,#777b81,#595c62);box-shadow:0 8px 20px rgba(89,92,98,.35)}
   </style>
   <div class="rt-card gc-wrap">
+      <div class="gc-online" id="gc-online">Menyambung…</div>
       <div id="sb-messages" class="gc-list"></div>
       <div class="gc-bar">
+        <div class="gc-prev rep" id="sb-reply"><span class="gc-pn" id="sb-reply-txt"></span><button type="button" id="sb-reply-x" aria-label="Batalkan balasan"><i class="fas fa-xmark"></i></button></div>
         <div class="gc-prev" id="sb-media-prev"><span id="sb-media-thumb"></span><span class="gc-pn" id="sb-media-name"></span><button type="button" id="sb-media-clear" aria-label="Batalkan lampiran"><i class="fas fa-xmark"></i></button></div>
         <div class="gc-in">
           <label class="gc-attach" for="sb-chat-media" aria-label="Lampirkan foto atau video"><i class="fas fa-paperclip"></i></label>
@@ -933,13 +952,13 @@ async function renderChat(sec) {
   fit(); setTimeout(fit, 250); setTimeout(fit, 900);
   /* Pratinjau layar penuh foto/video */
   /* Dialog konfirmasi bergaya RyntaxTools */
-  const askDelete = (title, msg) => new Promise(res => {
+  const askConfirm = (title, msg, okText = "Hapus", icon = "fa-trash-can") => new Promise(res => {
     document.querySelectorAll(".sbd-back").forEach(n => n.remove());
     const back = document.createElement("div");
     back.className = "sbd-back"; back.setAttribute("role", "alertdialog");
-    back.innerHTML = `<div class="sbd-card"><div class="sbd-ico err"><i class="fas fa-trash-can"></i></div>
+    back.innerHTML = `<div class="sbd-card"><div class="sbd-ico err"><i class="fas ${icon}"></i></div>
       <h3 class="sbd-title">${esc(title)}</h3><p class="sbd-msg">${esc(msg)}</p>
-      <div class="sbd-row"><button class="sbd-btn ghost" type="button" data-a="no">Batal</button><button class="sbd-btn danger" type="button" data-a="yes">Hapus</button></div></div>`;
+      <div class="sbd-row"><button class="sbd-btn ghost" type="button" data-a="no">Batal</button><button class="sbd-btn danger" type="button" data-a="yes">${esc(okText)}</button></div></div>`;
     const done = v => { back.remove(); document.removeEventListener("keydown", onKey); res(v); };
     const onKey = e => { if (e.key === "Escape") done(false); };
     back.addEventListener("click", e => { const a = e.target.closest("[data-a]"); if (a) done(a.dataset.a === "yes"); else if (e.target === back) done(false); });
@@ -947,6 +966,7 @@ async function renderChat(sec) {
     document.body.appendChild(back);
     back.querySelector('[data-a="no"]').focus();
   });
+  const askDelete = (title, msg) => askConfirm(title, msg);
   let lpAt = 0; /* waktu terakhir tekan-tahan, agar tidak ikut membuka foto */
   const openMedia = (type, url) => {
     const lb = document.createElement("div");
@@ -978,7 +998,43 @@ async function renderChat(sec) {
   const list = body.querySelector("#sb-messages");
   const mediaInput = body.querySelector("#sb-chat-media");
   const prev = body.querySelector("#sb-media-prev"), thumb = body.querySelector("#sb-media-thumb");
-  let prevUrl = null;
+  let prevUrl = null, replyTo = null;
+  const cz = s => window.RxCensor ? window.RxCensor(s) : s;
+  const replyBar = body.querySelector("#sb-reply");
+  const setReply = r => {
+    replyTo = r; replyBar.classList.toggle("on", !!r);
+    body.querySelector("#sb-reply-txt").textContent = r ? "Balas " + r.name + ": " + r.body : "";
+    if (r) body.querySelector("#sb-chat-input").focus();
+  };
+  body.querySelector("#sb-reply-x").onclick = () => setReply(null);
+  const paintOnline = () => {
+    const el = body.querySelector("#gc-online"); if (!el) return;
+    el.innerHTML = (onlineIds.size ? onlineIds.size + " orang online" : "Menyambung…") + (blockedIds.size ? ` · <button type="button" id="gc-blk">Diblokir (${blockedIds.size})</button>` : "");
+    const b = el.querySelector("#gc-blk"); if (b) b.onclick = showBlocked;
+  };
+  async function showBlocked() {
+    const { data } = await sb.from("profiles").select("id,username,display_name").in("id", [...blockedIds]);
+    const nm = id => { const p = (data || []).find(x => x.id === id); return p ? (p.display_name || p.username || "Pengguna") : "Pengguna"; };
+    document.querySelectorAll(".sbd-back").forEach(n => n.remove());
+    const back = document.createElement("div"); back.className = "sbd-back"; back.setAttribute("role", "alertdialog");
+    const draw = () => {
+      const ids = [...blockedIds];
+      back.innerHTML = `<div class="sbd-card"><div class="sbd-ico info"><i class="fas fa-eye-slash"></i></div><h3 class="sbd-title">Akun diblokir</h3>
+        ${ids.length ? `<div class="gcm-list">${ids.map(id => `<div><span>${esc(nm(id))}</span><button class="sbd-btn ghost" type="button" data-ub="${esc(id)}">Buka blokir</button></div>`).join("")}</div>` : `<p class="sbd-msg">Tidak ada akun yang diblokir.</p>`}
+        <button class="sbd-btn" type="button" data-x="1">Tutup</button></div>`;
+    };
+    draw();
+    back.addEventListener("click", async e => {
+      const ub = e.target.closest("[data-ub]");
+      if (ub) {
+        const id = ub.dataset.ub; ub.disabled = true;
+        const { error } = await sb.from("community_blocks").delete().eq("blocker_id", currentUser.id).eq("blocked_id", id);
+        if (error) { ub.disabled = false; return notice("Gagal membuka blokir: " + error.message); }
+        blockedIds.delete(id); draw(); paintOnline(); refresh();
+      } else if (e.target === back || e.target.closest("[data-x]")) back.remove();
+    });
+    document.body.appendChild(back);
+  }
   const clearPrev = () => { if (prevUrl) { URL.revokeObjectURL(prevUrl); prevUrl = null; } prev.classList.remove("on"); thumb.innerHTML = ""; body.querySelector("#sb-media-name").textContent = ""; };
   mediaInput.addEventListener("change", () => {
     const f = mediaInput.files[0]; clearPrev();
@@ -991,10 +1047,11 @@ async function renderChat(sec) {
   body.querySelector("#sb-media-clear").onclick = () => { mediaInput.value = ""; clearPrev(); };
   async function refresh() {
     const { data, error } = await sb.from("community_messages")
-      .select("id,content,created_at,user_id,media_url,media_type,profiles(username,display_name)")
+      .select("*,profiles(username,display_name)")
       .order("created_at",{ascending:true}).limit(60);
     if (error) { list.textContent = "Gagal memuat pesan: " + error.message; return; }
     const rows = (data||[]).filter(m => !blockedIds.has(m.user_id) && (m.user_id === currentUser.id || onlineIds.has(m.user_id)));
+    paintOnline();
     await Promise.all([loadStyles(rows.map(m => m.user_id)), loadAvatars(rows.map(m => m.user_id))]);
     const nameOf = m => (m.user_id===currentUser.id && (localMe()?.displayName || localMe()?.username)) || m.profiles?.display_name || m.profiles?.username || "Pengguna";
     const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 120;
@@ -1014,7 +1071,7 @@ async function renderChat(sec) {
       const av = cont ? "" : `<button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}">${RXSHOP.frame(avatarImg(m.user_id, nameOf(m), 30), styles[m.user_id]?.frame, 30)}</button>`;
       return `<div class="gc-row${mine ? " mine" : ""}${cont ? " cont" : ""}">
         <div class="gc-av">${av}</div>
-        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}${RXSHOP.bubbleClass(styles[m.user_id]?.bubble)}"${mine ? ` data-mi="${i}"` : ""}>${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(txt)}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
+        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}${RXSHOP.bubbleClass(styles[m.user_id]?.bubble)}" data-mi="${i}">${!mine && !cont ? `<span class="gc-name">${styledName(m.user_id, nameOf(m))}</span>` : ""}${m.reply_body ? `<span class="gc-q"><b>${esc(m.reply_name || "Pengguna")}</b>${esc(cz(m.reply_body))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(cz(txt))}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
     }).join("") || `<p style="color:var(--rt-muted);text-align:center;margin:auto">Belum ada pesan. Mulai percakapan!</p>`;
     const doDelete = async m => {
       const what = m.media_url ? (m.media_type === "video" ? "video" : "foto") : "pesan";
@@ -1026,7 +1083,50 @@ async function renderChat(sec) {
       }
       await refresh();
     };
-    /* Tekan & tahan pesan sendiri -> konfirmasi hapus */
+    /* Menu pesan (tekan & tahan / klik kanan): Balas, Salin, Hapus (milik sendiri) atau Laporkan & Blokir (milik orang lain) */
+    const closeMenu = () => { document.querySelectorAll(".gcm-back").forEach(n => n.remove()); document.removeEventListener("keydown", menuKey); };
+    const menuKey = e => { if (e.key === "Escape") closeMenu(); };
+    const openMenu = (el, m) => {
+      closeMenu();
+      const mine = m.user_id === currentUser.id, uname = m.profiles?.username || nameOf(m);
+      const plain = (m.media_url && !(m.content || "").replace(/[\u200B\uFEFF\s📷🎥]/gu, "")) ? "" : cz(m.content || "");
+      const act = [["reply", "Balas", "fa-reply"]];
+      if (plain) act.push(["copy", "Salin", "fa-copy"]);
+      if (mine) act.push(["del", "Hapus", "fa-trash-can", "red"]);
+      else { act.push(["report", "Laporkan", "fa-triangle-exclamation"]); act.push(["block", "Blokir @" + uname, "fa-eye-slash", "red"]); }
+      const back = document.createElement("div"); back.className = "gcm-back";
+      const r = el.getBoundingClientRect();
+      const row = document.createElement("div"); row.className = "gc-row" + (mine ? " mine" : "") + " cont gcm-msg";
+      const bub = el.cloneNode(true); bub.classList.remove("press"); bub.removeAttribute("data-mi"); row.appendChild(bub);
+      row.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`;
+      const menu = document.createElement("div"); menu.className = "gcm-menu"; menu.setAttribute("role", "menu");
+      menu.innerHTML = act.map(([k, t, ic, c]) => `<button type="button" role="menuitem" data-k="${k}"${c ? ` class="${c}"` : ""}><span>${esc(t)}</span><i class="${k === "copy" ? "far" : "fas"} ${ic}"></i></button>`).join("");
+      back.append(row, menu); document.body.appendChild(back);
+      const mh = menu.offsetHeight, vh = window.innerHeight, vw = window.innerWidth;
+      let top = r.top; const over = top + r.height + 8 + mh - (vh - 16);
+      if (over > 0) top = Math.max(16, top - over);
+      row.style.top = top + "px"; menu.style.top = Math.min(top + r.height + 8, vh - mh - 12) + "px";
+      menu.style.left = Math.max(12, Math.min(mine ? r.right - 232 : r.left, vw - 244)) + "px";
+      document.addEventListener("keydown", menuKey);
+      back.addEventListener("click", async e => {
+        const b = e.target.closest("[data-k]"); if (!b) { if (e.target === back) closeMenu(); return; }
+        const k = b.dataset.k; closeMenu();
+        if (k === "reply") setReply({ name: nameOf(m), body: (plain || (m.media_type === "video" ? "🎥 Video" : "📷 Foto")).slice(0, 100) });
+        else if (k === "copy") { try { await navigator.clipboard.writeText(plain); } catch (er) { const t = document.createElement("textarea"); t.value = plain; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e2) { } t.remove(); } }
+        else if (k === "del") doDelete(m);
+        else if (k === "report") {
+          if (!(await askConfirm("Laporkan pesan?", "Pesan dari @" + uname + " akan dikirim ke admin untuk ditinjau.", "Laporkan", "fa-triangle-exclamation"))) return;
+          const { error } = await sb.from("community_reports").insert({ reporter_id: currentUser.id, reported_id: m.user_id, message_id: String(m.id), content: String(m.content || "").slice(0, 300), reason: "laporan pengguna" });
+          notice(error ? "Gagal mengirim laporan: " + error.message + "\n\nJalankan SQL-GLOBAL-CHAT-ACTIONS.sql di Supabase > SQL Editor." : "Laporan terkirim. Terima kasih, admin akan meninjaunya.");
+        }
+        else if (k === "block") {
+          if (!(await askConfirm("Blokir @" + uname + "?", "Pesan dari akun ini tidak akan tampil lagi untukmu. Kamu bisa membuka blokir lewat tombol \"Diblokir\" di atas chat.", "Blokir", "fa-eye-slash"))) return;
+          const { error } = await sb.from("community_blocks").insert({ blocker_id: currentUser.id, blocked_id: m.user_id });
+          if (error && !/duplicate|23505/i.test(error.message + (error.code || ""))) return notice("Gagal memblokir: " + error.message + "\n\nJalankan SQL-GLOBAL-CHAT-ACTIONS.sql di Supabase > SQL Editor.");
+          blockedIds.add(m.user_id); await refresh(); notice("@" + uname + " diblokir.");
+        }
+      });
+    };
     list.querySelectorAll("[data-mi]").forEach(el => {
       let timer = null, pt = null, shown = null;
       const cancel = () => { clearTimeout(timer); clearTimeout(shown); timer = null; el.classList.remove("press"); };
@@ -1037,12 +1137,12 @@ async function renderChat(sec) {
         timer = setTimeout(() => {
           cancel(); lpAt = Date.now();
           try { navigator.vibrate && navigator.vibrate(18); } catch (er) { }
-          doDelete(rows[+el.dataset.mi]);
-        }, 550);
+          openMenu(el, rows[+el.dataset.mi]);
+        }, 450);
       });
       el.addEventListener("pointermove", e => { if (timer && pt && Math.hypot(e.clientX - pt.x, e.clientY - pt.y) > 10) cancel(); });
       ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, cancel));
-      el.addEventListener("contextmenu", e => e.preventDefault());
+      el.addEventListener("contextmenu", e => { e.preventDefault(); lpAt = Date.now(); openMenu(el, rows[+el.dataset.mi]); });
     });
     list.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { if (Date.now() - lpAt < 700) return; const m = rows[+el.dataset.open]; openMedia(m.media_type, m.media_url); });
     list.querySelectorAll(".gc-media img").forEach(im => {
@@ -1054,10 +1154,9 @@ async function renderChat(sec) {
     if (first || nearBottom) list.scrollTop = list.scrollHeight;
   }
   async function send() {
-    const input = body.querySelector("#sb-chat-input"), content = input.value.trim(), file = mediaInput.files[0];
+    const input = body.querySelector("#sb-chat-input"), content = cz(input.value.trim()), file = mediaInput.files[0];
     if (!content && !file) return;
     if (content.length > 500) return notice("Pesan maksimal 500 karakter.");
-    if (BAD_WORDS.some(w => content.toLowerCase().includes(w))) return notice("Pesan ditahan oleh filter kata.");
     let media_url = null, media_type = null;
     if (file) {
       const isImage=file.type.startsWith("image/"), isVideo=file.type.startsWith("video/");
@@ -1072,12 +1171,18 @@ async function renderChat(sec) {
     }
     /* Kolom content di database tidak boleh kosong: pesan foto/video tanpa teks diisi penanda tak terlihat */
     const payload={user_id:currentUser.id,content:content||(media_url?"\u200B":""),media_url,media_type};
+    if (replyTo) { payload.reply_name = replyTo.name; payload.reply_body = replyTo.body; }
     let { error } = await sb.from("community_messages").insert(payload);
+    if (error && replyTo && /reply_(name|body)/i.test(error.message || "")) {
+      delete payload.reply_name; delete payload.reply_body;
+      ({ error } = await sb.from("community_messages").insert(payload));
+      if (!error) notice("Pesan terkirim tanpa kutipan balasan. Jalankan SQL-GLOBAL-CHAT-ACTIONS.sql di Supabase > SQL Editor agar fitur Balas aktif.");
+    }
     if (error && media_url && !content && /content_check/i.test(error.message||"")) {
       ({ error } = await sb.from("community_messages").insert({...payload,content:media_type==="video"?"🎥":"📷"}));
     }
     if (error) return notice("Pesan gagal dikirim: " + error.message + "\nPastikan SQL tambahan Global Chat Media sudah dijalankan.");
-    input.value = ""; mediaInput.value=""; clearPrev(); list.dataset.loaded = "";
+    input.value = ""; mediaInput.value=""; clearPrev(); setReply(null); list.dataset.loaded = "";
     await refresh();
   }
   if (presenceHandler) window.removeEventListener("rt:presence", presenceHandler);
