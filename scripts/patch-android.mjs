@@ -82,6 +82,19 @@ if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
     </queries>
 
     <application`);
+
+/* 2b. Performa & keamanan di AndroidManifest: GPU aktif, tanpa backup otomatis data aplikasi, tanpa telemetri WebView */
+xml = xml.replace(/<application\b([^>]*)>/, (m, attrs) => {
+  if (!/android:hardwareAccelerated=/.test(attrs)) attrs += '\n        android:hardwareAccelerated="true"';
+  if (/android:allowBackup="true"/.test(attrs)) attrs = attrs.replace('android:allowBackup="true"', 'android:allowBackup="false"');
+  else if (!/android:allowBackup=/.test(attrs)) attrs += '\n        android:allowBackup="false"';
+  if (!/android:usesCleartextTraffic=/.test(attrs)) attrs += '\n        android:usesCleartextTraffic="false"';
+  return `<application${attrs}>`;
+});
+if (!xml.includes('WebView.MetricsOptOut')) xml = xml.replace(/<\/application>/, `
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+    </application>`);
+
 /* 3. Izin yang dibutuhkan tool: kamera (QR Reader), mikrofon (voice chat), lokasi (jadwal sholat / cek lokasi) */
 const perms = [
   ['uses-permission', 'android.permission.INTERNET'],
