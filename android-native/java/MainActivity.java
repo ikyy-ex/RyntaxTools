@@ -1,10 +1,16 @@
 package id.my.ryntaxtools.app;
 
+import android.content.ComponentCallbacks2;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 
 import androidx.activity.OnBackPressedCallback;
@@ -13,10 +19,22 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
+    /* ---- lifecycle WebView & pemulihan renderer ---- */
+    private final Handler idleH = new Handler(Looper.getMainLooper());
+    private final Runnable idlePause = this::idlePauseNow;
+    private final Runnable hideBarLater = this::hideStatusBarQuiet;
+    private boolean webPaused = false;
+    private long rendererGoneAt = 0;
+    private int rendererGoneCount = 0;
+    private static final long IDLE_PAUSE_MS = 25_000L;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        /* paksa akselerasi GPU untuk jendela (WebView menggambar lewat GPU, bukan CPU) */
+        try { getWindow().setFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED); } catch (Exception e) { /* abaikan */ }
         registerPlugin(WaStickerPlugin.class);
         registerPlugin(MusicNotifPlugin.class);
         registerPlugin(RxDevicePlugin.class);
@@ -24,7 +42,8 @@ public class MainActivity extends BridgeActivity {
         hideStatusBar();
         /* animasi masuk RyntaxTools (hanya saat aplikasi dibuka dari awal) */
         if (savedInstanceState == null) RxSplash.show(this);
-        try { getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false); } catch (Exception e) { /* abaikan */ }
+        tuneWebView();
+        installRendererRecovery();
 
         /*
          * Tombol kembali: tanyakan dulu ke web (window.__rtBack di native-feel.js).
@@ -55,6 +74,87 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
+    private WebView webView() {
+        try { return getBridge() == null ? null : getBridge().getWebView(); } catch (Exception e) { return null; }
+    }
+
+    /* Pengaturan WebView: cepat, hemat, dan aman. Tidak mengubah tampilan sama sekali. */
+    private void tuneWebView() {
+        WebView wv = webView();
+        if (wv == null) return;
+        try {
+            WebSettings st = wv.getSettings();
+            st.setMediaPlaybackRequiresUserGesture(false);   /* lagu / video bisa langsung diputar */
+            st.setJavaScriptEnabled(true);
+            st.setDomStorageEnabled(true);                    /* localStorage / sessionStorage */
+            st.setDatabaseEnabled(true);                      /* IndexedDB */
+            st.setCacheMode(WebSettings.LOAD_DEFAULT);        /* pakai cache HTTP bila masih segar, jaringan hanya bila perlu */
+            st.setLoadsImagesAutomatically(true);
+            st.setBlockNetworkImage(false);
+            /* keamanan: halaman web tidak boleh membaca berkas lokal lewat file:// */
+            st.setAllowFileAccessFromFileURLs(false);
+            st.setAllowUniversalAccessFromFileURLs(false);
+        } catch (Exception e) { /* abaikan */ }
+    }
+
+    /*
+     * Proses renderer WebView bisa dimatikan sistem (kehabisan RAM) atau crash.
+     * Tanpa penanganan, seluruh aplikasi ikut tertutup. Di sini Activity dibuat ulang (WebView baru),
+     * dibatasi 3x per menit supaya tidak terjadi putaran crash tanpa akhir.
+     */
+    private void installRendererRecovery() {
+        if (Build.VERSION.SDK_INT < 26 || getBridge() == null) return;
+        try {
+            getBridge().addWebViewListener(new WebViewListener() {
+                @Override
+                public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                    long now = SystemClock.elapsedRealtime();
+                    rendererGoneCount = (now - rendererGoneAt < 60_000L) ? rendererGoneCount + 1 : 1;
+                    rendererGoneAt = now;
+                    if (rendererGoneCount > 3) return false;
+                    runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) recreate(); });
+                    return true;
+                }
+            });
+        } catch (Throwable t) { /* versi Capacitor tanpa listener: perilaku bawaan */ }
+    }
+
+    /* ---- hemat baterai: WebView dijeda bila aplikasi di latar belakang, tidak ada musik, dan web bilang aman ---- */
+    private void scheduleIdlePause() {
+        idleH.removeCallbacks(idlePause);
+        if (!MusicService.active && !MusicService.hasTrack) idleH.postDelayed(idlePause, IDLE_PAUSE_MS);
+    }
+
+    private void idlePauseNow() {
+        if (isFinishing() || MusicService.appVisible || MusicService.active || MusicService.hasTrack) return;
+        final WebView wv = webView();
+        if (wv == null || webPaused) return;
+        /* web melaporkan apakah masih ada suara/video/mikrofon/koneksi langsung (window.__rxKeepAlive di rx-perf.js) */
+        wv.evaluateJavascript("(function(){try{return window.__rxKeepAlive?!!window.__rxKeepAlive():false}catch(e){return false}})()", value -> {
+            if (value != null && value.contains("true")) { scheduleIdlePause(); return; }
+            if (isFinishing() || MusicService.appVisible || MusicService.active || MusicService.hasTrack) return;
+            try { wv.onPause(); wv.pauseTimers(); webPaused = true; } catch (Exception e) { /* abaikan */ }
+        });
+    }
+
+    private void wakeWebView() {
+        idleH.removeCallbacks(idlePause);
+        if (!webPaused) return;
+        WebView wv = webView();
+        if (wv != null) { try { wv.onResume(); wv.resumeTimers(); } catch (Exception e) { /* abaikan */ } }
+        webPaused = false;
+    }
+
+    /* Sistem kekurangan RAM: minta halaman melepas cache memori (window.__rxTrim di rx-perf.js) */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level < ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) return;
+        WebView wv = webView();
+        if (wv == null || webPaused) return;
+        try { wv.evaluateJavascript("(function(){try{window.__rxTrim&&window.__rxTrim(" + level + ")}catch(e){}})()", null); } catch (Exception e) { /* abaikan */ }
+    }
+
     /*
      * Sembunyikan bar status (jam, baterai, sinyal) supaya tidak menimpa header aplikasi.
      * Geser dari tepi atas layar untuk memunculkannya sebentar; otomatis hilang lagi.
@@ -77,7 +177,7 @@ public class MainActivity extends BridgeActivity {
             }
             /* bila bar sempat muncul lagi (geser dari atas, keyboard, dll) sembunyikan kembali */
             final View dv = w.getDecorView();
-            dv.setOnSystemUiVisibilityChangeListener(v -> dv.postDelayed(this::hideStatusBarQuiet, 1500));
+            dv.setOnSystemUiVisibilityChangeListener(v -> { dv.removeCallbacks(hideBarLater); dv.postDelayed(hideBarLater, 1500); });
         } catch (Exception e) { /* abaikan */ }
     }
 
@@ -101,6 +201,7 @@ public class MainActivity extends BridgeActivity {
         MusicService.appVisible = true;
         IslandOverlay.rememberCutout(this);
         IslandOverlay.get(this).hide(); /* Dynamic Island hanya tampil di luar aplikasi: di dalam aplikasi tidak ada pil sama sekali */
+        wakeWebView();
         hideStatusBar();
     }
 
@@ -123,8 +224,27 @@ public class MainActivity extends BridgeActivity {
             MusicService.appVisible = false;
             /* keluar aplikasi saat ada lagu (diputar / dijeda): pil muncul */
             if (MusicService.active || MusicService.hasTrack) IslandOverlay.get(this).show(false);
+            scheduleIdlePause();
         }
         keepWebViewAlive();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        wakeWebView();
+    }
+
+    @Override
+    public void onDestroy() {
+        idleH.removeCallbacksAndMessages(null);
+        try {
+            View dv = getWindow().getDecorView();
+            dv.removeCallbacks(hideBarLater);
+            dv.setOnSystemUiVisibilityChangeListener(null); /* lepas referensi ke Activity (cegah memory leak) */
+        } catch (Exception e) { /* abaikan */ }
+        if (webPaused) { try { WebView wv = webView(); if (wv != null) { wv.resumeTimers(); } } catch (Exception e) { /* abaikan */ } webPaused = false; }
+        super.onDestroy();
     }
 
     private void keepWebViewAlive() {
