@@ -216,6 +216,26 @@
     "divine-universe": T("seraph", [255, 204, 72], [255, 170, 40], [255, 252, 232], [52, 34, 6], "feather", 1, 5)
   };
 
+  /* koreografi: [masuk, gerak diam, latar, klimaks, pola partikel, glitch, close-up] */
+  var CHOREO = {
+    "profile-glow": ["leap", "stance", "hex", "slash", "fall", 1, 1],
+    "star-particles": ["spin", "turn", "constellation", "supernova", "burst", 0, 0],
+    "snowfall": ["assemble", "crystal", "ice", "freeze", "snow", 0, 0],
+    "fire-particles": ["rise", "soar", "flames", "firewave", "rise", 0, 1],
+    "floating-hearts": ["pop", "beat", "ripples", "heartbeat", "rise", 0, 0],
+    "galaxy-background": ["far", "revolve", "spiral", "meteor", "orbit", 0, 0],
+    "neon-background": ["assemble", "tumble", "synth", "lasers", "side", 1, 0],
+    "matrix-background": ["materialize", "scan", "coderain", "dissolve", "rain", 1, 1],
+    "aurora-background": ["rise", "swim", "ribbons", "borealis", "float", 0, 0],
+    "cyber-background": ["fly", "patrol", "radar", "lockon", "side", 1, 0],
+    "royal-background": ["descend", "showcase", "throne", "fireworks", "fall", 0, 1],
+    "space-portal": ["far", "gate", "tunnel", "implode", "vortex", 0, 0],
+    "cosmic-storm": ["coil", "serpent", "clouds", "thunder", "vortex", 0, 1],
+    "mythic-universe": ["fly", "flutter", "rainbow", "prism", "float", 0, 0],
+    "divine-universe": ["descend", "solemn", "godrays", "pillar", "float", 0, 1]
+  };
+  Object.keys(CHOREO).forEach(function (k) { var c = CHOREO[k], P = THEME[k]; P.en = c[0]; P.mv = c[1]; P.sc = c[2]; P.fx = c[3]; P.mo = c[4]; P.gl = c[5]; P.zoom = c[6]; });
+
   var cache = {};
   function mesh(key) { if (!cache[key]) { var o = []; HERO[THEME[key].hero](o, THEME[key]); cache[key] = o; } return cache[key]; }
 
@@ -305,18 +325,24 @@
       default: g.arc(0, 0, s * (kind === "ember" ? .7 : 1), 0, TAU); g.fill();
     }
   }
-  /* partikel tanpa status: posisi = fungsi waktu */
+  /* partikel tanpa status: posisi = fungsi waktu; pola gerak (mo) berbeda tiap tema */
   function particles(g, P, W, H, t, n, a, rush) {
-    var u = min(W, H) / 100;
+    var u = min(W, H) / 100, mo = P.mo, CX = W * .5, CY = H * .42, R = max(W, H) * .62;
     for (var i = 0; i < n; i++) {
-      var d = rnd(i), sp = .045 + d * .1, p = (rnd(i + 7) + t * sp) % 1; if (p < 0) p += 1;
-      var y = (P.dy > 0 ? p : 1 - p) * (H * 1.1) - H * .05;
-      var x = rnd(i + 19) * W * 1.1 - W * .05 + sin(t * (.6 + d) + i) * u * 5;
-      if (rush > 0) { x = ((x - t * W * (.5 + d * .5) * rush) % (W * 1.2) + W * 1.2) % (W * 1.2) - W * .1; y = (y + t * H * .18 * rush) % H; }
+      var d = rnd(i), e = rnd(i + 7), h = rnd(i + 19), sp = .045 + d * .1, p = (e + t * sp * (1 + rush * 2)) % 1, x, y, rot = i + t * (d - .5) * 3, q = a;
+      if (mo === "rise") { y = H * 1.05 - p * H * 1.1; x = h * W + sin(t * (1 + d * 2) + i) * u * (4 + p * 9); q *= 1 - p * .6; }
+      else if (mo === "snow") { y = p * H * 1.1 - H * .05; x = h * W + sin(t * .7 + i) * u * 12 + rush * sin(y * .02 + t * 5) * u * 22; }
+      else if (mo === "rain") { p = (e + t * (.2 + d * .3)) % 1; x = (i % 17 + .5) / 17 * W; y = p * H * 1.15 - H * .08; rot = 0; q *= .4 + p * .8; }
+      else if (mo === "vortex") { p = (e + t * (.08 + d * .12)) % 1; var an = h * TAU + p * 7 + t * .4, rr = (1 - p) * R; x = CX + cos(an) * rr; y = CY + sin(an) * rr * .7; rot = an + 1.57; q *= min(1, p * 5); }
+      else if (mo === "burst") { p = (e + t * (.18 + d * .2)) % 1; var bn = h * TAU, br = p * R; x = CX + cos(bn) * br; y = CY + sin(bn) * br; rot = bn; q *= 1 - p; }
+      else if (mo === "orbit") { var on = h * TAU + t * (.15 + d * .35), ox = (.12 + e * .5) * W; x = CX + cos(on) * ox; y = CY + sin(on) * ox * .36 + (rnd(i + 3) - .5) * H * .5; }
+      else if (mo === "side") { p = (e + t * sp * 3) % 1; x = (i % 2 ? p : 1 - p) * W * 1.2 - W * .1; y = h * H; rot = 0; }
+      else if (mo === "float") { x = h * W + sin(t * (.4 + d) + i) * u * 16; y = e * H + cos(t * (.3 + d * .5) + i * 2) * u * 14; }
+      else { y = p * H * 1.1 - H * .05; x = h * W * 1.1 - W * .05 + sin(t * (.6 + d) + i) * u * 5 - rush * p * W * .4; if (rush > .1) rot = -.6; }
       var s = u * (.55 + d * d * 1.7), c = i % 3 === 0 ? P.k : i % 3 === 1 ? P.a : P.b;
-      if (d > .72) blob(g, P.a, x, y, s * 4, a * .55);
-      g.save(); g.translate(x, y); g.rotate(P.pt === "code" || P.pt === "heart" ? sin(t + i) * .3 : P.pt === "streak" ? 0 : rush > .1 ? -.6 : i + t * (d - .5) * 3);
-      g.globalAlpha = a * (.55 + .45 * sin(t * 3 + i * 2) * .5 + .2);
+      if (d > .72) blob(g, P.a, x, y, s * 4, q * .55);
+      g.save(); g.translate(x, y); g.rotate(P.pt === "code" || P.pt === "heart" ? sin(t + i) * .3 : rot);
+      g.globalAlpha = clamp(q * (.75 + .25 * sin(t * 3 + i * 2)));
       shape(g, P.pt, s, c, P.k, i, t); g.restore();
     }
     g.globalAlpha = 1;
@@ -353,66 +379,227 @@
     g.strokeStyle = rgb(P.b, a * .5); g.lineWidth = 7; g.stroke(); g.strokeStyle = rgb(P.k, a); g.lineWidth = 1.8; g.stroke();
   }
 
+  function line(g, pts, c, a, w) { g.beginPath(); for (var i = 0; i < pts.length; i++) { if (i) g.lineTo(pts[i][0], pts[i][1]); else g.moveTo(pts[i][0], pts[i][1]); } g.strokeStyle = rgb(c, clamp(a)); g.lineWidth = w; g.stroke(); }
+  function ring(g, x, y, rx, ry, c, a, w) { if (a <= 0 || rx <= 0) return; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.strokeStyle = rgb(c, clamp(a)); g.lineWidth = w; g.stroke(); }
+  function poly(g, pts, c, a) { g.beginPath(); for (var i = 0; i < pts.length; i++) { if (i) g.lineTo(pts[i][0], pts[i][1]); else g.moveTo(pts[i][0], pts[i][1]); } g.closePath(); g.fillStyle = rgb(c, clamp(a)); g.fill(); }
+  function rays(g, x, y, n, len, width, rot, c, a) { for (var i = 0; i < n; i++) { var q = rot + i / n * TAU; poly(g, [[x, y], [x + cos(q - width) * len, y + sin(q - width) * len], [x + cos(q + width) * len, y + sin(q + width) * len]], c, a); } }
+
+  /* ---------- lantai / latar: satu gaya per tema ---------- */
+  var SCENE = {
+    hex: hexFloor,
+    constellation: function (g, P, W, H, t, a) {
+      var pts = [], i; for (i = 0; i < 14; i++) pts.push([rnd(i + 2) * W + sin(t * .3 + i) * 8, rnd(i + 50) * H + cos(t * .25 + i) * 8]);
+      for (i = 0; i < 13; i++) line(g, [pts[i], pts[i + 1]], P.a, a * .3, 1);
+      pts.forEach(function (p, i) { blob(g, P.k, p[0], p[1], 5 + 4 * sin(t * 3 + i), a); });
+    },
+    ice: function (g, P, W, H, t, a) {
+      for (var i = 0; i < 18; i++) { var x = i / 17 * W, h = H * (.06 + rnd(i) * .17) * a, w = W * .045; poly(g, [[x - w, H], [x, H - h], [x + w, H]], i % 2 ? P.a : P.b, a * .4); line(g, [[x, H - h], [x, H]], P.k, a * .5, 1); }
+      for (i = 0; i < 12; i++) { var y = rnd(i + 9) * H * .14, l = H * (.02 + rnd(i + 30) * .08) * a, ix = rnd(i + 4) * W; poly(g, [[ix - 7, 0], [ix, l + y * .3], [ix + 7, 0]], P.k, a * .45); }
+    },
+    flames: function (g, P, W, H, t, a) {
+      [[P.b, .24, 0], [P.a, .18, 1.7], [P.k, .09, 3.1]].forEach(function (L) {
+        var pts = [[0, H]], i; for (i = 0; i <= 24; i++) pts.push([i / 24 * W, H - H * L[1] * a * (.45 + .55 * abs(sin(i * 1.9 + t * 5 + L[2]) * sin(i * .7 - t * 3)))]);
+        pts.push([W, H]); poly(g, pts, L[0], a * .5);
+      });
+    },
+    ripples: function (g, P, W, H, t, a) {
+      for (var i = 0; i < 5; i++) { var p = (t * .35 + i / 5) % 1; g.save(); g.translate(W * .5, H * .43); g.scale(1 + p * 4, 1 + p * 4); var s = min(W, H) * .13; g.beginPath(); g.moveTo(0, s); g.bezierCurveTo(-s * 2, -s * .2, -s * .9, -s * 1.7, 0, -s * .55); g.bezierCurveTo(s * .9, -s * 1.7, s * 2, -s * .2, 0, s); g.strokeStyle = rgb(i % 2 ? P.a : P.k, a * (1 - p)); g.lineWidth = 2.5 / (1 + p * 4); g.stroke(); g.restore(); }
+    },
+    spiral: function (g, P, W, H, t, a) {
+      var R = max(W, H) * .6, arm, i;
+      for (arm = 0; arm < 3; arm++) for (i = 0; i < 40; i++) { var r = i / 40 * R, q = arm / 3 * TAU + i * .16 - t * .35; blob(g, arm % 2 ? P.b : P.a, W * .5 + cos(q) * r, H * .44 + sin(q) * r * .46, 4 + i * .35, a * .55 * (1 - i / 44)); }
+    },
+    synth: function (g, P, W, H, t, a) {
+      var hz = H * .6, i; blob(g, P.b, W * .5, hz, W * .55, a * .8);
+      for (i = -8; i <= 8; i++) line(g, [[W * .5 + i * W * .045, hz], [W * .5 + i * W * .25, H]], P.a, a * .7, 1.4);
+      for (i = 0; i < 9; i++) { var p = (i + t * 1.3 % 1) / 9, y = hz + p * p * (H - hz); line(g, [[0, y], [W, y]], i % 2 ? P.a : P.b, a * (.3 + p * .7), 1 + p * 2); }
+    },
+    coderain: function (g, P, W, H, t, a) {
+      var n = 15, fs = max(8, W / n * .72), i, j; g.font = "700 " + (fs | 0) + "px monospace";
+      for (i = 0; i < n; i++) { var head = ((rnd(i) + t * (.18 + rnd(i + 5) * .25)) % 1) * (H * 1.5); for (j = 0; j < 12; j++) { var y = head - j * fs * 1.15; if (y < 0 || y > H) continue; g.fillStyle = rgb(j ? P.a : P.k, a * (1 - j / 12)); g.fillText("01アカサタ7Z<>".charAt((i * 7 + j + (t * 6 | 0)) % 12), i * W / n, y); } }
+    },
+    ribbons: function (g, P, W, H, t, a) {
+      for (var k = 0; k < 4; k++) { var top = [], bot = [], i; for (i = 0; i <= 20; i++) { var x = i / 20 * W, y = H * (.1 + k * .11) + sin(i * .42 + t * (.9 + k * .2) + k * 2) * H * .055; top.push([x, y]); bot.unshift([x, y + H * (.08 + .05 * sin(i * .6 - t + k))]); } poly(g, top.concat(bot), k % 2 ? P.b : P.a, a * .25); line(g, top, P.k, a * .35, 1.2); }
+    },
+    radar: function (g, P, W, H, t, a) {
+      var x = W * .5, y = H * .43, R = min(W * .6, H * .45), i;
+      for (i = 1; i <= 4; i++) ring(g, x, y, R * i / 4, R * i / 4, P.a, a * .45, 1);
+      line(g, [[x - R, y], [x + R, y]], P.a, a * .35, 1); line(g, [[x, y - R], [x, y + R]], P.a, a * .35, 1);
+      for (i = 0; i < 9; i++) { var q = t * 2.2 - i * .09; line(g, [[x, y], [x + cos(q) * R, y + sin(q) * R]], P.a, a * (1 - i / 9) * .8, 3); }
+      var sy = (t * .5 % 1) * H; line(g, [[0, sy], [W, sy]], P.k, a * .5, 1.5);
+    },
+    throne: function (g, P, W, H, t, a) {
+      var hz = H * .62, r, c;
+      for (r = 0; r < 6; r++) for (c = -6; c < 6; c++) { if ((r + c) & 1) continue; var y0 = hz + Math.pow(r / 6, 1.6) * (H - hz), y1 = hz + Math.pow((r + 1) / 6, 1.6) * (H - hz), k0 = .06 + r / 6 * .2, k1 = .06 + (r + 1) / 6 * .2; poly(g, [[W * .5 + c * W * k0, y0], [W * .5 + (c + 1) * W * k0, y0], [W * .5 + (c + 1) * W * k1, y1], [W * .5 + c * W * k1, y1]], P.a, a * .38); }
+      [[0, 1], [W, -1]].forEach(function (s) { var x = s[0], d = s[1], sw = sin(t * 1.3) * 5; poly(g, [[x, 0], [x + d * W * .2, 0], [x + d * (W * .06) + sw, H * .34], [x + d * W * .13 + sw, H * .7], [x, H * .75]], P.b, a * .6); line(g, [[x + d * W * .2, 0], [x + d * (W * .06) + sw, H * .34], [x + d * W * .13 + sw, H * .7]], P.k, a * .7, 2); });
+    },
+    tunnel: function (g, P, W, H, t, a) {
+      for (var i = 0; i < 9; i++) { var p = (i / 9 + t * .3) % 1, r = p * p * max(W, H) * .8 + 8; ring(g, W * .5, H * .43, r, r, i % 2 ? P.a : P.b, a * p, 1 + p * 4); }
+    },
+    clouds: function (g, P, W, H, t, a) {
+      var i; for (i = 0; i < 14; i++) blob(g, i % 2 ? P.a : P.b, ((rnd(i) + t * .02 * (1 + i % 3)) % 1.2 - .1) * W, rnd(i + 8) * H * .2, W * (.14 + rnd(i + 3) * .14), a * .55);
+      for (i = 0; i < 40; i++) { var p = (rnd(i + 60) + t * 1.1) % 1, x = rnd(i + 90) * W * 1.3 - p * W * .25, y = p * H; line(g, [[x, y], [x - 4, y + 15]], P.k, a * .28, 1); }
+    },
+    rainbow: function (g, P, W, H, t, a) {
+      var cols = [[255, 90, 130], [255, 180, 70], [120, 235, 150], [80, 190, 255], [180, 120, 255]];
+      cols.forEach(function (c, i) { var r = min(W, H) * (.5 + i * .085); g.beginPath(); g.ellipse(W * .5, H * .72, r, r, 0, Math.PI, Math.PI + Math.PI * a); g.strokeStyle = rgb(c, a * .5); g.lineWidth = min(W, H) * .06; g.stroke(); });
+      for (var i = 0; i < 6; i++) blob(g, cols[i % 5], W * (.5 + sin(t * .5 + i * 2) * .42), H * (.5 + cos(t * .4 + i) * .34), W * .18, a * .35);
+    },
+    godrays: function (g, P, W, H, t, a) {
+      rays(g, W * .5, -H * .08, 14, max(W, H) * 1.3, .07, t * .08, P.a, a * .16);
+      for (var i = 0; i < 4; i++) ring(g, W * .5, H * .4, min(W, H) * (.24 + i * .1), min(W, H) * (.24 + i * .1), P.k, a * (.4 - i * .08) * (.7 + .3 * sin(t * 2 + i)), 1.4);
+      for (i = 0; i < 16; i++) blob(g, P.k, rnd(i) * W, H * .88 + rnd(i + 4) * H * .1, W * .12, a * .28);
+    }
+  };
+
+  /* ---------- klimaks: p = 0..1 ---------- */
+  var CLIMAX = {
+    slash: function (g, P, W, H, p, t, u, L) {
+      var w = u * .02;
+      slash(g, P, W * .5, H * .42, L, -.62, u * .16, p / .6, w); slash(g, P, W * .52, H * .44, L * .9, .7, -u * .2, (p - .14) / .6, w * .85);
+      slash(g, P, W * .46, H * .48, L * .7, 1.5, u * .25, (p - .3) / .6, w * .7); slash(g, P, W * .5, H * .5, L, -.8, u * .05, (p - .6) / .4, w);
+    },
+    supernova: function (g, P, W, H, p, t, u) {
+      var x = W * .5, y = H * .42, k = sin(p * Math.PI);
+      rays(g, x, y, 12, u * 1.5 * ease(p), .045, t * .8, P.k, k * .7); rays(g, x, y, 12, u * ease(p), .09, -t * .5, P.a, k * .5); blob(g, P.k, x, y, u * .7 * k, k);
+      for (var i = 0; i < 6; i++) { var q = clamp(p * 1.8 - i * .13), sx = W * (1.1 - q * 1.4) + rnd(i) * W * .3, sy = H * (rnd(i + 5) * .5 + q * .35); if (q > 0 && q < 1) line(g, [[sx, sy], [sx + u * .22, sy - u * .1]], P.k, 1 - q, 3); }
+    },
+    freeze: function (g, P, W, H, p, t, u) {
+      var k = ease(clamp(p * 1.7)) * (1 - seg(p, .75, 1)), i;
+      for (i = 0; i < 22; i++) { var an = i / 22 * TAU, ex = W * .5 + cos(an) * W * .72, ey = H * .45 + sin(an) * H * .6, len = (.2 + rnd(i) * .3) * k, tx = ex + (W * .5 - ex) * len, ty = ey + (H * .45 - ey) * len, nx = -sin(an) * u * .045, ny = cos(an) * u * .045; poly(g, [[ex + nx, ey + ny], [tx, ty], [ex - nx, ey - ny]], i % 2 ? P.a : P.k, k * .75); }
+    },
+    firewave: function (g, P, W, H, p, t, u) {
+      var y = H * (1.1 - p * 1.35), a = sin(p * Math.PI);
+      for (var i = 0; i < 28; i++) { var x = i / 27 * W, yy = y + sin(i * 1.3 + t * 9) * u * .07; blob(g, P.a, x, yy, u * .17, a); blob(g, P.b, x, yy + u * .09, u * .12, a); blob(g, P.k, x, yy - u * .02, u * .05, a); }
+    },
+    heartbeat: function (g, P, W, H, p, t, u) {
+      for (var i = 0; i < 26; i++) { var an = i / 26 * TAU, q = ease(clamp(p * 1.4 - (i % 2) * .2)), r = q * u * .75; if (q <= 0) continue; var X = Math.pow(sin(an), 3), Y = -(13 * cos(an) - 5 * cos(2 * an) - 2 * cos(3 * an) - cos(4 * an)) / 16; g.save(); g.translate(W * .5 + X * r, H * .42 + Y * r); g.globalAlpha = 1 - seg(p, .6, 1); shape(g, "heart", u * .028, i % 2 ? P.a : P.k, P.k, i, t); g.restore(); }
+      g.globalAlpha = 1;
+    },
+    meteor: function (g, P, W, H, p, t, u) {
+      for (var i = 0; i < 9; i++) { var q = p * 1.9 - rnd(i) * .85; if (q <= 0 || q >= 1) continue; var x = W * (rnd(i + 3) * 1.2 + .2) - q * W * .8, y = -H * .1 + q * H * .95; line(g, [[x, y], [x + u * .22, y - u * .26]], P.a, .55, 6); line(g, [[x, y], [x + u * .12, y - u * .14]], P.k, .95, 2.5); blob(g, P.k, x, y, u * .07, 1); }
+    },
+    lasers: function (g, P, W, H, p, t) {
+      var a = sin(p * Math.PI);
+      for (var i = 0; i < 6; i++) { var x = ((i / 6 + p * .5 * (i % 2 ? 1 : -1)) % 1 + 1) % 1 * W, y = ((rnd(i) + p * .4) % 1) * H, c = i % 2 ? P.a : P.b; line(g, [[x, 0], [W - x, H]], c, a * .4, 9); line(g, [[x, 0], [W - x, H]], P.k, a, 1.5); line(g, [[0, y], [W, H - y]], c, a * .6, 2); }
+    },
+    dissolve: function (g, P, W, H, p, t) {
+      var a = sin(p * Math.PI), n = 12, cw = W / n;
+      for (var i = 0; i < n; i++) for (var j = 0; j < 22; j++) { if (rnd(i * 31 + j + (t * 8 | 0)) > a * .45) continue; g.fillStyle = rgb(j % 4 ? P.a : P.k, .55); g.fillRect(i * cw + 1, j * H / 22, cw - 2, H / 22 - 2); }
+      var y = p * H; line(g, [[0, y], [W, y]], P.k, a, 3);
+    },
+    borealis: function (g, P, W, H, p, t, u) {
+      var a = sin(p * Math.PI);
+      for (var i = 0; i < 16; i++) { var x = (i + .5) / 16 * W + sin(t * 2 + i) * 9, h = H * (.3 + .55 * abs(sin(i * .9 + p * 5))), top = H * .72 - h * ease(clamp(p * 2)); poly(g, [[x - u * .03, H * .72], [x, top], [x + u * .03, H * .72]], i % 2 ? P.a : P.b, a * .55); }
+      ring(g, W * .5, H * .72, W * p, W * p * .25, P.k, 1 - p, 3);
+    },
+    lockon: function (g, P, W, H, p, t, u) {
+      var x = W * .5, y = H * .41, s = u * (.55 - ease(clamp(p * 2)) * .3), a = 1 - seg(p, .8, 1);
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { line(g, [[x + c[0] * s, y + c[1] * s - c[1] * s * .4], [x + c[0] * s, y + c[1] * s], [x + c[0] * s - c[0] * s * .4, y + c[1] * s]], P.a, a, 3); });
+      var f = seg(p, .5, .65) * (1 - seg(p, .75, 1));
+      if (f > 0) { [-1, 1].forEach(function (d) { line(g, [[x + d * u * .28, y], [x + d * u * .08, H]], P.a, f, 11); line(g, [[x + d * u * .28, y], [x + d * u * .08, H]], P.k, f, 3); }); blob(g, P.a, x, H, u * .5, f); }
+    },
+    fireworks: function (g, P, W, H, p, t, u) {
+      for (var k = 0; k < 4; k++) { var q = clamp(p * 1.8 - k * .25); if (q <= 0 || q >= 1) continue; var x = W * (.15 + rnd(k + 2) * .7), y = H * (.1 + rnd(k + 8) * .35), r = ease(q) * u * .33; for (var i = 0; i < 20; i++) { var an = i / 20 * TAU; line(g, [[x + cos(an) * r * .65, y + sin(an) * r * .65 + q * q * u * .12], [x + cos(an) * r, y + sin(an) * r + q * q * u * .12]], i % 2 ? P.a : k % 2 ? P.b : P.k, 1 - q, 2.5); } blob(g, P.k, x, y, u * .1, 1 - q * 2); }
+    },
+    implode: function (g, P, W, H, p, t, u) {
+      var x = W * .5, y = H * .43, a = sin(p * Math.PI);
+      for (var i = 0; i < 40; i++) { var an = i / 40 * TAU + p * 3, q = (rnd(i) + p * 2) % 1, r = (1 - q) * max(W, H) * .7; line(g, [[x + cos(an) * r, y + sin(an) * r], [x + cos(an + .12) * r * 1.25, y + sin(an + .12) * r * 1.25]], i % 2 ? P.a : P.k, a * q, 2); }
+      var f = max(0, 1 - abs(p - .75) / .2); blob(g, P.k, x, y, u * .9 * f, f);
+    },
+    thunder: function (g, P, W, H, p, t, u) {
+      var k = Math.floor(p * 7), f = 1 - (p * 7 % 1);
+      if (p > 0 && p < 1) { bolt(g, P, W, H * 1.4, k * 13 + 3, f); if (k % 2) bolt(g, P, W, H * 1.1, k * 29 + 11, f); blob(g, P.k, W * .5, H * .15, W * .8, f * .35); }
+    },
+    prism: function (g, P, W, H, p, t, u) {
+      var cols = [[255, 90, 130], [255, 190, 70], [120, 240, 150], [80, 200, 255], [190, 130, 255]], x = W * .5, y = H * .42, a = sin(p * Math.PI);
+      cols.forEach(function (c, i) { var q = clamp(p * 1.6 - i * .12); ring(g, x, y, ease(q) * u * .9, ease(q) * u * .9, c, 1 - q, 6); rays(g, x, y, 3, max(W, H) * ease(p), .035, i * TAU / 15 + t * .6, c, a * .4); });
+    },
+    pillar: function (g, P, W, H, p, t, u) {
+      var x = W * .5, a = sin(p * Math.PI), w = u * .34 * ease(clamp(p * 2.5));
+      var gr = g.createLinearGradient(x - w, 0, x + w, 0); gr.addColorStop(0, rgb(P.a, 0)); gr.addColorStop(.5, rgb(P.k, a * .85)); gr.addColorStop(1, rgb(P.a, 0)); g.fillStyle = gr; g.fillRect(x - w, 0, w * 2, H);
+      for (var i = 0; i < 4; i++) { var q = (p * 1.6 + i / 4) % 1; ring(g, x, H * (.15 + q * .65), u * (.2 + q * .3), u * (.05 + q * .08), P.k, a * (1 - q), 2.5); }
+    }
+  };
+
+  /* ---------- gerak masuk (l: 0->1) dan gerak diam: mengubah posisi/rotasi/skala objek ---------- */
+  var ENTER = {
+    leap: function (o, i) { o.y -= i * 1.1; o.x += i * .5; o.s *= 1 + i * 1.5; o.yaw -= i * 3.6; o.pitch += i * .7; o.roll += i * .5; },
+    spin: function (o, i) { o.s *= 1 - i * .95; o.yaw += i * 12; o.roll += i * 5; },
+    assemble: function (o, i) { o.scatter = i * i * 2.6; o.yaw -= i * 2; },
+    rise: function (o, i) { o.y += i * 1.5; o.pitch -= i * .9; o.s *= 1 - i * .35; },
+    pop: function (o, i, l) { o.s *= max(.01, 1 - Math.pow(2, -8 * l) * cos(l * 14)); },
+    far: function (o, i) { o.s *= 1 / (1 + i * 14); o.x -= i * .55; o.y -= i * .45; o.roll += i * 2; },
+    fly: function (o, i) { o.x += i * 1.3; o.y += sin(i * 9) * .18; o.roll -= i * .9; o.yaw += i * 1.6; },
+    descend: function (o, i) { o.y -= i * 1.2; o.alpha *= 1 - i; },
+    materialize: function (o, i, l, t) { o.x += (rnd(t * 20 | 0) - .5) * i * .5; o.alpha *= rnd((t * 24 | 0) + 5) < l * 1.3 ? 1 : .15; o.s *= 1 + i * .25; },
+    coil: function (o, i) { o.yaw -= i * 9; o.y += i * .9; o.s *= 1 - i * .5; }
+  };
+  var IDLE = {
+    stance: function (o, t, u) { o.yaw = sin(t * .85) * .62; o.roll = sin(t * 1.1) * .05; o.y += sin(t * 1.8) * .012; },
+    turn: function (o, t) { o.yaw = t * 1.1; o.roll = sin(t * .7) * .16; },
+    crystal: function (o, t) { o.yaw = t * .45; o.y += sin(t * .9) * .03; o.pitch = .1; },
+    soar: function (o, t) { o.yaw = sin(t * .7) * .35; o.y += sin(t * 3.4) * .035; o.pitch = sin(t * 1.7) * .14; },
+    beat: function (o, t) { var p = t * 1.25 % 1; o.s *= 1 + .16 * max(0, sin(p * 18)) * (p < .35 ? 1 : 0); o.yaw = sin(t * .9) * .45; },
+    revolve: function (o, t) { o.yaw = t * .5; o.roll = -.18; o.x += sin(t * .6) * .07; o.y += cos(t * .6) * .025; },
+    tumble: function (o, t) { o.yaw = t * .75; o.pitch = t * .5; o.roll = t * .2; },
+    scan: function (o, t) { var k = sin(t * 1.4); o.yaw = (k > 0 ? 1 : -1) * Math.pow(abs(k), .25) * .65; o.pitch = .08; },
+    swim: function (o, t) { var p = sin(t * 2.2); o.y -= p * .05; o.sy = 1 - p * .12; o.sx = 1 + p * .1; o.x += sin(t * .7) * .1; },
+    patrol: function (o, t) { o.x += sin(t * 1.3) * .2; o.y += sin(t * 2.6) * .045; o.roll = -cos(t * 1.3) * .3; o.pitch = .34; o.yaw = sin(t * .65) * .5; },
+    showcase: function (o, t) { o.yaw = t * .65; o.pitch = .36; o.y += sin(t * 1.2) * .018; },
+    gate: function (o, t) { o.yaw = sin(t * .6) * .7; o.roll = t * .5; },
+    serpent: function (o, t) { o.yaw = sin(t * .9) * 1.1; o.x += sin(t * 1.8) * .09; o.y += cos(t * .9) * .05; },
+    flutter: function (o, t) { o.x += sin(t * 1.1) * .18; o.y += sin(t * 2.2) * .07; o.yaw = sin(t * .8) * .4; o.roll = cos(t * 1.1) * .22; o.pitch = .3; },
+    solemn: function (o, t) { o.yaw = sin(t * .4) * .3; o.y += sin(t * .8) * .022; o.pitch = .06; }
+  };
+
   var CYCLE = 11, LOOP_MINI = 7.6;
   function render(it, t) {
     var g = it.g, W = it.w, H = it.h, P = it.P, mini = it.mini, tier = P.tier;
     var c = mini ? (t < LOOP_MINI ? t : 1.6 + (t - LOOP_MINI) % (LOOP_MINI - 1.6)) : t % CYCLE;
     g.clearRect(0, 0, W, H);
-    var u = min(W, H), n = mini ? 14 + tier * 3 : min(90, 30 + tier * 9);
+    var u = min(W, H), big = max(W, H), n = mini ? 16 + tier * 3 : min(90, 30 + tier * 9);
     /* latar: tema penuh saat aksi, tipis saat tenang agar profil tetap terbaca */
     var on = seg(c, .25, 1.1) * (1 - seg(c, 7, 7.8)), base = mini ? .92 : .08 + on * .46;
     var gr = g.createLinearGradient(0, 0, 0, H);
     gr.addColorStop(0, rgb(P.bg, base)); gr.addColorStop(.6, rgb(P.bg, base * .7)); gr.addColorStop(1, rgb(P.bg, mini ? .9 : base * .2));
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    var big = max(W, H);
     g.globalCompositeOperation = "lighter";
-    blob(g, P.a, W * (.2 + sin(t * .4) * .08), H * .22, big * .34, .12 + on * .3);
-    blob(g, P.b, W * (.82 - sin(t * .33) * .08), H * .55, big * .32, .1 + on * .26);
+    blob(g, P.a, W * (.2 + sin(t * .4) * .08), H * .22, big * .34, .1 + on * .24);
+    blob(g, P.b, W * (.82 - sin(t * .33) * .08), H * .55, big * .32, .08 + on * .2);
     g.globalCompositeOperation = "source-over";
-    hexFloor(g, P, W, H, t, seg(c, 1, 1.8) * (1 - seg(c, 6.6, 7.4)));
-    particles(g, P, W, H, t, Math.round(n * (mini ? .5 : .4)), .5, 0);
+    var sa = seg(c, .5, 1.6) * (1 - seg(c, 6.8, 7.6));
+    if (sa > 0) SCENE[P.sc](g, P, W, H, t, sa);
+    particles(g, P, W, H, t, Math.round(n * (mini ? .55 : .45)), .55, 0);
 
-    /* objek 3D: lompat turun -> melayang -> close-up */
     var vis = mini ? 1 : seg(c, .45, .75) * (1 - seg(c, 7.05, 7.45));
+    var pk = seg(c, 4.1, 5.9);
     if (vis > 0) {
-      var land = ease(seg(c, .45, 1.55)), close = ease(seg(c, 5.9, 6.45)) * (1 - ease(seg(c, 6.95, 7.45)));
-      var strike = sin(seg(c, 4.2, 4.9) * Math.PI);
+      var l = ease(seg(c, .45, 1.9)), close = P.zoom ? ease(seg(c, 5.9, 6.45)) * (1 - ease(seg(c, 6.95, 7.45))) : 0;
+      var o = { x: 0, y: 0, s: 1, sx: 1, sy: 1, yaw: 0, pitch: .14, roll: 0, alpha: 1, scatter: 0 };
+      IDLE[P.mv](o, t, u); ENTER[P.en](o, 1 - l, seg(c, .45, 1.9), t);
       var base_ = min(W * .34, H * (mini ? .33 : .25));
-      var S = base_ * (1 + (1 - land) * 1.5 + close * 1.35 + strike * .12);
-      var cx = W * (mini ? .5 : .54 + (1 - land) * .28), cy = H * (mini ? .46 : .41) - (1 - land) * H * .5 + sin(t * 1.8) * u * .016 + close * H * .05;
-      var yaw = (1 - land) * -3.6 + sin(t * .85) * .62 + close * .3, pitch = .14 + sin(t * .6) * .1 + (1 - land) * .7, roll = (1 - land) * .5 + sin(t * 1.1) * .045 - strike * .18;
-      g.globalCompositeOperation = "lighter"; blob(g, P.a, cx, cy, S * 1.9, .5 * vis); g.globalCompositeOperation = "source-over";
-      /* cincin kaki */
-      var ry = cy + S * 1.35;
-      for (var r = 0; r < 3; r++) { var e = (t * .45 + r / 3) % 1; g.beginPath(); g.ellipse(cx, ry, S * (.35 + e), S * (.35 + e) * .24, 0, 0, TAU); g.strokeStyle = rgb(P.k, (1 - e) * .45 * vis); g.lineWidth = 1.2; g.stroke(); }
-      /* bayangan gerak saat melompat */
-      if (land < .9 && !mini) drawMesh(g, it.mesh, P, cx + W * .09, cy - H * .08, S, yaw - .5, pitch, roll, t, vis * .18);
-      drawMesh(g, it.mesh, P, cx, cy, S, yaw, pitch, roll, t, vis * (mini ? 1 : .96));
+      var S = base_ * o.s * (1 + close * 1.35 + sin(pk * Math.PI) * .12);
+      var cx = W * (.5 + o.x), cy = H * ((mini ? .47 : .41) + o.y) + close * H * .05;
+      var faces = it.mesh;
+      if (o.scatter > .01) faces = it.mesh.map(function (f, i) { var dx = (rnd(i) - .5) * o.scatter, dy = (rnd(i + 99) - .5) * o.scatter, dz = (rnd(i + 199) - .5) * o.scatter; return { c: f.c, g: f.g, w: f.w, p: f.p.map(function (p) { return [p[0] + dx, p[1] + dy, p[2] + dz]; }) }; });
+      g.globalCompositeOperation = "lighter"; blob(g, P.a, cx, cy, S * 1.9, .42 * vis * o.alpha); g.globalCompositeOperation = "source-over";
+      g.save(); g.translate(cx, cy); g.scale(o.sx, o.sy);
+      drawMesh(g, faces, P, 0, 0, S, o.yaw, o.pitch, o.roll, t, clamp(vis * o.alpha));
+      g.restore();
     }
 
     g.globalCompositeOperation = "lighter";
-    /* tebasan silang */
-    var w = u * .018, L = big * .95, sc = c - 4.15;
-    slash(g, P, W * .5, H * .42, L, -.62, u * .16, sc / .85, w);
-    slash(g, P, W * .52, H * .44, L * .9, .7, -u * .2, (sc - .18) / .85, w * .85);
-    if (tier >= 3) slash(g, P, W * .46, H * .48, L * .7, 1.5, u * .25, (sc - .34) / .85, w * .7);
-    if (tier >= 5) { slash(g, P, W * .54, H * .38, L, .08, u * .08, (sc - .5) / .85, w * .6); slash(g, P, W * .5, H * .45, L * .8, -1.25, -u * .22, (sc - .62) / .85, w * .6); }
-    slash(g, P, W * .5, H * .5, L, -.8, u * .05, (c - 5.75) / .5, w * .7);
-    var flash = max(0, 1 - abs(c - 4.45) / .22);
-    if (flash > 0) { blob(g, P.k, W * .5, H * .43, u * .65, flash * .8); }
-    if (tier >= 5) { var bp = max(max(0, 1 - abs(c - 1.55) / .16), max(0, 1 - abs(c - 4.6) / .2)); bolt(g, P, W, H, (t * 14 | 0) + 3, bp); }
-    /* ledakan serpihan sesudah tebasan */
-    var ex = seg(c, 4.4, 5.9);
-    if (ex > 0 && ex < 1) for (var i = 0; i < (mini ? 16 : 34); i++) {
-      var an = rnd(i + 40) * TAU, rr = ease(ex) * u * (.2 + rnd(i + 81) * .65);
-      g.save(); g.translate(W * .5 + cos(an) * rr, H * .43 + sin(an) * rr + ex * ex * u * .12); g.rotate(an); g.globalAlpha = 1 - ex;
-      shape(g, P.pt, u * .012 * (.6 + rnd(i)), i % 2 ? P.a : P.k, P.k, i, t); g.restore();
-    }
+    if (pk > 0 && pk < 1) CLIMAX[P.fx](g, P, W, H, pk, t, u, big * .95);
+    /* tema tingkat tinggi: klimaks kedua saat close-up */
+    var pk2 = seg(c, 6, 6.9);
+    if (tier >= 5 && pk2 > 0 && pk2 < 1) CLIMAX[P.fx](g, P, W, H, pk2, t + 5, u, big);
     g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-    /* badai partikel depan */
     var storm = seg(c, 4.6, 5.2) * (1 - seg(c, 6.4, 7.2));
-    particles(g, P, W, H, t + 31, Math.round(n * (.3 + storm * .5)), .65 + storm * .35, storm);
-    glitch(g, P, W, H, t, max(seg(c, .1, .35) * (1 - seg(c, .75, 1.35)), seg(c, 6.95, 7.2) * (1 - seg(c, 7.45, 8))) * (.35 + tier * .11));
+    particles(g, P, W, H, t + 31, Math.round(n * (.25 + storm * .45)), .65 + storm * .35, storm);
+    var edge = max(seg(c, .1, .35) * (1 - seg(c, .75, 1.35)), seg(c, 6.95, 7.2) * (1 - seg(c, 7.45, 8)));
+    if (P.gl) glitch(g, P, W, H, t, edge * (.45 + tier * .1));
+    else if (edge > 0) { g.globalCompositeOperation = "lighter"; for (var r = 0; r < 3; r++) ring(g, W * .5, H * .42, u * (c < 4 ? 1.1 - edge * .8 : .3 + (1 - edge) * .9) * (1 + r * .22), u * (c < 4 ? 1.1 - edge * .8 : .3 + (1 - edge) * .9) * (1 + r * .22), r % 2 ? P.a : P.k, edge * .6, 3 - r * .7); g.globalCompositeOperation = "source-over"; }
   }
 
   /* ---------------- daur hidup: satu loop rAF bersama, 30 fps, jeda di luar layar ---------------- */
