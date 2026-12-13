@@ -42,6 +42,10 @@
     inf:    G + '<path d="M18.2 7.6c5.1 0 5.1 8.8 0 8.8-5 0-7.2-8.8-12.4-8.8-4.8 0-4.8 8.8 0 8.8 5.2 0 7.4-8.8 12.4-8.8z" fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round"/></svg>'
   };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  /* cadangan: bila index.html tidak memuat mesin efek 3D, muat sendiri (kanvas dipasang otomatis setelah termuat) */
+  if (!window.RXFX3D && !document.querySelector('script[src*="rx-profile-fx3d"]')) {
+    var fx3d = document.createElement("script"); fx3d.src = "/js/rx-profile-fx3d.js?v=20261213-fx3d"; document.head.appendChild(fx3d);
+  }
   window.RXSHOP = {
     KINDS: ["color", "frame", "title", "bubble", "fx", "badge"],
     LABEL: { color: "Nama", frame: "Bingkai", title: "Gelar", bubble: "Efek Chat", fx: "Efek Profil", badge: "Badge" },
@@ -64,7 +68,7 @@
     },
     /* efek profil 3D: kanvasnya dipasang otomatis oleh js/rx-profile-fx3d.js */
     fx: function (v) {
-      return KEY.test(v || "") && window.RXFX3D && window.RXFX3D.has(v) ? '<span class="rxfx" data-fx="' + v + '" aria-hidden="true"></span>' : "";
+      return KEY.test(v || "") ? '<span class="rxfx" data-fx="' + v + '" aria-hidden="true"></span>' : "";
     },
     /* pasang efek ke wadah: wadah diberi kelas rxfx-host, efek lama dibuang */
     applyFx: function (host, v) {
