@@ -267,6 +267,11 @@
     permission: function () { return isl('islandPermission'); },
     ask: function () { return isl('askPermissions'); },
     lyrics: function (d) { return isl('islandLyrics', d || {}); },
+    /* layar kunci lirik: jam besar + lirik karaoke + kartu pemutar di atas layar kunci (APK terbaru) */
+    lockAvailable: function () { var p = mnPlug(); return !!(p && p.lockLyricsConfig); },
+    lockStatus: function () { return isl('lockLyricsStatus'); },
+    lockConfig: function (enabled, awake) { return isl('lockLyricsConfig', { enabled: !!enabled, awake: !!awake }); },
+    lockTest: function (t) { return isl('lockLyricsTest', { title: (t && t.title) || 'Tes Layar Kunci', artist: (t && t.artist) || 'Ryntax Music' }); },
     test: function (t) { return isl('islandTest', { title: (t && t.title) || 'Tes Dynamic Island', artist: (t && t.artist) || 'Ryntax Music' }); }
   };
   window.RxNotif = { island: island, testMusic: testMusic, TONES: TONES, native: native, prepare: prepare, schedule: schedule, cancel: cancel, sound: makeSound, nowPlaying: nowPlaying };

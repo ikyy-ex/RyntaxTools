@@ -5325,13 +5325,16 @@ const RM = (() => {
   const PFK = 'ryntax-music-prefs';
   const EQB = [[60, 'lowshelf', '60 Hz'], [230, 'peaking', '230 Hz'], [910, 'peaking', '910 Hz'], [3600, 'peaking', '3,6 kHz'], [14000, 'highshelf', '14 kHz']];
   const EQP = { flat: ['Datar', [0, 0, 0, 0, 0]], bass: ['Bass', [7, 4, 0, -1, -1]], treble: ['Treble', [-2, -1, 0, 4, 7]], vocal: ['Vokal', [-2, 0, 4, 3, -1]], rock: ['Rock', [5, 2, -2, 3, 5]], pop: ['Pop', [-1, 3, 4, 2, -1]], dance: ['Dance', [6, 4, 0, 2, 3]], klasik: ['Klasik', [4, 3, -2, 3, 4]] };
-  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, bg: true, rand: true, stopEnd: false, skipErr: true, island: true, islandTime: 6, islNative: true, lyIsland: true }, store.get(PFK, {}));
+  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, bg: true, rand: true, stopEnd: false, skipErr: true, island: true, islandTime: 6, islNative: true, lyIsland: true, lyLock: true, lyLockAwake: false }, store.get(PFK, {}));
   if (!PF.randAll) { PF.rand = true; PF.randAll = true; try { store.set(PFK, PF); } catch (e) { /* abaikan */ } } /* acak semua lagu: aktif untuk semua pengguna */
   if (!Array.isArray(PF.gains) || PF.gains.length !== 5) PF.gains = [0, 0, 0, 0, 0];
   const pfSave = () => store.set(PFK, PF);
   /* Dynamic Island luar aplikasi (APK Android): kirim pengaturan ke native */
   const islPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.config(PF.island !== false, +PF.islandTime || 0).catch(() => { }); } catch (e) { /* abaikan */ } };
   setTimeout(islPush, 3000);
+  /* Layar kunci lirik (APK Android): kirim pengaturan ke native */
+  const lockPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.lockAvailable && RxNotif.island.lockAvailable()) RxNotif.island.lockConfig(PF.lyLock !== false, !!PF.lyLockAwake).catch(() => { }); } catch (e) { /* abaikan */ } };
+  setTimeout(lockPush, 3200);
   function qEff() {
     if (PF.saver) return 'low'; if (PF.quality !== 'auto') return PF.quality;
     try { const c = navigator.connection; if (c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))) return 'low'; } catch (e) { /* abaikan */ }
@@ -6433,6 +6436,9 @@ body.rm-on .rm{padding-bottom:9.5rem}
           row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi. Juga menjaga lagu tetap jalan saat layar mati.', sw('data-set="npn"', npnOn(), 'Notifikasi pemutar')) +
           row('Dynamic Island', 'Pil kecil di sekitar kamera yang muncul saat kamu keluar dari aplikasi selama ada lagu. Ketuk untuk membuka kartu pemutar; geser kartu ke kiri/kanan untuk halaman Lirik dan Jam, geser ke atas untuk menutup.', tg('island', PF.island !== false, 'Dynamic Island')) +
           row('Lirik di Dynamic Island', 'Lirik tersinkron tampil real-time di halaman Lirik pada kartu Dynamic Island (di luar aplikasi). Ketuk baris untuk loncat ke bagian itu.', tg('lyIsland', PF.lyIsland !== false, 'Lirik di Dynamic Island')) +
+          row('Lirik di layar kunci', 'Saat HP terkunci dan lagu diputar, layar kunci menampilkan jam besar, lirik yang menyala per kata, dan kartu pemutar. Geser ke atas untuk membuka kunci. Memakai lirik yang sama dengan Dynamic Island (aktifkan juga "Lirik di Dynamic Island").', tg('lyLock', PF.lyLock !== false, 'Lirik di layar kunci')) +
+          (PF.lyLock !== false ? row('Layar tetap menyala', 'Cegah layar mati otomatis selama layar kunci lirik tampil (lebih boros baterai).', tg('lyLockAwake', !!PF.lyLockAwake, 'Layar tetap menyala')) +
+            row('Tes layar kunci', 'Tampilkan layar kunci lirik sekarang tanpa perlu mengunci HP.', act('Tes', 'data-set="locktest"')) : '') +
           (PF.island !== false ? stack('Kartu menutup otomatis', 'Berapa lama kartu terbuka sebelum kembali menjadi pil.', seg('islandTime', [[3, '3 dtk'], [6, '6 dtk'], [12, '12 dtk'], [0, 'Tidak']], +PF.islandTime || 0)) : '') +
           row('Tes notifikasi', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', act('Tes', 'data-set="npntest"')), 'acct', 'Sinkron akun, notifikasi, Dynamic Island') +
         sec('lib', 'Pustaka & penyimpanan',
@@ -6818,6 +6824,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
     else if (k === 'skipErr') PF.skipErr = !PF.skipErr;
     else if (k === 'island') { PF.island = !PF.island; if (PF.island) { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.permission().catch(() => { }); } catch (e) { /* abaikan */ } } setTimeout(islPush, 0); }
     else if (k === 'islandTime') { PF.islandTime = +v || 0; islPush(); }
+    else if (k === 'lyLock') { PF.lyLock = PF.lyLock === false; if (PF.lyLock) { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.permission().catch(() => { }); } catch (e) { /* abaikan */ } if (PF.lyIsland === false) Util.toast('Aktifkan juga "Lirik di Dynamic Island" agar lirik dimuat'); } setTimeout(lockPush, 0); }
+    else if (k === 'lyLockAwake') { PF.lyLockAwake = !PF.lyLockAwake; setTimeout(lockPush, 0); }
     else if (k === 'lyIsland') { PF.lyIsland = PF.lyIsland === false; DI.sig = ''; if (PF.lyIsland) diLyLoadSoon(0); setTimeout(diLyData, 0); }
     pfSave(); eqApply(); applyVol(); npnSync(); render();
   }
@@ -6924,7 +6932,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
       const se = e.target.closest('[data-set]');
       if (se) {
         const c = se.dataset.set, saveJson = (o, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })); a.download = n; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
-        if (c === 'npntest') { try { const m = await RxNotif.testMusic(); alert(m); } catch (err) { alert('Tes gagal: ' + (err && err.message || err)); } }
+        if (c === 'locktest') { try { if (!(RxNotif.island.lockAvailable && RxNotif.island.lockAvailable())) throw new Error('Butuh APK versi terbaru (build ulang)'); lockPush(); await RxNotif.island.lockTest(cur() ? { title: cur().title, artist: cur().artist } : null); } catch (err) { Util.toast('Tes gagal: ' + (err && err.message || err)); } }
+        else if (c === 'npntest') { try { const m = await RxNotif.testMusic(); alert(m); } catch (err) { alert('Tes gagal: ' + (err && err.message || err)); } }
         else if (c === 'npn') { store.set('ryntax-music-notif', !npnOn()); npnSync(); render(); }
         else if (c === 'sync') { store.set('ryntax-music-sync', !SYNC.enabled()); if (SYNC.enabled()) SYNC.pull().catch(() => { }); else SYNC.msg = 'Sinkron dimatikan.'; render(); }
         else if (c === 'syncnow') { SYNC.msg = 'Menyinkronkan...'; render(); SYNC.pull().catch(() => { SYNC.msg = 'Sinkron gagal. Periksa koneksi.'; render(); }); }
