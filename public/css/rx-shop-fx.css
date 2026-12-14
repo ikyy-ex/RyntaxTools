@@ -218,13 +218,17 @@
 .rxdc canvas{display:block;width:100%;height:100%}
 .rxfx-host>.rxdc.rxdc,.rxdc-host>.rxdc.rxdc,.pp-sheet>.rxdc.rxdc{position:absolute;z-index:6}
 /* kotak profil mini di Toko (gambar statis) */
-.rxdm{position:relative;display:block;width:128px;height:96px;border-radius:14px;background:linear-gradient(180deg,#25282d,#14161a);border:1px solid rgba(255,255,255,.08)}
-.rxdm-av{position:absolute;left:14px;top:14px;width:26px;height:26px;border-radius:50%;overflow:hidden;background:#555;display:block}
-.rxdm-av img,.rxdm-av span{width:100%!important;height:100%!important;display:block;border-radius:50%}
-.rxdm-n{position:absolute;left:46px;top:19px;right:12px;font-size:.62rem;font-weight:800;color:#f2f3f4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rxdm-l{position:absolute;left:14px;right:30px;top:54px;height:5px;border-radius:3px;background:rgba(255,255,255,.18)}
-.rxdm-l.s{top:66px;right:52px;background:rgba(255,255,255,.1)}
-.rxdm-b{position:absolute;left:14px;bottom:10px;width:46px;height:9px;border-radius:5px;background:rgba(255,255,255,.14)}
+.shp-prev:has(.rxdm){height:auto;min-height:0;padding:12px 9px 10px;gap:8px;align-items:stretch;justify-content:flex-start;background:radial-gradient(ellipse at 50% 0%,rgba(92,65,180,.18),transparent 62%),linear-gradient(180deg,#101116,#090a0e)}
+.rxdm{position:relative;display:block;width:100%;max-width:210px;aspect-ratio:.66;height:auto;margin:0 auto;border-radius:17px;background:linear-gradient(155deg,#20232b 0%,#111319 58%,#17151f 100%);border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 22px rgba(0,0,0,.28);overflow:hidden}
+.rxdm:after{content:"";position:absolute;inset:7px;border:1px solid rgba(255,255,255,.055);border-radius:11px;pointer-events:none}
+.rxdm-av{position:absolute;left:12%;top:12%;width:23%;aspect-ratio:1;height:auto;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#737987,#343946);display:block;box-shadow:0 0 0 3px rgba(255,255,255,.055)}
+.rxdm-av img,.rxdm-av span{width:100%!important;height:100%!important;display:block;border-radius:50%;object-fit:cover}
+.rxdm-n{position:absolute;left:12%;top:41%;right:10%;font-size:clamp(.64rem,2.2vw,.78rem);font-weight:800;color:#f5f6fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rxdm-h{position:absolute;left:12%;top:48%;right:10%;font-size:clamp(.52rem,1.8vw,.64rem);color:#aeb4c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rxdm-copy{position:absolute;left:12%;top:59%;right:12%;font-size:clamp(.48rem,1.65vw,.6rem);line-height:1.45;color:#aeb3bf}
+.rxdm-l{position:absolute;left:12%;right:18%;top:77%;height:3px;border-radius:3px;background:rgba(255,255,255,.17)}
+.rxdm-l.s{top:81%;right:35%;background:rgba(255,255,255,.09)}
+.rxdm-b{position:absolute;left:12%;bottom:9%;width:37%;height:4px;border-radius:5px;background:rgba(255,255,255,.14)}
 .shp-prev .rxdm{margin-top:2px}
 .shp-badge.tier{color:#fff;background:color-mix(in srgb,var(--tc) 28%,rgba(0,0,0,.55));border:1px solid color-mix(in srgb,var(--tc) 70%,transparent);text-shadow:0 0 8px var(--tc)}
 /* jendela Preview */
