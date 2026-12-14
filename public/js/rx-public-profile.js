@@ -387,6 +387,14 @@
         if (fxh) { sheet.insertAdjacentHTML('afterbegin', fxh); var fxe = sheet.firstElementChild; fxe.classList.add('pp-fx'); fxe.dataset.k = fxk; }
       }
     } catch (e) { /* efek hanya hiasan */ }
+    /* Efek Profil RyntaxTools (Toko): dekorasi tepi sheet; dipasang ulang hanya bila kuncinya berubah */
+    try {
+      var sh2 = $('.pp-sheet'), dk = (s.deco && window.RXDECO && window.RXDECO.has(s.deco)) ? s.deco : '', dold = sh2 && sh2.querySelector(':scope > .rxdc');
+      if (sh2 && (dold ? dold.getAttribute('data-deco') : '') !== dk) {
+        if (dold) dold.remove();
+        if (dk) { sh2.insertAdjacentHTML('beforeend', window.RXDECO.html(dk)); window.RXDECO.scan(sh2); }
+      }
+    } catch (e) { /* dekorasi hanya hiasan */ }
     sc.innerHTML = h;
     if (!soft) sc.classList.remove('pp-in'), void sc.offsetWidth, sc.classList.add('pp-in');
     paintListening(d); wire(d, t);
