@@ -656,6 +656,7 @@
     "cosmic-storm": ["flash", 4.4], "mythic-universe": ["zoomOut", 4.8], "divine-universe": ["circleTop", 5]
   };
   Object.keys(THEME).forEach(function (k) { var e = ENTER[k] || ["fade", 4.4]; THEME[k].enter = e[0]; THEME[k].D = e[1]; });
+  var NAMES = { "profile-glow": "Neon Ronin", "star-particles": "Astral Star", "snowfall": "Frost Crystal", "fire-particles": "Phoenix Flame", "floating-hearts": "Sakura Heart", "galaxy-background": "Orbit Galaxy", "neon-background": "Neon Tesseract", "matrix-background": "Matrix Sentinel", "aurora-background": "Aurora Spirit", "cyber-background": "Cyber Drone", "royal-background": "Royal Crown", "space-portal": "Void Portal", "cosmic-storm": "Storm Dragon", "mythic-universe": "Prism Butterfly", "divine-universe": "Divine Seraph" };
   var sm = function (a, b, x) { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
   /* selubung masuk/keluar lewat CSS pada kanvas (dikomposit GPU, hampir tanpa biaya) */
   function envelope(it) {
@@ -862,6 +863,8 @@
 
   window.RXFX3D = {
     has: function (k) { return THEME.hasOwnProperty(k); },
+    /* daftar efek gratis untuk Edit Profil: [{key, name}] */
+    list: function () { return Object.keys(THEME).map(function (k) { return { key: k, name: NAMES[k] || k }; }); },
     preview: preview, control: ctl,
     _render: function (el, t, poster) { var it = el._rxfx; if (it && !it.still && size(it)) { it.t = poster ? it.P.pp * it.P.T : t; paint(it); } },
     _poster: function (cv, key, w, h, k) { cv.width = w * k | 0; cv.height = h * k | 0; draw(THEME[key], cv.getContext("2d"), w, h, k, THEME[key].pp, "still", QUAL.still); },
