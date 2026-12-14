@@ -105,7 +105,7 @@
     <link rel="stylesheet" href="css/rx-navfx.css?v=20261206-nx3-cc1">
     <link rel="stylesheet" href="css/rx-smooth.css?v=20261206-sm2">
     <link rel="stylesheet" href="css/rx-profile.css?v=20261214-fxfree1">
-    <link rel="stylesheet" href="css/rx-shop-fx.css?v=20261214-fx3d7">
+    <link rel="stylesheet" href="css/rx-shop-fx.css?v=20261214-deco2">
     <link rel="stylesheet" href="css/rx-charcoal.css?v=20261210-cc1">
     <link rel="stylesheet" href="css/rx-liquid.css?v=20261210-lg1">
     <link rel="stylesheet" href="css/rx-moon.css?v=20261210-mn1">
@@ -126,7 +126,8 @@
     <script src="js/rx-apk-lite.js?v=20261211-2"></script>
     <script src="js/rx-notif.js?v=20261213-isl2"></script>
     <script src="js/rx-profile-fx3d.js?v=20261214-fx3d8"></script>
-    <script src="js/rx-shop-fx.js?v=20261214-fx3d7"></script>
+    <script src="js/rx-deco.js?v=20261214-deco2"></script>
+    <script src="js/rx-shop-fx.js?v=20261214-deco2"></script>
     <script src="js/sky.js?v=20261203-sky1-cc1"></script>
     <div id="rt-loader" role="status" aria-label="Memuat RyntaxTools">
         <style>
@@ -562,7 +563,7 @@
 <script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
 <script src="js/rx-together.js?v=20261213-tg9"></script>
-<script src="js/rx-public-profile.js?v=20261214-fx3d7"></script>
+<script src="js/rx-public-profile.js?v=20261214-deco2"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -1526,7 +1527,7 @@ window.dispatchEvent(new Event("rt:board-ready"));
 let styles = {};
 /* kolom "bubble" baru ada setelah SQL-TOKO-ITEMS.sql dijalankan; sebelum itu pakai kolom lama */
 async function fetchStyles(filter) {
-  for (const cols of ["user_id,color,frame,title,bubble,fx,badge", "user_id,color,frame,title,bubble", "user_id,color,frame,title"]) {
+  for (const cols of ["user_id,color,frame,title,bubble,fx,badge,deco", "user_id,color,frame,title,bubble,fx,badge", "user_id,color,frame,title,bubble", "user_id,color,frame,title"]) {
     const r = await filter(sb.from("user_style").select(cols));
     if (!r.error) return r.data || [];
   }
@@ -1617,6 +1618,7 @@ async function renderShop(sec) {
     const preview = i => {
       const v = safeColor(i.value), key = RXSHOP.isKey(i.value) ? i.value : "";
       const av = (ring) => `<span class="shp-av" style="${ring}">${avatarImg(currentUser.id, pname, 60)}</span>`;
+      if (i.kind === "deco") return RXDECO.mock(i.value, pname, avatarImg(currentUser.id, pname, 26)) + `<button type="button" class="shp-see" data-see-deco="${esc(i.id)}"><i class="fas fa-eye"></i> Preview</button>`;
       if (i.kind === "fx") return RXSHOP.fx(i.value, "still") + av("") + `<span class="shp-pn">${esc(pname)}</span><button type="button" class="shp-see" data-see="${esc(i.id)}"><i class="fas fa-eye"></i> Preview</button>`;
       if (i.kind === "badge") return `<span class="shp-bigbadge">${RXSHOP.badge(i.value)}</span><span class="shp-pn">${esc(pname)}${RXSHOP.badge(i.value)}</span>`;
       if (i.kind === "bubble") return key ? `<span class="rxbp rxb rxb-${key}">Halo! \u{1F44B}</span>` : `<span class="shp-pn">Efek chat</span>`;
@@ -1628,7 +1630,7 @@ async function renderShop(sec) {
       return av("") + `<span class="shp-pn">${esc(pname)}</span>` + RXSHOP.title(i.value);
     };
     /* Efek Profil tidak dijual lagi: gratis, dipilih lewat Edit Profil */
-    const shopItems = (items.data || []).filter(i => i.kind !== "fx");
+    const shopItems = (items.data || []).filter(i => i.kind !== "fx" && !(i.kind === "deco" && !(window.RXDECO && RXDECO.keys.includes(i.value)))); /* deco lama yang tidak dijual lagi disembunyikan */
     if (shopFilter === "fx") shopFilter = "all";
     const kinds = [...new Set(shopItems.map(i => i.kind))].sort((a, b) => kindRank(a) - kindRank(b));
     const list = shopItems.filter(i => shopFilter === "all" || i.kind === shopFilter)
@@ -1638,8 +1640,8 @@ async function renderShop(sec) {
       <p class="shp-note">Koin bertambah hanya saat kamu bermain game.</p>
       <div class="shp-tabs"><button type="button" data-f="all" class="${shopFilter === "all" ? "on" : ""}">Semua</button>${kinds.map(k => `<button type="button" data-f="${esc(k)}" class="${shopFilter === k ? "on" : ""}">${esc(KIND[k] || k)}</button>`).join("")}</div>
       <div class="shp-grid">` + (list.map(i => {
-        const have = mine.has(i.id), on = used[i.kind] === i.value, act = have ? (on ? "off" : "on") : "buy";
-        return `<div class="shp-card${on ? " on" : ""}"><div class="shp-prev${i.kind === "fx" ? " rxfx-host" : ""}">${preview(i)}<span class="shp-badge${have ? " own" : ""}">${on ? "DIGUNAKAN" : have ? "DIMILIKI" : esc((i.kind === "badge" ? RXSHOP.rarity(i.value) : (KIND[i.kind] || i.kind)).toUpperCase())}</span></div>
+        const have = mine.has(i.id), on = used[i.kind] === i.value, act = have ? (on ? "off" : "on") : "buy", di = i.kind === "deco" && window.RXDECO ? RXDECO.info(i.value) : null;
+        return `<div class="shp-card${on ? " on" : ""}"><div class="shp-prev${i.kind === "fx" ? " rxfx-host" : ""}">${preview(i)}<span class="shp-badge${have ? " own" : di ? " tier" : ""}"${!have && di ? ` style="--tc:${di.color}"` : ""}>${on ? "DIGUNAKAN" : have ? "DIMILIKI" : di ? esc(di.tierName.toUpperCase()) : esc((i.kind === "badge" ? RXSHOP.rarity(i.value) : (KIND[i.kind] || i.kind)).toUpperCase())}</span></div>
           <div class="shp-info"><div class="shp-name">${esc(i.name)}</div>${i.descr && i.kind !== "title" ? `<div class="shp-desc">${esc(i.descr)}</div>` : ""}
           <div class="shp-foot">${have ? `<span class="shp-own">Dimiliki</span>` : `<span class="shp-price"><i class="fas fa-coins"></i>${Number(i.price)}</span>`}
           <button class="shp-btn${have ? " ghost" : ""}" data-item="${esc(i.id)}" data-act="${act}">${have ? (on ? "Lepas" : "Pakai") : "Beli"}</button></div></div></div>`;
@@ -1653,6 +1655,7 @@ async function renderShop(sec) {
       if (!error) window.dispatchEvent(new Event("rt:style-changed"));
       return !error;
     };
+    body.querySelectorAll("[data-see-deco]").forEach(b => b.onclick = () => { const it = price[b.dataset.seeDeco] || {}; window.RXDECO?.preview(it.value, { name: pname, avatar: avatarImg(currentUser.id, pname, 68) }); });
     body.querySelectorAll("[data-see]").forEach(b => b.onclick = () => { const it = price[b.dataset.see] || {}; window.RXFX3D?.preview(it.value, { name: pname, item: it.name, avatar: avatarImg(currentUser.id, pname, 68) }); });
     body.querySelectorAll("[data-item]").forEach(b => b.onclick = async () => {
       const id = b.dataset.item, act = b.dataset.act, it = price[id] || {};
@@ -1685,6 +1688,7 @@ function paintProfile(page, st) {
   const cls = R.nameClass(st?.color);
   nm.innerHTML = `<span${cls ? ` class="${cls}"` : ""}${hex ? ` style="color:${hex}"` : ""}>${nm.innerHTML}</span>` + R.title(st?.title) + R.badge(st?.badge);
   R.applyFx(card, st?.fx);
+  R.applyDeco(card, st?.deco);
   if (R.isKey(st?.frame)) {
     av.dataset.rxM = av.style.margin || "0 auto 12px"; av.style.margin = "0";
     av.outerHTML = R.frame(av.outerHTML, st.frame, 92, "display:block;width:92px;height:92px;margin:6px auto 18px");
@@ -1764,7 +1768,7 @@ function showProfileLegacy(id, name, username) {
   const src = avatarOf(id), bio = avatars[id]?.bio;
   const back = document.createElement("div");
   back.className = "sbd-back";
-  back.innerHTML = `<div class="sbd-card${window.RXSHOP.fx(styles[id]?.fx) ? " rxfx-host" : ""}" role="dialog" aria-label="Profil pengguna">${window.RXSHOP.fx(styles[id]?.fx)}
+  back.innerHTML = `<div class="sbd-card${window.RXSHOP.fx(styles[id]?.fx) ? " rxfx-host" : ""}${window.RXSHOP.deco(styles[id]?.deco) ? " rxdc-host" : ""}" role="dialog" aria-label="Profil pengguna">${window.RXSHOP.fx(styles[id]?.fx)}${window.RXSHOP.deco(styles[id]?.deco)}
     <div style="display:flex;justify-content:center;margin-bottom:${window.RXSHOP.isKey(styles[id]?.frame) ? 18 : 12}px;${window.RXSHOP.isKey(styles[id]?.frame) ? "padding-top:14px" : ""}">${window.RXSHOP.isKey(styles[id]?.frame) ? RXSHOP.frame(avatarImg(id, name, 150), styles[id].frame, 150) : (src ? `<img src="${src}" alt="Foto profil" style="width:220px;max-width:100%;aspect-ratio:1;border-radius:18px;object-fit:cover">` : avatarImg(id, name, 120))}</div>
     <h3 class="sbd-title">${styledName(id, name)}</h3>
     ${username ? `<p class="sbd-msg">@${esc(username)}</p>` : ""}
