@@ -2,8 +2,9 @@
    <span class="rxfx" data-fx="kunci" data-mode="..."> otomatis ditangani mesin ini:
      data-mode="still" -> Toko: HANYA gambar statis (thumbnail), dibuat sekali lalu disimpan. Tanpa animasi, tanpa rAF.
      data-mode="play"  -> Preview: animasi HD 60 fps, loop mulus, bisa dihentikan / diulang.
-     (tanpa data-mode) -> Profil sendiri / orang lain: loop mulus 30 fps HANYA selagi terlihat
-                          (berhenti di luar layar, tab tersembunyi, atau saat Preview terbuka).
+     (tanpa data-mode) -> Profil sendiri / orang lain: MAIN SEKALI (+/- 4-5 detik) seperti efek Discord:
+                          masuk -> puncak -> keluar, lalu berhenti total (tanpa rAF, kanvas & WebGL dikosongkan).
+                          Tiap tema punya gaya masuk/keluar berbeda. Main lagi hanya saat profil dibuka ulang.
    Seamless: seluruh gerak adalah fungsi periodik dari fase ph (0..1); frame ph=0 sama persis dengan ph=1.
    Aturan menjaga loop: kecepatan putar/gerak selalu kelipatan bulat, noise waktu memakai lingkaran / lattice periodik.
    Satu konteks WebGL dipakai bersama; hasilnya disalin ke kanvas 2D tiap elemen.
@@ -644,12 +645,60 @@
     lite:  { dpr: 1.25, px: 3e5, fps: 30, bg: .42, pn: .8 },
     still: { dpr: 2, px: 4e5, fps: 0, bg: .75, pn: 1 }
   };
+  /* efek sekali-main (profil): dibuat ringan - 30 fps, resolusi rendah; perangkat lemah lebih rendah lagi */
+  QUAL.once = { dpr: 1.5, px: 4.5e5, fps: 30, bg: .45, pn: .75 };
+  QUAL.onceLow = { dpr: 1.1, px: 2.5e5, fps: 24, bg: .38, pn: .55 };
+  /* gaya masuk/keluar per tema + durasi (detik). Gerak di dalamnya tetap milik tema masing-masing */
+  var ENTER = {
+    "profile-glow": ["wipeL", 4.2], "star-particles": ["zoom", 4.6], "snowfall": ["drop", 5], "fire-particles": ["rise", 4.4],
+    "floating-hearts": ["pop", 4.6], "galaxy-background": ["spin", 5], "neon-background": ["wipeR", 4.2], "matrix-background": ["wipeD", 4.4],
+    "aurora-background": ["slow", 5], "cyber-background": ["glitch", 4.2], "royal-background": ["circle", 4.8], "space-portal": ["portal", 4.6],
+    "cosmic-storm": ["flash", 4.4], "mythic-universe": ["zoomOut", 4.8], "divine-universe": ["circleTop", 5]
+  };
+  Object.keys(THEME).forEach(function (k) { var e = ENTER[k] || ["fade", 4.4]; THEME[k].enter = e[0]; THEME[k].D = e[1]; });
+  var sm = function (a, b, x) { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  /* selubung masuk/keluar lewat CSS pada kanvas (dikomposit GPU, hampir tanpa biaya) */
+  function envelope(it) {
+    var u = it.t / it.D, a = sm(0, .16, u), e = sm(.84, 1, u), o = a * (1 - e), st = it.cv.style, tf = "", cp = "", r;
+    switch (it.P.enter) {
+      case "wipeL": cp = "inset(0 " + ((1 - a) * 100).toFixed(1) + "% 0 " + (e * 100).toFixed(1) + "%)"; o = 1; tf = "translateX(" + ((1 - a) * -4).toFixed(2) + "%)"; break;
+      case "wipeR": cp = "inset(0 " + (e * 100).toFixed(1) + "% 0 " + ((1 - a) * 100).toFixed(1) + "%)"; o = 1; tf = "translateX(" + ((1 - a) * 4).toFixed(2) + "%)"; break;
+      case "wipeD": cp = "inset(" + (e * 100).toFixed(1) + "% 0 " + ((1 - a) * 100).toFixed(1) + "% 0)"; o = 1; break;
+      case "drop": tf = "translateY(" + ((1 - a) * -9 - e * 3).toFixed(2) + "%)"; break;
+      case "rise": tf = "translateY(" + ((1 - a) * 9 - e * 7).toFixed(2) + "%)"; break;
+      case "zoom": tf = "scale(" + (.68 + .32 * a + .14 * e).toFixed(3) + ")"; break;
+      case "zoomOut": tf = "scale(" + (1.3 - .3 * a - .1 * e).toFixed(3) + ")"; break;
+      case "pop": tf = "scale(" + (.8 + .2 * a + .07 * sin(PI * a) - .06 * e).toFixed(3) + ") translateY(" + (-e * 7).toFixed(2) + "%)"; break;
+      case "spin": tf = "rotate(" + ((1 - a) * -7 + e * 5).toFixed(2) + "deg) scale(" + (1.1 - .1 * a).toFixed(3) + ")"; break;
+      case "slow": o = sm(0, .3, u) * (1 - sm(.7, 1, u)); tf = "translateY(" + ((1 - a) * 3).toFixed(2) + "%)"; break;
+      case "circle": r = a * 78; cp = "circle(" + r.toFixed(1) + "% at 50% 45%)"; break;
+      case "circleTop": r = a * 110; cp = "circle(" + r.toFixed(1) + "% at 50% 0%)"; break;
+      case "portal": r = a * 78; cp = "circle(" + r.toFixed(1) + "% at 50% 45%)"; tf = "scale(" + (.45 + .55 * a - .35 * e).toFixed(3) + ")"; break;
+      case "glitch":
+        if (u < .15 || u > .87) { o *= Math.random() > .35 ? 1 : .15; tf = "translateX(" + ((Math.random() - .5) * 7).toFixed(2) + "%)"; }
+        break;
+      case "flash":
+        if (u < .16) o *= .45 + .55 * (sin(u * 150) > 0 ? 1 : 0);
+        if (u > .5 && u < .85) tf = "translate(" + ((Math.random() - .5) * 1.6).toFixed(2) + "%," + ((Math.random() - .5) * 1.6).toFixed(2) + "%)";
+        break;
+    }
+    st.opacity = o.toFixed(3); st.transform = tf; st.clipPath = cp; st.webkitClipPath = cp;
+  }
+  function clearEnvelope(it) { var st = it.cv.style; st.opacity = st.transform = st.clipPath = st.webkitClipPath = ""; }
   var reduced = window.matchMedia ? window.matchMedia("(prefers-reduced-motion:reduce)") : { matches: false };
 
   /* ================= daur hidup: satu loop rAF; berhenti total bila tidak ada yang terlihat ================= */
   var items = [], raf = 0;
   var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
-    es.forEach(function (e) { var it = e.target._rxfx; if (it) { it.on = e.isIntersecting; it.ts = 0; } }); kick();
+    es.forEach(function (e) {
+      var it = e.target._rxfx; if (!it) return;
+      it.on = e.isIntersecting; it.ts = 0;
+      /* profil yang keluar layar lalu terlihat lagi: main sekali lagi (jeda minimal 8 detik) */
+      if (it.once && it.mode === "live") {
+        if (!e.isIntersecting) it.hid = true;
+        else if (it.hid && it.fin && Date.now() - it.finAt > 8000) replay(it);
+      }
+    }); kick();
   }) : null;
 
   function size(it) {
@@ -663,7 +712,19 @@
   function visible(el) { return !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }
   function setState(it, st) { it.st = st; if (it.onst) it.onst(st); }
   function view(it) { return it.mode === "play" ? "play" : "live"; }
-  function paint(it) { draw(it.P, it.g, it.w, it.h, it.k, it.t / it.P.T, view(it), it.Q); }
+  function paint(it) { draw(it.P, it.g, it.w, it.h, it.k, it.once ? it.t / it.D : it.t / it.P.T, view(it), it.Q); if (it.once) envelope(it); }
+  /* selesai: kosongkan kanvas, hentikan loop, lepaskan memori WebGL bersama bila tak ada yang berjalan */
+  function finish(it) {
+    it.g.clearRect(0, 0, it.cv.width, it.cv.height); clearEnvelope(it);
+    it.cv.width = it.cv.height = 0; it.w = it.h = 0; it.fin = true; it.finAt = Date.now(); it.cv.style.visibility = "hidden";
+    setState(it, "off");
+    if (!items.some(function (x) { return x.st === "run" && !x.still; })) {
+      try {
+        glc.width = glc.height = 1;
+        if (gl && fboTex) { gl.bindTexture(gl.TEXTURE_2D, fboTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); fboW = fboH = 1; }
+      } catch (e) { /* abaikan */ }
+    }
+  }
   function tick(now) {
     raf = 0; var active = 0, i, it;
     var previewing = items.some(function (x) { return x.mode === "play"; });
@@ -675,13 +736,17 @@
       var iv = 1000 / it.Q.fps;
       if (it.ts && now - it.ts < iv - 4) continue;
       if (!visible(it.el)) continue;
-      var dtm = it.ts ? now - it.ts : iv; it.ts = now; it.t = (it.t + min(.1, dtm / 1000)) % it.P.T;
+      var dtm = it.ts ? now - it.ts : iv; it.ts = now;
+      if (it.once) { it.t += min(.1, dtm / 1000); if (it.t >= it.D) { finish(it); continue; } } else it.t = (it.t + min(.1, dtm / 1000)) % it.P.T;
       var t0 = performance.now(); paint(it); var cost = performance.now() - t0;
       /* kualitas adaptif: bila perangkat kewalahan, turunkan resolusi sedikit demi sedikit */
       it.fa = it.fa ? it.fa * .92 + min(dtm, 120) * .08 : iv; it.n++;
       if (it.n > 45 && it.kq > .55 && (it.fa > iv * 1.45 || cost > iv * .7)) { it.kq = max(.55, it.kq * .84); it.kd = true; it.n = 0; it.fa = 0; }
     }
     if (active) kick();
+  }
+  function replay(it) {
+    it.t = 0; it.ts = 0; it.fin = false; it.hid = false; it.w = it.h = 0; it.cv.style.visibility = ""; setState(it, "run"); kick();
   }
   function kick() { if (!raf && items.length && !document.hidden) raf = requestAnimationFrame(tick); }
   function unmount(it) {
@@ -728,11 +793,12 @@
     var key = el.getAttribute("data-fx");
     if (el._rxfx || !THEME.hasOwnProperty(key)) return;
     var mode = el.getAttribute("data-mode") || "live";
-    if (mode === "still" || (mode === "live" && reduced.matches)) return mountStill(el);
+    if (mode === "still") return mountStill(el);
+    if (mode === "live" && reduced.matches) { el._rxfx = { still: true }; return; } /* hemat gerak: tanpa efek */
     var cv = el.querySelector("canvas") || el.appendChild(document.createElement("canvas")), g = cv.getContext("2d");
     if (!g) return;
-    var Q = QUAL[mode === "play" ? (LOW ? "std" : "hd") : (LOW ? "lite" : "live")];
-    var it = el._rxfx = { el: el, cv: cv, g: g, key: key, P: THEME[key], Q: Q, mode: mode, t: 0, ts: 0, w: 0, h: 0, k: 1, on: !io, st: "run", kq: 1, kd: false, fa: 0, n: 0 };
+    var Q = QUAL[mode === "play" ? (LOW ? "std" : "hd") : (LOW ? "onceLow" : "once")];
+    var it = el._rxfx = { el: el, cv: cv, g: g, key: key, P: THEME[key], Q: Q, mode: mode, t: 0, ts: 0, w: 0, h: 0, k: 1, on: !io, st: "run", kq: 1, kd: false, fa: 0, n: 0, once: true, D: THEME[key].D, fin: false, hid: false, finAt: 0 };
     items.push(it); if (io) io.observe(el);
     kick();
   }
@@ -760,8 +826,8 @@
   function ctl(el) {
     var it = el && el._rxfx; if (!it || it.still) return null;
     return {
-      stop: function () { if (it.w) it.g.clearRect(0, 0, it.cv.width, it.cv.height); setState(it, "off"); },
-      play: function () { it.t = 0; it.ts = 0; setState(it, "run"); kick(); },
+      stop: function () { if (it.w) it.g.clearRect(0, 0, it.cv.width, it.cv.height); clearEnvelope(it); setState(it, "off"); },
+      play: function () { it.t = 0; it.ts = 0; it.fin = false; it.w = it.h = 0; it.cv.style.visibility = ""; setState(it, "run"); kick(); },
       state: function () { return it.st; }
     };
   }
