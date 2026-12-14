@@ -104,8 +104,8 @@
     <link rel="stylesheet" href="css/rx-galaxy.css?v=20261206-gx4-cc1">
     <link rel="stylesheet" href="css/rx-navfx.css?v=20261206-nx3-cc1">
     <link rel="stylesheet" href="css/rx-smooth.css?v=20261206-sm2">
-    <link rel="stylesheet" href="css/rx-profile.css?v=20261209-ep1-cc1">
-    <link rel="stylesheet" href="css/rx-shop-fx.css?v=20261214-fx3d6">
+    <link rel="stylesheet" href="css/rx-profile.css?v=20261214-fxfree1">
+    <link rel="stylesheet" href="css/rx-shop-fx.css?v=20261214-fx3d7">
     <link rel="stylesheet" href="css/rx-charcoal.css?v=20261210-cc1">
     <link rel="stylesheet" href="css/rx-liquid.css?v=20261210-lg1">
     <link rel="stylesheet" href="css/rx-moon.css?v=20261210-mn1">
@@ -125,8 +125,8 @@
     <script src="js/rx-perf.js?v=20261213-pf1"></script>
     <script src="js/rx-apk-lite.js?v=20261211-2"></script>
     <script src="js/rx-notif.js?v=20261213-isl2"></script>
-    <script src="js/rx-profile-fx3d.js?v=20261214-fx3d6"></script>
-    <script src="js/rx-shop-fx.js?v=20261214-fx3d6"></script>
+    <script src="js/rx-profile-fx3d.js?v=20261214-fx3d8"></script>
+    <script src="js/rx-shop-fx.js?v=20261214-fx3d7"></script>
     <script src="js/sky.js?v=20261203-sky1-cc1"></script>
     <div id="rt-loader" role="status" aria-label="Memuat RyntaxTools">
         <style>
@@ -547,7 +547,7 @@
 <script src="js/worm-arena.js?v=20261213-wormzone8-pro"></script>
 <script src="js/landscape.js?v=20261208-land2"></script>
 <script src="js/game-uno.js?v=20261208-uno5"></script>
-<script src="js/fitur.js?v=20261212-rxai1"></script>
+<script src="js/fitur.js?v=20261214-fxfree1"></script>
 <script src="js/game-invite.js?v=20261212-inv7-worm"></script>
 <script src="js/keamanan.js?v=20261202-ux2-cc1"></script>
 <script src="js/native-feel.js?v=20261206-nf5"></script>
@@ -562,7 +562,7 @@
 <script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
 <script src="js/rx-together.js?v=20261213-tg9"></script>
-<script src="js/rx-public-profile.js?v=20261214-fx3d6"></script>
+<script src="js/rx-public-profile.js?v=20261214-fx3d7"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -1538,6 +1538,20 @@ async function loadStyles(ids) {
   (await fetchStyles(q => q.in("user_id", [...new Set(ids)]))).forEach(x => { styles[x.user_id] = x; });
 }
 const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || "") ? c : "";
+/* Efek Profil GRATIS: dibaca & disimpan lewat Edit Profil (fungsi server fx_set, lihat SQL-EFEK-PROFIL-GRATIS.sql) */
+window.rxFxFree = {
+  async get() {
+    const { data } = await sb.auth.getUser(); if (!data?.user) return "";
+    const st = (await fetchStyles(q => q.eq("user_id", data.user.id).limit(1)))[0] || {};
+    return window.RXFX3D?.has(st.fx) ? st.fx : "";
+  },
+  async set(key) {
+    const k = key && window.RXFX3D?.has(key) ? key : null;
+    const { error } = await sb.rpc("fx_set", { p_fx: k });
+    if (error) throw error;
+    window.dispatchEvent(new Event("rt:style-changed"));
+  }
+};
 function styledName(id, name) {
   const s = styles[id] || {}, c = safeColor(s.color), f = safeColor(s.frame);
   const cls = window.RXSHOP.nameClass(s.color); /* efek baru (gradasi/animasi) lewat kelas CSS */
@@ -1613,8 +1627,11 @@ async function renderShop(sec) {
       if (i.kind === "color") return av("") + `<span class="shp-pn ${RXSHOP.nameClass(i.value)}" style="${key ? "" : `color:${v || "#fbbf24"}`}">${esc(pname)}</span>`;
       return av("") + `<span class="shp-pn">${esc(pname)}</span>` + RXSHOP.title(i.value);
     };
-    const kinds = [...new Set((items.data || []).map(i => i.kind))].sort((a, b) => kindRank(a) - kindRank(b));
-    const list = (items.data || []).filter(i => shopFilter === "all" || i.kind === shopFilter)
+    /* Efek Profil tidak dijual lagi: gratis, dipilih lewat Edit Profil */
+    const shopItems = (items.data || []).filter(i => i.kind !== "fx");
+    if (shopFilter === "fx") shopFilter = "all";
+    const kinds = [...new Set(shopItems.map(i => i.kind))].sort((a, b) => kindRank(a) - kindRank(b));
+    const list = shopItems.filter(i => shopFilter === "all" || i.kind === shopFilter)
       .sort((a, b) => kindRank(a.kind) - kindRank(b.kind) || Number(a.price) - Number(b.price) || String(a.id).localeCompare(String(b.id)));
     body.innerHTML = `<div class="shp-bar"><h3><i class="fas fa-store" style="color:#9ea2a7"></i> Toko Koin</h3>
         <span class="shp-bal"><i class="fas fa-coins"></i><span data-rt-coins>${Number(w.coins)}</span></span></div>
