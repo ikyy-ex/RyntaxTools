@@ -37,3 +37,15 @@
 .ep-btn.pri:hover{filter:brightness(1.1)}
 .ep-btn.pri i,.ep-btn.pri span{color:#fff!important;-webkit-text-fill-color:#fff}
 html:not(.dark) .ep-btn.pri{color:#fff!important}
+
+/* Edit Profil: pilihan Efek Profil gratis */
+.ep-fxg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ep-fxt{position:relative;display:flex;flex-direction:column;align-items:stretch;border-radius:14px;overflow:hidden;background:var(--epi);border:1px solid var(--epl);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s,border-color .2s}
+.ep-fxt:active{transform:scale(.97)}
+.ep-fxt.on{border-color:var(--epa);box-shadow:0 0 0 2px var(--epa) inset}
+.ep-fxt .rxfx{position:relative;inset:auto;display:block;height:92px;z-index:0}
+.ep-fxn{display:grid;place-items:center;height:92px;font-size:1.5rem;color:var(--epm)}
+.ep-fxt b{font-size:.72rem;font-weight:700;text-align:center;padding:6px 4px 8px;line-height:1.2}
+.ep-fxe{position:absolute;right:5px;top:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:.7rem;display:grid;place-items:center;cursor:pointer}
+.ep-fxt.on::after{content:"\f00c";font-family:"Font Awesome 6 Free","Font Awesome 5 Free";font-weight:900;position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--epa);color:#fff;font-size:.62rem;display:grid;place-items:center}
+.ep-fxh{margin:8px 2px 0;font-size:.74rem;color:var(--epm)}
