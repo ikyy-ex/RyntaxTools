@@ -562,11 +562,10 @@
     return [cr * cy - sr * sp * sy, sr * cy + cr * sp * sy, -cp * sy, -sr * cp, cr * cp, sp, cr * sy + sr * sp * cy, sr * sy - cr * sp * cy, cp * cy];
   }
 
-  /* susunan adegan mengikuti tempat efek dipasang */
+  /* susunan adegan: profil dan Preview memakai komposisi yang SAMA; hanya thumbnail Toko yang lebih pekat */
   function layout(W, H, view) {
     var mini = H < 220;
-    if (view === "over") return { cx: W - min(78, W * .2), cy: min(86, H * .2), S: min(46, W * .13), al: 0, li: .5, n: .28, mini: false };
-    return { cx: W * .5, cy: H * (mini ? .47 : view === "play" ? .45 : .41), S: min(W * .34, H * (mini ? .33 : .25)), al: view === "live" ? .58 : view === "play" ? .55 : .95, li: view === "live" ? .8 : 1, n: mini ? .4 : (view === "live" ? .65 : 1), mini: mini };
+    return { cx: W * .5, cy: H * (mini ? .47 : view === "still" ? .41 : .45), S: min(W * .34, H * (mini ? .33 : .25)), al: view === "still" ? .95 : .55, li: 1, n: mini ? .4 : 1 };
   }
 
   /* gambar satu bingkai fase ph ke kanvas 2D. W,H = ukuran CSS; k = rasio piksel */
@@ -604,7 +603,7 @@
     var n = min(NP, Math.round(P.n * L.n * quality.pn)), back = n * .5 | 0;
     function points(from, count) {
       var u2 = common(pr.pt, P, f); gl.uniform2f(u2.uC, cu, cv_); if (u2.uAsp) gl.uniform2f(u2.uAsp, min(W, H) / W, min(W, H) / H);
-      gl.uniform1f(u2.uUnit, min(W, H, 520) * k / 100); gl.uniform1f(u2.uMax, maxPt); if (u2.uLi) gl.uniform1f(u2.uLi, view === "over" ? .65 : 1);
+      gl.uniform1f(u2.uUnit, min(W, H, 520) * k / 100); gl.uniform1f(u2.uMax, maxPt); if (u2.uLi) gl.uniform1f(u2.uLi, 1);
       gl.bindBuffer(gl.ARRAY_BUFFER, seedBuf); attribs(1); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.POINTS, from, count);
     }
     points(0, back);
@@ -617,12 +616,11 @@
       gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 52, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 52, 12); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 52, 24); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 52, 36);
       gl.drawArrays(gl.TRIANGLES, 0, b.n);
     }
-    var oa = view === "over" ? .9 : 1;
-    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); mesh(mh.s, oa < 1 ? .99 : 1);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); mesh(mh.s, 1);
     if (mh.t) { gl.depthMask(false); mesh(mh.t, .38); gl.depthMask(true); }
     gl.disable(gl.DEPTH_TEST);
     points(back, n - back);
-    if (pr.fg && ev > 0 && view !== "over") { u = common(pr.fg, P, f); gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uC, cu, cv_); if (u.uLi) gl.uniform1f(u.uLi, L.li); quadDraw(); }
+    if (pr.fg && ev > 0) { u = common(pr.fg, P, f); gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uC, cu, cv_); if (u.uLi) gl.uniform1f(u.uLi, L.li); quadDraw(); }
     gl.disable(gl.SCISSOR_TEST);
     ctx.drawImage(glc, 0, glc.height - h, w, h, 0, 0, w, h);
   }
@@ -630,8 +628,8 @@
   function fallback(P, ctx, w, h, view) {
     var rgba = function (c, a) { return "rgba(" + c.join() + "," + a + ")"; };
     var gr = ctx.createRadialGradient(w / 2, h * .42, 0, w / 2, h * .42, max(w, h) * .7);
-    var a = view === "over" ? .12 : view === "live" ? .55 : .95;
-    gr.addColorStop(0, rgba(P.a, a)); gr.addColorStop(.35, rgba(P.b, a * .5)); gr.addColorStop(1, rgba(P.base, view === "over" ? 0 : a));
+    var a = view === "still" ? .95 : .55;
+    gr.addColorStop(0, rgba(P.a, a)); gr.addColorStop(.35, rgba(P.b, a * .5)); gr.addColorStop(1, rgba(P.base, a));
     ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
   }
 
@@ -642,8 +640,8 @@
   var QUAL = {
     hd:    { dpr: 2.5, px: 1.3e6, fps: 60, bg: .55, pn: 1 },
     std:   { dpr: 1.75, px: 7e5, fps: 60, bg: .5, pn: .85 },
-    live:  { dpr: 1.75, px: 6e5, fps: 30, bg: .5, pn: .9 },
-    lite:  { dpr: 1.25, px: 3e5, fps: 30, bg: .42, pn: .55 },
+    live:  { dpr: 1.75, px: 6e5, fps: 30, bg: .5, pn: 1 },
+    lite:  { dpr: 1.25, px: 3e5, fps: 30, bg: .42, pn: .8 },
     still: { dpr: 2, px: 4e5, fps: 0, bg: .75, pn: 1 }
   };
   var reduced = window.matchMedia ? window.matchMedia("(prefers-reduced-motion:reduce)") : { matches: false };
@@ -664,7 +662,7 @@
   }
   function visible(el) { return !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }
   function setState(it, st) { it.st = st; if (it.onst) it.onst(st); }
-  function view(it) { return it.mode === "play" ? "play" : it.el.classList.contains("pp-fx") ? "over" : "live"; }
+  function view(it) { return it.mode === "play" ? "play" : "live"; }
   function paint(it) { draw(it.P, it.g, it.w, it.h, it.k, it.t / it.P.T, view(it), it.Q); }
   function tick(now) {
     raf = 0; var active = 0, i, it;
