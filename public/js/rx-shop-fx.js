@@ -46,9 +46,12 @@
   if (!window.RXFX3D && !document.querySelector('script[src*="rx-profile-fx3d"]')) {
     var fx3d = document.createElement("script"); fx3d.src = "/js/rx-profile-fx3d.js?v=20261214-fx3d8"; document.head.appendChild(fx3d);
   }
+  if (!window.RXDECO && !document.querySelector('script[src*="rx-deco"]')) {
+    var dc = document.createElement("script"); dc.src = "/js/rx-deco.js?v=20261214-deco2"; document.head.appendChild(dc);
+  }
   window.RXSHOP = {
-    KINDS: ["color", "frame", "title", "bubble", "fx", "badge"],
-    LABEL: { color: "Nama", frame: "Bingkai", title: "Gelar", bubble: "Efek Chat", fx: "Efek Profil", badge: "Badge" },
+    KINDS: ["deco", "color", "frame", "title", "bubble", "fx", "badge"],
+    LABEL: { deco: "Efek Profil RyntaxTools", color: "Nama", frame: "Bingkai", title: "Gelar", bubble: "Efek Chat", fx: "Efek Profil", badge: "Badge" },
     isKey: function (v) { return KEY.test(v || ""); },
     /* kelas untuk <span> nama; kosong bila nilai lama (hex) */
     nameClass: function (v) { return KEY.test(v || "") ? "rxn rxn-" + v : ""; },
@@ -79,6 +82,9 @@
       var h = this.fx(v, mode); if (!h) return;
       host.classList.add("rxfx-host"); host.insertAdjacentHTML("afterbegin", h);
     },
+    /* dekorasi tepi kotak profil (Toko "Efek Profil RyntaxTools"): kanvasnya dipasang oleh js/rx-deco.js */
+    deco: function (v, mode) { return window.RXDECO ? window.RXDECO.html(v, mode) : ""; },
+    applyDeco: function (host, v, mode) { if (window.RXDECO) window.RXDECO.apply(host, v, mode); },
     /* badge identitas kosmetik (bukan verifikasi / admin). size opsional, mis. "64px"; bawaan 1.5em */
     badge: function (v, size) {
       var d = KEY.test(v || "") && BADGES[v]; if (!d) return "";
