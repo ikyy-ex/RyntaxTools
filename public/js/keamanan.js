@@ -226,7 +226,7 @@
         var page = document.querySelector('#profile-page'); if (!page) return;
         var host = page.querySelector('.rt-menu-item-x'); host = host && host.parentNode; if (!host) return;
         host.insertAdjacentHTML('beforeend', RT.profile.item('fa-lock', 'Pusat Keamanan', 'Sandi, sesi & status akun', 'security'));
-        var it = host.lastElementChild; it.onclick = function () { securityCenter(RT); };
+        var it = host.lastElementChild, keluar = host.querySelector('[data-page="pf-out"]'); if (keluar) host.appendChild(keluar); it.onclick = function () { securityCenter(RT); };
       } catch (e) { /* abaikan */ }
     };
     try { RT.profile.render(); } catch (e) { /* abaikan */ }
