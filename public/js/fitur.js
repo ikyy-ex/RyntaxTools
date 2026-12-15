@@ -4109,8 +4109,6 @@ RT.profile = {
         '<div class="pfx-tabs" role="tablist">' + tabBtn('main', 'Main') + tabBtn('activity', 'Activity') + tabBtn('achievements', 'Achievements') + '</div>' +
         pane('main',
           '<h4>About Me</h4><div class="pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">Belum ada bio.</span>') + '</div>' +
-          '<div class="pfx-duo"><div class="pfx-info"><small>Member Since</small><b>' + (since || '<span class="pfx-muted">-</span>') + '</b></div>' +
-            '<button type="button" class="pfx-info" data-pfgo="rewards"><small>Level Pengguna</small><b>Lv ' + lvl.level + '</b><div class="pfx-bar" role="progressbar" aria-label="XP Progress" aria-valuemin="0" aria-valuemax="' + lvl.need + '" aria-valuenow="' + lvl.into + '"><i style="width:' + pct + '%"></i></div><small>' + nf(lvl.into) + ' / ' + nf(lvl.need) + ' XP</small></button></div>' +
           '<h4>Private Note</h4><textarea class="pfx-box" id="pf-note" rows="2" maxlength="500" placeholder="Hanya kamu, tersimpan di perangkat ini"></textarea>' +
           '<div class="pfx-acts">' +
             act('badge', 'fa-award', 'Badge') + act('koleksi', 'fa-gift', 'Koleksi') + act('statistik', 'fa-chart-column', 'Statistik') + act('sosial', 'fa-link', 'Sosial') +
