@@ -74,7 +74,12 @@
   function row(days, loggedIn) {
     var n = Math.max(0, Math.floor(Number(days) || 0));
     if (loggedIn === false) n = 0;
-    return html(n, loggedIn) + '<div class="rxfl-tx"><b>' + n + '</b><strong>hari beruntun</strong><small>' + note(n, loggedIn) + '</small></div>';
+    var t = tier(n, loggedIn);
+    /* api yang sama persis dengan kartu Streak di beranda (RxFlameAnim + warna tingkat); cadangan: api sederhana */
+    var fl = (window.RxFlameAnim && window.RxFlameAnim.full)
+      ? '<div class="rxs-hero rxs-mini" data-tier="' + t[1] + '" style="--fc:' + t[3] + ';--fg:' + t[4] + '" role="img" aria-label="' + t[2] + '" title="' + t[2] + '"><div class="rxs-fl">' + window.RxFlameAnim.full() + '</div></div>'
+      : html(n, loggedIn);
+    return fl + '<div class="rxfl-tx"><b>' + n + '</b><strong>hari beruntun</strong><small>' + note(n, loggedIn) + '</small></div>';
   }
   window.RxFlame = { tier: tier, html: html, row: row, note: note, tiers: T };
 })();
