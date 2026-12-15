@@ -54,8 +54,8 @@ html:not(.dark) .ep-btn.pri{color:#fff!important}
 #profile-page .pfx{--pv:#8b4cf6;--pl:rgba(255,255,255,.09);text-align:center;padding:18px 14px!important;border-radius:22px!important;background:#141418!important;border:1px solid var(--pl)!important;color:#fff}
 .pfx button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pfx button:active{transform:scale(.97)}
-.pfx-avwrap{position:relative;width:136px;margin:4px auto 14px}
-.pfx-ring{width:136px;height:136px;box-sizing:border-box;border-radius:50%;padding:6px;background:conic-gradient(from 200deg,#6d28d9,#a78bfa 35%,#8e8ca8 60%,#6d28d9)}
+.pfx-avwrap{position:relative;width:112px;margin:-58px 0 10px 6px}
+.pfx-ring{width:112px;height:112px;box-sizing:border-box;border-radius:50%;padding:6px;background:conic-gradient(from 200deg,#6d28d9,#a78bfa 35%,#8e8ca8 60%,#6d28d9)}
 .pfx-ring.framed{background:none}
 .pfx-ring.in-frame{width:100%;height:100%}
 .pfx-av{width:100%;height:100%;box-sizing:border-box;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#050506;border:3px solid #141418;font-size:3rem;color:#fff}
@@ -103,3 +103,26 @@ html:not(.dark) .ep-btn.pri{color:#fff!important}
   .pfx .pfx-stat{gap:8px;padding:12px 9px}.pfx-ic{width:32px;font-size:1.5rem}.pfx-coin{width:32px;height:32px;font-size:1rem}
   .pfx-stat-tx b{font-size:1.15rem}.pfx-acts{gap:5px}.pfx-act span{font-size:.56rem}
 }
+
+/* ===== My Profile: banner, tab, tema neon ===== */
+#profile-page .pfx{text-align:left;padding:0 14px 16px!important;background:linear-gradient(180deg,#0d0b16,#07070b)!important;border-color:rgba(139,92,246,.4)!important;box-shadow:0 0 40px rgba(124,58,237,.18)!important}
+.pfx-banner{position:relative;height:130px;margin:0 -14px;border-radius:21px 21px 0 0;background:linear-gradient(135deg,#1e1145,#4c1d95 55%,#0e7490)}
+.pfx-tools{position:absolute;right:10px;top:10px;display:flex;gap:8px;z-index:5}
+.pfx .pfx-tools button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(5,5,10,.6);color:#fff}
+.pfx-av{font-size:2.5rem}
+#profile-page .pfx-name{justify-content:flex-start;font-size:1.5rem;margin:0}
+.pfx-tags{justify-content:flex-start;margin-top:8px}
+.pfx-meta{justify-content:flex-start;margin:10px 0 12px}
+.pfx .pfx-edit{width:100%;padding:12px;margin-bottom:14px;border:0;border-radius:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#7c3aed,#2563eb);box-shadow:0 6px 22px rgba(124,58,237,.4)}
+.pfx-tabs{display:flex;margin-top:16px;border-bottom:1px solid rgba(139,92,246,.25)}
+.pfx .pfx-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:11px 2px;font-size:.86rem;font-weight:700;color:#8d8aa3;transition:color .2s,border-color .2s}
+.pfx .pfx-tabs button[aria-selected="true"]{color:#fff;border-bottom-color:#22d3ee}
+.pfx-pane{animation:pfxIn .3s ease}.pfx-pane[hidden]{display:none}
+.pfx-pane h4{margin:16px 0 8px;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:#a5a1c2}
+.pfx-box{display:block;width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;background:rgba(139,92,246,.07);border:1px solid rgba(139,92,246,.22);font:inherit;font-size:.88rem;color:#e9e7f5}
+textarea.pfx-box{resize:vertical;outline:0}textarea.pfx-box:focus{border-color:#22d3ee}
+.pfx-about{white-space:pre-wrap;overflow-wrap:anywhere}.pfx-muted{color:#8d8aa3}
+.pfx-box .pfx-row:last-child{border-bottom:0}
+.pfx-acts{grid-template-columns:repeat(4,minmax(0,1fr))}
+@keyframes pfxIn{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.pfx-pane{animation:none}}
