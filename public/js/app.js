@@ -13364,7 +13364,80 @@ let TS_CACHE = { key: 0, tex: null };
 (function () {
   if (document.getElementById('ts-style')) return;
   const s = document.createElement('style'); s.id = 'ts-style';
-  s.textContent = '.ts-mk{position:absolute;transform:translate(-50%,-100%);cursor:pointer;background:none;border:0;padding:0;transition:opacity .25s ease;opacity:0;pointer-events:none}.ts-pill{display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(3,9,20,.75);border:1px solid rgba(0,240,255,.32);backdrop-filter:blur(6px);font-size:11px;font-weight:500;letter-spacing:.04em;color:#e2e8f0;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.65)}.ts-pill i{width:6px;height:6px;border-radius:50%;background:#22d3ee;display:block}.ts-mk.on .ts-pill{border-color:#00f0ff;color:#00f0ff;background:rgba(0,240,255,.16);box-shadow:0 0 14px rgba(0,240,255,.45)}';
+  s.textContent = `
+.ts-box{position:relative;height:clamp(440px,74vh,760px)!important;height:clamp(440px,calc(100svh - 200px),760px)!important;border-radius:22px!important;border:1px solid rgba(34,211,238,.22)!important;box-shadow:0 12px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.04);isolation:isolate;--ts-dock:58px;--ts-sh:220px;--ts-w:0px;--ts-top:60px;-webkit-tap-highlight-color:transparent;color:#fff}
+.ts-box .r3p{display:none!important}
+.ts-box .r3-load{background:rgba(2,6,16,.78)!important;color:#a5f3fc!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;letter-spacing:.03em}
+.ts-box .r3-load div{border-color:rgba(34,211,238,.2)!important;border-top-color:#22d3ee!important}
+.ts-box .r3-hud{position:absolute!important;top:10px!important;left:10px!important;right:10px!important;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:space-between!important;align-items:flex-start!important;gap:8px!important;pointer-events:none;z-index:5}
+.ts-grp{display:flex;gap:2px;padding:4px;border-radius:16px;background:rgba(7,14,30,.58);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);border:1px solid rgba(255,255,255,.13);box-shadow:0 6px 22px rgba(0,0,0,.4);pointer-events:auto}
+.ts-box .ts-tb{position:relative;flex:none;width:40px!important;height:40px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:12px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:rgba(255,255,255,.86)!important;display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,transform .15s;font:inherit;line-height:1}
+.ts-box .ts-tb:hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
+.ts-box .ts-tb:active{transform:scale(.92)}
+.ts-box .ts-tb:focus-visible,.ts-box .ts-chip:focus-visible,.ts-box .ts-sbtn:focus-visible{outline:2px solid #22d3ee;outline-offset:1px}
+.ts-box .ts-tb.on{background:rgba(34,211,238,.16)!important;color:#67e8f9!important;box-shadow:inset 0 0 0 1px rgba(34,211,238,.5)!important}
+.ts-box .ts-tb.on::after{content:'';position:absolute;bottom:3px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#22d3ee;box-shadow:0 0 6px #22d3ee}
+.ts-tb svg{width:20px;height:20px;display:block}
+.ts-sp{font-size:12px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.ts-dock{position:absolute!important;left:10px;right:10px;bottom:10px;z-index:5;display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0!important;padding:5px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;border-radius:18px;background:rgba(7,14,30,.6);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);border:1px solid rgba(255,255,255,.13);box-shadow:0 6px 22px rgba(0,0,0,.4);overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
+.ts-dock::-webkit-scrollbar{display:none}
+.ts-box .ts-chip{flex:0 0 auto;height:38px!important;min-height:0!important;margin:0!important;display:inline-flex;align-items:center;gap:8px;padding:0 13px 0 8px!important;border-radius:13px!important;border:1px solid transparent!important;background:rgba(255,255,255,.05)!important;box-shadow:none!important;color:rgba(255,255,255,.82)!important;font-weight:600;font-size:12.5px;line-height:1;font-family:inherit;white-space:nowrap;cursor:pointer;scroll-snap-align:center;transition:background .2s,border-color .2s,color .2s,box-shadow .2s,transform .15s}
+.ts-box .ts-chip:hover{background:rgba(255,255,255,.11)!important;color:#fff!important}
+.ts-box .ts-chip:active{transform:scale(.96)}
+.ts-box .ts-chip.active{background:rgba(34,211,238,.17)!important;border-color:rgba(34,211,238,.65)!important;color:#a5f3fc!important;box-shadow:0 0 16px rgba(34,211,238,.28)!important}
+.ts-sw{width:22px;height:22px;border-radius:50%;flex:none;background:radial-gradient(circle at 32% 28%,var(--c1),var(--c2) 55%,var(--c3));box-shadow:inset -3px -3px 6px rgba(0,0,0,.45);transition:box-shadow .2s}
+.ts-chip.active .ts-sw{box-shadow:inset -3px -3px 6px rgba(0,0,0,.45),0 0 0 2px rgba(34,211,238,.8)}
+.ts-lay{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.ts-mk{position:absolute;left:0;top:0;cursor:pointer;background:none;border:0;padding:0;margin:0;opacity:0;pointer-events:none;transition:opacity .22s ease;will-change:transform,opacity}
+.ts-pill{display:flex;align-items:center;gap:6px;height:22px;padding:0 9px 0 7px;border-radius:999px;background:rgba(6,12,26,.74);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.ts-pill i{width:7px;height:7px;border-radius:50%;display:block;flex:none;box-shadow:0 0 6px currentColor}
+.ts-mk.on .ts-pill{border-color:#22d3ee;color:#a5f3fc;background:rgba(8,40,52,.82);box-shadow:0 0 14px rgba(34,211,238,.45)}
+.ts-sheet{position:absolute;z-index:6;left:10px;right:10px;bottom:calc(var(--ts-dock) + 8px);height:var(--ts-sh);display:flex;flex-direction:column;overflow:hidden;border-radius:22px;background:linear-gradient(180deg,rgba(16,30,54,.8),rgba(6,12,26,.88));border:1px solid rgba(34,211,238,.3);box-shadow:0 -10px 40px rgba(0,0,0,.45),0 0 34px rgba(34,211,238,.1),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);transition:transform .5s cubic-bezier(.22,1,.36,1),height .45s cubic-bezier(.22,1,.36,1),opacity .3s ease,visibility 0s;color:#fff}
+.ts-sheet[data-st=closed]{transform:translateY(calc(100% + 100px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .45s cubic-bezier(.4,0,.8,.4),opacity .3s ease,visibility 0s .45s}
+.ts-grab{flex:none;height:20px;display:grid;place-items:center;cursor:grab;touch-action:none}
+.ts-grab i{width:40px;height:4px;border-radius:4px;background:rgba(255,255,255,.3)}
+.ts-head{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:0 10px 10px 14px;touch-action:none}
+.ts-orbw{position:relative;width:var(--orb,84px);height:var(--orb,84px);flex:none;filter:drop-shadow(0 0 12px rgba(34,211,238,.28))}
+.ts-orb{position:relative;z-index:1;display:block;border-radius:50%}
+.ts-ring{position:absolute;left:50%;top:50%;width:165%;height:48%;transform:translate(-50%,-50%) rotate(-16deg);border-radius:50%;display:none;pointer-events:none;background:radial-gradient(ellipse closest-side,transparent 62%,rgba(226,200,146,.88) 62%,rgba(190,160,112,.6) 74%,transparent 74%,transparent 77%,rgba(232,208,158,.78) 77%,rgba(214,186,134,.55) 98%,transparent 100%)}
+.ts-ring-b{z-index:0}.ts-ring-f{z-index:2;clip-path:inset(50% 0 0 0)}
+.ts-orbw[data-o=saturn]{margin:0 16px 0 14px}
+.ts-orbw[data-o=saturn] .ts-ring{display:block}
+.ts-orbw[data-o=uranus]{margin:0 4px 0 4px}
+.ts-orbw[data-o=uranus] .ts-ring{display:block;width:150%;height:150%;transform:translate(-50%,-50%) rotate(-78deg) scaleY(.2);background:radial-gradient(closest-side,transparent 80%,rgba(165,243,252,.7) 84%,rgba(165,243,252,.2) 92%,transparent 94%)}
+.ts-orbw[data-o=sun]{filter:drop-shadow(0 0 18px rgba(255,150,40,.7))}
+.ts-orbw[data-o=comet]::before{content:'';position:absolute;z-index:0;left:-48%;top:6%;width:130%;height:38%;border-radius:50%;transform:rotate(-24deg);background:linear-gradient(90deg,rgba(125,211,252,0),rgba(125,211,252,.55));filter:blur(3px)}
+.ts-ttl{min-width:0}
+.ts-cat{display:inline-block;max-width:100%;padding:3px 9px;border-radius:999px;background:rgba(34,211,238,.14);border:1px solid rgba(34,211,238,.4);color:#67e8f9;font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.25;white-space:normal;border-radius:10px;vertical-align:top}
+.ts-ttl h3{margin:6px 0 0;font-size:22px;line-height:1.12;font-weight:800;letter-spacing:-.01em;color:#fff}
+.ts-tag{margin:3px 0 0;font-size:12px;line-height:1.35;color:rgba(255,255,255,.66);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ts-acts{display:flex;flex-direction:column;gap:6px;align-self:flex-start}
+.ts-box .ts-sbtn{width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;display:grid;place-items:center;border-radius:11px!important;border:1px solid rgba(255,255,255,.13)!important;background:rgba(255,255,255,.07)!important;box-shadow:none!important;color:rgba(255,255,255,.88)!important;cursor:pointer;transition:background .2s,color .2s,transform .15s}
+.ts-box .ts-sbtn:hover{background:rgba(34,211,238,.16)!important;color:#67e8f9!important}
+.ts-box .ts-sbtn:active{transform:scale(.92)}
+.ts-sbtn svg{width:18px;height:18px;display:block;transition:transform .35s ease}
+.ts-sheet[data-st=full] .ts-tg svg{transform:rotate(180deg)}
+.ts-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 14px 16px;scrollbar-width:thin;scrollbar-color:rgba(34,211,238,.4) transparent}
+.ts-desc{margin:0 0 12px;font-size:13.5px;line-height:1.55;color:rgba(255,255,255,.9)}
+.ts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ts-card{min-width:0;padding:10px 11px;border-radius:15px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column;gap:7px}
+.ts-card.wide{grid-column:1/-1}
+.ts-ch{display:flex;align-items:center;gap:8px;min-width:0}
+.ts-ic{flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:rgba(34,211,238,.14);color:#22d3ee;box-shadow:inset 0 0 0 1px rgba(34,211,238,.25)}
+.ts-ic svg{width:15px;height:15px;display:block}
+.ts-card small{font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.55);line-height:1.2}
+.ts-card b{font-size:13px;line-height:1.4;font-weight:600;color:#fff;overflow-wrap:anywhere}
+.ts-fact{margin-top:8px;padding:11px 12px;border-radius:15px;background:linear-gradient(135deg,rgba(34,211,238,.13),rgba(34,211,238,.04));border:1px solid rgba(34,211,238,.3);display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;color:rgba(255,255,255,.92)}
+.ts-fact .ts-ic{margin-top:1px}
+.ts-fact strong{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#67e8f9;margin-bottom:2px}
+@keyframes tsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ts-swap .ts-ttl,.ts-swap .ts-desc,.ts-swap .ts-fact{animation:tsIn .42s both}
+.ts-swap .ts-card{animation:tsIn .45s both;animation-delay:calc(var(--i,0)*40ms + 70ms)}
+.ts-box[data-mode=side] .ts-sheet{left:auto;right:10px;width:var(--ts-w)}
+.ts-box[data-mode=side] .ts-sheet[data-st=closed]{transform:translateX(calc(100% + 30px))}
+@media(max-width:380px){.ts-box .ts-tb{width:36px!important;height:36px!important}.ts-ttl h3{font-size:19px}.ts-box .ts-chip{height:36px!important;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.ts-sheet,.ts-sheet[data-st=closed],.ts-mk,.ts-sbtn svg{transition-duration:.01s!important}.ts-swap *{animation:none!important}}
+`;
   document.head.appendChild(s);
 })();
 
@@ -13415,8 +13488,90 @@ T({ id: 'tata-surya', name: 'Tata Surya Interaktif', category: 'Sains', badge: '
     const info = d => '<div class="flex justify-between items-start gap-2"><b style="font-size:1.2rem">' + d.name + '</b><button type="button" class="btn" data-back>← Tata Surya</button></div><div class="muted text-xs mb-1">' + d.tag + ' • ' + d.cat + '</div><div class="text-sm mb-2" style="font-weight:600">' + d.sub + '</div><dl>' + F.map((f, i) => '<dt>' + f + '</dt><dd>' + d.info[i] + '</dd>').join('') + '<dt>Satelit alami</dt><dd>' + d.moons + '</dd></dl><p class="text-sm mt-2"><b>Fakta menarik:</b> ' + d.fact + '</p>';
     const textList = () => D.map(d => [d.name, '<dl>' + F.map((f, k) => '<dt><b>' + f + '</b></dt><dd>' + d.info[k] + '</dd>').join('') + '</dl>']);
     const U = ui3d(root, 'radial-gradient(circle at 50% 40%,#0b1030,#02030a)');
-    U.list.innerHTML = D.map(d => '<button type="button" class="chip" data-id="' + d.id + '">' + d.name + '</button>').join('');
-    U.note.textContent = 'Ukuran & jarak pada animasi diskalakan agar semua terlihat; angka di panel adalah data sebenarnya. Seret untuk memutar, cubit/scroll untuk zoom, klik planet untuk mendekat. Tombol di kiri atas: zoom, tampilan awal, jeda, garis orbit, label, dan kecepatan.';
+    /* ===== UI/UX Dark Glassmorphism — hanya untuk Tata Surya (ui3d/stage3D bersama tidak diubah) ===== */
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const COL = { sun: ['#fff1b0', '#ffb02e', '#e8590c'], mercury: ['#e2ded8', '#a39d95', '#5b5650'], venus: ['#fdeab4', '#e0b865', '#8a6428'], earth: ['#bfe3ff', '#3b82f6', '#14532d'], mars: ['#ffc2a0', '#d1583a', '#6e2514'], asteroid_belt: ['#d4d7de', '#8b8f98', '#454850'], jupiter: ['#f6dcb4', '#d19a62', '#7a4a26'], saturn: ['#f7e8b8', '#dcc080', '#85693a'], uranus: ['#d2fbff', '#6fd3e0', '#1f6f80'], neptune: ['#bcd0ff', '#3b6fe0', '#14308a'], comet: ['#ffffff', '#8fdcff', '#1c6fa0'] };
+    const svg = (p, f) => '<svg viewBox="0 0 24 24" fill="' + (f ? 'currentColor' : 'none') + '" stroke="' + (f ? 'none' : 'currentColor') + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+    const IC = {
+      plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+      reset: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3.3M12 18.2v3.3M2.5 12h3.3M18.2 12h3.3"/>',
+      pause: '<rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/>', play: '<path d="M7.5 4.6v14.8a1 1 0 0 0 1.5.86l12-7.4a1 1 0 0 0 0-1.72l-12-7.4a1 1 0 0 0-1.5.86z"/>',
+      orbit: '<ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(-24 12 12)"/><circle cx="12" cy="12" r="2.1"/>',
+      label: '<path d="M3 12.2V4.5A1.5 1.5 0 0 1 4.5 3h7.7a1.5 1.5 0 0 1 1.06.44l7.3 7.3a1.5 1.5 0 0 1 0 2.12l-7.7 7.7a1.5 1.5 0 0 1-2.12 0l-7.3-7.3A1.5 1.5 0 0 1 3 12.2z"/><circle cx="7.7" cy="7.7" r="1.3"/>',
+      home: '<circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="9" stroke-dasharray="3.5 3"/>',
+      chev: '<path d="M6 15l6-6 6 6"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+      dia: '<circle cx="12" cy="12" r="7"/><path d="M5.5 18.5l13-13"/>', dist: '<circle cx="5.5" cy="12" r="2.8"/><path d="M10.5 12h10M17.5 8.8l3 3.2-3 3.2"/>',
+      temp: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/>', rot: '<path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/>',
+      rev: '<ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-30 12 12)"/><circle cx="19" cy="8" r="1.7" fill="currentColor"/>',
+      atm: '<path d="M17.5 19a4.5 4.5 0 0 0 .2-9A6 6 0 0 0 6 11.4 3.8 3.8 0 0 0 6.5 19z"/>', moon: '<path d="M20.5 13.2A8.6 8.6 0 1 1 10.8 3.5a6.8 6.8 0 0 0 9.7 9.7z"/>',
+      bulb: '<path d="M9 18.5h6M10 21.5h4M12 2.8a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2v.2h5v-.2c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 2.8z"/>'
+    };
+    U.box.classList.add('ts-box');
+    const _uErr = U.error; U.error = (m, h) => { U.box.classList.remove('ts-box'); _uErr(m, h); };
+
+    // Dock pilihan planet (kontrol lama U.list dipindah ke dalam kotak 3D; handler klik tetap sama)
+    U.list.className = 'ts-dock'; U.list.setAttribute('role', 'group'); U.list.setAttribute('aria-label', 'Pilih objek tata surya');
+    U.list.innerHTML = D.map(d => '<button type="button" class="ts-chip" data-id="' + d.id + '" aria-pressed="false"><i class="ts-sw" style="--c1:' + COL[d.id][0] + ';--c2:' + COL[d.id][1] + ';--c3:' + COL[d.id][2] + '"></i><span>' + d.name + '</span></button>').join('');
+    U.box.appendChild(U.list);
+
+    // Toolbar: dua grup glass (kiri = kamera, kanan = tampilan); tombol dibuat lewat U.btn lama
+    const hud = U.box.querySelector('.r3-hud'), gA = document.createElement('div'), gB = document.createElement('div');
+    gA.className = gB.className = 'ts-grp'; gA.setAttribute('role', 'toolbar'); gA.setAttribute('aria-label', 'Kamera'); gB.setAttribute('role', 'toolbar'); gB.setAttribute('aria-label', 'Tampilan'); hud.append(gA, gB);
+    const tbtn = (grp, icon, title, fn, filled) => { const b = U.btn('', title, fn); b.className = 'ts-tb'; b.innerHTML = svg(icon, filled); grp.appendChild(b); return b; };
+
+    // Bottom sheet info planet (bisa diperluas / diperkecil / ditutup)
+    const sheet = document.createElement('section'); sheet.className = 'ts-sheet'; sheet.dataset.st = 'closed'; sheet.setAttribute('aria-hidden', 'true'); sheet.setAttribute('aria-live', 'polite');
+    sheet.innerHTML = '<div class="ts-grab" data-drag><i></i></div><div class="ts-head" data-drag><div class="ts-orbw"><i class="ts-ring ts-ring-b"></i><canvas class="ts-orb" aria-hidden="true"></canvas><i class="ts-ring ts-ring-f"></i></div><div class="ts-ttl"><span class="ts-cat"></span><h3></h3><p class="ts-tag"></p></div><div class="ts-acts">' +
+      '<button type="button" class="ts-sbtn" data-back aria-label="Kembali ke seluruh Tata Surya" title="Seluruh Tata Surya">' + svg(IC.home) + '</button>' +
+      '<button type="button" class="ts-sbtn ts-tg" data-act="toggle" aria-label="Perluas / perkecil panel" title="Perluas / perkecil">' + svg(IC.chev) + '</button>' +
+      '<button type="button" class="ts-sbtn" data-act="close" aria-label="Tutup panel" title="Tutup">' + svg(IC.close) + '</button></div></div>' +
+      '<div class="ts-body"><p class="ts-desc"></p><div class="ts-grid"></div><div class="ts-fact"></div></div>';
+    U.box.appendChild(sheet);
+    const shQ = s => sheet.querySelector(s), orbW = shQ('.ts-orbw'), shBody = shQ('.ts-body');
+    const FIELDS = [[0, 'Diameter', 'dia'], [1, 'Jarak dari Matahari', 'dist'], [2, 'Suhu rata-rata', 'temp'], [3, 'Periode rotasi', 'rot'], [4, 'Periode revolusi', 'rev'], [5, 'Atmosfer', 'atm']];
+    let orb = null;
+    const card = (ic, lbl, val, i, wide) => '<div class="ts-card' + (wide ? ' wide' : '') + '" style="--i:' + i + '"><div class="ts-ch"><span class="ts-ic">' + svg(IC[ic]) + '</span><small>' + lbl + '</small></div><b>' + esc(val) + '</b></div>';
+    const fillSheet = d => {
+      shQ('.ts-cat').textContent = d.cat; shQ('h3').textContent = d.name; shQ('.ts-tag').textContent = d.tag + ' • ' + d.sub; shQ('.ts-desc').textContent = d.info[6];
+      shQ('.ts-grid').innerHTML = FIELDS.map((f, i) => card(f[2], f[1], d.info[f[0]], i)).join('') + card('moon', 'Satelit alami', d.moons, 6, true);
+      shQ('.ts-fact').innerHTML = '<span class="ts-ic">' + svg(IC.bulb) + '</span><div><strong>Fakta menarik</strong>' + esc(d.fact) + '</div>';
+      orbW.dataset.o = d.id; shBody.scrollTop = 0;
+      sheet.classList.remove('ts-swap'); void sheet.offsetWidth; sheet.classList.add('ts-swap');
+      if (orb) orb.set(d.id);
+    };
+
+    // Pratinjau planet 3D kecil: bola dirender dari tekstur prosedural yang sama (tanpa konteks WebGL tambahan)
+    function createOrb(cv, size, srcOf) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(size * dpr), R = px / 2;
+      cv.width = cv.height = px; cv.style.width = cv.style.height = size + 'px';
+      const ctx = cv.getContext('2d'), img = ctx.createImageData(px, px), out = img.data, L = [-.58, -.42, .7], ln = Math.hypot(L[0], L[1], L[2]);
+      const I = [], LON = [], LAT = [], LIT = [], EMI = [], RIM = [];
+      for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+        const dx = (x + .5 - R) / R, dy = (y + .5 - R) / R, r2 = dx * dx + dy * dy; if (r2 >= 1) continue;
+        const nz = Math.sqrt(1 - r2), lam = Math.max(0, (dx * L[0] + dy * L[1] + nz * L[2]) / ln), i = y * px + x;
+        out[i * 4 + 3] = Math.round(clamp((1 - Math.sqrt(r2)) * R, 0, 1) * 255);
+        I.push(i); LON.push(Math.atan2(dx, nz)); LAT.push(Math.asin(-dy)); LIT.push(.1 + .95 * Math.pow(lam, .85)); EMI.push(.72 + .45 * Math.pow(nz, .5)); RIM.push(Math.pow(1 - nz, 2.6));
+      }
+      const n = I.length, idx = Int32Array.from(I), lon = Float32Array.from(LON), lit = Float32Array.from(LIT), emi = Float32Array.from(EMI), rim = Float32Array.from(RIM), rowB = new Int32Array(n), colO = new Float32Array(n);
+      let T = null, ang = 0, raf = 0, running = false, last = 0;
+      const draw = () => {
+        if (!T) return; const W = T.w, td = T.d, sh = ang / 6.2832 * W, sd = T.emissive ? emi : lit, rr = T.rim[0], rg = T.rim[1], rb = T.rim[2], rk = T.rim[3] * 255;
+        for (let k = 0; k < n; k++) {
+          let c = (colO[k] + sh) % W; if (c < 0) c += W; const t = (rowB[k] + (c | 0)) * 4, s = sd[k], m = rim[k] * rk / 255, o = idx[k] * 4;
+          out[o] = td[t] * s + rr * m; out[o + 1] = td[t + 1] * s + rg * m; out[o + 2] = td[t + 2] * s + rb * m;
+        }
+        ctx.putImageData(img, 0, 0);
+      };
+      const loop = t => { if (!running || !cv.isConnected) { running = false; return; } raf = requestAnimationFrame(loop); if (t - last < 33) return; ang += Math.min(.1, (t - last) / 1000) * .42; last = t; draw(); };
+      return {
+        set(id) {
+          T = srcOf(id); for (let k = 0; k < n; k++) { rowB[k] = clamp(Math.floor((.5 - LAT[k] / Math.PI) * T.h), 0, T.h - 1) * T.w; colO[k] = lon[k] / 6.2832 * T.w; } draw();
+        },
+        start() { if (running) return; if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) { draw(); return; } running = true; last = performance.now(); raf = requestAnimationFrame(loop); },
+        stop() { running = false; cancelAnimationFrame(raf); }
+      };
+    }
+    U.note.textContent = 'Ukuran & jarak pada animasi diskalakan agar semua terlihat; angka di panel adalah data sebenarnya. Seret untuk memutar, cubit/scroll untuk zoom, klik planet untuk mendekat. Toolbar di atas: zoom, tampilan awal, jeda, garis orbit, label, dan kecepatan; pilih objek lewat deretan tombol di bawah. Panel info bisa ditarik naik/turun atau ditutup.';
     const setLoad = t => { const s = U.box.querySelector('.r3-load span'); if (s) s.textContent = t; };
     const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
     const cfg = mobile ? { w: 512, seg: 40, ast: 700, stars: 4000, sky: 1024, dpr: 1.5 } : { w: 1024, seg: 64, ast: 1200, stars: 8000, sky: 2048, dpr: 2 };
@@ -13424,7 +13579,7 @@ T({ id: 'tata-surya', name: 'Tata Surya Interaktif', category: 'Sains', badge: '
     Three().then(async () => {
       const T3 = THREE, hits = [], objs = {}, orbitMeshes = [], labels = {};
       let select = () => { }, sel = null, paused = false, showOrbits = true, showLabels = true, speed = 1, clock = 0;
-      const g = stage3D(U.box, { th: .6, ph: 1.0, d: 190, min: 2, max: 360, pickables: () => hits, onPick: o => { if (o) select(o.userData.id); } });
+      const g = stage3D(U.box, { th: .6, ph: 1.0, d: 190, min: 2, max: 520, pickables: () => hits, onPick: o => { if (o) select(o.userData.id); } });
       if (!g) return U.error('WebGL tidak didukung perangkat ini.', noGL(textList()));
       try {
         // ---- Tekstur prosedural (sekali per sesi, bertahap supaya halaman tetap responsif) ----
@@ -13472,7 +13627,7 @@ T({ id: 'tata-surya', name: 'Tata Surya Interaktif', category: 'Sains', badge: '
         const atmo = (r, col, inten, pow) => new T3.Mesh(new T3.SphereGeometry(r * 1.045, 48, 36), new T3.ShaderMaterial({ uniforms: { uColor: { value: new T3.Color(col) }, uSunPosition: { value: new T3.Vector3() }, uIntensity: { value: inten }, uPower: { value: pow } }, vertexShader: TSShaders.atmosphereVertex, fragmentShader: TSShaders.atmosphereFragment, transparent: true, blending: T3.AdditiveBlending, side: T3.BackSide, depthWrite: false }));
         const glow = (c1, c2, scale) => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), gr = x.createRadialGradient(128, 128, 4, 128, 128, 128); gr.addColorStop(0, c1); gr.addColorStop(.35, c2); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 256, 256); const s = new T3.Sprite(new T3.SpriteMaterial({ map: new T3.CanvasTexture(c), transparent: true, blending: T3.AdditiveBlending, depthWrite: false })); s.scale.set(scale, scale, 1); return s; };
         const hit = (parent, rad, id) => { const h = new T3.Mesh(new T3.SphereGeometry(rad, 16, 12), new T3.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); h.userData.id = id; parent.add(h); hits.push(h); };
-        const orbitRing = r => { const og = new T3.RingGeometry(r - .07, r + .07, 160); og.rotateX(-Math.PI / 2); const m = new T3.Mesh(og, new T3.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .2, side: T3.DoubleSide, depthWrite: false })); sc.add(m); orbitMeshes.push(m); };
+        const orbitRing = r => { const og = new T3.RingGeometry(r - .07, r + .07, 160); og.rotateX(-Math.PI / 2); const m = new T3.Mesh(og, new T3.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .2, side: T3.DoubleSide, depthWrite: false })); sc.add(m); orbitMeshes.push(m); const lp = []; for (let i = 0; i < 160; i++) { const a = i / 160 * 6.2832; lp.push(new T3.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); } const ll = new T3.LineLoop(new T3.BufferGeometry().setFromPoints(lp), new T3.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .3 })); sc.add(ll); orbitMeshes.push(ll); };
         const start = { mercury: .7, venus: 2.3, earth: 4.1, mars: 5.4, jupiter: 1.2, saturn: 3.6, uranus: 5, neptune: 2.7 };
         let sunU, cloudMesh, moonGrp, ringU;
 
@@ -13545,15 +13700,77 @@ T({ id: 'tata-surya', name: 'Tata Surya Interaktif', category: 'Sains', badge: '
         { const cp = []; for (let i = 0; i <= 160; i++) cp.push(cometPos(i / 160 * 6.2832)); const cl2 = new T3.LineLoop(new T3.BufferGeometry().setFromPoints(cp), new T3.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: .22 })); sc.add(cl2); orbitMeshes.push(cl2); }
         hit(cg, 2.4, 'comet'); objs.comet = { d: byId.comet, grp: cg, piv: nuc, main: nuc, ang: .9 }; cg.position.copy(cometPos(.9));
 
-        // ---- Label melayang ----
-        const lay = document.createElement('div'); lay.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3'; U.box.appendChild(lay);
-        D.forEach(d => { const el = document.createElement('button'); el.type = 'button'; el.className = 'ts-mk'; el.setAttribute('aria-label', d.name); el.innerHTML = '<span class="ts-pill"><i></i>' + d.name + '</span>'; el.addEventListener('click', e => { e.stopPropagation(); select(d.id); }); lay.appendChild(el); labels[d.id] = el; });
+        // ---- Label melayang (anti-tabrakan; menghormati area toolbar, dock & panel) ----
+        const lay = document.createElement('div'); lay.className = 'ts-lay'; U.box.appendChild(lay);
+        D.forEach(d => { const el = document.createElement('button'); el.type = 'button'; el.className = 'ts-mk'; el.setAttribute('aria-label', d.name); el.innerHTML = '<span class="ts-pill"><i style="background:' + COL[d.id][1] + ';color:' + COL[d.id][1] + '"></i>' + d.name + '</span>'; el.addEventListener('click', e => { e.stopPropagation(); select(d.id); }); lay.appendChild(el); labels[d.id] = el; });
         const tv = new T3.Vector3(), tv2 = new T3.Vector3(), dum = new T3.Object3D();
+
+        // ---- Tata letak: ukuran area bebas, bottom sheet & framing kamera ----
+        const TAN = Math.tan(22.5 * Math.PI / 180);
+        const M = { W: 320, H: 520, top: 60, bot: 68, mode: 'sheet', pw: 0, peek: 220, full: 360 }, cur = { b: 0, r: 0 }, tgt = { b: 0, r: 0 };
+        let shState = 'closed', autoFrame = true, lastB = 0;
+        const shH = () => shState === 'full' ? M.full : M.peek;
+        const setTargets = () => { const open = shState !== 'closed'; if (M.mode === 'side') { tgt.b = 0; tgt.r = open ? M.pw + 14 : 0; } else { tgt.b = open ? M.peek + 16 : 0; tgt.r = 0; } };
+        const applyVars = () => { const st = U.box.style; st.setProperty('--ts-sh', shH() + 'px'); st.setProperty('--ts-w', M.pw + 'px'); st.setProperty('--ts-dock', (M.bot - 8) + 'px'); };
+        const measure = () => {
+          const br = U.box.getBoundingClientRect(), hr = hud.getBoundingClientRect(), dr = U.list.getBoundingClientRect();
+          M.W = U.box.clientWidth || 320; M.H = U.box.clientHeight || 520;
+          M.top = Math.max(0, hr.bottom - br.top) + 8; M.bot = Math.max(0, br.bottom - dr.top) + 8;
+          M.mode = M.W >= 760 ? 'side' : 'sheet'; U.box.dataset.mode = M.mode; M.pw = M.mode === 'side' ? Math.round(Math.min(420, M.W * .38)) : 0;
+          const avail = M.H - M.top - M.bot - 8;
+          if (M.mode === 'side') { M.peek = clamp(Math.round(M.H * .56), 260, avail); M.full = avail; }
+          else { M.peek = clamp(Math.round(M.H * .4), 216, 290); M.full = clamp(Math.round(M.H * .74), M.peek + 40, avail); }
+          M.peek = Math.min(M.peek, M.full); applyVars(); setTargets();
+        };
+        const stepLayout = dt => {
+          const k = 1 - Math.exp(-dt * 9); cur.b += (tgt.b - cur.b) * k; cur.r += (tgt.r - cur.r) * k;
+          if (Math.abs(tgt.b - cur.b) < .1) cur.b = tgt.b; if (Math.abs(tgt.r - cur.r) < .1) cur.r = tgt.r;
+          // geser proyeksi agar objek berada di tengah area yang tidak tertutup toolbar/dock/panel
+          g.cam.setViewOffset(M.W, M.H, cur.r / 2, (M.bot + cur.b - M.top) / 2, M.W, M.H);
+        };
+        const FK = { sun: 2, saturn: 3.1, uranus: 2.6 }, FA = { comet: 7, asteroid_belt: 9 };
+        const focusDist = d => {
+          const R = FA[d.id] || d.r * (FK[d.id] || 2.1), ib = M.mode === 'sheet' ? M.peek + 16 : 0, ir = M.mode === 'side' ? M.pw + 14 : 0;
+          const fh = Math.max(90, M.H - M.top - M.bot - ib), fw = Math.max(90, M.W - ir - 16);
+          return Math.max(R * M.H / (TAN * Math.min(fh, fw)), d.r * 1.6, 3);
+        };
+        const overviewD = () => {
+          const fh = Math.max(120, M.H - M.top - M.bot), dh = 135 * M.H / (TAN * Math.max(120, M.W - 16)), dv = 72 * M.H / (TAN * fh);
+          return clamp(Math.max(dh, dv), 150, 500);
+        };
+        // skala visual: planet sedikit membesar saat kamera jauh agar tetap terlihat & proporsional (data tidak berubah)
+        const applyBoost = () => {
+          const b = clamp(Math.pow(g.S.d / 120, .6), 1, 2.1); if (Math.abs(b - lastB) < .002) return; lastB = b;
+          D.forEach(d => objs[d.id].grp.scale.setScalar(d.id === 'sun' ? 1 + (b - 1) * .3 : b));
+          if (ringU) ringU.uPlanetRadius.value = byId.saturn.r * b;
+        };
+        const LS = {}, anch = {}, AX = ['-50%', '-50%', '0', '-100%'], AY = ['-100%', '0', '-50%', '-50%'];
         const placeLabels = () => {
-          if (!showLabels) return; const w = U.box.clientWidth, h = U.box.clientHeight;
-          D.forEach(d => { const el = labels[d.id]; objs[d.id].grp.getWorldPosition(tv); tv.y += d.r * 1.25 + .55; tv.project(cam);
-            if (tv.z > 1) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; return; }
-            el.style.left = (tv.x * w / 2 + w / 2) + 'px'; el.style.top = (-tv.y * h / 2 + h / 2) + 'px'; el.style.opacity = '1'; el.style.pointerEvents = 'auto'; });
+          if (!showLabels) return;
+          const W = M.W, H = M.H, x0 = 8, x1 = W - cur.r - 8, y0 = M.top + 2, y1 = H - M.bot - cur.b - 2, up = g.cam.matrixWorld.elements, items = [], placed = [];
+          D.forEach(d => {
+            const o = objs[d.id]; o.grp.getWorldPosition(tv); tv2.set(up[4], up[5], up[6]).multiplyScalar(d.r * o.grp.scale.x * 1.1).add(tv); tv.project(g.cam); tv2.project(g.cam);
+            if (tv.z > 1 || tv2.z > 1) { items.push({ d, off: true }); return; }
+            const x = (tv.x + 1) * W / 2, y = (1 - tv.y) * H / 2; items.push({ d, x, y, pr: Math.max(3, Math.abs((1 - tv2.y) * H / 2 - y)) });
+          });
+          items.sort((a, b) => ((b.d.id === sel) - (a.d.id === sel)) || ((b.pr || 0) - (a.pr || 0)));
+          items.forEach(it => {
+            const id = it.d.id, el = labels[id]; let ok = false, ax = 0, ay = 0, ai = 0;
+            if (!it.off) {
+              if (!LS[id] && el.offsetWidth) LS[id] = [el.offsetWidth, el.offsetHeight];
+              const w = (LS[id] || [it.d.name.length * 6.6 + 30, 24])[0], h = (LS[id] || [0, 24])[1], order = [anch[id] || 0, 0, 1, 2, 3];
+              for (const a of order) {
+                const px = a === 2 ? it.x + it.pr + 7 : a === 3 ? it.x - it.pr - 7 : it.x, py = a === 0 ? it.y - it.pr - 5 : a === 1 ? it.y + it.pr + 5 : it.y;
+                const rx = px + (a === 2 ? 0 : a === 3 ? -w : -w / 2), ry = py + (a === 0 ? -h : a === 1 ? 0 : -h / 2);
+                if (rx < x0 || rx + w > x1 || ry < y0 || ry + h > y1) continue;
+                if (placed.some(p => rx < p[2] + 3 && rx + w + 3 > p[0] && ry < p[3] + 3 && ry + h + 3 > p[1])) continue;
+                ok = true; ax = px; ay = py; ai = a; placed.push([rx, ry, rx + w, ry + h]); break;
+              }
+              if (!ok && id === sel) { ok = true; ai = 0; ax = clamp(it.x, x0 + 30, x1 - 30); ay = clamp(it.y - it.pr - 5, y0 + 24, y1); placed.push([ax - 30, ay - 24, ax + 30, ay]); }
+            }
+            if (ok) { anch[id] = ai; const tr = 'translate3d(' + Math.round(ax) + 'px,' + Math.round(ay) + 'px,0) translate(' + AX[ai] + ',' + AY[ai] + ')'; if (el._tr !== tr) { el._tr = tr; el.style.transform = tr; } if (el._on !== 1) { el._on = 1; el.style.opacity = '1'; el.style.pointerEvents = 'auto'; } }
+            else if (el._on !== 0) { el._on = 0; el.style.opacity = '0'; el.style.pointerEvents = 'none'; }
+          });
         };
 
         // ---- Animasi ----
@@ -13573,26 +13790,73 @@ T({ id: 'tata-surya', name: 'Tata Surya Interaktif', category: 'Sains', badge: '
           }
           if (ringU) objs.saturn.grp.getWorldPosition(ringU.uPlanetCenter.value);
           const mn = sel ? Math.max(byId[sel].r * 1.45, 1.5) : 11; if (g.S.d < mn) g.S.d = mn;
-          placeLabels();
+          stepLayout(dt); applyBoost(); placeLabels();
         });
 
+        // ---- Pratinjau planet 3D untuk panel info (memakai tekstur prosedural yang sama) ----
+        const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+        const blobs = (x, n, seed, cols) => { let s = seed; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const px = rn() * 512, py = rn() * 256, r = 4 + rn() * 22, c = cols[rn() > .45 ? 0 : 1]; for (const ox of [-512, 0, 512]) { const gr = x.createRadialGradient(px + ox, py, 0, px + ox, py, r); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px + ox - r, py - r, r * 2, r * 2); } } };
+        const sunCanvas = () => { const c = mkCanvas(512, 256), x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#ffb02e'); gr.addColorStop(.5, '#ffd25a'); gr.addColorStop(1, '#ff9a1f'); x.fillStyle = gr; x.fillRect(0, 0, 512, 256); blobs(x, 420, 77, ['rgba(255,245,190,.34)', 'rgba(190,60,0,.28)']); return c; };
+        const cometCanvas = () => { const c = mkCanvas(512, 256), x = c.getContext('2d'); x.fillStyle = '#9fb4c4'; x.fillRect(0, 0, 512, 256); blobs(x, 260, 31, ['rgba(235,245,255,.3)', 'rgba(25,35,50,.38)']); return c; };
+        const RIMC = { earth: [90, 170, 255, .55], venus: [255, 210, 110, .45], mars: [255, 140, 80, .4], jupiter: [255, 190, 120, .35], saturn: [250, 220, 150, .35], uranus: [120, 235, 245, .6], neptune: [90, 130, 255, .6], sun: [255, 170, 60, .5], comet: [140, 220, 255, .5] };
+        const TD = {};
+        const texSrc = id => {
+          if (TD[id]) return TD[id]; let c = null;
+          try { c = id === 'sun' ? sunCanvas() : id === 'comet' ? cometCanvas() : id === 'asteroid_belt' ? tex.moon.map.image : tex[id].map.image; } catch (e) { c = null; }
+          if (!c || !c.width) { c = mkCanvas(64, 32); const x = c.getContext('2d'); x.fillStyle = COL[id][1]; x.fillRect(0, 0, 64, 32); }
+          const W = Math.min(c.width, 512), H = Math.max(1, Math.round(W / 2)), t = mkCanvas(W, H), x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, W, H);
+          return TD[id] = { w: W, h: H, d: x.getImageData(0, 0, W, H).data, emissive: id === 'sun', rim: RIMC[id] || [110, 180, 255, .3] };
+        };
+        const ORB = mobile ? 84 : 96; sheet.style.setProperty('--orb', ORB + 'px'); orb = createOrb(shQ('.ts-orb'), ORB, texSrc);
+
+        // ---- Bottom sheet: buka / perluas / perkecil / tutup (tombol, ketuk handle, atau seret) ----
+        const setSheet = st => {
+          shState = st; sheet.dataset.st = st; sheet.setAttribute('aria-hidden', st === 'closed' ? 'true' : 'false'); applyVars(); setTargets();
+          if (st === 'closed') orb.stop(); else orb.start();
+        };
+        const toggleSheet = () => { if (shState !== 'closed') setSheet(shState === 'full' ? 'peek' : 'full'); };
+        let drag = null;
+        sheet.addEventListener('pointerdown', e => { const h = e.target.closest('[data-drag]'); if (!h || e.target.closest('button')) return; drag = { y: e.clientY, id: e.pointerId, h }; try { h.setPointerCapture(e.pointerId); } catch (_) { } });
+        sheet.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dy = e.clientY - drag.y; if (dy > 6 && shState !== 'full') { sheet.style.transition = 'none'; sheet.style.transform = 'translateY(' + Math.min(dy, 160) + 'px)'; } });
+        const endDrag = e => {
+          if (!drag || e.pointerId !== drag.id) return; const dy = e.clientY - drag.y, was = shState; drag = null; sheet.style.transition = ''; sheet.style.transform = '';
+          if (e.type === 'pointercancel') return;
+          if (Math.abs(dy) < 8) toggleSheet(); else if (dy < 0) { if (was === 'peek') setSheet('full'); } else if (was === 'full') setSheet('peek'); else if (was === 'peek') setSheet('closed');
+        };
+        sheet.addEventListener('pointerup', endDrag); sheet.addEventListener('pointercancel', endDrag);
+        sheet.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; if (b.dataset.act === 'toggle') toggleSheet(); else if (b.dataset.act === 'close') setSheet('closed'); });
+
         // ---- Interaksi (mekanisme lama dipertahankan) ----
-        const setActive = id => { U.list.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.id === id)); Object.keys(labels).forEach(k => labels[k].classList.toggle('on', k === id)); const ab = id && U.list.querySelector('[data-id="' + id + '"]'); if (ab && ab.scrollIntoView) ab.scrollIntoView({ block: 'nearest', inline: 'center' }); };
-        function overview() { sel = null; setActive(null); U.hide(); g.flyTo({ t: [0, 0, 0], d: 190, ph: 1.0, th: .6 }, 1200); }
+        const setActive = id => {
+          U.list.querySelectorAll('.ts-chip').forEach(b => { const on = b.dataset.id === id; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+          Object.keys(labels).forEach(k => labels[k].classList.toggle('on', k === id));
+          const ab = id && U.list.querySelector('[data-id="' + id + '"]'); if (ab) U.list.scrollTo({ left: ab.offsetLeft - (U.list.clientWidth - ab.offsetWidth) / 2, behavior: 'smooth' });
+        };
+        const overview = () => { sel = null; autoFrame = true; setActive(null); setSheet('closed'); g.flyTo({ t: [0, 0, 0], d: overviewD(), ph: 1.0, th: .6 }, 1200); };
         select = function (id) {
-          if (id === sel) return; sel = id; U.hide(); setActive(id); const d = byId[id], o = objs[id]; let th = g.S.th;
+          if (id === sel && shState !== 'closed') return;
+          const same = id === sel; sel = id; autoFrame = false; setActive(id); const d = byId[id], o = objs[id]; fillSheet(d); setSheet('peek'); if (same) return;
+          let th = g.S.th;
           if (id !== 'sun') { o.grp.getWorldPosition(tv); const L = Math.hypot(tv.x, tv.z) || 1, nx = tv.x / L, nz = tv.z / L; th = Math.atan2(nx * .55 - nz * .85, nz * .55 + nx * .85); }
-          g.flyTo({ d: d.foc, ph: 1.25, th, follow: v => o.grp.getWorldPosition(v), t: [0, 0, 0] }, 1500, () => { if (sel === id) U.show(info(d)); });
-        }
-        const tgl = (b, on) => { b.style.opacity = on ? '1' : '.45'; };
-        U.btn('＋', 'Zoom in', () => g.zoom(.8)); U.btn('－', 'Zoom out', () => g.zoom(1.25)); U.btn('⌂', 'Kembali ke seluruh Tata Surya', overview);
-        U.btn('⏸', 'Jeda / jalankan animasi', b => { paused = !paused; b.textContent = paused ? '▶' : '⏸'; });
-        const bo = U.btn('◌', 'Tampilkan / sembunyikan garis orbit', b => { showOrbits = !showOrbits; orbitMeshes.forEach(m => m.visible = showOrbits); tgl(b, showOrbits); });
-        const bl = U.btn('Aa', 'Tampilkan / sembunyikan label', b => { showLabels = !showLabels; lay.style.display = showLabels ? '' : 'none'; tgl(b, showLabels); });
-        const SP = [1, 2.5, 6, .5]; U.btn('1×', 'Kecepatan simulasi', b => { speed = SP[(SP.indexOf(speed) + 1) % SP.length]; b.textContent = speed + '×'; });
+          g.flyTo({ d: focusDist(d), ph: 1.25, th, follow: v => o.grp.getWorldPosition(v), t: [0, 0, 0] }, 1500);
+        };
+        const tgl = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+        tbtn(gA, IC.minus, 'Zoom out', () => { autoFrame = false; g.zoom(1.25); }); tbtn(gA, IC.plus, 'Zoom in', () => { autoFrame = false; g.zoom(.8); }); tbtn(gA, IC.reset, 'Kembali ke seluruh Tata Surya', overview);
+        tbtn(gB, IC.pause, 'Jeda / jalankan animasi', b => { paused = !paused; b.innerHTML = svg(paused ? IC.play : IC.pause, true); tgl(b, paused); }, true);
+        const bo = tbtn(gB, IC.orbit, 'Tampilkan / sembunyikan garis orbit', b => { showOrbits = !showOrbits; orbitMeshes.forEach(m => m.visible = showOrbits); tgl(b, showOrbits); });
+        const bl = tbtn(gB, IC.label, 'Tampilkan / sembunyikan label', b => { showLabels = !showLabels; lay.style.display = showLabels ? '' : 'none'; tgl(b, showLabels); });
+        const SP = [1, 2.5, 6, .5], bs = tbtn(gB, '', 'Kecepatan simulasi', b => { speed = SP[(SP.indexOf(speed) + 1) % SP.length]; b.firstChild.textContent = speed + '×'; tgl(b, speed !== 1); }); bs.innerHTML = '<span class="ts-sp">1×</span>';
         tgl(bo, true); tgl(bl, true);
         U.list.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) select(b.dataset.id); });
         U.box.addEventListener('click', e => { if (e.target.closest('[data-back]')) overview(); });
+        U.box.addEventListener('pointerdown', e => { if (!e.target.closest('.ts-sheet,.ts-dock,.ts-grp')) autoFrame = false; }); U.box.addEventListener('wheel', () => { autoFrame = false; }, { passive: true });
+
+        // ---- Responsif: ukur ulang saat ukuran berubah, lalu bingkai ulang kamera ----
+        let rzT = 0;
+        const relayout = () => { rzT = 0; measure(); if (sel) { const d = byId[sel], o = objs[sel]; g.flyTo({ d: focusDist(d), follow: v => o.grp.getWorldPosition(v), t: [0, 0, 0] }, 450); } else if (autoFrame) g.S.d = overviewD(); };
+        const onRz = () => { if (!rzT) rzT = requestAnimationFrame(relayout); };
+        if (window.ResizeObserver) new ResizeObserver(onRz).observe(U.box); else window.addEventListener('resize', onRz);
+        measure(); g.S.d = overviewD(); lastB = 0; applyBoost();
         U.done();
       } catch (e) { U.error('Gagal membangun tampilan 3D (' + e.message + ').', noGL(textList())); }
     }).catch(e => U.error('Gagal memuat Three.js (' + e.message + '). Periksa koneksi internet.', noGL(textList())));
