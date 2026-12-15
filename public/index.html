@@ -127,7 +127,7 @@
     <script src="js/rx-notif.js?v=20261213-isl2"></script>
     <script src="js/rx-profile-fx3d.js?v=20261214-fx3d9"></script>
     <script src="js/rx-deco.js?v=20261215-deco13"></script>
-    <script src="js/rx-shop-fx.js?v=20261215-deco5"></script>
+    <script src="js/rx-shop-fx.js?v=20261215-nofx"></script>
     <script src="js/sky.js?v=20261203-sky1-cc1"></script>
     <div id="rt-loader" role="status" aria-label="Memuat RyntaxTools">
         <style>
@@ -548,7 +548,7 @@
 <script src="js/worm-arena.js?v=20261213-wormzone8-pro"></script>
 <script src="js/landscape.js?v=20261208-land2"></script>
 <script src="js/game-uno.js?v=20261208-uno5"></script>
-<script src="js/fitur.js?v=20261215-pfx2"></script>
+<script src="js/fitur.js?v=20261215-nofx"></script>
 <script src="js/game-invite.js?v=20261212-inv7-worm"></script>
 <script src="js/keamanan.js?v=20261215-pfx1"></script>
 <script src="js/native-feel.js?v=20261206-nf5"></script>
@@ -563,7 +563,7 @@
 <script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
 <script src="js/rx-together.js?v=20261213-tg9"></script>
-<script src="js/rx-public-profile.js?v=20261215-pfx2"></script>
+<script src="js/rx-public-profile.js?v=20261215-nofx"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -1630,7 +1630,7 @@ async function renderShop(sec) {
       return av("") + `<span class="shp-pn">${esc(pname)}</span>` + RXSHOP.title(i.value);
     };
     /* Efek Profil tidak dijual lagi: gratis, dipilih lewat Edit Profil */
-    const shopItems = (items.data || []).filter(i => i.kind !== "fx" && !(i.kind === "deco" && !(window.RXDECO && RXDECO.keys.includes(i.value)))); /* deco lama yang tidak dijual lagi disembunyikan */
+    const shopItems = (items.data || []).filter(i => i.kind !== "fx" && i.kind !== "deco"); /* Efek Profil dihapus dari Toko */ /* deco lama yang tidak dijual lagi disembunyikan */
     if (shopFilter === "fx") shopFilter = "all";
     const kinds = [...new Set(shopItems.map(i => i.kind))].sort((a, b) => kindRank(a) - kindRank(b));
     const list = shopItems.filter(i => shopFilter === "all" || i.kind === shopFilter)
