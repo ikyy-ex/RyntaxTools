@@ -342,6 +342,8 @@ html:not(.dark) .rt-drawer .rt-side-item{ color:#111; }
 .rxs-hero.rev .rxs-row{animation:rxsRise .8s .4s cubic-bezier(.22,1,.36,1) both}
 .rxs-hero.rev .rxs-row + .rxs-row{animation-delay:.5s}
 @keyframes rxsRise{from{opacity:0; transform:translateY(10px)}}
+/* Rainbow: animasi muncul (.rev) menimpa animasi putar warna, jadi keduanya digabung di sini */
+.rxs-hero.rev[data-tier="rainbow"] .rxs-fl{animation:rxsRise .8s cubic-bezier(.22,1,.36,1) both,rxsHue 6s linear infinite}
 @keyframes rxsFadeX{from{opacity:0; transform:scaleX(.2)}}
 
 /* hemat tenaga: kartu di luar layar */
