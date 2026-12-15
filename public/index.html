@@ -104,7 +104,7 @@
     <link rel="stylesheet" href="css/rx-galaxy.css?v=20261206-gx4-cc1">
     <link rel="stylesheet" href="css/rx-navfx.css?v=20261206-nx3-cc1">
     <link rel="stylesheet" href="css/rx-smooth.css?v=20261206-sm2">
-    <link rel="stylesheet" href="css/rx-profile.css?v=20261215-pfx1">
+    <link rel="stylesheet" href="css/rx-profile.css?v=20261215-pfx2">
     <link rel="stylesheet" href="css/rx-shop-fx.css?v=20261215-deco6">
     <link rel="stylesheet" href="css/rx-charcoal.css?v=20261210-cc1">
     <link rel="stylesheet" href="css/rx-liquid.css?v=20261210-lg1">
@@ -548,7 +548,7 @@
 <script src="js/worm-arena.js?v=20261213-wormzone8-pro"></script>
 <script src="js/landscape.js?v=20261208-land2"></script>
 <script src="js/game-uno.js?v=20261208-uno5"></script>
-<script src="js/fitur.js?v=20261215-pfx1"></script>
+<script src="js/fitur.js?v=20261215-pfx2"></script>
 <script src="js/game-invite.js?v=20261212-inv7-worm"></script>
 <script src="js/keamanan.js?v=20261215-pfx1"></script>
 <script src="js/native-feel.js?v=20261206-nf5"></script>
@@ -556,14 +556,14 @@
 <script src="js/rx-streak.js?v=20261211-notif1"></script>
 <script src="js/ryntax-layout.js?v=20261212-lb2"></script>
 <script src="js/rx-navfx.js?v=20261206-nx3-cc1"></script>
-<script src="js/rx-mono.js?v=20261215-pfx1"></script>
+<script src="js/rx-mono.js?v=20261215-pfx2"></script>
 <script src="js/rx-gate.js?v=20261210-gate3-cc1"></script>
 <script src="js/rx-immersive.js?v=20261208-im1"></script>
 <script src="js/rx-liquid.js?v=20261210-lg1"></script>
 <script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
 <script src="js/rx-together.js?v=20261213-tg9"></script>
-<script src="js/rx-public-profile.js?v=20261214-deco3"></script>
+<script src="js/rx-public-profile.js?v=20261215-pfx2"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -1694,7 +1694,7 @@ function paintProfile(page, st) {
   R.applyDeco(card, st?.deco);
   if (R.isKey(st?.frame)) {
     av.classList.add("framed"); /* bingkai Toko menggantikan cincin bawaan */
-    av.outerHTML = R.frame(av.outerHTML.replace("framed", "framed in-frame"), st.frame, 136, "display:block;width:136px;height:136px");
+    av.outerHTML = R.frame(av.outerHTML.replace("framed", "framed in-frame"), st.frame, 112, "display:block;width:112px;height:112px");
   }
 }
 window.rxApplyProfileStyle = async page => {
@@ -1785,6 +1785,7 @@ async function syncAvatar() {
   if (!currentUser || !me) return;
   const row = { user_id: currentUser.id, bio: String(me.bio || "").slice(0, 300) };
   if (safeAvatar(me.avatar)) row.avatar = me.avatar; /* jangan hapus foto yang sudah ada dari perangkat lain */
+  try { const p = await sb.from("rx_profile_ext").select("show_bio").eq("user_id", currentUser.id).maybeSingle(); if (p.data && p.data.show_bio === false) row.bio = ""; } catch (e) { }
   const { error } = await sb.from("user_avatars").upsert(row);
   if (error) console.warn("Sinkron foto profil gagal:", error.message);
 }
