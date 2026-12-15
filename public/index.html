@@ -104,7 +104,7 @@
     <link rel="stylesheet" href="css/rx-galaxy.css?v=20261206-gx4-cc1">
     <link rel="stylesheet" href="css/rx-navfx.css?v=20261206-nx3-cc1">
     <link rel="stylesheet" href="css/rx-smooth.css?v=20261206-sm2">
-    <link rel="stylesheet" href="css/rx-profile.css?v=20261214-fxfree1">
+    <link rel="stylesheet" href="css/rx-profile.css?v=20261215-pfx1">
     <link rel="stylesheet" href="css/rx-shop-fx.css?v=20261215-deco6">
     <link rel="stylesheet" href="css/rx-charcoal.css?v=20261210-cc1">
     <link rel="stylesheet" href="css/rx-liquid.css?v=20261210-lg1">
@@ -548,15 +548,15 @@
 <script src="js/worm-arena.js?v=20261213-wormzone8-pro"></script>
 <script src="js/landscape.js?v=20261208-land2"></script>
 <script src="js/game-uno.js?v=20261208-uno5"></script>
-<script src="js/fitur.js?v=20261214-fxfree1"></script>
+<script src="js/fitur.js?v=20261215-pfx1"></script>
 <script src="js/game-invite.js?v=20261212-inv7-worm"></script>
-<script src="js/keamanan.js?v=20261202-ux2-cc1"></script>
+<script src="js/keamanan.js?v=20261215-pfx1"></script>
 <script src="js/native-feel.js?v=20261206-nf5"></script>
 <script src="js/rx-save.js?v=20261206-sv2-cc1"></script>
 <script src="js/rx-streak.js?v=20261211-notif1"></script>
 <script src="js/ryntax-layout.js?v=20261212-lb2"></script>
 <script src="js/rx-navfx.js?v=20261206-nx3-cc1"></script>
-<script src="js/rx-mono.js?v=20261205-mono1"></script>
+<script src="js/rx-mono.js?v=20261215-pfx1"></script>
 <script src="js/rx-gate.js?v=20261210-gate3-cc1"></script>
 <script src="js/rx-immersive.js?v=20261208-im1"></script>
 <script src="js/rx-liquid.js?v=20261210-lg1"></script>
@@ -1683,15 +1683,18 @@ function paintProfile(page, st) {
   const card = av.closest(".rt-card") || page; /* ambil sebelum avatar dibungkus bingkai */
   const R = window.RXSHOP, hex = safeColor(st?.color);
   /* kembalikan ke keadaan polos dulu supaya bisa dipakai ulang */
-  const wrap = av.parentElement; if (wrap && wrap.classList.contains("rxf")) { av.style.margin = av.dataset.rxM || "0 auto 12px"; wrap.replaceWith(av); }
+  const wrap = av.parentElement; if (wrap && wrap.classList.contains("rxf")) wrap.replaceWith(av);
+  av.classList.remove("framed");
   const old = nm.dataset.rxPlain; if (old === undefined) nm.dataset.rxPlain = nm.innerHTML; else nm.innerHTML = old;
   const cls = R.nameClass(st?.color);
-  nm.innerHTML = `<span${cls ? ` class="${cls}"` : ""}${hex ? ` style="color:${hex}"` : ""}>${nm.innerHTML}</span>` + R.title(st?.title) + R.badge(st?.badge);
+  const tags = card.querySelector("[data-rx-tags]"), extra = R.title(st?.title) + R.badge(st?.badge, tags ? "46px" : undefined);
+  nm.innerHTML = `<span${cls ? ` class="${cls}"` : ""}${hex ? ` style="color:${hex}"` : ""}>${nm.innerHTML}</span>` + (tags ? "" : extra);
+  if (tags) tags.innerHTML = extra;
   R.applyFx(card, st?.fx);
   R.applyDeco(card, st?.deco);
   if (R.isKey(st?.frame)) {
-    av.dataset.rxM = av.style.margin || "0 auto 12px"; av.style.margin = "0";
-    av.outerHTML = R.frame(av.outerHTML, st.frame, 92, "display:block;width:92px;height:92px;margin:6px auto 18px");
+    av.classList.add("framed"); /* bingkai Toko menggantikan cincin bawaan */
+    av.outerHTML = R.frame(av.outerHTML.replace("framed", "framed in-frame"), st.frame, 136, "display:block;width:136px;height:136px");
   }
 }
 window.rxApplyProfileStyle = async page => {
