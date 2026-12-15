@@ -4111,7 +4111,6 @@ RT.profile = {
           '<h4>About Me</h4><div class="pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">Belum ada bio.</span>') + '</div>' +
           '<div class="pfx-duo"><div class="pfx-info"><small>Member Since</small><b>' + (since || '<span class="pfx-muted">-</span>') + '</b></div>' +
             '<button type="button" class="pfx-info" data-pfgo="rewards"><small>Level Pengguna</small><b>Lv ' + lvl.level + '</b><div class="pfx-bar" role="progressbar" aria-label="XP Progress" aria-valuemin="0" aria-valuemax="' + lvl.need + '" aria-valuenow="' + lvl.into + '"><i style="width:' + pct + '%"></i></div><small>' + nf(lvl.into) + ' / ' + nf(lvl.need) + ' XP</small></button></div>' +
-          '<div class="pfx-fire" data-pffire>' + (window.RxFlame ? window.RxFlame.row(sDays, !!me) : '<b>' + sDays + ' hari beruntun</b>') + '</div>' +
           '<h4>Statistik</h4><div class="pfx-sgrid">' +
             [['friends', 'Teman', '-'], ['wins', 'Kemenangan', '-'], ['games', 'Game Dimainkan', histG], ['tools', 'Tools Dibuka', histT]].map(x => '<div class="pfx-sc"><b data-pfs="' + x[0] + '">' + x[2] + '</b><span>' + x[1] + '</span></div>').join('') +
           '</div><button type="button" class="pfx-link" data-pfact="statistik">Lihat Semua</button>' +
