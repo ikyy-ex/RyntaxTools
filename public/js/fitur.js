@@ -4261,7 +4261,7 @@ RT.profile = {
     /* Efek Profil gratis: pilih satu (atau tanpa efek), disimpan saat menekan Simpan */
     let fxSel = null, fxOrig = null;   /* null = belum dimuat */
     const fxList = (window.RXFX3D && RXFX3D.list) ? RXFX3D.list() : [];
-    if (fxList.length && window.rxFxFree) {
+    if (false && fxList.length && window.rxFxFree) {
       const wrap = $('#ep-fxw', m), grid = $('#ep-fxg', m);
       const paint = () => grid.querySelectorAll('.ep-fxt').forEach(t => t.classList.toggle('on', t.dataset.k === (fxSel || '')));
       grid.innerHTML = [{ key: '', name: 'Tanpa efek' }].concat(fxList).map(f =>

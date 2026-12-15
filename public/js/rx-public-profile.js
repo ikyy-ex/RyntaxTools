@@ -400,7 +400,7 @@
       }).join('') + '</div>' : empty('Belum ada achievement.')));
     /* Efek Profil (Toko): lapisan animasi di bagian atas sheet; hanya dipasang ulang bila kunci efeknya berubah */
     try {
-      var sheet = $('.pp-sheet'), fxk = (s.fx && RX && RX.isKey(s.fx)) ? s.fx : '', fxo = sheet && sheet.querySelector(':scope > .rxfx');
+      var sheet = $('.pp-sheet'), fxk = '', fxo = sheet && sheet.querySelector(':scope > .rxfx');
       if (sheet && (fxo ? fxo.dataset.k : '') !== fxk) {
         if (fxo) fxo.remove();
         var fxh = fxk ? RX.fx(fxk) : '';
@@ -409,7 +409,7 @@
     } catch (e) { /* efek hanya hiasan */ }
     /* Efek Profil RyntaxTools (Toko): dekorasi tepi sheet; dipasang ulang hanya bila kuncinya berubah */
     try {
-      var sh2 = $('.pp-sheet'), dk = (s.deco && window.RXDECO && window.RXDECO.has(s.deco)) ? s.deco : '', dold = sh2 && sh2.querySelector(':scope > .rxdc');
+      var sh2 = $('.pp-sheet'), dk = '', dold = sh2 && sh2.querySelector(':scope > .rxdc');
       if (sh2 && (dold ? dold.getAttribute('data-deco') : '') !== dk) {
         if (dold) dold.remove();
         if (dk) { sh2.insertAdjacentHTML('beforeend', window.RXDECO.html(dk)); window.RXDECO.scan(sh2); }

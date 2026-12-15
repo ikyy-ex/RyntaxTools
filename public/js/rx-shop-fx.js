@@ -44,10 +44,10 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   /* cadangan: bila index.html tidak memuat mesin efek 3D, muat sendiri (kanvas dipasang otomatis setelah termuat) */
   if (!window.RXFX3D && !document.querySelector('script[src*="rx-profile-fx3d"]')) {
-    var fx3d = document.createElement("script"); fx3d.src = "/js/rx-profile-fx3d.js?v=20261214-fx3d8"; document.head.appendChild(fx3d);
+    var fx3d = document.createElement("script"); fx3d.src = "/js/rx-profile-fx3d.js?v=20261214-fx3d9"; document.head.appendChild(fx3d);
   }
   if (!window.RXDECO && !document.querySelector('script[src*="rx-deco"]')) {
-    var dc = document.createElement("script"); dc.src = "/js/rx-deco.js?v=20261215-deco12"; document.head.appendChild(dc);
+    var dc = document.createElement("script"); dc.src = "/js/rx-deco.js?v=20261215-deco13"; document.head.appendChild(dc);
   }
   window.RXSHOP = {
     KINDS: ["color", "frame", "title", "bubble", "deco", "fx", "badge"],
@@ -72,7 +72,7 @@
     /* efek profil 3D: kanvasnya dipasang otomatis oleh js/rx-profile-fx3d.js */
     /* mode: "still" = gambar statis tanpa animasi (Toko) | "play" = animasi HD (Preview) | kosong = otomatis (profil) */
     fx: function (v, mode) {
-      return KEY.test(v || "") ? '<span class="rxfx" data-fx="' + v + '"' + (mode === "still" || mode === "play" ? ' data-mode="' + mode + '"' : "") + ' aria-hidden="true"></span>' : "";
+      return true ? "" : KEY.test(v || "") ? '<span class="rxfx" data-fx="' + v + '"' + (mode === "still" || mode === "play" ? ' data-mode="' + mode + '"' : "") + ' aria-hidden="true"></span>' : "";
     },
     /* pasang efek ke wadah: wadah diberi kelas rxfx-host, efek lama dibuang */
     applyFx: function (host, v, mode) {
@@ -83,8 +83,8 @@
       host.classList.add("rxfx-host"); host.insertAdjacentHTML("afterbegin", h);
     },
     /* dekorasi tepi kotak profil (Toko "Efek Profil"): kanvasnya dipasang oleh js/rx-deco.js */
-    deco: function (v, mode) { return window.RXDECO ? window.RXDECO.html(v, mode) : ""; },
-    applyDeco: function (host, v, mode) { if (window.RXDECO) window.RXDECO.apply(host, v, mode); },
+    deco: function (v, mode) { return ""; }, /* Efek Profil dinonaktifkan */
+    applyDeco: function (host, v, mode) { },
     /* badge identitas kosmetik (bukan verifikasi / admin). size opsional, mis. "64px"; bawaan 1.5em */
     badge: function (v, size) {
       var d = KEY.test(v || "") && BADGES[v]; if (!d) return "";
