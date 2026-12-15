@@ -194,7 +194,12 @@
      ungu      : mulai hari ke-200
      Ubah angka di tabel ini bila ingin menggeser perubahan warna. */
   const FIRE = [[200, 'purple'], [100, 'blue'], [30, 'red'], [3, 'orange']];
-  const fireTier = (days, on) => { if (!on) return 'gray'; for (const f of FIRE) if (days >= f[0]) return f[1]; return 'gray'; };
+  /* Warna api beranda = warna api di profil (RxFlame), supaya selalu sama. */
+  const fireTier = (days, on) => {
+    try { if (window.RxFlame) return window.RxFlame.tier(days, on)[1]; } catch (e) { }
+    if (!on) return 'gray'; for (const f of FIRE) if (days >= f[0]) return f[1]; return 'gray';
+  };
+  const fireColors = (days, on) => { try { if (window.RxFlame) { const t = window.RxFlame.tier(days, on); return [t[3], t[4]]; } } catch (e) { } return null; };
 
   /* Data untuk kartu ringkasan (angka hari, subjudul, hadiah berikutnya). Nominal Coins tetap dari rewardOf/bonusOf. */
   function heroInfo() {
@@ -217,6 +222,13 @@
   const FLAME_C = 'M50 66C51 77 60 82 61 94C62 104 56 110 50 110C44 110 38 104 39 94C40 82 49 77 50 66Z';
   const RING_UP = 'M-58 0A58 14 0 0 1 58 0', RING_DN = 'M-58 0A58 14 0 0 0 58 0';
   const RING2_UP = 'M-50 0A50 11 0 0 1 50 0', RING2_DN = 'M-50 0A50 11 0 0 0 50 0';
+  /* Fallback bila rx-flame-shape.js belum termuat (api normal dibuat oleh RxFlameAnim.full()). */
+  function flameLayers() {
+    return '<svg class="rxs-fi f-o" viewBox="0 0 100 120"><path d="' + FLAME_O + '"/></svg>' +
+      '<svg class="rxs-fi f-m" viewBox="0 0 100 120"><path d="' + FLAME_M + '"/></svg>' +
+      '<svg class="rxs-fi f-c" viewBox="0 0 100 120"><path d="' + FLAME_C + '"/></svg>' +
+      '<i class="rxs-em e1"></i><i class="rxs-em e2"></i><i class="rxs-em e3"></i>';
+  }
   function heroMarkup() {
     const ring = (up, dn, rot, front) => '<g transform="rotate(' + rot + ')">' + (front
       ? '<path class="rg" d="' + dn + '"/><path class="rc" d="' + dn + '"/>'
@@ -228,13 +240,11 @@
       '<linearGradient id="rxsGc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#fff"/><stop offset="1" style="stop-color:var(--f3)"/></linearGradient>' +
       '</defs></svg>' +
       '<div class="rxs-fl" aria-hidden="true">' +
-      '<span class="rxs-glow"></span>' +
-      '<svg class="rxs-ob rxs-ob-b" viewBox="0 0 132 132"><g transform="translate(66 84)">' + ring(RING_UP, RING_DN, -16, false) + ring(RING2_UP, RING2_DN, 11, false) + '</g></svg>' +
-      '<svg class="rxs-fi f-o" viewBox="0 0 100 120"><path d="' + FLAME_O + '"/></svg>' +
-      '<svg class="rxs-fi f-m" viewBox="0 0 100 120"><path d="' + FLAME_M + '"/></svg>' +
-      '<svg class="rxs-fi f-c" viewBox="0 0 100 120"><path d="' + FLAME_C + '"/></svg>' +
-      '<svg class="rxs-ob rxs-ob-f" viewBox="0 0 132 132"><g transform="translate(66 84)">' + ring(RING_UP, RING_DN, -16, true) + ring(RING2_UP, RING2_DN, 11, true) + '</g></svg>' +
-      '<i class="rxs-em e1"></i><i class="rxs-em e2"></i><i class="rxs-em e3"></i>' +
+      (window.RxFlameAnim && window.RxFlameAnim.full ? window.RxFlameAnim.full() :
+        '<span class="rxs-glow"></span>' +
+        '<svg class="rxs-ob rxs-ob-b" viewBox="0 0 132 132"><g transform="translate(66 84)">' + ring(RING_UP, RING_DN, -16, false) + ring(RING2_UP, RING2_DN, 11, false) + '</g></svg>' +
+        flameLayers() +
+        '<svg class="rxs-ob rxs-ob-f" viewBox="0 0 132 132"><g transform="translate(66 84)">' + ring(RING_UP, RING_DN, -16, true) + ring(RING2_UP, RING2_DN, 11, true) + '</g></svg>') +
       '</div>' +
       '<div class="rxs-hc">' +
       '<div class="rxs-num"><b class="n">00</b><i>Hari</i></div>' +
@@ -268,6 +278,8 @@
   function updateHero(h) {
     const f = heroInfo();
     if (h.dataset.tier !== f.tier) h.dataset.tier = f.tier;
+    const fc = fireColors(f.days, f.days > 0 && !!S.uid);
+    if (fc) { h.style.setProperty('--fc', fc[0]); h.style.setProperty('--fg', fc[1]); }
     const set = (sel, txt) => { const e = h.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
     set('.rxs-subt', f.sub);
     set('.rl', f.label);
@@ -282,7 +294,12 @@
     try {
       if (!('IntersectionObserver' in window)) return;
       if (S.io) S.io.disconnect();
-      S.io = new IntersectionObserver(es => { es.forEach(e => e.target.classList.toggle('rxs-idle', !e.isIntersecting)); }, { threshold: 0.01 });
+      S.io = new IntersectionObserver(es => {
+        es.forEach(e => {
+          e.target.classList.toggle('rxs-idle', !e.isIntersecting);
+          const c = e.target._fl; e.target._flVis = e.isIntersecting; if (c) { if (e.isIntersecting) c.play(); else c.pause(); }
+        });
+      }, { threshold: 0.01 });
       S.io.observe(h);
     } catch (e) { }
   }
@@ -310,7 +327,7 @@
     if (!hero || !rest) {
       S.el.innerHTML = headHTML() + heroMarkup() + '<div class="rxs-rest"></div>';
       hero = S.el.querySelector('.rxs-hero'); rest = S.el.querySelector('.rxs-rest');
-      hero.classList.add('rev'); watchHero(hero);
+      hero.classList.add('rev'); try { hero._fl = window.RxFlameAnim && window.RxFlameAnim.attach(hero); } catch (e) { } watchHero(hero);
     }
     updateHero(hero);
     rest.innerHTML = restHTML();
