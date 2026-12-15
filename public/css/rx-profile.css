@@ -49,3 +49,57 @@ html:not(.dark) .ep-btn.pri{color:#fff!important}
 .ep-fxe{position:absolute;right:5px;top:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:.7rem;display:grid;place-items:center;cursor:pointer}
 .ep-fxt.on::after{content:"\f00c";font-family:"Font Awesome 6 Free","Font Awesome 5 Free";font-weight:900;position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--epa);color:#fff;font-size:.62rem;display:grid;place-items:center}
 .ep-fxh{margin:8px 2px 0;font-size:.74rem;color:var(--epm)}
+
+/* ===== Kartu Profil (halaman Profil) ===== */
+#profile-page .pfx{--pv:#8b4cf6;--pl:rgba(255,255,255,.09);text-align:center;padding:18px 14px!important;border-radius:22px!important;background:#141418!important;border:1px solid var(--pl)!important;color:#fff}
+.pfx button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pfx button:active{transform:scale(.97)}
+.pfx-avwrap{position:relative;width:136px;margin:4px auto 14px}
+.pfx-ring{width:136px;height:136px;box-sizing:border-box;border-radius:50%;padding:6px;background:conic-gradient(from 200deg,#6d28d9,#a78bfa 35%,#8e8ca8 60%,#6d28d9)}
+.pfx-ring.framed{background:none}
+.pfx-ring.in-frame{width:100%;height:100%}
+.pfx-av{width:100%;height:100%;box-sizing:border-box;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#050506;border:3px solid #141418;font-size:3rem;color:#fff}
+.pfx-av img{width:100%;height:100%;object-fit:cover}
+.pfx-dot{position:absolute;right:6px;bottom:8px;width:22px;height:22px;border-radius:50%;background:#22c55e;border:4px solid #141418;z-index:4}
+#profile-page .pfx-name{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:1.75rem;font-weight:800;line-height:1.2;color:#fff;overflow-wrap:anywhere}
+.pfx-verified{color:#3b9eff;font-size:1.25rem}
+.pfx-tags{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+.pfx-tags:empty{display:none}
+.pfx-user{margin:4px 0 0;color:#8b8b94;font-size:1rem}
+.pfx-bio{margin:8px 0 0;color:#b7b7bf;font-size:.83rem;overflow-wrap:anywhere}
+.pfx-meta{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 18px}
+.pfx-pill{display:inline-flex;align-items:center;gap:9px;padding:9px 18px;border-radius:999px;background:#1b1b20;border:1px solid var(--pl);font-size:.82rem;color:#d4d4da}
+.pfx-pill.on{color:#4ade80}
+.pfx-led{width:11px;height:11px;border-radius:50%;background:#6b6b73}
+.pfx-pill.on .pfx-led{background:#22c55e}
+.pfx-div{width:1px;height:20px;background:var(--pl)}
+.pfx-login{margin:0 0 16px}
+.pfx-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pfx .pfx-stat,.pfx-xp{background:#1b1b20;border:1px solid var(--pl);border-radius:16px}
+.pfx .pfx-stat{display:flex;align-items:center;gap:12px;min-width:0;padding:14px 12px;text-align:left}
+.pfx-ic{flex:none;width:44px;text-align:center;font-size:2rem}
+.pfx-ic.violet{color:var(--pv)}.pfx-ic.blue{color:#3b9eff}
+.pfx-coin{flex:none;width:40px;height:40px;margin:0 2px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffe27a,#f59e0b);border:3px solid #fbbf24;box-sizing:border-box;color:#8a4b00;font-weight:900;font-size:1.25rem}
+.pfx-stat-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.pfx-stat-tx b{font-size:1.4rem;font-weight:800;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+.pfx-stat-tx small{color:#8b8b94;font-size:.82rem}
+.pfx-go{flex:none;color:#8b8b94;font-size:.85rem}
+.pfx-xp{display:flex;align-items:center;gap:16px;margin-top:10px;padding:13px 16px;text-align:left}
+.pfx-hex{flex:none;width:44px;height:50px;display:grid;place-items:center;font-weight:900;background:linear-gradient(150deg,#a78bfa,#5b21b6);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.pfx-xp-main{flex:1;min-width:0}
+.pfx-xp-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.82rem;margin-bottom:9px}
+.pfx-bar{height:11px;border-radius:999px;background:#2a2a31;overflow:hidden}
+.pfx-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7c3aed,#9b5cff)}
+.pfx-acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
+.pfx .pfx-act{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;padding:15px 2px 12px;border-radius:14px;background:#1b1b20;border:1px solid var(--pl)}
+.pfx-act i{font-size:1.5rem;color:#c9c9d1}
+.pfx-act span{font-size:.66rem;letter-spacing:-.02em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfx-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.09);text-align:left}
+.pfx-row>i{width:22px;text-align:center}
+.pfx-row div{flex:1;min-width:0;display:flex;flex-direction:column}
+.pfx-row b{font-size:.86rem}.pfx-row small{font-size:.75rem;opacity:.65}.pfx-row>span{font-size:.8rem;font-weight:700}
+.pfx-row.dim{opacity:.45}
+@media (max-width:380px){
+  .pfx .pfx-stat{gap:8px;padding:12px 9px}.pfx-ic{width:32px;font-size:1.5rem}.pfx-coin{width:32px;height:32px;font-size:1rem}
+  .pfx-stat-tx b{font-size:1.15rem}.pfx-acts{gap:5px}.pfx-act span{font-size:.56rem}
+}
