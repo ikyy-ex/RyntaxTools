@@ -39,15 +39,17 @@
       '.rxfl-rainbow .m{fill:url(#rxflRb)}' +
       '@keyframes rxflF{0%,100%{transform:scale(1,1)}50%{transform:scale(.97,1.07)}}' +
       '@keyframes rxflH{from{filter:drop-shadow(0 0 6px var(--fg)) hue-rotate(0)}to{filter:drop-shadow(0 0 6px var(--fg)) hue-rotate(360deg)}}' +
-      /* kartu streak di profil */
-      '.pp-sheet .pp-fire{display:flex;align-items:center;gap:16px;padding:16px 18px;margin:14px 0 0;border:1px solid rgba(139,92,246,.22);border-radius:18px;background:rgba(139,92,246,.07);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}' +
-      '.pp-sheet .pp-fire{margin:14px 20px 0}' +
-      '.pp-fire .rxfl{font-size:3.6rem}' +
-      '.rxfl-tx{min-width:0;display:flex;flex-direction:column;gap:2px}' +
-      '.rxfl-tx b{font-size:2.2rem;font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#fff}' +
-      '.rxfl-tx strong{font-size:1rem;font-weight:700;color:#d6d4e6}' +
-      '.rxfl-tx small{font-size:.8rem;line-height:1.4;color:#8d8aa3}' +
-      '@media(max-width:360px){.pp-fire .rxfl{font-size:2.8rem}.rxfl-tx b{font-size:1.8rem}}' +
+      /* kartu streak di profil: api di kiri, teks tersusun rapi di kanan */
+      '.pp-sheet .pp-fire,.pp-fire{display:flex;align-items:center;gap:20px;margin:14px 20px 0;padding:16px 18px 16px 12px;border:1px solid rgba(139,92,246,.24);border-radius:20px;background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(34,211,238,.04));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:hidden;box-sizing:border-box}' +
+      'div.pp-fire .rxfl{font-size:3.6rem}' +
+      '.rxfl-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}' +
+      '.rxfl-top{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:8px;row-gap:0;max-width:100%}' +
+      '.rxfl-tx b{font-size:2rem;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}' +
+      '.rxfl-tx strong{font-size:.95rem;font-weight:700;color:#d6d4e6;white-space:nowrap}' +
+      '.rxfl-chip{display:inline-flex;align-items:center;max-width:100%;padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:700;line-height:1.2;color:#fff;background:color-mix(in srgb,var(--fc,#9ca3af) 22%,transparent);border:1px solid color-mix(in srgb,var(--fc,#9ca3af) 55%,transparent);white-space:nowrap}' +
+      '.rxfl-tx small{font-size:.78rem;line-height:1.4;color:#8d8aa3}' +
+      'div.pp-fire .rxs-hero.rxs-mini{margin:0 8px 0 14px}' +
+      '@media(max-width:380px){.pp-fire{gap:14px;padding:14px 14px 14px 8px}.pp-fire .rxfl{font-size:2.8rem}.rxfl-tx b{font-size:1.7rem}div.pp-fire .rxs-hero.rxs-mini{margin:0 4px 0 10px}}' +
       '@media(prefers-reduced-motion:reduce){.rxfl>svg{animation:none!important}}' +
       'html.rt-lite .rxfl>svg{animation:none!important}';
     document.head.appendChild(s);
@@ -70,8 +72,10 @@
     var i = tierIndex(n, true), t = T[i];
     return i === 0 ? t[2] + ' · tingkat tertinggi' : t[2] + ' · ' + (T[i - 1][0] - n) + ' hari lagi ke ' + T[i - 1][2];
   }
-  /* isi kartu streak: api besar, angka, "hari beruntun", keterangan */
+  /* isi kartu streak: api besar, angka, "hari beruntun", chip tingkat, keterangan */
+  function fmt(n) { try { return n.toLocaleString('id-ID'); } catch (e) { return String(n); } }
   function row(days, loggedIn) {
+    css(); /* gaya kartu harus selalu terpasang, juga saat memakai api animasi beranda */
     var n = Math.max(0, Math.floor(Number(days) || 0));
     if (loggedIn === false) n = 0;
     var t = tier(n, loggedIn);
@@ -79,7 +83,10 @@
     var fl = (window.RxFlameAnim && window.RxFlameAnim.full)
       ? '<div class="rxs-hero rxs-mini" data-tier="' + t[1] + '" style="--fc:' + t[3] + ';--fg:' + t[4] + '" role="img" aria-label="' + t[2] + '" title="' + t[2] + '"><div class="rxs-fl">' + window.RxFlameAnim.full() + '</div></div>'
       : html(n, loggedIn);
-    return fl + '<div class="rxfl-tx"><b>' + n + '</b><strong>hari beruntun</strong><small>' + note(n, loggedIn) + '</small></div>';
+    var full = note(n, loggedIn), parts = full.split(' · '), chip = parts[0], rest = parts.slice(1).join(' · ');
+    if (parts.length < 2) { chip = loggedIn === false || n < 1 ? '' : t[2]; rest = full; }
+    return fl + '<div class="rxfl-tx" style="--fc:' + t[3] + '"><div class="rxfl-top"><b>' + fmt(n) + '</b><strong>hari beruntun</strong></div>' +
+      (chip ? '<span class="rxfl-chip">' + chip + '</span>' : '') + (rest ? '<small>' + rest + '</small>' : '') + '</div>';
   }
   window.RxFlame = { tier: tier, html: html, row: row, note: note, tiers: T };
 })();

@@ -138,7 +138,7 @@
       '.pp-hb{gap:6px}.pp-hb .pp-bd,.pp-hb .pp-chip{padding:5px 10px;font-size:.74rem}.pp-brest{display:contents}.pp-brest[hidden]{display:none}.pp-bmore{cursor:pointer}',
       '.pp-about{background:none;border:0;border-left:2px solid #7c3aed;border-radius:0;padding:2px 0 2px 14px;color:#d6d4e6}',
       '.pp-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pp-info{min-width:0;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;border:1px solid rgba(139,92,246,.22);background:rgba(139,92,246,.07);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}.pp-info small{font-size:.7rem;color:#8d8aa3;letter-spacing:.04em}.pp-info b{font-size:1.02rem;font-weight:800;overflow-wrap:anywhere}.pp-info .pp-bar{margin:2px 0}',
-      '.pp-fire{display:flex;align-items:center;gap:8px;margin:14px 20px 0;padding:12px 2px;border-top:1px solid rgba(139,92,246,.2);border-bottom:1px solid rgba(139,92,246,.2);font-size:.95rem;animation:ppRise .45s ease both}.pp-fire i{font-size:1.15rem}.pp-fire span{color:#8d8aa3}',
+      '.pp-fire{animation:ppRise .45s ease both}.pp-fire span{color:#8d8aa3}',
       '.pp-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.pp-more-s{margin-top:10px}.pp-more-s[hidden]{display:none}',
       '.pp-link{display:block;margin:12px auto 0;background:none;border:0;color:#22d3ee;font:inherit;font-size:.84rem;font-weight:700;cursor:pointer}',
       '@media(prefers-reduced-motion:reduce){.pp-pane,.pp-menu,.pp-tabs button:after{animation:none;transition:none}}'
@@ -364,7 +364,10 @@
     var pane = function (k, inner) { return '<div class="pp-pane" data-pane="' + k + '"' + (k === tab ? '' : ' hidden') + '>' + inner + '</div>'; };
 
     /* ----- Main ----- */
-    var m = sec('About Me', 'fa-user', d.bio ? '<div class="pp-card pp-about">' + esc(d.bio) + '</div>' : empty('Belum ada bio, atau disembunyikan.'));
+    /* bio: dari server; untuk profil sendiri, cadangan memakai bio lokal (Edit Profil) bila server belum menyimpannya */
+    var bioTxt = String(d.bio || '').trim();
+    if (!bioTxt && self) { try { bioTxt = String(((CTX.localMe && CTX.localMe()) || {}).bio || '').trim(); } catch (e) { } }
+    var m = sec('About Me', 'fa-user', bioTxt ? '<div class="pp-card pp-about">' + esc(bioTxt) + '</div>' : empty(self ? 'Kamu belum menulis bio. Isi lewat Edit Profil.' : 'Belum ada bio, atau disembunyikan.'));
     var lock = '<i class="fas fa-lock pp-muted"></i>';
     var lvBox = '<div class="pp-info"><small>Level Pengguna</small>' + (xp != null ? '<b>Lv ' + lv + '</b>' + (lvObj && lvObj.need ? '<div class="pp-bar"><i data-w="' + Math.min(100, (lvObj.into / lvObj.need) * 100) + '"></i></div><small>' + (lvObj.into | 0) + ' / ' + (lvObj.need | 0) + ' XP</small>' : '') : '<b>' + lock + '</b>') + '</div>';
     m += '<section class="pp-sec" style="--i:' + (i++) + '"><div class="pp-duo"><div class="pp-info"><small>Member Since</small><b>' + (d.joined_at ? esc(fmtDate(d.joined_at)) : lock) + '</b></div>' + lvBox + '</div></section>';
