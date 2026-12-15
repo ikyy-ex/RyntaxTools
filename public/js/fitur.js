@@ -4078,6 +4078,9 @@ RT.profile = {
     const online = navigator.onLine !== false;
     const card = (go, icon, value, label) =>
       '<button type="button" class="pfx-stat" data-pfgo="' + go + '">' + icon + '<span class="pfx-stat-tx"><b>' + value + '</b><small>' + label + '</small></span><i class="fas fa-chevron-right pfx-go"></i></button>';
+    /* streak resmi dari server bila sudah dimuat; belum login = api abu-abu */
+    const rs = window.RxStreak && window.RxStreak.state && window.RxStreak.state();
+    const sDays = me ? ((rs && rs.streak_day != null) ? rs.streak_day : RT.xp.data.streak) | 0 : 0;
     const tab = this.tab || 'main';
     const tabBtn = (k, label) => '<button type="button" role="tab" data-pftab="' + k + '" aria-selected="' + (k === tab) + '">' + label + '</button>';
     const pane = (k, inner) => '<div class="pfx-pane" data-pfpane="' + k + '"' + (k === tab ? '' : ' hidden') + '>' + inner + '</div>';
@@ -4096,22 +4099,22 @@ RT.profile = {
         '<p class="pfx-user">@' + (me ? esc(me.username) : 'guest_ryntax') + '</p>' +
         '<div class="pfx-tags" data-rx-tags></div>' +
         '<div class="pfx-meta"><span class="pfx-pill' + (online ? ' on' : '') + '"><i class="pfx-led"></i>' + (online ? 'Online' : 'Offline') + '</span></div>' +
-        (me ? '<button type="button" class="pfx-edit" id="pf-edit"><i class="fas fa-pen"></i> Edit Profile</button>'
+        (me ? '<div class="pfx-btns"><button type="button" class="pfx-edit" id="pf-edit"><i class="fas fa-pen"></i> Edit Profil</button><button type="button" class="pfx-edit ghost" data-pfact="privacy"><i class="fas fa-lock"></i> Privasi</button></div>'
             : '<button type="button" class="pfx-edit" id="pf-login"><i class="fas fa-right-to-bracket"></i> Masuk / Daftar</button>') +
-        '<div class="pfx-stats">' +
-          card('rewards', '<i class="fas fa-arrow-trend-up pfx-ic violet"></i>', lvl.level, 'Level') +
+        '<div class="pfx-stats pfx-q3">' +
           card('shop', '<span class="pfx-coin">$</span>', '<span data-rt-coins>' + RT.xp.data.coins + '</span>', 'Koin') +
           card('favorites', '<i class="fas fa-star pfx-ic violet"></i>', favT + favG, 'Favorit') +
           card('history', '<i class="far fa-clock pfx-ic blue"></i>', histT + histG, 'Riwayat') +
         '</div>' +
-        '<div class="pfx-xp"><span class="pfx-hex">XP</span><div class="pfx-xp-main">' +
-          '<div class="pfx-xp-top"><b>XP Progress</b><span>' + nf(lvl.into) + ' / ' + nf(lvl.need) + ' XP</span></div>' +
-          '<div class="pfx-bar" role="progressbar" aria-label="XP Progress" aria-valuemin="0" aria-valuemax="' + lvl.need + '" aria-valuenow="' + lvl.into + '"><i style="width:' + pct + '%"></i></div>' +
-        '</div></div>' +
         '<div class="pfx-tabs" role="tablist">' + tabBtn('main', 'Main') + tabBtn('activity', 'Activity') + tabBtn('achievements', 'Achievements') + '</div>' +
         pane('main',
-          '<h4>About Me</h4><div class="pfx-box pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">Belum ada bio.</span>') + '</div>' +
-          '<h4>Member Since</h4><div class="pfx-box">' + (since || '<span class="pfx-muted">Belum masuk</span>') + '</div>' +
+          '<h4>About Me</h4><div class="pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">Belum ada bio.</span>') + '</div>' +
+          '<div class="pfx-duo"><div class="pfx-info"><small>Member Since</small><b>' + (since || '<span class="pfx-muted">-</span>') + '</b></div>' +
+            '<button type="button" class="pfx-info" data-pfgo="rewards"><small>Level Pengguna</small><b>Lv ' + lvl.level + '</b><div class="pfx-bar" role="progressbar" aria-label="XP Progress" aria-valuemin="0" aria-valuemax="' + lvl.need + '" aria-valuenow="' + lvl.into + '"><i style="width:' + pct + '%"></i></div><small>' + nf(lvl.into) + ' / ' + nf(lvl.need) + ' XP</small></button></div>' +
+          '<div class="pfx-fire" data-pffire>' + (window.RxFlame ? window.RxFlame.row(sDays, !!me) : '<b>' + sDays + ' hari beruntun</b>') + '</div>' +
+          '<h4>Statistik</h4><div class="pfx-sgrid">' +
+            [['friends', 'Teman', '-'], ['wins', 'Kemenangan', '-'], ['games', 'Game Dimainkan', histG], ['tools', 'Tools Dibuka', histT]].map(x => '<div class="pfx-sc"><b data-pfs="' + x[0] + '">' + x[2] + '</b><span>' + x[1] + '</span></div>').join('') +
+          '</div><button type="button" class="pfx-link" data-pfact="statistik">Lihat Semua</button>' +
           '<h4>Private Note</h4><textarea class="pfx-box" id="pf-note" rows="2" maxlength="500" placeholder="Hanya kamu, tersimpan di perangkat ini"></textarea>' +
           '<div class="pfx-acts">' +
             act('badge', 'fa-award', 'Badge') + act('koleksi', 'fa-gift', 'Koleksi') + act('statistik', 'fa-chart-column', 'Statistik') + act('sosial', 'fa-link', 'Sosial') +
@@ -4146,7 +4149,23 @@ RT.profile = {
     const note = $('#pf-note', page), noteKey = 'rx-pnote:self:' + (me ? me.id : 'guest');
     try { note.value = localStorage.getItem(noteKey) || ''; } catch (e) { }
     note.oninput = () => { try { localStorage.setItem(noteKey, note.value); } catch (e) { } };
-    if (me) this.paintBanner();
+    if (me) { this.paintBanner(); this.paintStats(); }
+  },
+  /* Angka komunitas (teman, kemenangan, dst.) dari server yang sama dengan yang dilihat pengunjung */
+  /* Ganti ikon api & jumlah hari; login diperiksa ke sesi Supabase, bukan hanya data lokal */
+  paintFlame(days, loggedIn) {
+    const el = document.querySelector('#profile-page [data-pffire]'); if (!el || !window.RxFlame) return;
+    el.innerHTML = window.RxFlame.row(days, loggedIn);
+  },
+  async paintStats() {
+    try {
+      const rp = window.RxPublicProfile;
+      if (rp && rp.signedIn && !(await rp.signedIn())) return this.paintFlame(0, false);
+      const d = window.RxPublicProfile && await window.RxPublicProfile.mineData(); if (!d) return;
+      const set = (k, v) => { const el = document.querySelector('#profile-page [data-pfs="' + k + '"]'); if (el && v != null) el.textContent = v; };
+      this.paintFlame(d.streak, true);
+      set('friends', d.friends_count); set('wins', d.wins); set('games', d.games); set('tools', d.tools);
+    } catch (e) { }
   },
   /* Banner sama dengan yang dilihat orang lain (rx_profile_ext); tanpa login/SQL dipakai warna bawaan */
   async paintBanner() {

@@ -132,12 +132,22 @@
       '.pp-bar i{background:linear-gradient(90deg,#7c3aed,#22d3ee)}.pp-sec h4{color:#a5a1c2}',
       '.pp-join{display:flex;margin-top:6px}',
       '.pp-dot{z-index:4}',
-      '@media(prefers-reduced-motion:reduce){.pp-pane,.pp-menu{animation:none}}'
+      '.pp-acts .pp-btn{padding:10px 12px;font-size:.82rem;white-space:nowrap}.pp-acts .pp-btn.grow{flex:1 1 0;min-width:0;max-width:none}',
+      '@media(max-width:480px){.pp-lb{display:none}.pp-acts .pp-btn:not(.grow){padding:10px 14px}}',
+      '.pp-tabs button{position:relative;border-bottom:0!important}.pp-tabs button:after{content:"";position:absolute;left:22%;right:22%;bottom:-1px;height:3px;border-radius:3px;background:linear-gradient(90deg,#7c3aed,#22d3ee);box-shadow:0 0 10px rgba(34,211,238,.6);transform:scaleX(0);transition:transform .25s ease}.pp-tabs button[aria-selected="true"]:after{transform:scaleX(1)}',
+      '.pp-hb{gap:6px}.pp-hb .pp-bd,.pp-hb .pp-chip{padding:5px 10px;font-size:.74rem}.pp-brest{display:contents}.pp-brest[hidden]{display:none}.pp-bmore{cursor:pointer}',
+      '.pp-about{background:none;border:0;border-left:2px solid #7c3aed;border-radius:0;padding:2px 0 2px 14px;color:#d6d4e6}',
+      '.pp-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pp-info{min-width:0;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;border:1px solid rgba(139,92,246,.22);background:rgba(139,92,246,.07);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}.pp-info small{font-size:.7rem;color:#8d8aa3;letter-spacing:.04em}.pp-info b{font-size:1.02rem;font-weight:800;overflow-wrap:anywhere}.pp-info .pp-bar{margin:2px 0}',
+      '.pp-fire{display:flex;align-items:center;gap:8px;margin:14px 20px 0;padding:12px 2px;border-top:1px solid rgba(139,92,246,.2);border-bottom:1px solid rgba(139,92,246,.2);font-size:.95rem;animation:ppRise .45s ease both}.pp-fire i{font-size:1.15rem}.pp-fire span{color:#8d8aa3}',
+      '.pp-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.pp-more-s{margin-top:10px}.pp-more-s[hidden]{display:none}',
+      '.pp-link{display:block;margin:12px auto 0;background:none;border:0;color:#22d3ee;font:inherit;font-size:.84rem;font-weight:700;cursor:pointer}',
+      '@media(prefers-reduced-motion:reduce){.pp-pane,.pp-menu,.pp-tabs button:after{animation:none;transition:none}}'
     ]).join('\n');
     document.head.appendChild(st);
   }
 
   /* ---------------- util ---------------- */
+  /* warna ikon api mengikuti jumlah hari streak */
   var fmtDate = function (v) { try { return new Date(v).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } };
   var fmtTime = function (v) { try { return new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
   function ago(v) {
@@ -341,11 +351,12 @@
     var hidden = empty('<i class="fas fa-lock"></i> Disembunyikan oleh pengguna.');
     var tab = cur.tab || 'main';
 
-    var chips = '';
-    if (s.title && RX) chips += RX.title(s.title);
-    if (s.badge && RX) chips += RX.badge(s.badge, '34px');
-    chips += badgesFor(d, lv).map(function (b) { return '<span class="pp-bd ' + b[2] + '"><i class="fas ' + b[0] + '"></i>' + esc(b[1]) + '</span>'; }).join('');
-    if (chips) h += '<div class="pp-badges pp-hb">' + chips + '</div>';
+    var bl = [];
+    if (s.title && RX) bl.push(RX.title(s.title));
+    if (s.badge && RX) bl.push(RX.badge(s.badge, '34px'));
+    var seenB = {};
+    badgesFor(d, lv).forEach(function (b) { if (seenB[b[1]]) return; seenB[b[1]] = 1; bl.push('<span class="pp-bd ' + b[2] + '"><i class="fas ' + b[0] + '"></i>' + esc(b[1]) + '</span>'); });
+    if (bl.length) h += '<div class="pp-badges pp-hb">' + bl.slice(0, 4).join('') + (bl.length > 4 ? '<span class="pp-brest" hidden>' + bl.slice(4).join('') + '</span><button type="button" class="pp-chip pp-bmore">+' + (bl.length - 4) + '</button>' : '') + '</div>';
 
     h += '<div class="pp-tabs" role="tablist">' + [['main', 'Main'], ['activity', 'Activity'], ['ach', 'Achievements']].map(function (x) {
       return '<button type="button" role="tab" data-tab="' + x[0] + '" aria-selected="' + (x[0] === tab) + '">' + x[1] + '</button>';
@@ -354,19 +365,15 @@
 
     /* ----- Main ----- */
     var m = sec('About Me', 'fa-user', d.bio ? '<div class="pp-card pp-about">' + esc(d.bio) + '</div>' : empty('Belum ada bio, atau disembunyikan.'));
-    m += sec('Member Since', 'fa-calendar', d.joined_at ? '<div class="pp-card">' + esc(fmtDate(d.joined_at)) + '</div>' : hidden);
-    if (xp != null) {
-      var st = [['' + lv, 'Level'], [Number(xp).toLocaleString('id-ID'), 'Total XP']];
-      if (d.friends_count != null) st.push(['' + d.friends_count, 'Teman']);
-      if (d.streak != null) st.push(['' + d.streak, 'Streak']);
-      if (d.best_streak != null) st.push(['' + d.best_streak, 'Streak Terbaik']);
-      if (d.wins != null) st.push(['' + d.wins, 'Kemenangan']);
-      if (d.games != null) st.push(['' + d.games, 'Game Dimainkan']);
-      if (d.tools != null) st.push(['' + d.tools, 'Tools Dibuka']);
-      if (d.checkin_days != null) st.push(['' + d.checkin_days, 'Hari Check-in']);
-      var lvl = lvObj && lvObj.need ? '<div class="pp-lvl"><div><span>Level ' + lv + '</span><span>' + (lvObj.into | 0) + ' / ' + (lvObj.need | 0) + ' XP</span></div><div class="pp-bar"><i data-w="' + Math.min(100, (lvObj.into / lvObj.need) * 100) + '"></i></div></div>' : '';
-      m += sec('Statistik', 'fa-chart-simple', '<div class="pp-card"><div class="pp-stats">' + st.map(function (x) { return '<div class="pp-stat"><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' + lvl + '</div>');
-    } else m += sec('Statistik', 'fa-chart-simple', hidden);
+    var lock = '<i class="fas fa-lock pp-muted"></i>';
+    var lvBox = '<div class="pp-info"><small>Level Pengguna</small>' + (xp != null ? '<b>Lv ' + lv + '</b>' + (lvObj && lvObj.need ? '<div class="pp-bar"><i data-w="' + Math.min(100, (lvObj.into / lvObj.need) * 100) + '"></i></div><small>' + (lvObj.into | 0) + ' / ' + (lvObj.need | 0) + ' XP</small>' : '') : '<b>' + lock + '</b>') + '</div>';
+    m += '<section class="pp-sec" style="--i:' + (i++) + '"><div class="pp-duo"><div class="pp-info"><small>Member Since</small><b>' + (d.joined_at ? esc(fmtDate(d.joined_at)) : lock) + '</b></div>' + lvBox + '</div></section>';
+    if (d.streak != null) m += '<div class="pp-fire" style="--i:' + (i++) + '">' + (window.RxFlame ? window.RxFlame.row(d.streak, true) : '<b>' + d.streak + ' hari beruntun</b>') + '</div>';
+    var core = [['Teman', d.friends_count], ['Kemenangan', d.wins], ['Game Dimainkan', d.games], ['Tools Dibuka', d.tools]].filter(function (x) { return x[1] != null; });
+    var more = [['Total XP', xp != null ? Number(xp).toLocaleString('id-ID') : null], ['Streak Terbaik', d.best_streak], ['Hari Check-in', d.checkin_days]].filter(function (x) { return x[1] != null; });
+    var cell = function (x) { return '<div class="pp-stat"><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; };
+    m += sec('Statistik', 'fa-chart-simple', core.length || more.length ? '<div class="pp-stats">' + core.map(cell).join('') + '</div>' +
+      (more.length ? '<div class="pp-stats pp-more-s" hidden>' + more.map(cell).join('') + '</div><button type="button" class="pp-link" data-a="allstats">Lihat Semua</button>' : '') : hidden);
     if (!self) {
       m += sec('Mutual Servers' + (d.mutual_rooms ? ' · ' + d.mutual_rooms.length : ''), 'fa-server', !d.mutual_rooms ? hidden : d.mutual_rooms.length ?
         '<div class="pp-rooms">' + d.mutual_rooms.map(function (r) { return '<div class="pp-r"><span class="ic"><i class="fas fa-headphones"></i></span><div style="min-width:0"><b>' + esc(r.name) + '</b><small>Ryntax Together · ' + esc(ago(r.at)) + '</small></div>' + (r.live ? '<span class="pp-live">LIVE</span>' : '') + '</div>'; }).join('') + '</div>' :
@@ -424,20 +431,19 @@
     });
   }
   function actionsHtml(d, rel) {
-    var btn = function (a, icon, label, cls, off) { return '<button type="button" class="pp-btn ' + (cls || '') + '" data-a="' + a + '"' + (off ? ' disabled title="' + off + '"' : '') + '><i class="fas ' + icon + '"></i>' + label + '</button>'; };
-    var share = btn('share', 'fa-share-nodes', 'Share Profile');
+    var btn = function (a, icon, label, cls, extra) { return '<button type="button" class="pp-btn ' + (cls || '') + '" data-a="' + a + '"' + (extra || '') + '><i class="fas ' + icon + '"></i>' + label + '</button>'; };
+    if (rel === 'self') return '<div class="pp-acts">' + btn('edit', 'fa-pen', 'Edit Profil', 'pri grow') + btn('privacy', 'fa-lock', 'Privasi', 'grow') + '</div>';
+    var share = btn('share', 'fa-share-nodes', '<span class="pp-lb">Share Profil</span>', '', ' aria-label="Share Profil"');
     var rep = btn('report', 'fa-flag', 'Report');
-    if (rel === 'self') return '<div class="pp-acts">' + btn('edit', 'fa-pen', 'Edit Profile', 'pri grow') + btn('privacy', 'fa-lock', 'Privasi', 'grow') + share + '</div>';
     if (rel === 'blocked_by_me') return '<div class="pp-acts">' + btn('unblock', 'fa-lock-open', 'Buka Blokir', 'pri grow') + rep + '</div>';
-    var rq = rel === 'friends' ? btn('unfriend', 'fa-user-check', 'Friends', 'grow')
+    var rq = rel === 'friends' ? btn('unfriend', 'fa-user-check', 'Teman', 'grow')
       : rel === 'pending_out' ? btn('cancel', 'fa-clock', 'Batalkan', 'grow')
-      : rel === 'pending_in' ? btn('accept', 'fa-user-check', 'Terima', 'pri grow') + btn('reject', 'fa-user-xmark', 'Tolak')
-      : btn('add', 'fa-user-plus', 'Add Friend', 'pri grow');
-    var chat = '<button type="button" class="pp-btn grow" data-a="msg"' + (d.can_message ? '' : ' disabled title="Pengguna tidak menerima pesan darimu"') + '><i class="fas fa-message"></i>Chat' + (d._unread ? '<span class="pp-n">' + (d._unread > 9 ? '9+' : d._unread) + '</span>' : '') + '</button>';
-    var call = btn('call', 'fa-phone', 'Call', 'grow', rel === 'friends' && d.can_message ? '' : 'Call hanya untuk teman');
+      : rel === 'pending_in' ? btn('accept', 'fa-user-check', 'Terima', 'pri grow') + btn('reject', 'fa-user-xmark', '<span class="pp-lb">Tolak</span>', '', ' aria-label="Tolak"')
+      : btn('add', 'fa-user-plus', 'Tambah Teman', 'pri grow');
+    var chat = '<button type="button" class="pp-btn grow" data-a="msg"' + (d.can_message ? '' : ' disabled title="Pengguna tidak menerima pesan darimu"') + '><i class="fas fa-message"></i>Kirim Pesan' + (d._unread ? '<span class="pp-n">' + (d._unread > 9 ? '9+' : d._unread) + '</span>' : '') + '</button>';
     var menu = '<button type="button" class="pp-btn pp-more" data-a="more" aria-label="Menu lainnya" aria-expanded="false"><i class="fas fa-ellipsis"></i></button>' +
-      '<div class="pp-menu" hidden>' + share + rep + btn('block', 'fa-ban', 'Block', 'dng') + (rel === 'friends' ? btn('unfriend', 'fa-user-minus', 'Remove Friend', 'dng') : '') + '</div>';
-    return '<div class="pp-acts">' + rq + chat + call + menu + '</div>';
+      '<div class="pp-menu" hidden>' + (rel === 'friends' && d.can_message ? btn('call', 'fa-phone', 'Panggilan suara') : '') + rep + btn('block', 'fa-ban', 'Block', 'dng') + (rel === 'friends' ? btn('unfriend', 'fa-user-minus', 'Hapus Teman', 'dng') : '') + '</div>';
+    return '<div class="pp-acts">' + rq + chat + share + menu + '</div>';
   }
   function paintListening(d) {
     var host = $('#pp-listen-host'); if (!host) return;
@@ -482,6 +488,7 @@
       $$('.pp-tabs [data-tab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
       $$('.pp-pane').forEach(function (p) { p.hidden = p.dataset.pane !== cur.tab; });
     }; });
+    var bm = $('.pp-bmore'); if (bm) bm.onclick = function () { var r = $('.pp-brest'); r.hidden = false; r.style.display = 'contents'; bm.remove(); };
     var note = $('#pp-pnote'); if (note) note.oninput = function () { noteSet(d.id, note.value); };
     var U = $('#pp-uid'); if (U) U.onclick = function () { copy(d.id, 'User ID disalin.'); };
     $$('#pp-mf .pp-p').forEach(function (b) { b.onclick = function () { go({ id: b.dataset.id, name: b.dataset.n, username: b.dataset.u }); }; });
@@ -489,6 +496,7 @@
       var b = e.target.closest('[data-a]'), menu = $('.pp-menu');
       if (menu && (!b || b.dataset.a !== 'more')) menu.hidden = true;
       if (!b || b.disabled) return;
+      if (b.dataset.a === 'allstats') { var ms = $('.pp-more-s'); ms.hidden = !ms.hidden; b.textContent = ms.hidden ? 'Lihat Semua' : 'Sembunyikan'; return; }
       if (b.dataset.a === 'more') { menu.hidden = !menu.hidden; b.setAttribute('aria-expanded', String(!menu.hidden)); return; }
       var a = b.dataset.a; if (!ACT[a]) return;
       ACT[a](d, t, b);
@@ -775,6 +783,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { boot(0); }); else boot(0);
 
+  async function signedIn() { return !!(sb() && await meId()); }
   async function mine() { if (!sb() || !(await meId())) return null; var e = await loadExt(); return { id: ME, cover: safeImg(e.cover), background: PRESETS[(e.cover_preset | 0) % 8] }; }
   /* Buka profil sendiri lalu panel Edit Tampilan / Privasi */
   async function settings(tab) {
@@ -782,5 +791,6 @@
     await open(CTX, { id: id }); if (el) await settingsPanel(tab); return true;
   }
 
-  window.RxPublicProfile = { mine: mine, settings: settings, open: open, close: close, configure: function (c) { Object.assign(CTX, c || {}); }, version: '1.0' };
+  async function mineData() { if (!sb() || !(await meId())) return null; var r = await sb().rpc('rx_public_profile', { p_uid: ME }); return r.error || !r.data || !r.data.ok ? null : r.data; }
+  window.RxPublicProfile = { signedIn: signedIn, mineData: mineData, mine: mine, settings: settings, open: open, close: close, configure: function (c) { Object.assign(CTX, c || {}); }, version: '1.0' };
 })();
