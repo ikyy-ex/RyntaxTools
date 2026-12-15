@@ -464,3 +464,7 @@ html.rt-lite .rxs-tw{display:none}
 .rxs-hero[data-tier="orange"]{--fm1:#ffb23d; --fm2:#ff9422; --fk1:#ffe08c; --fk2:#ffc55c}
 .rxs-hero[data-tier="golden"]{--fm1:#ffd75c; --fm2:#ffc233; --fk1:#fff2ad; --fk2:#ffe27a}
 .rxs-rg .rgl{stroke-width:5}
+
+/* api streak di profil orang lain: pakai api beranda yang sama, tanpa kartu/latar */
+.pp-fire .rxs-hero.rxs-mini{margin:0;padding:0;display:block;flex:none;width:92px;height:106px;overflow:visible;background:none;box-shadow:none;border-radius:0}
+.pp-fire .rxs-hero.rxs-mini::after{display:none}
