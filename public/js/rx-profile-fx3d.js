@@ -11,7 +11,10 @@
    Semua model, tekstur, dan partikel dibuat prosedural (asli). */
 (function () {
   "use strict";
-  if (window.RXFX3D) return;
+  /* DINONAKTIFKAN: seluruh efek animasi profil 3D (pedang, partikel, dll.) dihapus atas permintaan.
+     Stub kosong agar kode lain yang memanggil RXFX3D tidak error. Untuk mengaktifkan lagi, hapus blok ini. */
+  if (!window.RXFX3D) window.RXFX3D = { has: function () { return false; }, list: function () { return []; }, preview: function () { }, control: function () { }, scan: function () { } };
+  return;
   var TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, abs = Math.abs;
   var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
   var rnd = function (n) { var x = sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
