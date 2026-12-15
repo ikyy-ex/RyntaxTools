@@ -38,14 +38,14 @@
       '@keyframes rxflF{0%,100%{transform:scale(1,1)}50%{transform:scale(.97,1.07)}}' +
       '@keyframes rxflH{from{filter:drop-shadow(0 0 6px var(--fg)) hue-rotate(0)}to{filter:drop-shadow(0 0 6px var(--fg)) hue-rotate(360deg)}}' +
       /* kartu streak di profil */
-      '#profile-page .pfx-fire,.pp-sheet .pp-fire{display:flex;align-items:center;gap:16px;padding:16px 18px;margin:14px 0 0;border:1px solid rgba(139,92,246,.22);border-radius:18px;background:rgba(139,92,246,.07);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}' +
+      '.pp-sheet .pp-fire{display:flex;align-items:center;gap:16px;padding:16px 18px;margin:14px 0 0;border:1px solid rgba(139,92,246,.22);border-radius:18px;background:rgba(139,92,246,.07);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}' +
       '.pp-sheet .pp-fire{margin:14px 20px 0}' +
-      '.pp-fire .rxfl,.pfx-fire .rxfl{font-size:3.6rem}' +
+      '.pp-fire .rxfl{font-size:3.6rem}' +
       '.rxfl-tx{min-width:0;display:flex;flex-direction:column;gap:2px}' +
       '.rxfl-tx b{font-size:2.2rem;font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#fff}' +
       '.rxfl-tx strong{font-size:1rem;font-weight:700;color:#d6d4e6}' +
       '.rxfl-tx small{font-size:.8rem;line-height:1.4;color:#8d8aa3}' +
-      '@media(max-width:360px){.pp-fire .rxfl,.pfx-fire .rxfl{font-size:2.8rem}.rxfl-tx b{font-size:1.8rem}}' +
+      '@media(max-width:360px){.pp-fire .rxfl{font-size:2.8rem}.rxfl-tx b{font-size:1.8rem}}' +
       '@media(prefers-reduced-motion:reduce){.rxfl>svg{animation:none!important}}' +
       'html.rt-lite .rxfl>svg{animation:none!important}';
     document.head.appendChild(s);

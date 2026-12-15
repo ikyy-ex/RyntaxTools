@@ -4151,18 +4151,12 @@ RT.profile = {
     if (me) { this.paintBanner(); this.paintStats(); }
   },
   /* Angka komunitas (teman, kemenangan, dst.) dari server yang sama dengan yang dilihat pengunjung */
-  /* Ganti ikon api & jumlah hari; login diperiksa ke sesi Supabase, bukan hanya data lokal */
-  paintFlame(days, loggedIn) {
-    const el = document.querySelector('#profile-page [data-pffire]'); if (!el || !window.RxFlame) return;
-    el.innerHTML = window.RxFlame.row(days, loggedIn);
-  },
   async paintStats() {
     try {
       const rp = window.RxPublicProfile;
-      if (rp && rp.signedIn && !(await rp.signedIn())) return this.paintFlame(0, false);
+      if (rp && rp.signedIn && !(await rp.signedIn())) return;
       const d = window.RxPublicProfile && await window.RxPublicProfile.mineData(); if (!d) return;
       const set = (k, v) => { const el = document.querySelector('#profile-page [data-pfs="' + k + '"]'); if (el && v != null) el.textContent = v; };
-      this.paintFlame(d.streak, true);
       set('friends', d.friends_count); set('wins', d.wins); set('games', d.games); set('tools', d.tools);
     } catch (e) { }
   },
