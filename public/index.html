@@ -1784,13 +1784,31 @@ function showProfileLegacy(id, name, username) {
 }
 async function syncAvatar() {
   const me = localMe();
-  if (!currentUser || !me) return;
-  const row = { user_id: currentUser.id, bio: String(me.bio || "").slice(0, 300) };
+  if (!me) return;
+  let uid = currentUser && currentUser.id;
+  if (!uid) { try { const g = await sb.auth.getUser(); uid = g.data && g.data.user && g.data.user.id; } catch (e) { } }
+  if (!uid) return;
+  let bio = String(me.bio || "").trim().slice(0, 300);
+  /* bio disembunyikan -> jangan simpan di kolom yang bisa dibaca langsung */
+  try { const p = await sb.from("rx_profile_ext").select("show_bio").eq("user_id", uid).maybeSingle(); if (p.data && p.data.show_bio === false) bio = ""; } catch (e) { }
+  /* 1) Bio disimpan lewat RPC server (tidak bergantung pada foto & kebijakan tabel) */
+  let bioOk = false;
+  try { const r = await sb.rpc("rx_bio_save", { p_bio: bio }); bioOk = !r.error; if (r.error) console.warn("Simpan bio (RPC) gagal:", r.error.message); } catch (e) { }
+  /* 2) Foto (dan bio sebagai cadangan bila RPC belum dipasang) */
+  const row = { user_id: uid };
+  if (!bioOk) row.bio = bio;
   if (safeAvatar(me.avatar)) row.avatar = me.avatar; /* jangan hapus foto yang sudah ada dari perangkat lain */
-  try { const p = await sb.from("rx_profile_ext").select("show_bio").eq("user_id", currentUser.id).maybeSingle(); if (p.data && p.data.show_bio === false) row.bio = ""; } catch (e) { }
-  const { error } = await sb.from("user_avatars").upsert(row);
-  if (error) console.warn("Sinkron foto profil gagal:", error.message);
+  if (Object.keys(row).length > 1) {
+    const { error } = await sb.from("user_avatars").upsert(row);
+    if (error) {
+      console.warn("Sinkron foto profil gagal:", error.message);
+      /* foto gagal (mis. terlalu besar) tidak boleh ikut menggagalkan bio */
+      if (!bioOk && row.avatar) { try { await sb.from("user_avatars").upsert({ user_id: uid, bio }); } catch (e) { } }
+    }
+  }
 }
+/* Setelah masuk/ganti akun, sinkronkan bio & foto walau halaman Komunitas belum dibuka */
+window.addEventListener("rt:supabase-auth", () => { setTimeout(() => { syncAvatar().catch(() => { }); }, 1200); });
 /* Foto/bio diubah di Edit Profil -> kirim ke Supabase & segarkan chat */
 window.addEventListener("rt:profile-updated", async () => {
   try { await syncAvatar(); } catch (e) { }
