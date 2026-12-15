@@ -117,7 +117,23 @@
       '@keyframes ppRise{from{transform:translateY(12px);opacity:0}}@keyframes ppZoom{from{transform:scale(1.12);opacity:.4}}@keyframes ppAv{from{transform:scale(.7);opacity:0}}@keyframes ppSwap{from{opacity:0;transform:translateX(14px)}}',
       '@keyframes ppShim{to{background-position:-200% 0}}@keyframes ppEq{0%,100%{height:5px}50%{height:22px}}@keyframes ppSlide{from{transform:translateX(26px);opacity:0}}@keyframes ppSlideOut{to{transform:translateX(26px);opacity:0}}@keyframes ppToast{from{transform:translate(-50%,16px);opacity:0}}',
       '@media(prefers-reduced-motion:reduce){.pp-back,.pp-sheet,.pp-sec,.pp-av,.pp-cover img,.pp-in,.pp-panel,.pp-m,.pp-eq i,.pp-bar i{animation:none!important;transition:none!important}}'
-    ].join('\n');
+    ].concat([
+      '.pp-sheet{background:linear-gradient(180deg,#0d0b16,#050508);border-color:rgba(139,92,246,.4);box-shadow:0 0 0 1px rgba(56,189,248,.08),0 -10px 60px rgba(124,58,237,.3)}',
+      '.pp-cover{height:150px}.pp-cover:after{background:linear-gradient(180deg,transparent 55%,rgba(13,11,22,.9))}',
+      '.pp-av{background:conic-gradient(from 200deg,#7c3aed,#22d3ee,#a855f7,#7c3aed)}',
+      '.pp-btn{border-color:rgba(139,92,246,.35);background:rgba(139,92,246,.1)}.pp-btn:hover{background:rgba(139,92,246,.22)}',
+      '.pp-btn.pri,.pp-btn.pri:hover{background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;box-shadow:0 6px 20px rgba(124,58,237,.45)}',
+      '.pp-acts{position:relative;gap:8px}.pp-acts .pp-btn.grow{flex:1 1 0;min-width:max-content;padding:10px 12px}.pp-more{padding:10px 14px}',
+      '.pp-menu{position:absolute;right:20px;top:100%;z-index:6;min-width:190px;display:grid;gap:4px;padding:8px;border-radius:16px;background:#12101f;border:1px solid rgba(139,92,246,.45);box-shadow:0 18px 44px rgba(0,0,0,.6);animation:ppRise .2s ease}.pp-menu[hidden]{display:none}.pp-menu .pp-btn{justify-content:flex-start;border-color:transparent;background:none;border-radius:10px}',
+      '.pp-hb{padding:12px 20px 0}',
+      '.pp-tabs{display:flex;gap:4px;margin:16px 20px 0;border-bottom:1px solid rgba(139,92,246,.25)}.pp-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:#8d8aa3;font:inherit;font-size:.86rem;font-weight:700;padding:10px 4px;cursor:pointer;transition:color .2s,border-color .2s}.pp-tabs button[aria-selected="true"]{color:#fff;border-bottom-color:#22d3ee}',
+      '.pp-pane{animation:ppRise .3s ease}.pp-pane[hidden]{display:none}',
+      '.pp-card,.pp-stat{border-color:rgba(139,92,246,.22);background:rgba(139,92,246,.07)}.pp-about{white-space:pre-wrap;word-break:break-word;line-height:1.55;font-size:.9rem}.pp-muted{color:#8d8aa3;font-size:.84rem}',
+      '.pp-bar i{background:linear-gradient(90deg,#7c3aed,#22d3ee)}.pp-sec h4{color:#a5a1c2}',
+      '.pp-join{display:flex;margin-top:6px}',
+      '.pp-dot{z-index:4}',
+      '@media(prefers-reduced-motion:reduce){.pp-pane,.pp-menu{animation:none}}'
+    ]).join('\n');
     document.head.appendChild(st);
   }
 
@@ -312,7 +328,6 @@
       (showOn ? '<span class="pp-chip' + (online ? ' on' : '') + '" id="pp-stat"><i class="fas fa-circle" style="font-size:.5rem"></i>' + (online ? 'Online' : 'Offline') + '</span>' : '') +
       '<button type="button" class="pp-chip" id="pp-uid" title="Salin User ID"><i class="far fa-id-card"></i>ID ' + esc(String(d.id).slice(0, 8).toUpperCase()) + '</button>' +
       (self ? '<span class="pp-chip"><i class="fas fa-eye"></i>Tampilan publik</span>' : '') + '</div>';
-    if (d.bio) h += '<p class="pp-bio">' + esc(d.bio) + '</p>';
     h += '</div>';
 
     if (rel === 'blocked_by_me') {
@@ -322,62 +337,67 @@
     }
     h += actionsHtml(d, rel);
     var i = 0, sec = function (title, icon, body) { return '<section class="pp-sec" style="--i:' + (i++) + '"><h4><i class="fas ' + icon + '"></i>' + title + '</h4>' + body + '</section>'; };
-
-    h += '<div id="pp-listen-host"></div>';
+    var empty = function (text) { return '<div class="pp-card pp-muted">' + text + '</div>'; };
+    var hidden = empty('<i class="fas fa-lock"></i> Disembunyikan oleh pengguna.');
+    var tab = cur.tab || 'main';
 
     var chips = '';
     if (s.title && RX) chips += RX.title(s.title);
     if (s.badge && RX) chips += RX.badge(s.badge, '34px');
-    var bds = badgesFor(d, lv).map(function (b) { return '<span class="pp-bd ' + b[2] + '"><i class="fas ' + b[0] + '"></i>' + esc(b[1]) + '</span>'; }).join('');
-    if (chips || bds) h += sec('Badge', 'fa-certificate', '<div class="pp-badges">' + chips + bds + '</div>');
+    chips += badgesFor(d, lv).map(function (b) { return '<span class="pp-bd ' + b[2] + '"><i class="fas ' + b[0] + '"></i>' + esc(b[1]) + '</span>'; }).join('');
+    if (chips) h += '<div class="pp-badges pp-hb">' + chips + '</div>';
 
+    h += '<div class="pp-tabs" role="tablist">' + [['main', 'Main'], ['activity', 'Activity'], ['ach', 'Achievements']].map(function (x) {
+      return '<button type="button" role="tab" data-tab="' + x[0] + '" aria-selected="' + (x[0] === tab) + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
+    var pane = function (k, inner) { return '<div class="pp-pane" data-pane="' + k + '"' + (k === tab ? '' : ' hidden') + '>' + inner + '</div>'; };
+
+    /* ----- Main ----- */
+    var m = sec('About Me', 'fa-user', d.bio ? '<div class="pp-card pp-about">' + esc(d.bio) + '</div>' : empty('Belum ada bio, atau disembunyikan.'));
+    m += sec('Member Since', 'fa-calendar', d.joined_at ? '<div class="pp-card">' + esc(fmtDate(d.joined_at)) + '</div>' : hidden);
     if (xp != null) {
       var st = [['' + lv, 'Level'], [Number(xp).toLocaleString('id-ID'), 'Total XP']];
       if (d.friends_count != null) st.push(['' + d.friends_count, 'Teman']);
-      if (d.streak != null) st.push(['<i class="fas fa-fire" style="color:#ff9a6b;font-size:.9rem"></i> ' + d.streak, 'Streak']);
+      if (d.streak != null) st.push(['' + d.streak, 'Streak']);
       if (d.best_streak != null) st.push(['' + d.best_streak, 'Streak Terbaik']);
-      if (d.achievements) st.push(['' + d.achievements.length, 'Achievements']);
       if (d.wins != null) st.push(['' + d.wins, 'Kemenangan']);
       if (d.games != null) st.push(['' + d.games, 'Game Dimainkan']);
       if (d.tools != null) st.push(['' + d.tools, 'Tools Dibuka']);
       if (d.checkin_days != null) st.push(['' + d.checkin_days, 'Hari Check-in']);
       var lvl = lvObj && lvObj.need ? '<div class="pp-lvl"><div><span>Level ' + lv + '</span><span>' + (lvObj.into | 0) + ' / ' + (lvObj.need | 0) + ' XP</span></div><div class="pp-bar"><i data-w="' + Math.min(100, (lvObj.into / lvObj.need) * 100) + '"></i></div></div>' : '';
-      h += sec('Statistik Komunitas', 'fa-chart-simple', '<div class="pp-card"><div class="pp-stats">' + st.map(function (x) { return '<div class="pp-stat"><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' + lvl + '</div>');
-    } else if (d.friends_count != null) {
-      h += sec('Statistik Komunitas', 'fa-chart-simple', '<div class="pp-card"><div class="pp-stats"><div class="pp-stat"><b>' + d.friends_count + '</b><span>Teman</span></div></div></div>');
-    }
-
-    if (d.achievements && d.achievements.length) {
-      var ic = { easy: 'fa-award', medium: 'fa-medal', hard: 'fa-trophy' };
-      h += sec('Achievements', 'fa-trophy', '<div class="pp-ach">' + d.achievements.slice(0, 6).map(function (a) {
-        return '<div class="pp-a ' + esc(a.tier) + '"><span class="ic"><i class="fas ' + (ic[a.tier] || 'fa-award') + '"></i></span><div style="min-width:0"><b>' + esc(a.title) + '</b><small>' + esc(a.descr) + ' · ' + esc(ago(a.at)) + '</small></div></div>';
-      }).join('') + (d.achievements.length > 6 ? '<small style="color:#8d9197;text-align:center">+' + (d.achievements.length - 6) + ' achievement lainnya</small>' : '') + '</div>');
-    }
-    if (!self && d.mutual_friends) {
-      h += sec('Mutual Friends · ' + d.mutual_friends.length, 'fa-user-group', d.mutual_friends.length ?
-        '<div class="pp-people" id="pp-mf">' + d.mutual_friends.map(function (f) { return '<button type="button" class="pp-p" data-id="' + esc(f.id) + '" data-n="' + esc(f.name) + '" data-u="' + esc(f.username) + '"><span class="pp-mfav" data-id="' + esc(f.id) + '">' + miniAv('', f.name) + '</span><span class="n">' + esc(f.name) + '</span></button>'; }).join('') + '</div>' :
-        '<p style="margin:0;color:#8d9197;font-size:.84rem">Belum ada teman yang sama.</p>');
-    }
-    if (!self && d.mutual_rooms) {
-      h += sec('Mutual Rooms · ' + d.mutual_rooms.length, 'fa-headphones', d.mutual_rooms.length ?
+      m += sec('Statistik', 'fa-chart-simple', '<div class="pp-card"><div class="pp-stats">' + st.map(function (x) { return '<div class="pp-stat"><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' + lvl + '</div>');
+    } else m += sec('Statistik', 'fa-chart-simple', hidden);
+    if (!self) {
+      m += sec('Mutual Servers' + (d.mutual_rooms ? ' · ' + d.mutual_rooms.length : ''), 'fa-server', !d.mutual_rooms ? hidden : d.mutual_rooms.length ?
         '<div class="pp-rooms">' + d.mutual_rooms.map(function (r) { return '<div class="pp-r"><span class="ic"><i class="fas fa-headphones"></i></span><div style="min-width:0"><b>' + esc(r.name) + '</b><small>Ryntax Together · ' + esc(ago(r.at)) + '</small></div>' + (r.live ? '<span class="pp-live">LIVE</span>' : '') + '</div>'; }).join('') + '</div>' :
-        '<p style="margin:0;color:#8d9197;font-size:.84rem">Belum pernah mendengarkan bareng di ruang yang sama.</p>');
+        empty('Belum ada ruang Together yang sama.'));
+      m += sec('Mutual Friends' + (d.mutual_friends ? ' · ' + d.mutual_friends.length : ''), 'fa-user-group', !d.mutual_friends ? hidden : d.mutual_friends.length ?
+        '<div class="pp-people" id="pp-mf">' + d.mutual_friends.map(function (f) { return '<button type="button" class="pp-p" data-id="' + esc(f.id) + '" data-n="' + esc(f.name) + '" data-u="' + esc(f.username) + '"><span class="pp-mfav" data-id="' + esc(f.id) + '">' + miniAv('', f.name) + '</span><span class="n">' + esc(f.name) + '</span></button>'; }).join('') + '</div>' :
+        empty('Belum ada teman yang sama.'));
     }
     var sh = (d.showcase || []).filter(function (x) { return x && x.title; });
     if (sh.length) {
-      h += sec('Profile Showcase', 'fa-gem', '<div class="pp-show">' + sh.map(function (x) {
+      m += sec('Profile Showcase', 'fa-gem', '<div class="pp-show">' + sh.map(function (x) {
         var url = safeUrl(x.url), tag = url ? 'a' : 'div', at = url ? ' href="' + esc(url) + '" target="_blank" rel="noopener noreferrer nofollow"' : '';
         return '<' + tag + ' class="pp-sc"' + at + '><span class="ic"><i class="fas ' + (ICONS[x.icon] || 'fa-star') + '"></i></span><b>' + esc(x.title) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + (url ? '<small><i class="fas fa-arrow-up-right-from-square"></i> Buka tautan</small>' : '') + '</' + tag + '>';
       }).join('') + '</div>');
-    } else if (self) {
-      h += sec('Profile Showcase', 'fa-gem', '<div class="pp-card" style="text-align:center;color:#a2a6ab;font-size:.86rem">Belum ada showcase. Pilih <b>Edit Tampilan</b> untuk menampilkan karya, proyek, atau pencapaianmu.</div>');
     }
-    if (d.timeline && d.timeline.length) {
-      var tic = { join: 'fa-door-open', ach: 'fa-trophy', streak: 'fa-fire', friend: 'fa-user-plus', room: 'fa-headphones' };
-      h += sec('Activity Timeline', 'fa-timeline', '<ul class="pp-tl">' + d.timeline.map(function (x) { return '<li><i class="fas ' + (tic[x.k] || 'fa-circle') + '" style="margin-right:8px;color:#a9acb1"></i>' + esc(x.t) + '<small>' + esc(ago(x.at)) + '</small></li>'; }).join('') + '</ul>');
-    }
-    if (d.joined_at) h += '<div class="pp-note"><i class="far fa-calendar"></i><span>Bergabung sejak ' + esc(fmtDate(d.joined_at)) + '</span></div>';
-    if (!self && (d.xp == null || d.achievements == null)) h += '<div class="pp-note"><i class="fas fa-shield-halved"></i><span>Sebagian informasi disembunyikan sesuai pengaturan privasi pengguna ini.</span></div>';
+    if (!self) m += sec('Private Note', 'fa-note-sticky', '<textarea class="pp-ta" id="pp-pnote" rows="2" maxlength="500" placeholder="Catatan pribadi tentang pengguna ini (hanya kamu, di perangkat ini)">' + esc(noteGet(d.id)) + '</textarea>');
+    h += pane('main', m);
+
+    /* ----- Activity ----- */
+    var tic = { join: 'fa-door-open', ach: 'fa-trophy', streak: 'fa-fire', friend: 'fa-user-plus', room: 'fa-headphones' };
+    var act = '<div id="pp-listen-host"></div>';
+    act += sec('Activity', 'fa-timeline', !d.timeline ? hidden : d.timeline.length ?
+      '<ul class="pp-tl">' + d.timeline.map(function (x) { return '<li><i class="fas ' + (tic[x.k] || 'fa-circle') + '" style="margin-right:8px;color:#a9acb1"></i>' + esc(x.t) + '<small>' + esc(ago(x.at)) + '</small></li>'; }).join('') + '</ul>' : empty('Belum ada aktivitas.'));
+    h += pane('activity', act);
+
+    /* ----- Achievements ----- */
+    var ic = { easy: 'fa-award', medium: 'fa-medal', hard: 'fa-trophy' };
+    h += pane('ach', sec('Achievements', 'fa-trophy', !d.achievements ? hidden : d.achievements.length ?
+      '<div class="pp-ach">' + d.achievements.map(function (a) {
+        return '<div class="pp-a ' + esc(a.tier) + '"><span class="ic"><i class="fas ' + (ic[a.tier] || 'fa-award') + '"></i></span><div style="min-width:0"><b>' + esc(a.title) + '</b><small>' + esc(a.descr) + ' · ' + esc(ago(a.at)) + '</small></div></div>';
+      }).join('') + '</div>' : empty('Belum ada achievement.')));
     /* Efek Profil (Toko): lapisan animasi di bagian atas sheet; hanya dipasang ulang bila kunci efeknya berubah */
     try {
       var sheet = $('.pp-sheet'), fxk = (s.fx && RX && RX.isKey(s.fx)) ? s.fx : '', fxo = sheet && sheet.querySelector(':scope > .rxfx');
@@ -404,21 +424,20 @@
     });
   }
   function actionsHtml(d, rel) {
-    var b = '';
-    var msg = '<button type="button" class="pp-btn ' + (rel === 'friends' ? 'pri' : '') + ' grow" data-a="msg"><i class="fas fa-message"></i>Message' + (d._unread ? '<span class="pp-n">' + (d._unread > 9 ? '9+' : d._unread) + '</span>' : '') + '</button>';
-    var share = '<button type="button" class="pp-btn" data-a="share"><i class="fas fa-share-nodes"></i>Share Profile</button>';
-    var rep = '<button type="button" class="pp-btn" data-a="report"><i class="fas fa-flag"></i>Report</button>';
-    var blk = '<button type="button" class="pp-btn dng" data-a="block"><i class="fas fa-ban"></i>Block</button>';
-    if (rel === 'self') b = '<button type="button" class="pp-btn pri grow" data-a="edit"><i class="fas fa-pen"></i>Edit Tampilan</button><button type="button" class="pp-btn grow" data-a="privacy"><i class="fas fa-lock"></i>Privasi</button>' + share;
-    else if (rel === 'blocked_by_me') b = '<button type="button" class="pp-btn pri grow" data-a="unblock"><i class="fas fa-lock-open"></i>Buka Blokir</button>' + rep;
-    else {
-      if (rel === 'friends') b = (d.can_message ? msg : '') + '<button type="button" class="pp-btn" data-a="unfriend"><i class="fas fa-user-minus"></i>Remove Friend</button>';
-      else if (rel === 'pending_out') b = '<button type="button" class="pp-btn pri grow" data-a="cancel"><i class="fas fa-clock"></i>Permintaan Terkirim · Batalkan</button>' + (d.can_message ? msg : '');
-      else if (rel === 'pending_in') b = '<button type="button" class="pp-btn pri grow" data-a="accept"><i class="fas fa-user-check"></i>Terima Teman</button><button type="button" class="pp-btn" data-a="reject"><i class="fas fa-user-xmark"></i>Tolak</button>' + (d.can_message ? msg : '');
-      else b = '<button type="button" class="pp-btn pri grow" data-a="add"><i class="fas fa-user-plus"></i>Add Friend</button>' + (d.can_message ? msg : '');
-      b += share + rep + blk;
-    }
-    return '<div class="pp-acts">' + b + '</div>';
+    var btn = function (a, icon, label, cls, off) { return '<button type="button" class="pp-btn ' + (cls || '') + '" data-a="' + a + '"' + (off ? ' disabled title="' + off + '"' : '') + '><i class="fas ' + icon + '"></i>' + label + '</button>'; };
+    var share = btn('share', 'fa-share-nodes', 'Share Profile');
+    var rep = btn('report', 'fa-flag', 'Report');
+    if (rel === 'self') return '<div class="pp-acts">' + btn('edit', 'fa-pen', 'Edit Profile', 'pri grow') + btn('privacy', 'fa-lock', 'Privasi', 'grow') + share + '</div>';
+    if (rel === 'blocked_by_me') return '<div class="pp-acts">' + btn('unblock', 'fa-lock-open', 'Buka Blokir', 'pri grow') + rep + '</div>';
+    var rq = rel === 'friends' ? btn('unfriend', 'fa-user-check', 'Friends', 'grow')
+      : rel === 'pending_out' ? btn('cancel', 'fa-clock', 'Batalkan', 'grow')
+      : rel === 'pending_in' ? btn('accept', 'fa-user-check', 'Terima', 'pri grow') + btn('reject', 'fa-user-xmark', 'Tolak')
+      : btn('add', 'fa-user-plus', 'Add Friend', 'pri grow');
+    var chat = '<button type="button" class="pp-btn grow" data-a="msg"' + (d.can_message ? '' : ' disabled title="Pengguna tidak menerima pesan darimu"') + '><i class="fas fa-message"></i>Chat' + (d._unread ? '<span class="pp-n">' + (d._unread > 9 ? '9+' : d._unread) + '</span>' : '') + '</button>';
+    var call = btn('call', 'fa-phone', 'Call', 'grow', rel === 'friends' && d.can_message ? '' : 'Call hanya untuk teman');
+    var menu = '<button type="button" class="pp-btn pp-more" data-a="more" aria-label="Menu lainnya" aria-expanded="false"><i class="fas fa-ellipsis"></i></button>' +
+      '<div class="pp-menu" hidden>' + share + rep + btn('block', 'fa-ban', 'Block', 'dng') + (rel === 'friends' ? btn('unfriend', 'fa-user-minus', 'Remove Friend', 'dng') : '') + '</div>';
+    return '<div class="pp-acts">' + rq + chat + call + menu + '</div>';
   }
   function paintListening(d) {
     var host = $('#pp-listen-host'); if (!host) return;
@@ -436,13 +455,41 @@
     if (st) { st.classList.toggle('on', on); st.innerHTML = '<i class="fas fa-circle" style="font-size:.5rem"></i>' + (on ? 'Online' : 'Offline'); }
   }
 
+  /* ---------------- catatan pribadi (hanya di perangkat ini) & panggilan ---------------- */
+  var noteKey = function (id) { return 'rx-pnote:' + (ME || 'local') + ':' + id; };
+  function noteGet(id) { try { return localStorage.getItem(noteKey(id)) || ''; } catch (e) { return ''; } }
+  function noteSet(id, v) { try { if (v) localStorage.setItem(noteKey(id), v); else localStorage.removeItem(noteKey(id)); } catch (e) { } }
+  function voiceBusy() { var b = document.getElementById('rt-voice-leave'); return !!b && !b.disabled; }
+  /* Memakai voice chat yang sudah ada (js/voice-chat.js) dengan kode room acak */
+  function joinCall(code) {
+    close();
+    window.dispatchEvent(new CustomEvent('ryntax:game-room', { detail: { code: code } }));
+    var join = document.getElementById('rt-voice-join');
+    if (!join) return toast('Voice chat belum siap. Muat ulang halaman.');
+    document.body.classList.add('rt-in-game'); join.click();
+    var n = 0, iv = setInterval(function () {
+      var pn = document.getElementById('rt-voice-panel');
+      if (voiceBusy()) { clearInterval(iv); document.body.classList.add('rt-in-game'); pn.classList.add('open'); }
+      else if (!join.disabled || ++n > 60) { clearInterval(iv); var st = document.getElementById('rt-voice-status'); toast((st && st.textContent) || 'Panggilan gagal tersambung.'); }
+    }, 500);
+  }
+
   /* ---------------- aksi ---------------- */
   function wire(d, t) {
     var sc = $('#pp-scroll');
+    $$('.pp-tabs [data-tab]').forEach(function (b) { b.onclick = function () {
+      cur.tab = b.dataset.tab;
+      $$('.pp-tabs [data-tab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
+      $$('.pp-pane').forEach(function (p) { p.hidden = p.dataset.pane !== cur.tab; });
+    }; });
+    var note = $('#pp-pnote'); if (note) note.oninput = function () { noteSet(d.id, note.value); };
     var U = $('#pp-uid'); if (U) U.onclick = function () { copy(d.id, 'User ID disalin.'); };
     $$('#pp-mf .pp-p').forEach(function (b) { b.onclick = function () { go({ id: b.dataset.id, name: b.dataset.n, username: b.dataset.u }); }; });
     sc.onclick = function (e) {
-      var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+      var b = e.target.closest('[data-a]'), menu = $('.pp-menu');
+      if (menu && (!b || b.dataset.a !== 'more')) menu.hidden = true;
+      if (!b || b.disabled) return;
+      if (b.dataset.a === 'more') { menu.hidden = !menu.hidden; b.setAttribute('aria-expanded', String(!menu.hidden)); return; }
       var a = b.dataset.a; if (!ACT[a]) return;
       ACT[a](d, t, b);
     };
@@ -495,6 +542,16 @@
       if (navigator.share) { try { await navigator.share({ title: 'Profil ' + name + ' di RyntaxTools', text: 'Lihat profil @' + d.username + ' di RyntaxTools Community', url: url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       copy(url, 'Tautan profil disalin.');
     },
+    call: async function (d, t, b) {
+      if (voiceBusy()) return toast('Keluar dulu dari voice chat yang sedang aktif.');
+      if (!(await confirmBox('Mulai panggilan suara?', 'Undangan dikirim lewat chat ke ' + (d.display_name || d.username) + '. Mikrofonmu akan diaktifkan.', 'Panggil'))) return;
+      busy(b, async function () {
+        var code = 'CALL' + Array.from(crypto.getRandomValues(new Uint8Array(10)), function (n) { return 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]; }).join('');
+        var r = await sb().rpc('rx_dm_send', { p_to: d.id, p_body: '📞 Panggilan suara. Kode: ' + code });
+        if (r.error) throw r.error;
+        joinCall(code);
+      });
+    },
     report: function (d) { reportPanel(d); },
     msg: function (d) { chatPanel(d); },
     edit: function (d) { settingsPanel('edit'); },
@@ -538,7 +595,10 @@
     var add = function (m) {
       if (!chat || chat.seen[m.id]) return; chat.seen[m.id] = 1;
       var n = document.createElement('div'); n.className = 'pp-m' + (m.sender_id === ME ? ' me' : '');
-      n.innerHTML = esc(cz(m.body)) + '<small>' + esc(fmtTime(m.created_at)) + '</small>'; list.appendChild(n);
+      n.innerHTML = esc(cz(m.body)) + '<small>' + esc(fmtTime(m.created_at)) + '</small>';
+      var call = /^📞 Panggilan suara\. Kode: (CALL[A-Z2-9]{10})$/.exec(m.body || '');
+      if (call) { var j = document.createElement('button'); j.type = 'button'; j.className = 'pp-btn pp-join'; j.textContent = 'Gabung panggilan'; j.onclick = function () { if (voiceBusy()) return toast('Keluar dulu dari voice chat yang sedang aktif.'); joinCall(call[1]); }; n.appendChild(j); }
+      list.appendChild(n);
       list.scrollTop = list.scrollHeight;
     };
     try {
@@ -635,6 +695,7 @@
       if (r.error) { if (missingFn(r.error)) throw new Error('Fitur belum aktif di server. Jalankan SQL-PUBLIC-PROFILE.sql.'); throw r.error; }
       ext = Object.assign({}, DEF, r.data || {}); syncListening();
       toast('Tersimpan.'); closePanel(p);
+      try { window.dispatchEvent(new CustomEvent('rt:profile-updated')); } catch (e) { } /* sinkronkan bio & banner */
       if (cur) { var t = cur.t; await reload(t); }
     });
   }
@@ -714,5 +775,12 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { boot(0); }); else boot(0);
 
-  window.RxPublicProfile = { open: open, close: close, configure: function (c) { Object.assign(CTX, c || {}); }, version: '1.0' };
+  async function mine() { if (!sb() || !(await meId())) return null; var e = await loadExt(); return { id: ME, cover: safeImg(e.cover), background: PRESETS[(e.cover_preset | 0) % 8] }; }
+  /* Buka profil sendiri lalu panel Edit Tampilan / Privasi */
+  async function settings(tab) {
+    var id = await meId(); if (!id) return false;
+    await open(CTX, { id: id }); if (el) await settingsPanel(tab); return true;
+  }
+
+  window.RxPublicProfile = { mine: mine, settings: settings, open: open, close: close, configure: function (c) { Object.assign(CTX, c || {}); }, version: '1.0' };
 })();

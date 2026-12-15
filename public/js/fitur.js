@@ -3721,7 +3721,7 @@ RT.coins = {
 window.addEventListener('rt:supabase-auth', () => { try { RT.coins.refresh(true); } catch (e) { } });
 /* Login/logout lewat Supabase terjadi belakangan setelah Beranda digambar: muat ulang XP/koin akun lalu segarkan angkanya */
 window.addEventListener('rt:supabase-auth', () => { try { RT.xp.reload(); } catch (e) { } });
-window.addEventListener('rt:profile-updated', () => { try { RT.xp.syncUI(); } catch (e) { } });
+window.addEventListener('rt:profile-updated', () => { try { RT.xp.syncUI(); if (RT.profile) RT.profile.banner = null; if (document.querySelector('#profile-page.active')) setTimeout(() => RT.profile.render(), 300); } catch (e) { } });
 
 /* ---------------- Favorites & history ---------------- */
 RT.fav = {
@@ -4075,13 +4075,17 @@ RT.profile = {
     const histT = RT.history.tools.length, histG = RT.history.games.length;
     const pct = Math.max(0, Math.min(100, lvl.into / lvl.need * 100));
     const nf = n => Number(n || 0).toLocaleString('id-ID');
-    const since = me && me.createdAt ? new Date(me.createdAt).getFullYear() : '';
     const online = navigator.onLine !== false;
     const card = (go, icon, value, label) =>
       '<button type="button" class="pfx-stat" data-pfgo="' + go + '">' + icon + '<span class="pfx-stat-tx"><b>' + value + '</b><small>' + label + '</small></span><i class="fas fa-chevron-right pfx-go"></i></button>';
+    const tab = this.tab || 'main';
+    const tabBtn = (k, label) => '<button type="button" role="tab" data-pftab="' + k + '" aria-selected="' + (k === tab) + '">' + label + '</button>';
+    const pane = (k, inner) => '<div class="pfx-pane" data-pfpane="' + k + '"' + (k === tab ? '' : ' hidden') + '>' + inner + '</div>';
+    const since = me && me.createdAt ? new Date(me.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     const act = (key, icon, label) => '<button type="button" class="pfx-act" data-pfact="' + key + '"><i class="fas ' + icon + '"></i><span>' + label + '</span></button>';
     page.innerHTML =
       '<div class="rt-card pfx">' +
+        '<div class="pfx-banner" data-pfx-banner>' + (me ? '<div class="pfx-tools"><button type="button" data-pfact="privacy" aria-label="Privasi"><i class="fas fa-lock"></i></button><button type="button" data-pfact="share" aria-label="Bagikan profil"><i class="fas fa-share-nodes"></i></button><button type="button" data-pfact="banner" aria-label="Ganti banner"><i class="fas fa-image"></i></button></div>' : '') + '</div>' +
         '<div class="pfx-avwrap">' +
           '<div class="pfx-ring" data-rx-av="1"><div class="pfx-av">' +
             (me && me.avatar ? '<img src="' + me.avatar + '" alt="avatar">' : '<i class="fas fa-user-astronaut"></i>') + '</div></div>' +
@@ -4089,14 +4093,11 @@ RT.profile = {
         '</div>' +
         '<h2 class="pfx-name"><span data-rx-name="1">' + (me ? esc(me.displayName) : 'Guest User') + '</span>' +
           (me && me.role === 'admin' ? '<i class="fas fa-circle-check pfx-verified" title="Admin" aria-label="Admin"></i>' : '') + '</h2>' +
-        '<div class="pfx-tags" data-rx-tags></div>' +
         '<p class="pfx-user">@' + (me ? esc(me.username) : 'guest_ryntax') + '</p>' +
-        (me && me.bio ? '<p class="pfx-bio">' + esc(me.bio) + '</p>' : '') +
-        '<div class="pfx-meta">' +
-          '<span class="pfx-pill' + (online ? ' on' : '') + '"><i class="pfx-led"></i>' + (online ? 'Online' : 'Offline') + '</span>' +
-          (since ? '<span class="pfx-div"></span><span class="pfx-pill"><i class="far fa-calendar-days"></i>Member Since: ' + since + '</span>' : '') +
-        '</div>' +
-        (me ? '' : '<button class="rt-btn primary pfx-login" id="pf-login"><i class="fas fa-right-to-bracket"></i> Masuk / Daftar</button>') +
+        '<div class="pfx-tags" data-rx-tags></div>' +
+        '<div class="pfx-meta"><span class="pfx-pill' + (online ? ' on' : '') + '"><i class="pfx-led"></i>' + (online ? 'Online' : 'Offline') + '</span></div>' +
+        (me ? '<button type="button" class="pfx-edit" id="pf-edit"><i class="fas fa-pen"></i> Edit Profile</button>'
+            : '<button type="button" class="pfx-edit" id="pf-login"><i class="fas fa-right-to-bracket"></i> Masuk / Daftar</button>') +
         '<div class="pfx-stats">' +
           card('rewards', '<i class="fas fa-arrow-trend-up pfx-ic violet"></i>', lvl.level, 'Level') +
           card('shop', '<span class="pfx-coin">$</span>', '<span data-rt-coins>' + RT.xp.data.coins + '</span>', 'Koin') +
@@ -4107,13 +4108,18 @@ RT.profile = {
           '<div class="pfx-xp-top"><b>XP Progress</b><span>' + nf(lvl.into) + ' / ' + nf(lvl.need) + ' XP</span></div>' +
           '<div class="pfx-bar" role="progressbar" aria-label="XP Progress" aria-valuemin="0" aria-valuemax="' + lvl.need + '" aria-valuenow="' + lvl.into + '"><i style="width:' + pct + '%"></i></div>' +
         '</div></div>' +
-        '<div class="pfx-acts">' +
-          act('achievement', 'fa-trophy', 'Achievement') + act('badge', 'fa-award', 'Badge') + act('koleksi', 'fa-gift', 'Koleksi') +
-          act('statistik', 'fa-chart-column', 'Statistik') + act('sosial', 'fa-link', 'Sosial') +
-        '</div>' +
+        '<div class="pfx-tabs" role="tablist">' + tabBtn('main', 'Main') + tabBtn('activity', 'Activity') + tabBtn('achievements', 'Achievements') + '</div>' +
+        pane('main',
+          '<h4>About Me</h4><div class="pfx-box pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">Belum ada bio.</span>') + '</div>' +
+          '<h4>Member Since</h4><div class="pfx-box">' + (since || '<span class="pfx-muted">Belum masuk</span>') + '</div>' +
+          '<h4>Private Note</h4><textarea class="pfx-box" id="pf-note" rows="2" maxlength="500" placeholder="Hanya kamu, tersimpan di perangkat ini"></textarea>' +
+          '<div class="pfx-acts">' +
+            act('badge', 'fa-award', 'Badge') + act('koleksi', 'fa-gift', 'Koleksi') + act('statistik', 'fa-chart-column', 'Statistik') + act('sosial', 'fa-link', 'Sosial') +
+          '</div>') +
+        pane('activity', this.activityHtml()) +
+        pane('achievements', this.achievementHtml()) +
       '</div>' +
       '<div class="rt-grid" style="margin-top:14px">' +
-        (me ? this.item('fa-pen', 'Edit Profil', 'Nama, bio, foto & efek profil', 'pf-edit') : '') +
         this.item('fa-trophy', 'Leaderboard', 'Peringkat pemain berdasarkan level', 'rewards') +
         this.item('fa-heart', 'Favorit Saya', favT + ' tools · ' + favG + ' game', 'favorites') +
         this.item('fa-clock-rotate-left', 'Riwayat Penggunaan', histT + ' tools · ' + histG + ' game', 'history') +
@@ -4127,10 +4133,44 @@ RT.profile = {
     const lg = $('#pf-login', page); if (lg) lg.onclick = () => RT.authModal('login');
     $$('.rt-menu-item-x', page).forEach(it => it.onclick = () => {
       const p = it.dataset.page;
-      if (p === 'pf-edit') this.editModal(); else if (p === 'pf-out') RT.auth.confirmLogout(); else RT.nav.go(p);
+      if (p === 'pf-out') RT.auth.confirmLogout(); else RT.nav.go(p);
     });
     $$('[data-pfgo]', page).forEach(b => b.onclick = () => { if (b.dataset.pfgo === 'shop') this.community('shop'); else RT.nav.go(b.dataset.pfgo); });
     $$('[data-pfact]', page).forEach(b => b.onclick = () => this.open(b.dataset.pfact));
+    const ed = $('#pf-edit', page); if (ed) ed.onclick = () => this.editModal();
+    $$('[data-pftab]', page).forEach(b => b.onclick = () => {
+      this.tab = b.dataset.pftab;
+      $$('[data-pftab]', page).forEach(x => x.setAttribute('aria-selected', String(x === b)));
+      $$('[data-pfpane]', page).forEach(p => { p.hidden = p.dataset.pfpane !== this.tab; });
+    });
+    const note = $('#pf-note', page), noteKey = 'rx-pnote:self:' + (me ? me.id : 'guest');
+    try { note.value = localStorage.getItem(noteKey) || ''; } catch (e) { }
+    note.oninput = () => { try { localStorage.setItem(noteKey, note.value); } catch (e) { } };
+    if (me) this.paintBanner();
+  },
+  /* Banner sama dengan yang dilihat orang lain (rx_profile_ext); tanpa login/SQL dipakai warna bawaan */
+  async paintBanner() {
+    try {
+      if (!this.banner || Date.now() - this.banner.t > 15000) {
+        const v = window.RxPublicProfile && await window.RxPublicProfile.mine();
+        if (!v) return;
+        this.banner = { v, t: Date.now() };
+      }
+      const el = document.querySelector('#profile-page [data-pfx-banner]'); if (!el) return;
+      const v = this.banner.v;
+      el.style.background = v.cover ? 'url("' + v.cover + '") center/cover' : v.background;
+    } catch (e) { }
+  },
+  activityHtml() {
+    const list = RT.history.tools.map(x => Object.assign({ icon: 'fa-toolbox' }, x)).concat(RT.history.games.map(x => Object.assign({ icon: 'fa-gamepad' }, x)))
+      .sort((a, b) => b.at - a.at).slice(0, 10);
+    return '<h4>Aktivitas Terbaru</h4>' + (list.length ? '<div class="pfx-box">' + list.map(x => '<div class="pfx-row"><i class="fas ' + x.icon + '"></i><div><b>' + esc(x.title) + '</b><small>' + new Date(x.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + '</small></div></div>').join('') + '</div>' : '<div class="pfx-box pfx-muted">Belum ada aktivitas.</div>');
+  },
+  achievementHtml() {
+    const d = RT.xp.data;
+    const row = (icon, title, sub, right, dim) => '<div class="pfx-row' + (dim ? ' dim' : '') + '"><i class="fas ' + icon + '"></i><div><b>' + title + '</b><small>' + sub + '</small></div><span>' + right + '</span></div>';
+    return '<h4>Misi Harian</h4><div class="pfx-box">' + RT.xp.missionProgress().map(m => row(m.cur >= m.max ? 'fa-circle-check' : 'fa-trophy', m.title, '+' + m.reward + ' XP', m.cur + '/' + m.max)).join('') + '</div>' +
+      '<h4>Lencana</h4><div class="pfx-box">' + RT.badges.map(b => { const got = d.badges.includes(b.id) || b.test(d); return row(b.icon, b.name, b.desc, got ? 'Didapat' : 'Terkunci', !got); }).join('') + '</div>';
   },
   /* Buka tab tertentu di Komunitas (Toko / Teman). Tab baru ada setelah halaman selesai dipasang, jadi ditunggu sebentar. */
   community(tab) {
@@ -4144,16 +4184,23 @@ RT.profile = {
     setTimeout(tick, 200);
   },
   open(key) {
+    if (key === 'privacy' || key === 'banner') {
+      const rp = window.RxPublicProfile;
+      const fail = () => RT.modal('<p style="margin:0">Masuk ke akun komunitas dulu untuk mengatur ' + (key === 'banner' ? 'banner' : 'privasi') + '.</p>');
+      return rp ? rp.settings(key === 'banner' ? 'edit' : 'privacy').then(ok => { if (!ok) fail(); }) : fail();
+    }
+    if (key === 'share') {
+      const url = location.origin + '/?profile=' + encodeURIComponent((RT.auth.me() || {}).username || '');
+      if (navigator.share) return navigator.share({ title: 'Profil RyntaxTools', url }).catch(() => { });
+      return navigator.clipboard.writeText(url).then(() => toast('Tautan profil disalin.'), () => toast(url));
+    }
     if (key === 'koleksi') return this.community('shop');
     if (key === 'sosial') return this.community('friends');
     const d = RT.xp.data;
     const row = (icon, title, sub, right, dim) =>
       '<div class="pfx-row' + (dim ? ' dim' : '') + '"><i class="fas ' + icon + '"></i><div><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span>' + right + '</span></div>';
     let title, body;
-    if (key === 'achievement') {
-      title = 'Achievement · Misi Harian';
-      body = RT.xp.missionProgress().map(m => row(m.cur >= m.max ? 'fa-circle-check' : 'fa-trophy', m.title, '+' + m.reward + ' XP', m.cur + '/' + m.max)).join('');
-    } else if (key === 'badge') {
+    if (key === 'badge') {
       title = 'Badge';
       body = RT.badges.map(b => { const got = d.badges.includes(b.id) || b.test(d); return row(b.icon, b.name, b.desc, got ? 'Didapat' : 'Terkunci', !got); }).join('');
     } else {

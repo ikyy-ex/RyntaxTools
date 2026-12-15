@@ -67,7 +67,7 @@
   let last = '';
   function update() {
     /* Halaman Profil juga tetap berwarna (ungu, biru, hijau, emas) */
-    if (anyFull() || document.querySelector('#profile-page.active')) { veil.classList.add('off'); last = ''; return; }
+    if (anyFull() || document.querySelector('#profile-page.active, .pp-back')) { veil.classList.add('off'); last = ''; return; }
     veil.classList.remove('off');
     const pg = gamePage();
     let clip = 'none';
