@@ -47,10 +47,10 @@
     var fx3d = document.createElement("script"); fx3d.src = "/js/rx-profile-fx3d.js?v=20261214-fx3d8"; document.head.appendChild(fx3d);
   }
   if (!window.RXDECO && !document.querySelector('script[src*="rx-deco"]')) {
-    var dc = document.createElement("script"); dc.src = "/js/rx-deco.js?v=20261214-deco3"; document.head.appendChild(dc);
+    var dc = document.createElement("script"); dc.src = "/js/rx-deco.js?v=20261215-deco12"; document.head.appendChild(dc);
   }
   window.RXSHOP = {
-    KINDS: ["deco", "color", "frame", "title", "bubble", "fx", "badge"],
+    KINDS: ["color", "frame", "title", "bubble", "deco", "fx", "badge"],
     LABEL: { deco: "Efek Profil", color: "Nama", frame: "Bingkai", title: "Gelar", bubble: "Efek Chat", fx: "Efek Profil", badge: "Badge" },
     isKey: function (v) { return KEY.test(v || ""); },
     /* kelas untuk <span> nama; kosong bila nilai lama (hex) */
