@@ -4111,9 +4111,6 @@ RT.profile = {
           '<h4>About Me</h4><div class="pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">Belum ada bio.</span>') + '</div>' +
           '<div class="pfx-duo"><div class="pfx-info"><small>Member Since</small><b>' + (since || '<span class="pfx-muted">-</span>') + '</b></div>' +
             '<button type="button" class="pfx-info" data-pfgo="rewards"><small>Level Pengguna</small><b>Lv ' + lvl.level + '</b><div class="pfx-bar" role="progressbar" aria-label="XP Progress" aria-valuemin="0" aria-valuemax="' + lvl.need + '" aria-valuenow="' + lvl.into + '"><i style="width:' + pct + '%"></i></div><small>' + nf(lvl.into) + ' / ' + nf(lvl.need) + ' XP</small></button></div>' +
-          '<h4>Statistik</h4><div class="pfx-sgrid">' +
-            [['friends', 'Teman', '-'], ['wins', 'Kemenangan', '-'], ['games', 'Game Dimainkan', histG], ['tools', 'Tools Dibuka', histT]].map(x => '<div class="pfx-sc"><b data-pfs="' + x[0] + '">' + x[2] + '</b><span>' + x[1] + '</span></div>').join('') +
-          '</div><button type="button" class="pfx-link" data-pfact="statistik">Lihat Semua</button>' +
           '<h4>Private Note</h4><textarea class="pfx-box" id="pf-note" rows="2" maxlength="500" placeholder="Hanya kamu, tersimpan di perangkat ini"></textarea>' +
           '<div class="pfx-acts">' +
             act('badge', 'fa-award', 'Badge') + act('koleksi', 'fa-gift', 'Koleksi') + act('statistik', 'fa-chart-column', 'Statistik') + act('sosial', 'fa-link', 'Sosial') +
@@ -4122,12 +4119,6 @@ RT.profile = {
         pane('achievements', this.achievementHtml()) +
       '</div>' +
       '<div class="rt-grid" style="margin-top:14px">' +
-        this.item('fa-trophy', 'Leaderboard', 'Peringkat pemain berdasarkan level', 'rewards') +
-        this.item('fa-heart', 'Favorit Saya', favT + ' tools · ' + favG + ' game', 'favorites') +
-        this.item('fa-clock-rotate-left', 'Riwayat Penggunaan', histT + ' tools · ' + histG + ' game', 'history') +
-        this.item('fa-cloud-arrow-up', 'Ryntax Cloud', 'Penyimpanan file pribadi', 'cloud') +
-        this.item('fa-robot', 'Ryntax AI', 'Asisten pintar & template', 'ai') +
-        this.item('fa-comments', 'Komunitas', 'Obrolan & teman', 'community') +
         (RT.auth.isAdmin() ? this.item('fa-shield-halved', 'Admin Control Center', 'Kelola platform', 'admin') : '') +
         (me ? this.item('fa-right-from-bracket', 'Keluar', 'Keluar dari akun ini', 'pf-out') : '') +
       '</div>';
