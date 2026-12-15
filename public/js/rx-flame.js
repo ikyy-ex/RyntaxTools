@@ -35,6 +35,8 @@
       '.rxfl .o{fill:color-mix(in srgb,var(--fc) 55%,#000)}.rxfl .m{fill:var(--fc)}.rxfl .d{fill:color-mix(in srgb,var(--fc) 12%,#fff)}' +
       '.rxfl-gray>svg{animation:none;filter:none;will-change:auto}' +
       '.rxfl-rainbow>svg{animation:rxflF 1.7s ease-in-out infinite,rxflH 6s linear infinite}' +
+      /* Rainbow tetap berwarna-warni walau animasi dimatikan (mode hemat / kurangi animasi) */
+      '.rxfl-rainbow .m{fill:url(#rxflRb)}' +
       '@keyframes rxflF{0%,100%{transform:scale(1,1)}50%{transform:scale(.97,1.07)}}' +
       '@keyframes rxflH{from{filter:drop-shadow(0 0 6px var(--fg)) hue-rotate(0)}to{filter:drop-shadow(0 0 6px var(--fg)) hue-rotate(360deg)}}' +
       /* kartu streak di profil */
@@ -51,6 +53,7 @@
     document.head.appendChild(s);
   }
   var SVG = '<svg viewBox="0 0 100 120" aria-hidden="true">' +
+    '<defs><linearGradient id="rxflRb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset=".25" stop-color="#3b82f6"/><stop offset=".45" stop-color="#22c55e"/><stop offset=".65" stop-color="#facc15"/><stop offset=".85" stop-color="#f97316"/><stop offset="1" stop-color="#ef4444"/></linearGradient></defs>' +
     '<path class="o" d="M48 3C52 22 74 32 82 58c8 28-8 58-32 58S9 92 16 62c3-13 11-21 19-32 1 9 5 15 9 18-3-14-1-30 4-45z"/>' +
     '<path class="m" transform="translate(50 116) scale(.8) translate(-50 -116)" d="M48 3C52 22 74 32 82 58c8 28-8 58-32 58S9 92 16 62c3-13 11-21 19-32 1 9 5 15 9 18-3-14-1-30 4-45z"/>' +
     '<path class="d" d="M50 62c8 14 17 22 17 33a17 17 0 0 1-34 0c0-11 9-19 17-33z"/></svg>';
