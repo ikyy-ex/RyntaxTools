@@ -51,12 +51,22 @@ const EXT = /\.(mp3|m4a|aac|wav|flac|ogg|opus|weba)$/i;
 const meta = new Map(); // fileId -> { mime, size, cover }
 const covers = new Map(); // nama dasar (huruf kecil) -> { id, mime }; 'cover' = sampul bawaan untuk semua lagu
 const baseName = n => String(n || '').replace(/\.[A-Za-z0-9]{2,5}$/, '').replace(/_/g, ' ').trim().toLowerCase();
+/* Tipe audio yang dikirim ke browser: ikuti ekstensi file bila tipe di Drive bukan audio (m4a sering tercatat video/mp4 atau octet-stream),
+   supaya file tidak salah diberi label audio/mpeg lalu gagal diputar. */
+const EXT_MIME = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', weba: 'audio/webm' };
+function audioMime(f) {
+  const ext = (/\.([A-Za-z0-9]{2,5})$/.exec(f.name || '') || [])[1], byExt = ext && EXT_MIME[ext.toLowerCase()];
+  const mt = String(f.mimeType || '').toLowerCase();
+  if (byExt && !(/^audio\//.test(mt) && !/x-m4a|x-mp4|mp4a/.test(mt))) return byExt;
+  if (/x-m4a|mp4a/.test(mt)) return 'audio/mp4';
+  return /^audio\//.test(mt) ? mt : (byExt || 'audio/mpeg');
+}
 function toTrack(f) {
   const base = String(f.name || '').replace(EXT, '').replace(/_/g, ' ').trim();
   const i = base.indexOf(' - ');
   const artist = i > 0 ? base.slice(0, i).trim() : 'Koleksi Ryntax';
   const title = (i > 0 ? base.slice(i + 3) : base).trim() || 'Tanpa judul';
-  meta.set(f.id, { mime: /^audio\//.test(f.mimeType) ? f.mimeType : 'audio/mpeg', size: +f.size || 0, mt: f.modifiedTime || '' });
+  meta.set(f.id, { mime: audioMime(f), size: +f.size || 0, mt: f.modifiedTime || '' });
   return { id: 'dr:' + f.id, src: 'drive', title: title.slice(0, 140), artist: artist.slice(0, 100), album: 'Koleksi Ryntax', genre: '', duration: 0,
     cover: '', coverLg: '', dl: true, link: '', license: 'Koleksi Ryntax', availability: 'full' };
 }
@@ -77,7 +87,7 @@ async function loadList() {
   const a = await auth(), files = []; let page = '';
   do {
     const qs = new URLSearchParams({
-      q: `'${folderId()}' in parents and trashed=false and (mimeType contains 'audio/' or name contains '.mp3' or name contains '.m4a' or name contains '.flac' or name contains '.ogg' or name contains '.wav' or mimeType contains 'image/')`,
+      q: `'${folderId()}' in parents and trashed=false and (mimeType contains 'audio/' or name contains '.mp3' or name contains '.m4a' or name contains '.flac' or name contains '.ogg' or name contains '.wav' or name contains '.aac' or name contains '.opus' or mimeType contains 'image/')`,
       fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime)', pageSize: '1000', orderBy: 'modifiedTime desc',
       supportsAllDrives: 'true', includeItemsFromAllDrives: 'true', ...(a.key ? { key: a.key } : {}), ...(page ? { pageToken: page } : {})
     });
