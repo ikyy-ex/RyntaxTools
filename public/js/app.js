@@ -5394,11 +5394,12 @@ const RM = (() => {
   let seq = 0, urls = [], ui = 0, loadTimer = 0, lastSave = 0, objUrl = '';
   /* Pemulihan otomatis: bila aliran lagu putus/macet di tengah jalan, muat ulang sumber yang sama lalu lanjut dari detik terakhir (tanpa lompat ke awal) */
   let healN = 0, healAt = 0, stallT = 0, expDur = 0, cutN = 0;
+  let bust = ''; /* diisi saat mencoba ulang: alamat baru melewati cache browser yang rusak/basi (audio di-cache sampai 24 jam) */
   function heal(why) {
     if (!wantPlay || !audio.getAttribute('src') || audio.ended || healN >= 6) return false;
     const pos = audio.currentTime || 0; if (pos < 1) return false;
     if (navigator.onLine === false) { waitNet = seq; clearTimeout(stallT); S.resumeAt = pos; S.loading = true; S.err = ''; emit('state'); return true; } /* offline: tunggu koneksi kembali, lanjut dari detik yang sama */
-    healN++; healAt = pos; clearTimeout(stallT); S.resumeAt = pos; S.loading = true; S.err = ''; emit('state');
+    healN++; bust = Date.now(); healAt = pos; clearTimeout(stallT); S.resumeAt = pos; S.loading = true; S.err = ''; emit('state');
     const my = seq; ui = Math.max(0, ui - 1);
     setTimeout(() => { if (my === seq && wantPlay) tryNext(my); }, Math.min(2500, 250 * healN * healN));
     return true;
@@ -5544,7 +5545,7 @@ const RM = (() => {
     const src = audio.getAttribute('src') || ''; if (!src || /^blob:/.test(src)) return false;
     if (navigator.onLine === false) { waitNet = seq; S.resumeAt = audio.currentTime || S.resumeAt; S.loading = true; emit('state'); return true; }
     if (rtN >= 2) return false;
-    rtN++; const my = seq; ui = Math.max(0, ui - 1); S.resumeAt = audio.currentTime || S.resumeAt; S.loading = true; emit('state');
+    rtN++; bust = Date.now(); const my = seq; ui = Math.max(0, ui - 1); S.resumeAt = audio.currentTime || S.resumeAt; S.loading = true; emit('state');
     setTimeout(() => { if (my === seq && wantPlay) tryNext(my); }, 500 * rtN * rtN);
     return true;
   }
@@ -5571,14 +5572,14 @@ const RM = (() => {
       if (PF.skipErr && wantPlay && navigator.onLine !== false && S.queue.length > 1 && ++failN <= 6) { setTimeout(() => { if (my === seq && wantPlay) { Util.toast('Lagu dilewati karena gagal dimuat'); S.err = ''; next(true); } }, 1200); }
       return; }
     audio.crossOrigin = (!noCors && (PF.eq || EQ.ctx)) ? 'anonymous' : null; wantPlay = true;
-    audio.src = urls[ui++]; audio.load();
+    const u = urls[ui++]; audio.src = bust && u.startsWith(API) ? u + '&_r=' + bust : u; audio.load();
     loadTimer = setTimeout(() => { if (my === seq && wantPlay && audio.readyState < 2 && !sameRetry()) tryNext(my); }, NET.slow() ? 20000 : 12000);
     audio.play().catch(e => { if (my !== seq) return; if (e && e.name === 'NotAllowedError') { S.loading = false; S.err = 'Tekan tombol putar untuk memulai.'; emit('state'); } });
   }
   function load(i, resumeAt) {
     const t = S.queue[i]; if (!t) return;
     const my = ++seq; S.idx = i; S.err = ''; S.loading = true; S.playing = false; S.resumeAt = resumeAt || 0;
-    audio.pause(); freeObj(); urls = streamUrls(t); ui = 0; corsTried = false; noCors = false; healN = 0; expDur = 0; cutN = 0; clearTimeout(stallT);
+    audio.pause(); freeObj(); urls = streamUrls(t); ui = 0; corsTried = false; noCors = false; healN = 0; expDur = 0; cutN = 0; bust = ''; clearTimeout(stallT);
     try { audio.volume = S.muted ? audio.volume : S.vol * (PF.fade > 0 ? .02 : 1); } catch (e) { /* abaikan */ }
     L.addRecent(t); media(t); saveState(); emit('track'); PRE.cancel();
     if (!OFF.has(t.id)) { const pb = PRE.get(t.id); if (pb) { try { objUrl = URL.createObjectURL(pb); urls = [objUrl].concat(urls); } catch (e) { objUrl = ''; } } } /* sudah dipreload: putar dari memori, mulai instan */
@@ -5610,7 +5611,7 @@ const RM = (() => {
     /* berakhir jauh sebelum durasi yang diketahui: aliran terpotong, sambung lagi dari detik itu (maks. 2x per lagu) */
     const want = Math.max(expDur, (cur() && cur().duration) || 0), at = audio.currentTime || 0;
     if (wantPlay && at > 1 && want - at > 8 && cutN < 2) {
-      cutN++; S.resumeAt = at; S.loading = true; emit('state'); const my = seq; ui = Math.max(0, ui - 1);
+      cutN++; bust = Date.now(); S.resumeAt = at; S.loading = true; emit('state'); const my = seq; ui = Math.max(0, ui - 1);
       setTimeout(() => { if (my === seq && wantPlay) tryNext(my); }, 500); return;
     }
     if (SL.eot) { SL.eot = false; wantPlay = false; S.playing = false; emit('sleep'); emit('state'); Util.toast('Timer tidur: lagu dimatikan'); return; }
