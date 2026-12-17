@@ -4114,7 +4114,7 @@ RT.profile = {
           '<div class="pfx-acts">' +
             act('badge', 'fa-award', 'Badge') + act('koleksi', 'fa-gift', 'Koleksi') + act('statistik', 'fa-chart-column', 'Statistik') + act('sosial', 'fa-link', 'Sosial') +
           '</div>' +
-          (window.RxGfx ? '<h4>Grafik Game</h4><div data-rx-gfx></div>' : '')) +
+          (window.RxGfx ? '<h4>Mode Performa</h4><div data-rx-gfx></div>' : '')) +
         pane('activity', this.activityHtml()) +
         pane('achievements', this.achievementHtml()) +
       '</div>' +

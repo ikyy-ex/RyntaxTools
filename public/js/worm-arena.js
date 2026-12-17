@@ -26,7 +26,12 @@
     R_MAX: 64,            // batas ketebalan tubuh
     R_K: 60,              // makin besar = makin lambat menebal (kurva logaritmik)
     SPAWN_SHIELD: 3.0,    // detik kebal setelah respawn
-    BOOST_COST: 2.6,      // massa/detik saat boost
+    BOOST_COST: 0.9,      // massa/detik saat boost (dasar, kecil)
+    BOOST_COST_K: 0.0004, // tambahan biaya massa sebanding ukuran tubuh (per detik)
+    BOOST_COST_MAX: 30,   // batas atas biaya massa/detik agar cacing raksasa tidak terkuras
+    BOOST_SCORE: 6,       // skor/detik yang terpakai saat boost (dasar, sedikit)
+    BOOST_SCORE_K: 0.0012,// tambahan biaya skor sebanding skor (per detik)
+    BOOST_SCORE_MAX: 90,  // batas atas skor terpakai per detik
     BOOST_MIN: 12,        // massa minimum agar boleh boost
     NET_HZ_MAX: 10,        // turun otomatis bila pemain banyak (lihat netTick)       // frekuensi kirim posisi (turun otomatis bila pemain banyak)
     PU_COUNT: 48,         // titik power-up per arena (tipe dibagi rata)
@@ -54,10 +59,10 @@
      boost = boleh ngebut, coil = melingkari mangsa kecil, player = <1 berarti lebih mengincar pemain,
      big = [jumlah, massa min, massa maks] cacing besar */
   const BOT_MODES = [
-    { n: 'Pemula', d: 'Bot santai: hanya cari makan, tidak memburu.', skill: 0.22, count: 14, hunt: 0, flee: 0, boost: false, coil: false, player: 1, big: [3, 90, 160] },
-    { n: 'Normal', d: 'Bot sesekali memburu dan kabur dari yang lebih besar.', skill: 0.55, count: 18, hunt: 0.35, flee: 0.6, boost: false, coil: false, player: 1, big: [4, 130, 260] },
-    { n: 'Sulit', d: 'Bot aktif memotong jalur dan memakai boost.', skill: 0.8, count: 22, hunt: 0.75, flee: 0.9, boost: true, coil: false, player: 0.85, big: [4, 180, 360] },
-    { n: 'Brutal', d: 'Bot agresif, mengincarmu, dan bisa melingkari mangsa.', skill: 1, count: 26, hunt: 1, flee: 1, boost: true, coil: true, player: 0.5, big: [5, 240, 480] }
+    { n: 'Pemula', d: 'Bot santai: hanya cari makan, tidak memburu.', skill: 0.22, count: 14, hunt: 0, flee: 0, boost: false, coil: false, player: 1, big: [3, 10100, 22000], mid: [1010, 2500] },
+    { n: 'Normal', d: 'Bot sesekali memburu dan kabur dari yang lebih besar.', skill: 0.55, count: 18, hunt: 0.35, flee: 0.6, boost: false, coil: false, player: 1, big: [4, 10100, 26000], mid: [1010, 3500] },
+    { n: 'Sulit', d: 'Bot aktif memotong jalur dan memakai boost.', skill: 0.8, count: 22, hunt: 0.75, flee: 0.9, boost: true, coil: false, player: 0.85, big: [4, 10100, 30000], mid: [1010, 4500] },
+    { n: 'Brutal', d: 'Bot agresif, mengincarmu, dan bisa melingkari mangsa.', skill: 1, count: 26, hunt: 1, flee: 1, boost: true, coil: true, player: 0.5, big: [5, 10100, 36000], mid: [1010, 6000] }
   ];
   const BOT_ONLINE = { skill: 0.82, hunt: 0.8, flee: 1, boost: true, coil: false, player: 1, big: [0, 0, 0] };
 
@@ -573,7 +578,10 @@
       if (s.boost && s.mass <= CFG.BOOST_MIN) s.boost = false;
       const sp = s.speed * spdMul(s);
       s.x[0] += Math.cos(s.a) * sp * dt; s.y[0] += Math.sin(s.a) * sp * dt;
-      if (s.boost) s.mass = Math.max(8, s.mass - CFG.BOOST_COST * dt);
+      if (s.boost) {                                   /* boost memakan sedikit massa & sedikit skor */
+        s.mass = Math.max(8, s.mass - Math.min(CFG.BOOST_COST_MAX, CFG.BOOST_COST + s.mass * CFG.BOOST_COST_K) * dt);
+        s.score = Math.max(0, s.score - Math.min(CFG.BOOST_SCORE_MAX, CFG.BOOST_SCORE + s.score * CFG.BOOST_SCORE_K) * dt);
+      }
       dims(s, dt); follow(s);
     }
     function stepRemote(s, dt, now) {
@@ -696,6 +704,8 @@
         if (!s.big || !nearMe(s)) break;
       }
     }
+    /* massa bot biasa: mayoritas skor 100-1.000, jarang (8%) bot besar skor 2.500-5.000 (skor = massa*10-100) */
+    function botMass() { return Math.random() < 0.08 ? rnd(260, 510) : rnd(20, 110); }
     function makeBot(skill, mass, big) {
       const id = 'b' + G.sid.slice(0, 3) + (++G.botN).toString(36);
       const s = newSnake({ id: id, name: botName(), skin: (Math.random() * SKINS.length) | 0, isBot: true, local: true });
@@ -1056,11 +1066,7 @@
       G.mode = 'offline'; G.online = false; G.sid = rid(6); G.botMode = clamp(mode | 0, 0, BOT_MODES.length - 1); G.bm = BOT_MODES[G.botMode];
       resetWorld((Math.random() * 1e9) | 0); const me = createMe(), P = G.bm, skill = () => clamp(P.skill * rnd(0.9, 1.1), 0.15, 1);
       for (let i = 0; i < P.count; i++) {
-        const s = makeBot(skill(), null, i < P.big[0]);
-        if (i < 2) {                                       /* dua cacing besar sudah terlihat tak jauh dari titik mulai */
-          const th = Math.atan2(-me.y[0], -me.x[0]) + (i ? 0.9 : -0.9), d = rnd(620, 850);
-          place(s, me.x[0] + Math.cos(th) * d, me.y[0] + Math.sin(th) * d, th + (i ? 1.57 : -1.57));
-        }
+        const giant = i < P.big[0], s = makeBot(skill(), giant ? null : botMass(), giant);
       }
       G.stats = newStats(); evNext = performance.now() + rnd(CFG.EV_FIRST[0], CFG.EV_FIRST[1]) * 1000; G.running = true; ui.botMode && ui.botMode(P.n);
     }
@@ -1135,8 +1141,8 @@
       for (const s of G.list) if (s.isBot && s.local) alive.push(s);
       const cur = alive.length;
       if (cur < want) {
-        const mass = G.online ? rnd(10, 40) : null, big = !G.online && alive.filter(s => s.big).length < G.bm.big[0];
-        makeBot(clamp(G.bm.skill * rnd(0.9, 1.1), 0.15, 1), mass, big);
+        const mass = G.online ? rnd(10, 40) : botMass();   /* pengganti: acak 100-1.000, jarang 2.500-5.000 */
+        makeBot(clamp(G.bm.skill * rnd(0.9, 1.1), 0.15, 1), mass, false);
       } else if (cur > want) {
         /* kurangi bot: buang yang paling lemah secara diam-diam (digantikan pemain / level) */
         alive.sort((a, b) => (a.alive === b.alive ? a.score - b.score : (a.alive ? 1 : -1)));

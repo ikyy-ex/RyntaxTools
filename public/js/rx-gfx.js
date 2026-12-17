@@ -1,6 +1,7 @@
-/* Grafik Game — "Mode performa" (tersimpan di perangkat), dipakai halaman Profil dan game.
-   Otomatis = tiap game menyesuaikan sendiri. API lama (quality, fps, dpr) tetap ada untuk game lain.
-   Perubahan disiarkan lewat event window 'rx:gfx'. */
+/* Mode Performa (tersimpan di perangkat), dipakai halaman Profil, game, dan seluruh aplikasi/APK.
+   Otomatis = menyesuaikan kemampuan ponsel. Hemat / Seimbang / Maksimal mengubah efek animasi di game DAN di seluruh
+   tampilan (kelas html.rx-pm-hemat | rx-pm-seimbang | rx-pm-maks). API lama (quality, fps, dpr) tetap ada untuk game lain.
+   Perubahan disiarkan lewat event window 'rx:gfx' (game) dan 'rx:perf' (seluruh aplikasi). */
 (function () {
   'use strict';
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -10,9 +11,9 @@
 
   const MODES = [
     ['auto', 'Otomatis', 'Sesuai kemampuan ponsel.'],
-    ['hemat', 'Hemat', 'Paling ringan, untuk ponsel dengan RAM kecil.'],
-    ['seimbang', 'Seimbang', 'Efek lengkap dengan batas aman.'],
-    ['maks', 'Maksimal', 'Semua efek aktif.'],
+    ['hemat', 'Hemat', 'Animasi & efek minimal, paling ringan dan hemat baterai.'],
+    ['seimbang', 'Seimbang', 'Animasi berulang dihentikan, efek game tetap lengkap.'],
+    ['maks', 'Maksimal', 'Semua animasi dan efek aktif.'],
     ['kustom', 'Kustom', 'Atur setiap pilihan.']
   ];
   const PRESET = {
@@ -39,8 +40,50 @@
     c.fps = +c.fps || 0;
     return c;
   }
+  /* ---------- efek global: seluruh aplikasi & APK ---------- */
+  const isApk = () => { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform()); } catch (e) { return false; } };
+  /* tingkat efektif: 'hemat' | 'seimbang' | 'maks' */
+  function level() {
+    const m = mode();
+    if (m === 'hemat' || m === 'seimbang' || m === 'maks') return m;
+    if (m === 'kustom') { const c = custom(); return (!c.wave && !c.glow) ? 'hemat' : (!c.wave || !c.glow || c.res === 'low') ? 'seimbang' : 'maks'; }
+    let t = null; try { t = JSON.parse(read('rx-gfx-test') || 'null'); } catch (e) { /* abaikan */ }
+    if (t && PRESET[t.mode]) return t.mode;
+    const ram = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
+    if (ram <= 2 || cores <= 4) return 'hemat';
+    return isApk() ? 'seimbang' : 'maks';
+  }
+  const GCSS = ''
+    /* Seimbang & Hemat: animasi yang berulang terus dihentikan (loading/spinner tetap jalan) */
+    + 'html:is(.rx-pm-seimbang,.rx-pm-hemat) :where(*,*::before,*::after):not(.fa-spin):not(.fa-pulse):not([class*=\"spin\"]):not([class*=\"load\"]):not([class*=\"typing\"]):not([class*=\"skel\"]):not([class*=\"progress\"]){animation-iteration-count:1!important}'
+    + 'html:is(.rx-pm-seimbang,.rx-pm-hemat) :is(#rt-sky,.rx-lg-orbs){display:none!important}'
+    /* Hemat: animasi & transisi dipersingkat, blur kaca, bayangan teks, dan will-change dimatikan */
+    + 'html.rx-pm-hemat :where(*,*::before,*::after):not(.fa-spin):not(.fa-pulse):not([class*=\"spin\"]):not([class*=\"load\"]):not([class*=\"typing\"]):not([class*=\"skel\"]):not([class*=\"progress\"]){animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;will-change:auto!important}'
+    + 'html.rx-pm-hemat :where(*,*::before,*::after){transition-duration:.01ms!important;transition-delay:0s!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:none!important}'
+    + 'html.rx-pm-hemat{scroll-behavior:auto!important}';
+  function setSky(on) {
+    const s = window.rtSky; if (!s) return;
+    try {
+      if (on && s.stopped) { s.stopped = false; if (s.resize) addEventListener('resize', s.resize); s.start(); }
+      else if (!on && !s.stopped) s.stop();
+    } catch (e) { /* abaikan */ }
+  }
+  let lastLv = '';
+  function applyGlobal() {
+    const lv = level(), h = document.documentElement;
+    if (!document.getElementById('rxpm-css')) { const st = document.createElement('style'); st.id = 'rxpm-css'; st.textContent = GCSS; (document.head || h).appendChild(st); }
+    ['hemat', 'seimbang', 'maks'].forEach(x => h.classList.toggle('rx-pm-' + x, x === lv));
+    h.setAttribute('data-rx-perf', lv);
+    setSky(lv === 'maks' && !isApk());
+    if (lv !== lastLv) { lastLv = lv; try { window.dispatchEvent(new CustomEvent('rx:perf', { detail: { level: lv } })); } catch (e) { /* abaikan */ } }
+  }
+  applyGlobal();
+  document.addEventListener('DOMContentLoaded', applyGlobal);
+  window.addEventListener('load', applyGlobal);
+  { let n = 0; const iv = setInterval(() => { if (window.rtSky || ++n > 40) { clearInterval(iv); applyGlobal(); } }, 500); }   /* langit dibuat belakangan */
+
   const opts = () => { const m = mode(); return m === 'auto' ? null : Object.assign({}, m === 'kustom' ? custom() : PRESET[m]); };
-  const emit = () => { try { window.dispatchEvent(new CustomEvent('rx:gfx')); } catch (e) { /* abaikan */ } };
+  const emit = () => { applyGlobal(); try { window.dispatchEvent(new CustomEvent('rx:gfx')); } catch (e) { /* abaikan */ } };
   function setMode(m) {
     if (!MODES.some(x => x[0] === m)) return;
     if (m === 'kustom' && !read('rx-gfx-custom')) write('rx-gfx-custom', JSON.stringify(opts() || custom()));
@@ -99,7 +142,7 @@
   const nameOf = m => MODES.find(x => x[0] === m)[1];
 
   function popup(onPick) {
-    const back = el('div', 'rxg-back'), pop = el('div', 'rxg-pop'); pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-label', 'Mode performa');
+    const back = el('div', 'rxg-back'), pop = el('div', 'rxg-pop'); pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-label', 'Mode Performa');
     MODES.forEach(m => {
       const b = el('button', 'rxg-opt'); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(mode() === m[0]));
       b.appendChild(el('i', '', mode() === m[0] ? '✓' : '')); const t = el('span'); t.appendChild(el('b', '', m[1])); t.appendChild(el('small', '', m[2])); b.appendChild(t);
@@ -116,7 +159,7 @@
     const draw = () => {
       const box = el('div', 'rxg'), m = mode();
       const pick = el('button', 'rxg-row'); pick.setAttribute('data-rxg', 'mode');
-      pick.appendChild(label('Mode performa', MODES.find(x => x[0] === m)[2])); pick.appendChild(el('span', 'rxg-val', nameOf(m) + ' ⇅'));
+      pick.appendChild(label('Mode Performa', MODES.find(x => x[0] === m)[2])); pick.appendChild(el('span', 'rxg-val', nameOf(m) + ' ⇅'));
       pick.onclick = () => popup(draw); box.appendChild(pick);
       let last = null; try { last = JSON.parse(read('rx-gfx-test') || 'null'); } catch (e) { /* abaikan */ }
       const test = el('button', 'rxg-row'); test.setAttribute('data-rxg', 'test');
@@ -148,8 +191,9 @@
 
   window.RxGfx = {
     mode, setMode, opts, setCustom, mount, benchmark,
-    quality: () => { const o = opts(); return o ? o.res : 'auto'; },
-    fps: () => { const o = opts(); return o ? o.fps : 0; },
+    level, apply: applyGlobal,
+    quality: () => { const o = opts(); if (o) return o.res; const l = level(); return l === 'hemat' ? 'low' : l === 'seimbang' ? 'medium' : 'auto'; },
+    fps: () => { const o = opts(); if (o) return o.fps; return level() === 'hemat' ? 30 : 0; },
     dpr: max => Math.min(window.devicePixelRatio || 1, max, { low: 1, medium: 1.5 }[window.RxGfx.quality()] || max)
   };
 })();
