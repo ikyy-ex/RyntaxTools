@@ -1,7 +1,7 @@
 /* =====================================================================
    WORM ZONE — js/worm-arena.js
    Game cacing ala Worms Zone untuk RYNTAX Tools (Android-first, juga jalan di PC).
-   - OFFLINE : lawan bot AI, level bertahap 1-10, tanpa internet.
+   - OFFLINE : lawan bot AI (Pemula / Normal / Sulit / Brutal), tanpa internet.
    - ONLINE  : multiplayer real-time lewat Supabase Realtime (Broadcast + Presence),
                auto-matchmaking, bot otomatis diganti pemain / kembali mengisi slot.
    - Nama pemain = profil RYNTAX Tools (RT.auth.me()). Tidak mengubah fitur lama:
@@ -21,6 +21,10 @@
     STATIC_FOOD: 2400,    // makanan tetap per arena
     FOOD_CELL: 260,       // ukuran sel grid makanan (px dunia)
     MAXSEG: 200,          // maks ruas tubuh yang digambar
+    MASS_MAX: 500000,     // batas ukuran tubuh (massa ~ skor/10, jadi skor maks ~5 juta)
+    R_MIN: 10.5,          // jari-jari tubuh saat baru lahir
+    R_MAX: 64,            // batas ketebalan tubuh
+    R_K: 60,              // makin besar = makin lambat menebal (kurva logaritmik)
     SPAWN_SHIELD: 3.0,    // detik kebal setelah respawn
     BOOST_COST: 2.6,      // massa/detik saat boost
     BOOST_MIN: 12,        // massa minimum agar boleh boost
@@ -41,6 +45,21 @@
     SB_KEY: 'sb_publishable_4A8Sk-kNCe2g0AfVzidVUg_8lXwNDnQ'
   };
   const R = CFG.WORLD_R, TAU = Math.PI * 2;
+
+  /* tebal tubuh: cepat terasa di awal, lalu melambat mendekati batas R_MAX */
+  const bodyR = m => CFG.R_MIN + (CFG.R_MAX - CFG.R_MIN) * Math.min(1, Math.log(1 + Math.max(0, m - 10) / CFG.R_K) / Math.log(1 + (CFG.MASS_MAX - 10) / CFG.R_K));
+
+  /* ---------------- Mode bot offline ----------------
+     skill = ketepatan menghindar & bidikan, hunt/flee = peluang memburu/kabur per keputusan,
+     boost = boleh ngebut, coil = melingkari mangsa kecil, player = <1 berarti lebih mengincar pemain,
+     big = [jumlah, massa min, massa maks] cacing besar */
+  const BOT_MODES = [
+    { n: 'Pemula', d: 'Bot santai: hanya cari makan, tidak memburu.', skill: 0.22, count: 14, hunt: 0, flee: 0, boost: false, coil: false, player: 1, big: [3, 90, 160] },
+    { n: 'Normal', d: 'Bot sesekali memburu dan kabur dari yang lebih besar.', skill: 0.55, count: 18, hunt: 0.35, flee: 0.6, boost: false, coil: false, player: 1, big: [4, 130, 260] },
+    { n: 'Sulit', d: 'Bot aktif memotong jalur dan memakai boost.', skill: 0.8, count: 22, hunt: 0.75, flee: 0.9, boost: true, coil: false, player: 0.85, big: [4, 180, 360] },
+    { n: 'Brutal', d: 'Bot agresif, mengincarmu, dan bisa melingkari mangsa.', skill: 1, count: 26, hunt: 1, flee: 1, boost: true, coil: true, player: 0.5, big: [5, 240, 480] }
+  ];
+  const BOT_ONLINE = { skill: 0.82, hunt: 0.8, flee: 1, boost: true, coil: false, player: 1, big: [0, 0, 0] };
 
   /* ---------------- Power-up ----------------
      Indeks tipe = posisi bit pada s.fx (bitmask efek aktif, ikut dikirim lewat jaringan). */
@@ -88,7 +107,7 @@
      UI (menu & toast di game) berlangganan lewat Ach.listen(). Metrik:
        kumulatif : tk kill, tg golden food, tgf peti hadiah, tp power-up, tm pertandingan, tt detik main,
                    om match online publik, rm match Private Room, mk triple kill, rp rampage
-       rekor     : bs skor terbaik, bl panjang terbaik, bt hidup terlama (detik), bk kill terbanyak 1 nyawa, lvl level offline */
+       rekor     : bs skor terbaik, bl panjang terbaik, bt hidup terlama (detik), bk kill terbanyak 1 nyawa, bx skor terbaik lawan bot Brutal */
   const ACH = [
     { id: 'k1', n: 'Gigitan Pertama', d: 'Kalahkan 1 lawan', m: 'tk', g: 1, p: 10, c: '#f87171', i: 'fa-crosshairs' },
     { id: 'k2', n: 'Pemburu', d: 'Kalahkan 25 lawan', m: 'tk', g: 25, p: 25, c: '#fb923c', i: 'fa-skull', t: 'Pemburu' },
@@ -109,7 +128,7 @@
     { id: 'v1', n: 'Veteran', d: 'Mainkan 30 pertandingan', m: 'tm', g: 30, p: 50, c: '#94a3b8', i: 'fa-medal', t: 'Veteran' },
     { id: 'o1', n: 'Pemain Online', d: 'Selesaikan 5 match online publik', m: 'om', g: 5, p: 40, c: '#60a5fa', i: 'fa-globe' },
     { id: 'r1', n: 'Sobat Mabar', d: 'Selesaikan 3 match di Private Room', m: 'rm', g: 3, p: 40, c: '#c084fc', i: 'fa-user-group', t: 'Sobat Mabar' },
-    { id: 'lv', n: 'Master Bot', d: 'Capai Level 10 di mode Offline', m: 'lvl', g: 10, p: 100, c: '#fde047', i: 'fa-robot', t: 'Master Bot' }
+    { id: 'lv', n: 'Master Bot', d: 'Capai skor 2.000 melawan bot Brutal', m: 'bx', g: 2000, p: 100, c: '#fde047', i: 'fa-robot', t: 'Master Bot' }
   ];
   const ACH_RANKS = [[0, 'Rekrut'], [60, 'Prajurit'], [160, 'Pemburu'], [320, 'Elite'], [520, 'Master'], [760, 'Legenda']];
   const CUM = { tk: 1, tg: 1, tgf: 1, tp: 1, tm: 1, tt: 1, om: 1, rm: 1, mk: 1, rp: 1 };
@@ -421,14 +440,20 @@
     let alive = true, raf = 0, lastT = performance.now(), W = 300, Hh = 200, dpr = 1;
     const lowEnd = !!((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
     const autoStart = lowEnd ? 1 : 0;                 /* perangkat kelas bawah: mulai di resolusi 1.5x, bukan 2x */
-    let qLevel = H.quality === 'hd' ? 0 : H.quality === 'save' ? 2 : autoStart, qAuto = H.quality === 'auto' || !H.quality;
+    let qLevel = autoStart, qAuto = true;
+    let gfx = null;                                   /* null = Otomatis; selain itu pilihan Mode performa (rx-gfx.js) */
+    const FX = { glow: true, shadow: true, dust: true, grid: true, wave: true };
+    function syncFx() {
+      FX.glow = gfx ? gfx.glow : qLevel === 0; FX.shadow = gfx ? gfx.shadow : qLevel === 0; FX.dust = gfx ? gfx.dust : qLevel === 0;
+      FX.grid = gfx ? gfx.grid : qLevel < 2; FX.wave = gfx ? gfx.wave : qLevel < 2;
+    }
     let frameEma = 16, autoCap = 0, lowCount = 0, slowCount = 0, fastCount = 0, qFast = 0, qBlock = 0, qUpAt = 0, lastRaf = 0, rafEma = 16.7;
 
     /* ---------- state ---------- */
     const G = {
       mode: 'offline', online: false, running: false, paused: false,
       snakes: new Map(), list: [], me: null, time: 0,
-      level: 1, levelMax: 10, botSkill: 0.3, botWant: 6,
+      botMode: 1, bm: BOT_ONLINE,
       dyn: [], parts: [], floats: [], feed: [], rings: [], pulls: [], kf: [],
       cam: { x: 0, y: 0, z: 0.9, lx: 0, ly: 0, k: 0 }, shake: 0,
       stats: newStats(),
@@ -485,7 +510,7 @@
 
     /* ---------- ukuran kanvas & kualitas ---------- */
     /* HD = resolusi asli layar (maks 2x). Saat berat, turun bertahap 1.75 -> 1.4 -> 1.15 (tetap tajam). */
-    function dprFor() { const d = window.devicePixelRatio || 1; const m = qLevel === 0 ? Math.min(d, 2) : qLevel === 1 ? Math.min(d, 1.5) : Math.min(d, 1.25); return window.RxGfx ? Math.min(m, RxGfx.dpr(2)) : m; }
+    function dprFor() { const d = window.devicePixelRatio || 1; return Math.min(d, gfx ? { low: 1, medium: 1.5, high: 2 }[gfx.res] : qLevel === 0 ? 2 : qLevel === 1 ? 1.5 : 1.25); }
     function resize() {
       /* ukuran dari viewport nyata (bukan rect saat transisi rotasi) agar tidak terpotong / ter-zoom */
       const vv = window.visualViewport, r = cv.getBoundingClientRect();
@@ -506,8 +531,9 @@
       };
       return s;
     }
-    function dims(s) {
-      s.r = Math.min(26, 7 + Math.sqrt(Math.max(0, s.mass)) * 1.15);
+    function dims(s, dt) {
+      const tr = bodyR(s.mass);                       /* menebal halus, tidak melompat */
+      s.r = dt == null || s.n === 0 ? tr : s.r + (tr - s.r) * (1 - Math.exp(-dt * 3));
       s.spacing = Math.max(4.5, s.r * 0.66);
       s.speed = 176 - Math.min(38, s.mass * 0.09);
       const want = Math.min(CFG.MAXSEG, Math.floor(6 + s.mass * 1.1));
@@ -517,7 +543,14 @@
     }
     function place(s, x, y, a) {
       s.a = s.ta = s.ta2 = a; s.n = 0; dims(s);
-      for (let i = 0; i < s.n; i++) { s.x[i] = x - Math.cos(a) * i * s.spacing; s.y[i] = y - Math.sin(a) * i * s.spacing; }
+      /* tubuh panjang diletakkan melengkung agar tidak menembus dinding arena */
+      const bend = s.n * s.spacing > 500 ? s.spacing / 520 : 0, lim = R * 0.96;
+      let px = x, py = y, dir = a;
+      for (let i = 0; i < s.n; i++) {
+        s.x[i] = px; s.y[i] = py; dir += bend;
+        px -= Math.cos(dir) * s.spacing; py -= Math.sin(dir) * s.spacing;
+        const d = Math.hypot(px, py); if (d > lim) { px *= lim / d; py *= lim / d; }
+      }
       s.tx = x; s.ty = y;
     }
     function bbox(s) {
@@ -541,7 +574,7 @@
       const sp = s.speed * spdMul(s);
       s.x[0] += Math.cos(s.a) * sp * dt; s.y[0] += Math.sin(s.a) * sp * dt;
       if (s.boost) s.mass = Math.max(8, s.mass - CFG.BOOST_COST * dt);
-      dims(s); follow(s);
+      dims(s, dt); follow(s);
     }
     function stepRemote(s, dt, now) {
       const age = Math.min(0.3, (now - s.tAt) / 1000), sp = s.speed * spdMul(s);
@@ -549,7 +582,7 @@
       const dx = px - s.x[0], dy = py - s.y[0];
       if (dx * dx + dy * dy > 360000) { s.x[0] = px; s.y[0] = py; } else { const k = 1 - Math.exp(-dt * 13); s.x[0] += dx * k; s.y[0] += dy * k; }
       s.a += angDiff(s.ta2, s.a) * (1 - Math.exp(-dt * 12));
-      dims(s); follow(s);
+      dims(s, dt); follow(s);
     }
 
     /* ---------- makanan ---------- */
@@ -644,25 +677,35 @@
       for (let k = 0; k < 10; k++) {
         const rr = Math.sqrt(Math.random()) * R * 0.78, th = Math.random() * TAU, x = Math.cos(th) * rr, y = Math.sin(th) * rr;
         let md = 1e9;
-        for (const o of G.list) { if (!o.alive || o.hidden) continue; const dx = o.x[0] - x, dy = o.y[0] - y; const d = dx * dx + dy * dy; if (d < md) md = d; }
+        for (const o of G.list) { if (!o.alive || o.hidden) continue; for (let i = 0; i < o.n; i += 8) { const dx = o.x[i] - x, dy = o.y[i] - y, d = dx * dx + dy * dy; if (d < md) md = d; } }
         if (md > bd) { bd = md; bx = x; by = y; }
       }
       return [bx, by];
     }
-    function spawn(s, mass, shield) {
-      const p = safeSpot(); s.mass = mass; s.boost = false; s.alive = true; s.hidden = false; s.pu.fill(0); s.fx = 0;
-      s.shield = shield == null ? CFG.SPAWN_SHIELD : shield; s.rc++; s.born = performance.now();
-      const toC = Math.atan2(-p[1], -p[0]) + rnd(-0.6, 0.6);
-      place(s, p[0], p[1], toC);
+    function nearMe(s) {                                   /* ada ruas cacing ini yang menempel ke pemain? */
+      const me = G.me; if (!me || me === s || !me.alive) return false;
+      for (let i = 0; i < s.n; i += 4) { const dx = s.x[i] - me.x[0], dy = s.y[i] - me.y[0]; if (dx * dx + dy * dy < 250000) return true; }
+      return false;
     }
-    function makeBot(skill, mass) {
+    function spawn(s, mass, shield) {
+      s.mass = mass; s.boost = false; s.alive = true; s.hidden = false; s.pu.fill(0); s.fx = 0;
+      s.shield = shield == null ? CFG.SPAWN_SHIELD : shield; s.rc++; s.born = performance.now();
+      for (let k = 0; k < 8; k++) {
+        const p = safeSpot();
+        place(s, p[0], p[1], Math.atan2(-p[1], -p[0]) + rnd(-0.6, 0.6));
+        if (!s.big || !nearMe(s)) break;
+      }
+    }
+    function makeBot(skill, mass, big) {
       const id = 'b' + G.sid.slice(0, 3) + (++G.botN).toString(36);
       const s = newSnake({ id: id, name: botName(), skin: (Math.random() * SKINS.length) | 0, isBot: true, local: true });
-      s.skill = skill; s.ai = { nextThink: 0, nextPick: 0, mode: 'food', tx: 0, ty: 0, wob: 0, wobAt: 0, want: Math.random() * TAU, boostUntil: 0 };
-      spawn(s, mass == null ? rnd(10, 12 + 14 * Math.sqrt(G.level)) : mass, 2.2);
+      s.skill = skill; s.big = !!big; s.ai = newAi();
+      if (big) mass = rnd(G.bm.big[1], G.bm.big[2]);
+      spawn(s, mass == null ? rnd(10, 24 + 36 * skill) : mass, 2.2);
       s.score = Math.round(s.mass * 10 - 100);
       return addSnake(s);
     }
+    function newAi() { return { nextThink: 0, nextPick: 0, mode: 'food', tx: 0, ty: 0, wob: 0, wobAt: 0, want: Math.random() * TAU, boostUntil: 0, side: Math.random() < 0.5 ? -1 : 1 }; }
 
     /* ---------- AI bot ---------- */
     const OFFS = [0, 0.22, -0.22, 0.45, -0.45, 0.75, -0.75, 1.05, -1.05, 1.45, -1.45, 2.0, -2.0, Math.PI];
@@ -684,7 +727,7 @@
       return near.n;
     }
     function aiPick(s, now) {
-      const ai = s.ai, sk = s.skill, hx = s.x[0], hy = s.y[0];
+      const ai = s.ai, sk = s.skill, hx = s.x[0], hy = s.y[0], P = G.bm;
       /* 1) kabur dari cacing lebih besar yang mengarah ke saya */
       let threat = null, td = 1e12;
       for (let k = 0; k < G.list.length; k++) {
@@ -694,26 +737,30 @@
           if (d2 < lim * lim && d2 < td) { const toMe = Math.atan2(dy, dx); if (Math.cos(angDiff(toMe, o.a)) > 0.2) { td = d2; threat = o; } }
         }
       }
-      if (threat && sk > 0.35) {
+      if (threat && Math.random() < P.flee) {
         ai.mode = 'flee'; ai.want = Math.atan2(hy - threat.y[0], hx - threat.x[0]);
-        const dd = Math.sqrt(td); ai.boostUntil = (dd < 190 && s.mass > 18 && sk > 0.5) ? now + 600 : 0; return;
+        const dd = Math.sqrt(td); ai.boostUntil = (P.boost && dd < 190 && s.mass > 18) ? now + 600 : 0; return;
       }
       /* 2) buru mangsa: intersep (potong jalur kepala) */
-      if (sk > 0.3 && s.mass > 14) {
+      if (P.hunt > 0 && s.mass > 14) {
         let prey = null, pd = 1e12, reach = 380 + sk * 520;
         for (let k = 0; k < G.list.length; k++) {
           const o = G.list[k]; if (o === s || !o.alive || o.hidden || o.shield > 0) continue;
           if (o.mass < s.mass * (0.82 + 0.1 * (1 - sk)) || (sk > 0.85 && o.mass < s.mass * 1.0)) {
-            const dx = o.x[0] - hx, dy = o.y[0] - hy, d2 = dx * dx + dy * dy;
-            if (d2 < reach * reach && d2 < pd) { pd = d2; prey = o; }
+            const dx = o.x[0] - hx, dy = o.y[0] - hy, d2 = dx * dx + dy * dy, w = o.isMe ? d2 * P.player : d2;
+            if (d2 < reach * reach && w < pd) { pd = w; prey = o; }
           }
         }
-        if (prey && Math.random() < 0.55 + sk * 0.4) {
-          const d = Math.sqrt(pd), sp = s.speed * 1.2, tt = clamp(d / sp, 0.1, 1.5);
+        if (prey && Math.random() < P.hunt) {
+          const d = Math.hypot(prey.x[0] - hx, prey.y[0] - hy);
+          if (P.coil && s.mass > prey.mass * 2 && d < 320) {     /* cacing jauh lebih besar: lingkari mangsa */
+            ai.mode = 'coil'; ai.want = Math.atan2(prey.y[0] - hy, prey.x[0] - hx) + ai.side * 1.25; ai.boostUntil = now + 400; return;
+          }
+          const sp = s.speed * 1.2, tt = clamp(d / sp, 0.1, 1.5);
           const lead = prey.speed * (prey.boost ? 1.75 : 1) * tt * (0.8 + 0.25 * sk) + prey.r * 3.5;
           ai.mode = 'hunt'; ai.tx = prey.x[0] + Math.cos(prey.a) * lead; ai.ty = prey.y[0] + Math.sin(prey.a) * lead;
           ai.want = Math.atan2(ai.ty - hy, ai.tx - hx);
-          ai.boostUntil = (d < 360 && s.mass > 20 && sk > 0.45) ? now + 500 : 0; return;
+          ai.boostUntil = (P.boost && d < 360 && s.mass > 20) ? now + 500 : 0; return;
         }
       }
       /* 3) cari makanan terbaik (nilai besar & dekat) */
@@ -836,9 +883,13 @@
       { const e = G.ev; if (e && e.k === EV_GIFT && !e.claimed) { const gr = s.r + 48, dx = e.x - hx, dy = e.y - hy; if (dx * dx + dy * dy < gr * gr) claimGift(s, now); } }
       if (got && s.isMe) sfx('eat');
     }
+    function grow(s, add) {
+      if (s.mass >= CFG.MASS_MAX) return;
+      s.mass = Math.min(CFG.MASS_MAX, s.mass + add);
+    }
     function eatFood(s, v, col, x, y) {
       const mul = (s.fx & FX_DBL) ? 2 : 1; s.chomp = 1;
-      s.mass += v * 0.95; s.score += v * 10 * mul;
+      grow(s, v * 0.95); s.score += v * 10 * mul;
       if (v >= CFG.GOLD_VALUE - 0.5) {                       /* golden food */
         ring(x, y, '#fde047', 170); burst(x, y, '#fde047', 14, 260); burst(x, y, '#fff7c2', 6, 150);
         if (s.isMe) { G.cam.k = Math.max(G.cam.k, 0.55); floatText(x, y - 18, '+' + Math.round(v * 10 * mul) + ' GOLD!', '#fde047'); sfx('gold'); vib(45); G.stats.gold = (G.stats.gold | 0) + 1; Ach.ev('tg'); }
@@ -969,7 +1020,7 @@
       e.claimed = true; e.by = s.name; e.end = now;
       if (G.online) outGc.push([e.n, s.id]);
       const mul = (s.fx & FX_DBL) ? 2 : 1; let txt;
-      if (e.gk === 0) { s.score += 500 * mul; s.mass += 9; txt = '+' + (500 * mul) + ' JACKPOT!'; }
+      if (e.gk === 0) { s.score += 500 * mul; grow(s, 9); txt = '+' + (500 * mul) + ' JACKPOT!'; }
       else {
         const rg = mulberry((e.sd ^ 0x9e3779b9) | 0), a = (rg() * 4) | 0, b = (a + 1 + ((rg() * 3) | 0)) % 4;
         s.pu[a] = PU[a].dur; s.pu[b] = PU[b].dur; s.fx |= (1 << a) | (1 << b); s.score += 150 * mul; txt = PU[a].n + ' + ' + PU[b].n;
@@ -990,9 +1041,6 @@
     }
 
     /* ---------- alur permainan ---------- */
-    const LV_SCORE = [0, 250, 600, 1100, 1800, 2700, 3900, 5400, 7200, 9500];
-    const LV_NAME = ['Pemula', 'Mudah', 'Normal', 'Menantang', 'Sulit', 'Sangat Sulit', 'Ahli', 'Master', 'Brutal', 'Legenda'];
-    function applyLevel() { G.botSkill = 0.28 + 0.72 * (G.level - 1) / 9; G.botWant = Math.min(CFG.SLOTS - 1, 15 + Math.round(G.level * 1.5)); }
     function resetWorld(seed) {
       G.snakes.clear(); relist(); G.dyn.length = 0; G.parts.length = 0; G.floats.length = 0; G.feed.length = 0;
       G.rings.length = 0; G.pulls.length = 0; G.kf.length = 0; G.mk.n = 0; ui.kf && ui.kf(G.kf);
@@ -1004,26 +1052,22 @@
       spawn(me, 10, CFG.SPAWN_SHIELD); addSnake(me); G.me = me; G.cam.x = me.x[0]; G.cam.y = me.y[0];
       return me;
     }
-    function startOffline(level) {
-      G.mode = 'offline'; G.online = false; G.sid = rid(6); G.level = clamp(level | 0, 1, 10); applyLevel();
-      resetWorld((Math.random() * 1e9) | 0); createMe();
-      for (let i = 0; i < G.botWant; i++) makeBot(clamp(G.botSkill * rnd(0.85, 1.15), 0.2, 1));
-      G.stats = newStats(); evNext = performance.now() + rnd(CFG.EV_FIRST[0], CFG.EV_FIRST[1]) * 1000; G.running = true; ui.level && ui.level(G.level, LV_NAME[G.level - 1]);
+    function startOffline(mode) {
+      G.mode = 'offline'; G.online = false; G.sid = rid(6); G.botMode = clamp(mode | 0, 0, BOT_MODES.length - 1); G.bm = BOT_MODES[G.botMode];
+      resetWorld((Math.random() * 1e9) | 0); const me = createMe(), P = G.bm, skill = () => clamp(P.skill * rnd(0.9, 1.1), 0.15, 1);
+      for (let i = 0; i < P.count; i++) {
+        const s = makeBot(skill(), null, i < P.big[0]);
+        if (i < 2) {                                       /* dua cacing besar sudah terlihat tak jauh dari titik mulai */
+          const th = Math.atan2(-me.y[0], -me.x[0]) + (i ? 0.9 : -0.9), d = rnd(620, 850);
+          place(s, me.x[0] + Math.cos(th) * d, me.y[0] + Math.sin(th) * d, th + (i ? 1.57 : -1.57));
+        }
+      }
+      G.stats = newStats(); evNext = performance.now() + rnd(CFG.EV_FIRST[0], CFG.EV_FIRST[1]) * 1000; G.running = true; ui.botMode && ui.botMode(P.n);
     }
     function respawnMe() {
       const me = G.me; me.score = 0; me.kills = 0; spawn(me, 10, CFG.SPAWN_SHIELD); me.respawnAt = 0;
       G.stats = newStats(); G.cam.x = me.x[0]; G.cam.y = me.y[0];
     }
-    function levelCheck() {
-      if (G.mode !== 'offline' || G.level >= 10) return;
-      while (G.level < 10 && G.stats.best >= LV_SCORE[G.level]) {
-        G.level++; applyLevel(); sfx('level'); Ach.ev('lvl', G.level);
-        for (const s of G.list) if (s.isBot) s.skill = clamp(G.botSkill * rnd(0.85, 1.15), 0.2, 1);
-        feedMsg('<b style="color:#fde047">LEVEL ' + G.level + '</b> — bot jadi lebih cerdas!'); floatText(G.me.x[0], G.me.y[0] - 50, 'LEVEL ' + G.level, '#fde047');
-        ui.level && ui.level(G.level, LV_NAME[G.level - 1]);
-      }
-    }
-
     /* ---------- update ---------- */
     let collFrame = 0, tFood = 0, tDyn = 0, tBots = 0;
     function update(dt, now) {
@@ -1046,7 +1090,7 @@
         eatCheck(s);
         if (s.isMe || ((collFrame + k) & 1) === 0) collide(s, now);
       }
-      if (me.alive && me.score > G.stats.best) { G.stats.best = me.score; levelCheck(); }
+      if (me.alive && me.score > G.stats.best) { G.stats.best = me.score; if (!G.online && G.botMode === 3) Ach.ev('bx', Math.floor(me.score)); }
       if (me.alive) { const st = G.stats; st.dur += dt; const L = Math.floor(me.mass); if (L > st.maxLen) st.maxLen = L; }
       evTick(now);
       /* makanan tetap kembali, makanan jatuhan kedaluwarsa */
@@ -1077,7 +1121,7 @@
       /* kamera dinamis: sedikit melihat ke depan arah gerak, zoom-out saat ngebut, hentakan zoom saat kill/emas */
       let tg = me; if (!me.alive) { const r = ranking(); tg = r[0] || me; }
       const C = G.cam, live = tg === me && me.alive, base = clamp(Math.min(W, Hh) / 640, 0.62, 1.15);
-      const zt = base * (1 - clamp((me.r - 10) * 0.017, 0, 0.3)) * (live && me.boost ? 0.93 : 1) * (live && (me.fx & FX_SPD) ? 0.97 : 1);
+      const zt = base * (1 - clamp((me.r - 11) * 0.008, 0, 0.4)) * (live && me.boost ? 0.93 : 1) * (live && (me.fx & FX_SPD) ? 0.97 : 1);
       const lk = live ? Math.min(150, me.speed * spdMul(me) * 0.5) : 0, lt = 1 - Math.exp(-dt * 2.4), kc = 1 - Math.exp(-dt * 8);
       C.lx += (Math.cos(tg.a) * lk - C.lx) * lt; C.ly += (Math.sin(tg.a) * lk - C.ly) * lt;
       C.x += (tg.x[0] + C.lx - C.x) * kc; C.y += (tg.y[0] + C.ly - C.y) * kc; C.z += (zt - C.z) * (1 - Math.exp(-dt * 3.2));
@@ -1085,15 +1129,14 @@
     }
     function botManage(now) {
       if (G.online && !G.host) return;
-      let nb = 0;
-      for (let k = 0; k < G.list.length; k++) { const s = G.list[k]; if (s.isBot && s.local) { nb++; if (!s.alive && s.respawnAt && now >= s.respawnAt) { delSnake(s.id); nb--; } } }
-      const want = G.online ? (G.room ? (G.roomBots ? Math.max(0, CFG.ROOM_SLOTS - humanCount()) : 0) : Math.max(0, CFG.SLOTS - humanCount())) : G.botWant;
+      for (const s of G.list.slice()) if (s.isBot && s.local && !s.alive && s.respawnAt && now >= s.respawnAt) delSnake(s.id);
+      const want = G.online ? (G.room ? (G.roomBots ? Math.max(0, CFG.ROOM_SLOTS - humanCount()) : 0) : Math.max(0, CFG.SLOTS - humanCount())) : G.bm.count;
       const alive = [];
       for (const s of G.list) if (s.isBot && s.local) alive.push(s);
       const cur = alive.length;
       if (cur < want) {
-        const mass = G.online ? rnd(10, 40) : null;
-        makeBot(clamp((G.online ? 0.82 : G.botSkill) * rnd(0.88, 1.12), 0.2, 1), mass);
+        const mass = G.online ? rnd(10, 40) : null, big = !G.online && alive.filter(s => s.big).length < G.bm.big[0];
+        makeBot(clamp(G.bm.skill * rnd(0.9, 1.1), 0.15, 1), mass, big);
       } else if (cur > want) {
         /* kurangi bot: buang yang paling lemah secara diam-diam (digantikan pemain / level) */
         alive.sort((a, b) => (a.alive === b.alive ? a.score - b.score : (a.alive ? 1 : -1)));
@@ -1112,7 +1155,7 @@
       const blink = s.shield > 0; if (blink) ctx.globalAlpha = 0.5 + 0.35 * Math.sin(t * 18);
       const hx = s.x[0], hy = s.y[0], a0 = ctx.globalAlpha;
       /* bayangan lembut di lantai: kesan tubuh "terangkat" (3D) */
-      if (qLevel === 0) {
+      if (FX.shadow) {
         const sh = shadowSprite(), d = r * 2.5, ox = r * 0.3, oy = r * 0.42; ctx.globalAlpha = a0 * 0.9;
         for (let i = n - 1; i >= 0; i -= 2) { const x = s.x[i], y = s.y[i]; if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue; ctx.drawImage(sh, x + ox - d / 2, y + oy - d / 2, d, d); }
         ctx.globalAlpha = a0;
@@ -1121,7 +1164,7 @@
         const gs = glowSprite(sk.a); ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < n; i += 3) { const x = s.x[i], y = s.y[i]; if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue; const d = r * 4.2; ctx.drawImage(gs, x - d / 2, y - d / 2, d, d); }
         ctx.globalCompositeOperation = 'source-over';
-      } else if (qLevel === 0) {                                 /* aura neon tipis di sekeliling tubuh */
+      } else if (FX.glow) {                                      /* aura neon tipis di sekeliling tubuh */
         const gs = glowSprite(sk.a), step = n > 90 ? 4 : 3, d = r * 3.5; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * 0.42;
         for (let i = 0; i < n; i += step) { const x = s.x[i], y = s.y[i]; if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue; ctx.drawImage(gs, x - d / 2, y - d / 2, d, d); }
         ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a0;
@@ -1137,7 +1180,7 @@
         ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = prevA;
       }
       /* tubuh: gerak meliuk halus (hanya visual, tabrakan memakai posisi asli) */
-      const skip = qLevel === 2 && n > 60 ? 2 : 1, wave = qLevel < 2 && n > 8, amp = r * (s.boost ? 0.13 : 0.075), wt = t * (s.boost ? 11 : 7.5) + s.wph;
+      const skip = qLevel === 2 && n > 60 ? 2 : 1, wave = FX.wave && n > 8, amp = r * (s.boost ? 0.13 : 0.075), wt = t * (s.boost ? 11 : 7.5) + s.wph;
       for (let i = n - 1; i >= 1; i -= skip) {
         let x = s.x[i], y = s.y[i]; if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
         if (wave) {
@@ -1278,20 +1321,20 @@
       const vx0 = cx - W / 2 / z - 50, vx1 = cx + W / 2 / z + 50, vy0 = cy - Hh / 2 / z - 50, vy1 = cy + Hh / 2 / z + 50;
       if (!arenaGrad) { arenaGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, R); arenaGrad.addColorStop(0, '#0f2a47'); arenaGrad.addColorStop(0.7, '#0a1c31'); arenaGrad.addColorStop(1, '#07111f'); }
       ctx.fillStyle = arenaGrad; ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
-      if (qLevel < 2) { if (!pat) pat = ctx.createPattern(bgTile(), 'repeat'); ctx.fillStyle = pat; ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); }
+      if (FX.grid) { if (!pat) pat = ctx.createPattern(bgTile(), 'repeat'); ctx.fillStyle = pat; ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); }
       /* cahaya dinamis: lantai di sekitar pemain tersorot warna skinnya */
       { const lm = G.me; if (qLevel < 2 && lm && lm.alive) { const d = lm.r * 17, ga = glowSprite((SKINS[lm.skin] || SKINS[0]).a); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.07 * Math.sin(t * 2); ctx.drawImage(ga, lm.x[0] - d / 2, lm.y[0] - d / 2, d, d); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } }
       /* dinding arena neon - hanya digambar bila tepi arena terlihat (hemat GPU) */
       if (Math.hypot(cx, cy) + Math.hypot(W / 2, Hh / 2) / z + 80 > R - 320) {
         const bp = 0.5 + 0.5 * Math.sin(t * 2.4);
         ctx.fillStyle = '#02060c'; ctx.beginPath(); ctx.rect(vx0 - 10, vy0 - 10, vx1 - vx0 + 20, vy1 - vy0 + 20); ctx.arc(0, 0, R, 0, TAU, true); ctx.fill('evenodd');
-        if (qLevel === 0) { ctx.strokeStyle = 'rgba(255,40,70,.022)'; ctx.lineWidth = 520; ctx.beginPath(); ctx.arc(0, 0, R - 260, 0, TAU); ctx.stroke(); }
-        if (qLevel === 0) { ctx.strokeStyle = 'rgba(255,40,70,' + (0.03 + 0.02 * bp).toFixed(3) + ')'; ctx.lineWidth = 260; ctx.beginPath(); ctx.arc(0, 0, R - 130, 0, TAU); ctx.stroke();     /* pendar bahaya di sisi dalam */ }
+        if (FX.glow) { ctx.strokeStyle = 'rgba(255,40,70,.022)'; ctx.lineWidth = 520; ctx.beginPath(); ctx.arc(0, 0, R - 260, 0, TAU); ctx.stroke(); }
+        if (FX.glow) { ctx.strokeStyle = 'rgba(255,40,70,' + (0.03 + 0.02 * bp).toFixed(3) + ')'; ctx.lineWidth = 260; ctx.beginPath(); ctx.arc(0, 0, R - 130, 0, TAU); ctx.stroke();     /* pendar bahaya di sisi dalam */ }
         ctx.strokeStyle = 'rgba(255,50,80,' + (0.09 + 0.04 * bp).toFixed(3) + ')'; ctx.lineWidth = 90; ctx.beginPath(); ctx.arc(0, 0, R - 45, 0, TAU); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,50,80,.12)'; ctx.lineWidth = 70; ctx.beginPath(); ctx.arc(0, 0, R + 35, 0, TAU); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,80,100,.9)'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(0, 0, R + 7, 0, TAU); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,225,232,' + (0.6 + 0.3 * bp).toFixed(2) + ')'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, 0, R + 1.5, 0, TAU); ctx.stroke();
-        if (qLevel === 0) {                                  /* garis putus-putus berjalan, hanya di sisi yang terlihat */
+        if (FX.glow) {                                       /* garis putus-putus berjalan, hanya di sisi yang terlihat */
           const ca = Math.atan2(cy, cx), sp = Math.min(Math.PI, (Math.hypot(W / 2, Hh / 2) / z + 200) / R * 1.2 + 0.1);
           ctx.setLineDash([70, 46]); ctx.lineDashOffset = -t * 60; ctx.strokeStyle = 'rgba(255,120,140,.42)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, R + 30, ca - sp, ca + sp); ctx.stroke(); ctx.setLineDash([]);
         }
@@ -1364,7 +1407,7 @@
       ctx.globalAlpha = 1;
       /* lapisan layar: nama, penanda, teks melayang */
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (qLevel === 0) {                                    /* debu cahaya melayang (parallax di depan lantai) */
+      if (FX.dust) {                                         /* debu cahaya melayang (parallax di depan lantai) */
         const ds = dustSprite(), pw = W + 120, ph = Hh + 120; ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < DUST.length; i++) {
           const d = DUST[i], px = (((d.u * pw - cx * z * d.k + t * d.vx) % pw) + pw) % pw - 60, py = (((d.v * ph - cy * z * d.k + t * d.vy) % ph) + ph) % ph - 60, sz = d.s * (0.85 + 0.15 * Math.sin(t * 1.7 + i));
@@ -1441,7 +1484,7 @@
       if (on && !G.ev && evNext < performance.now() + 5000) evNext = performance.now() + rnd(8000, 16000);   /* host baru melanjutkan jadwal event */
       for (const s of G.list) if (s.isBot) {
         s.local = on;
-        if (on && !s.ai) { s.skill = 0.82; s.ai = { nextThink: 0, nextPick: 0, mode: 'food', tx: 0, ty: 0, wob: 0, wobAt: 0, want: s.a, boostUntil: 0 }; s.shield = Math.max(s.shield, 0.5); }
+        if (on && !s.ai) { s.skill = BOT_ONLINE.skill; s.ai = newAi(); s.ai.want = s.a; s.shield = Math.max(s.shield, 0.5); }
         if (!on) s.ai = null;
       }
     }
@@ -1472,9 +1515,9 @@
     function applyState(s, p, now) {
       if (p.al === 0) { s.alive = false; s.fx = 0; return; }
       if (s.hidden || !s.alive || (p.rc | 0) !== s.rc) {
-        s.rc = p.rc | 0; s.mass = +p.m || 10; s.alive = true; s.hidden = false; place(s, p.x, p.y, p.a); s.score = p.sc | 0; s.shield = 0.3;
+        s.rc = p.rc | 0; s.mass = Math.min(CFG.MASS_MAX, +p.m || 10); s.alive = true; s.hidden = false; place(s, p.x, p.y, p.a); s.score = p.sc | 0; s.shield = 0.3;
       } else {
-        s.tx = p.x; s.ty = p.y; s.ta2 = p.a; s.tAt = now; s.mass = +p.m || s.mass; s.boost = !!p.b; s.shield = p.sh ? 0.4 : 0;
+        s.tx = p.x; s.ty = p.y; s.ta2 = p.a; s.tAt = now; s.mass = Math.min(CFG.MASS_MAX, +p.m || s.mass); s.boost = !!p.b; s.shield = p.sh ? 0.4 : 0;
       }
       s.score = p.sc | 0; s.kills = p.k | 0; s.seen = now; s.fx = p.fx | 0;   /* efek power-up aktif (bitmask) */
     }
@@ -1582,7 +1625,7 @@
     }
     async function startOnline(opts) {
       opts = opts || {}; G.room = opts.room ? String(opts.room).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) : ''; G.roomBots = opts.bots !== false; G.seenR = null;
-      G.mode = 'online'; G.online = true; G.sid = rid(8); G.running = false; G.host = false; G.roster.clear(); chDown = 0; sleeping = false;
+      G.mode = 'online'; G.online = true; G.bm = BOT_ONLINE; G.sid = rid(8); G.running = false; G.host = false; G.roster.clear(); chDown = 0; sleeping = false;
       ui.status('Menghubungkan ke server…');
       client = await getClient(); if (!alive) return;
       if (G.room) {
@@ -1647,17 +1690,17 @@
       const rd = t - lastRaf; lastRaf = t; if (rd > 0 && rd < 100) rafEma = rafEma * 0.9 + rd * 0.1;
       /* layar 120/144Hz: batasi ~60-72 fps (hemat baterai & suhu); gerak game memakai dt sehingga kecepatannya tetap sama */
       if (rafEma < 9.6 && t - lastT < 16.67 - rafEma * 0.5) return;
-      const cap = (window.RxGfx && RxGfx.fps()) || autoCap;
+      const cap = (gfx ? gfx.fps : 0) || autoCap;
       if (cap && t - lastT < 1000 / cap - Math.min(rafEma, 16.7) * 0.5) return;
       let raw = (t - lastT) / 1000; lastT = t; if (raw > 0.5 || raw <= 0) raw = 0.016;
       const dt = Math.min(raw, 0.05);
       frameEma = frameEma * 0.96 + (raw * 1000 - (cap ? Math.max(0, 1000 / cap - 16.7) : 0)) * 0.04;
       /* FPS adaptif: sudah kualitas terendah tapi masih berat = kunci 30 fps agar stabil */
-      if (qAuto && G.running && !G.paused && qLevel === 2 && frameEma > 30 && !(window.RxGfx && RxGfx.fps())) { if (++lowCount > 90) autoCap = 30; } else lowCount = 0;
+      if (qAuto && G.running && !G.paused && qLevel === 2 && frameEma > 30 ) { if (++lowCount > 90) autoCap = 30; } else lowCount = 0;
       if (qAuto && G.running && !G.paused) {
         if (frameEma > 27) { slowCount++; qFast = 0; } else { slowCount = Math.max(0, slowCount - 1); qFast = frameEma < 18.5 ? qFast + 1 : 0; }
-        if (slowCount > 90 && qLevel < 2) { qLevel++; slowCount = 0; frameEma = 16; qFast = 0; qBlock++; qUpAt = t; resize(); ui.quality && ui.quality(qLevel); }
-        else if (qFast > 1500 && qLevel > autoStart && qBlock < 2 && t - qUpAt > 30000) { qLevel--; qFast = 0; qUpAt = t; resize(); }   /* lancar >25 dtk: naikkan lagi kualitas (maks 1x pemulihan) */
+        if (slowCount > 90 && qLevel < 2) { qLevel++; slowCount = 0; frameEma = 16; qFast = 0; qBlock++; qUpAt = t; syncFx(); resize(); ui.quality && ui.quality(qLevel); }
+        else if (qFast > 1500 && qLevel > autoStart && qBlock < 2 && t - qUpAt > 30000) { qLevel--; qFast = 0; qUpAt = t; syncFx(); resize(); }   /* lancar >25 dtk: naikkan lagi kualitas (maks 1x pemulihan) */
       }
       if (G.running && !G.paused) { update(dt, t); netTick(dt, t); }
       if (G.me) {
@@ -1679,16 +1722,22 @@
         if (t - tMini > 130) { tMini = t; drawMini(); }
       }
     }
-    resize(); raf = requestAnimationFrame(loop);
+    function applyGfx() {
+      gfx = window.RxGfx ? RxGfx.opts() : null;
+      qAuto = !gfx; qLevel = gfx ? (gfx.parts ? 0 : 2) : autoStart;
+      autoCap = 0; lowCount = 0; qBlock = 0; qFast = 0; slowCount = 0; syncFx(); resize();
+    }
+    window.addEventListener('rx:gfx', applyGfx);
+    applyGfx(); raf = requestAnimationFrame(loop);
 
     return {
       G: G, ctl: ctl, resize: resize, respawn: respawn, pause: pause, onVisibility: onVisibility,
       startOffline: startOffline, startOnline: startOnline,
       setSound(v) { sndOn = !!v; if (v) audio(); },
-      setQuality(q) { const gq = window.RxGfx ? RxGfx.quality() : 'auto'; if (gq !== 'auto') q = { low: 'save', medium: 'medium', high: 'hd' }[gq]; qAuto = q === 'auto'; qLevel = q === 'save' ? 2 : q === 'medium' ? 1 : q === 'auto' ? autoStart : 0; qBlock = 0; qFast = 0; slowCount = 0; resize(); },
+      applyGfx: applyGfx,
       audio: audio,
-      async stop() { alive = false; cancelAnimationFrame(raf); try { unAch(); Ach.flush(); } catch (e) { /* */ } try { if (G.me && G.me.alive && G.running) endLife(); } catch (e) { /* */ } G.running = false; await leaveChannels(); try { if (ownClient && client && client.realtime) client.realtime.disconnect(); } catch (e) { /* */ } client = null; try { actx && actx.close(); } catch (e) { /* */ } },
-      info: () => ({ level: G.level, name: LV_NAME[G.level - 1], stats: G.stats }),
+      async stop() { alive = false; cancelAnimationFrame(raf); window.removeEventListener('rx:gfx', applyGfx); try { unAch(); Ach.flush(); } catch (e) { /* */ } try { if (G.me && G.me.alive && G.running) endLife(); } catch (e) { /* */ } G.running = false; await leaveChannels(); try { if (ownClient && client && client.realtime) client.realtime.disconnect(); } catch (e) { /* */ } client = null; try { actx && actx.close(); } catch (e) { /* */ } },
+      info: () => ({ botMode: G.online ? '' : G.bm.n, stats: G.stats }),
       dbg: () => ({ F: F, PW: PW, GOLDS: GOLDS, killSnake: killSnake, makeBot: makeBot, eatCheck: eatCheck, evForce: k => evStartHost(performance.now(), k), claimGift: claimGift })   /* hanya dipakai bila window.__WA_DEBUG (pengujian) */
     };
   }
@@ -2058,7 +2107,7 @@
     injectCss();
     const prof = getProfile();
     let skin = clamp(parseInt(LS.get('skin', '0'), 10) || 0, 0, SKINS.length - 1);
-    let sound = LS.get('snd', '1') !== '0', quality = LS.get('q', 'auto'), lvPick = parseInt(LS.get('lv', '1'), 10) || 1;
+    let sound = LS.get('snd', '1') !== '0', botPick = clamp(parseInt(LS.get('bot', String({ 3: 1, 5: 2, 8: 3 }[LS.get('lv', '1')] || 0)), 10) || 0, 0, BOT_MODES.length - 1);
     let eng = null, g = null, destroyed = false, busy = false, curMode = '', overTimer = 0;
 
     root.innerHTML = `
@@ -2074,8 +2123,8 @@
     <div class="wa-sec">Mode permainan</div>
     <div class="wa-modes">
       <div class="wa-card off"><span class="ico"><i class="fa-solid fa-robot"></i></span><h3>OFFLINE</h3>
-        <p>Lawan bot AI tanpa internet. Level naik otomatis 1–10.</p>
-        <div class="wa-chips" data-r="lvs"></div>
+        <p data-r="botD"></p>
+        <div class="wa-chips" data-r="bots"></div>
         <button type="button" class="wa-btn gr" data-r="off"><i class="fa-solid fa-play"></i> MAIN OFFLINE</button></div>
       <div class="wa-card on"><span class="ico"><i class="fa-solid fa-globe"></i></span><h3>ONLINE</h3>
         <p>Multiplayer real-time. Otomatis masuk lobi, bot digantikan pemain asli.</p>
@@ -2094,12 +2143,13 @@
   <div class="wa-set" data-r="setEl" hidden><div class="wa-sp" role="dialog" aria-label="Pengaturan">
     <div class="wa-sh"><h3><i class="fa-solid fa-gear"></i> PENGATURAN</h3><button type="button" class="wa-mx" data-r="setX" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="wa-sr"><span class="ic"><i class="fa-solid fa-volume-high"></i></span><div class="tx"><b>Suara</b><small>Efek &amp; musik permainan</small></div><button type="button" class="wa-tg" data-r="snd" aria-label="Suara"></button></div>
-    <div class="wa-sr"><span class="ic"><i class="fa-solid fa-gauge-high"></i></span><div class="tx"><b>Grafis</b><small>Kualitas tampilan</small></div><select data-r="q" aria-label="Grafis"><option value="auto">Otomatis</option><option value="hd">HD</option><option value="save">Hemat baterai</option></select></div>
+    <div data-r="gfx"></div>
   </div></div>
 </div>`;
     const q = s => root.querySelector('[data-r="' + s + '"]');
-    const skinsEl = q('skins'), lvsEl = q('lvs'), btnOff = q('off'), btnOn = q('on'), tgSnd = q('snd'), selQ = q('q'), recEl = q('rec'), setBtn = q('setBtn'), setEl = q('setEl'), setX = q('setX');
-    function openSet() { if (setEl.parentNode !== document.body) document.body.appendChild(setEl); setEl.hidden = false; }
+    const skinsEl = q('skins'), botsEl = q('bots'), botD = q('botD'), btnOff = q('off'), btnOn = q('on'), tgSnd = q('snd'), recEl = q('rec'), setBtn = q('setBtn'), setEl = q('setEl'), setX = q('setX');
+    function openSet() { if (setEl.parentNode !== document.body) document.body.appendChild(setEl); setEl.hidden = false; if (window.RxGfx) RxGfx.mount(gfxEl); }
+    const gfxEl = q('gfx');
     function closeSet() { setEl.hidden = true; }
     setBtn.addEventListener('click', openSet); setX.addEventListener('click', closeSet);
     setEl.addEventListener('click', e => { if (e.target === setEl) closeSet(); });
@@ -2188,22 +2238,22 @@
     });
     function centerSkin(el, smooth) { if (!el || !skinsEl.clientWidth) return; const x = el.offsetLeft - (skinsEl.clientWidth - el.offsetWidth) / 2; if (smooth && skinsEl.scrollTo) skinsEl.scrollTo({ left: x, behavior: 'smooth' }); else skinsEl.scrollLeft = x; }
     requestAnimationFrame(() => centerSkin(skinsEl.querySelector('.wa-sk.on'), false));
-    [['Pemula', 1], ['Normal', 3], ['Sulit', 5], ['Brutal', 8]].forEach(([n, v]) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'wa-ch' + (v === lvPick ? ' on' : ''); b.textContent = n; b.dataset.v = v;
-      b.addEventListener('click', () => { lvPick = v; LS.set('lv', v); lvsEl.querySelectorAll('.wa-ch').forEach(x => x.classList.toggle('on', +x.dataset.v === v)); });
-      lvsEl.appendChild(b);
+    const paintBots = () => { botD.textContent = BOT_MODES[botPick].d; botsEl.querySelectorAll('.wa-ch').forEach((x, k) => x.classList.toggle('on', k === botPick)); };
+    BOT_MODES.forEach((m, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wa-ch'; b.textContent = m.n;
+      b.addEventListener('click', () => { botPick = i; LS.set('bot', i); paintBots(); });
+      botsEl.appendChild(b);
     });
-    if (!lvsEl.querySelector('.on')) { lvPick = 1; lvsEl.firstChild.classList.add('on'); }
-    tgSnd.classList.toggle('on', sound); selQ.value = quality;
+    paintBots();
+    tgSnd.classList.toggle('on', sound);
     tgSnd.addEventListener('click', () => { sound = !sound; LS.set('snd', sound ? '1' : '0'); tgSnd.classList.toggle('on', sound); if (eng) eng.setSound(sound); });
-    selQ.addEventListener('change', () => { quality = selQ.value; LS.set('q', quality); if (eng) eng.setQuality(quality); });
 
     /* ---------- pratinjau animasi di menu ---------- */
     const pv = root.querySelector('.wa-prev'), pctx = pv.getContext('2d'); let pvRaf = 0, pvLast = 0;
     function pvLoop(t) {
       if (destroyed) return; pvRaf = requestAnimationFrame(pvLoop);
       if (g || document.hidden || t - pvLast < 33 || !pv.isConnected) return; pvLast = t;
-      const r = pv.getBoundingClientRect(), w = Math.max(120, r.width | 0), h = Math.max(80, r.height | 0), d = Math.min(window.devicePixelRatio || 1, 2);
+      const r = pv.getBoundingClientRect(), w = Math.max(120, r.width | 0), h = Math.max(80, r.height | 0), d = window.RxGfx ? RxGfx.dpr(2) : Math.min(window.devicePixelRatio || 1, 2);
       if (pv.width !== (w * d | 0)) { pv.width = w * d; pv.height = h * d; }
       pctx.setTransform(d, 0, 0, d, 0, 0);
       const gr = pctx.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d2a4d'); gr.addColorStop(1, '#081426'); pctx.fillStyle = gr; pctx.fillRect(0, 0, w, h);
@@ -2365,7 +2415,7 @@
         },
         feed(list) { const h = list.map(f => '<div>' + f.h + '</div>').join(''); if (E.feed._h !== h) { E.feed._h = h; E.feed.innerHTML = h; } },
         edge(v) { E.edge.style.opacity = v.toFixed(2); },
-        level(n, name) { E.lv.textContent = 'LEVEL ' + n + ' • ' + name.toUpperCase(); },
+        botMode(name) { E.lv.textContent = 'BOT ' + name.toUpperCase(); },
         net(i) {
           E.net.className = 'wa-net ' + (i.ok ? 'ok' : 'bad');
           E.net.innerHTML = '<i class="fa-solid fa-circle"></i>' + (i.ok ? 'ONLINE' : 'MENYAMBUNG ULANG…') + (i.room ? ' • ROOM ' + esc(i.room) : ' • LOBBY ' + esc(String(i.lobby).toUpperCase())) + ' • ' + i.humans + ' pemain • ' + i.bots + ' bot';
@@ -2462,8 +2512,8 @@
     async function play(mode, ropts) {
       if (busy || destroyed) return; busy = true; curMode = mode; goFull(); closeModal(); closeSet();
       const E = buildGame(), ui = makeUi(E);
-      eng = Engine({ cv: g.querySelector('.wa-cv'), mini: g.querySelector('.wa-mini'), ui: ui, profile: prof, skin: skin, quality: quality, sound: sound });
-      eng.setQuality(quality); const me = eng;
+      eng = Engine({ cv: g.querySelector('.wa-cv'), mini: g.querySelector('.wa-mini'), ui: ui, profile: prof, skin: skin, sound: sound });
+      const me = eng;
       if (window.__WA_DEBUG) window.__WA_ENG = eng;
       curUi = ui; unbind = bindControls(E, eng);
       if (ropts && ropts.room) {
@@ -2507,7 +2557,7 @@
         E.feed.innerHTML = '<div>Geser layar untuk mengarahkan &bull; tahan <b>BOOST</b> untuk ngebut</div>';
         setTimeout(() => { if (g && g._e && g._e.feed && /BOOST/.test(g._e.feed.innerHTML) && !g._e.feed._h) g._e.feed.innerHTML = ''; }, 6000);
       }
-      if (mode === 'off') { E.load.hidden = true; eng.startOffline(lvPick); }
+      if (mode === 'off') { E.load.hidden = true; eng.startOffline(botPick); }
       else {
         E.lv.textContent = ''; showLoad(ropts && ropts.room ? (ropts.create ? 'Membuat room…' : 'Masuk room…') : 'Mencari lawan…', 'Menghubungkan ke server…', { cancel: true });
         try { await eng.startOnline(ropts); if (g && eng === me) E.load.hidden = true; }

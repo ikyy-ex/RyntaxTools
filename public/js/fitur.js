@@ -4114,7 +4114,7 @@ RT.profile = {
           '<div class="pfx-acts">' +
             act('badge', 'fa-award', 'Badge') + act('koleksi', 'fa-gift', 'Koleksi') + act('statistik', 'fa-chart-column', 'Statistik') + act('sosial', 'fa-link', 'Sosial') +
           '</div>' +
-          (window.RxGfx ? '<h4>Grafik Game</h4><div class="pfx-gfx">' + [['q', 'Kualitas', [['auto', 'Otomatis'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], RxGfx.quality()], ['fps', 'FPS Worm Zone', [['auto', 'Adaptif'], ['30', '30'], ['45', '45'], ['60', '60']], RxGfx.fpsPref()]].map(g => '<label class="pfx-box">' + g[1] + '<select data-gfx="' + g[0] + '">' + g[2].map(o => '<option value="' + o[0] + '"' + (o[0] === g[3] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>').join('') + '</div>' : '')) +
+          (window.RxGfx ? '<h4>Grafik Game</h4><div data-rx-gfx></div>' : '')) +
         pane('activity', this.activityHtml()) +
         pane('achievements', this.achievementHtml()) +
       '</div>' +
@@ -4130,7 +4130,7 @@ RT.profile = {
     });
     $$('[data-pfgo]', page).forEach(b => b.onclick = () => { if (b.dataset.pfgo === 'shop') this.community('shop'); else RT.nav.go(b.dataset.pfgo); });
     $$('[data-pfact]', page).forEach(b => b.onclick = () => this.open(b.dataset.pfact));
-    $$('[data-gfx]', page).forEach(s => s.onchange = () => (s.dataset.gfx === 'q' ? RxGfx.setQuality : RxGfx.setFps)(s.value));
+    $$('[data-rx-gfx]', page).forEach(el => RxGfx.mount(el));
     const ed = $('#pf-edit', page); if (ed) ed.onclick = () => this.editModal();
     $$('[data-pftab]', page).forEach(b => b.onclick = () => {
       this.tab = b.dataset.pftab;
