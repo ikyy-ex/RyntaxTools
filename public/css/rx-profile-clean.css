@@ -1,0 +1,36 @@
+/* Profil: tampilan bersih (charcoal, aksen ungu-biru). Hanya gaya. */
+html:root body #profile-page{--c:#17171c;--l:rgba(255,255,255,.08);--m:#a3a3b2;--a:#8b7cf6;--r:14px;--g:10px}
+html:root body #profile-page .pfx{background:#0f0f13!important;border:1px solid var(--l)!important;box-shadow:none!important;padding:0 14px 14px!important}
+html:root body #profile-page .pfx-banner{height:clamp(130px,34vw,200px)}
+html:root body #profile-page .pfx-user{color:var(--m);font-size:.9rem}
+html:root body #profile-page .pfx-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g);margin:0 0 var(--g)}
+html:root body #profile-page .pfx-edit{width:100%;height:46px;margin:0;padding:0 12px;border-radius:var(--r);font-size:.88rem;background:linear-gradient(135deg,#5b47c9,#3b5bc4)!important;border:1px solid transparent!important;box-shadow:none!important;color:#fff!important}
+html:root body #profile-page .pfx-edit.ghost{background:var(--c)!important;border-color:var(--l)!important}
+html:root body #profile-page .pfx-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html:root body #profile-page .pfx-stat{flex-direction:column;justify-content:center;gap:6px;min-height:92px;padding:10px 4px;text-align:center;background:var(--c)!important;border:1px solid var(--l)!important;border-radius:var(--r);box-shadow:none!important}
+html:root body #profile-page .pfx-stat :is(.pfx-ic,.pfx-coin){width:26px;height:26px;margin:0;font-size:1.25rem;line-height:26px}
+html:root body #profile-page .pfx-coin{border-width:2px;font-size:.85rem}
+html:root body #profile-page .pfx-ic.fire{color:#f97350}
+html:root body #profile-page .pfx-stat-tx{flex:none;width:100%}
+html:root body #profile-page .pfx-stat-tx b{font-size:1rem}
+html:root body #profile-page .pfx-stat-tx small{font-size:.72rem;color:var(--m)}
+html:root body #profile-page .pfx-go{display:none}
+html:root body #profile-page .pfx-tabs{margin-top:14px;border-bottom:1px solid var(--l)}
+html:root body #profile-page .pfx-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:44px;padding:0 2px;font-size:.8rem;color:var(--m);box-shadow:none!important}
+html:root body #profile-page .pfx-tabs button[aria-selected="true"]{color:#fff;border-bottom-color:var(--a)}
+html:root body #profile-page .pfx-pane h4{margin:14px 0 6px;font-size:.82rem;font-weight:700;letter-spacing:0;text-transform:none;color:var(--m)}
+html:root body #profile-page :is(.pfx-about,.pfx-box){box-sizing:border-box;padding:12px 14px;border-radius:var(--r);background:var(--c);border:1px solid var(--l);box-shadow:none;font-size:.86rem;line-height:1.5;color:#ececf2}
+html:root body #profile-page textarea.pfx-box:focus{border-color:var(--a)}
+html:root body #profile-page .pfx-acts{gap:8px;margin-top:14px}
+html:root body #profile-page .pfx-act{justify-content:center;gap:8px;min-height:72px;padding:10px 2px;border-radius:var(--r);background:var(--c);border:1px solid var(--l);box-shadow:none}
+html:root body #profile-page .pfx-act i{font-size:1.2rem;color:var(--a)}
+html:root body #profile-page .pfx-act span{font-size:.72rem}
+html:root body #profile-page .rt-grid{display:grid;grid-template-columns:1fr;gap:var(--g);margin-top:var(--g)!important}
+html:root body #profile-page .rt-menu-item-x{min-height:68px;box-sizing:border-box;padding:12px 14px!important;border-radius:var(--r)!important;background:var(--c)!important;border:1px solid var(--l)!important;box-shadow:none!important}
+html:root body #profile-page .rt-menu-item-x .rt-tile-icon{display:grid;place-items:center;border-radius:12px;background:#22222a!important;box-shadow:none!important;color:var(--a)!important;font-size:1.1rem}
+html:root body #profile-page .rt-menu-item-x h4{font-size:.9rem}
+html:root body #profile-page .rt-menu-item-x p{font-size:.76rem;color:var(--m)}
+html:root body #profile-page button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media (max-width:1023.98px){html:root:not(.rx-shell) body:has(#rx-mini.on) #profile-page{padding-bottom:72px}}
+html:root body #profile-page .pfx-gfx{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html:root body #profile-page .pfx-gfx select{display:block;width:100%;margin-top:6px;height:36px;border-radius:10px;background:#22222a;color:#fff;border:1px solid var(--l)}

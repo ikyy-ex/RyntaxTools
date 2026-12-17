@@ -1,0 +1,7 @@
+/* Worm Zone: HUD bersih biru gelap, tanpa blur/bayangan berat. Posisi & ukuran kontrol tetap. */
+html:root body :is(.wa-lb,.wa-kf>*,.wa-mini,.wa-pause,.wa-pu>*){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important}
+html:root body :is(.wa-lb,.wa-pause){background:rgba(8,20,38,.84)!important;border:1px solid rgba(96,165,250,.22)!important}
+html:root body .wa-lb{border-radius:12px!important;font-variant-numeric:tabular-nums}
+html:root body .wa-mini{border-radius:50%;border:1px solid rgba(96,165,250,.35)!important}
+html:root body :is(.wa-boost,.wa-joy,.wa-pause){touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html:root body .wa-btn{border-radius:12px!important;box-shadow:none!important}
