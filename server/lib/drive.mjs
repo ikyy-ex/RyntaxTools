@@ -61,13 +61,24 @@ function audioMime(f) {
   if (/x-m4a|mp4a/.test(mt)) return 'audio/mp4';
   return /^audio\//.test(mt) ? mt : (byExt || 'audio/mpeg');
 }
+/* Genre & suasana lagu Drive (dipakai Smart Autoplay). Urutan sumber: deskripsi file di Drive ("genre: pop; mood: santai"),
+   penanda di nama file ("Artis - Judul [pop, santai].mp3"), lalu tag genre ID3 di dalam file. */
+const GENRES = [['lo-fi', /lo-?fi/], ['hip-hop', /hip-?\s?hop|\brap\b/], ['r&b', /r&b|\brnb\b|soul/], ['electronic', /electro|\bedm\b|techno|trance|house|dubstep|dance/], ['acoustic', /acoustic|akustik/], ['classical', /classic|klasik/], ['ambient', /ambient/], ['jazz', /jazz/], ['metal', /metal/], ['rock', /rock|punk/], ['folk', /folk/], ['reggae', /reggae/], ['pop', /pop/]];
+const genreKey = s => { s = String(s || '').toLowerCase(); const g = GENRES.find(x => x[1].test(s)); return g ? g[0] : ''; };
+const MOOD = /\b(sedih|galau|mellow|santai|chill|tenang|semangat|upbeat|ceria|happy|romantis|koplo|dangdut)\b/g;
 function toTrack(f) {
-  const base = String(f.name || '').replace(EXT, '').replace(/_/g, ' ').trim();
+  let base = String(f.name || '').replace(EXT, '').replace(/_/g, ' ').trim();
+  let tags = '';
+  base = base.replace(/\s*\[([^\]]*)\]\s*$/, (all, x) => { if (!genreKey(x) && !new RegExp(MOOD.source, 'i').test(x)) return all; tags = x; return ''; }).trim();
+  const desc = String(f.description || '').slice(0, 300);
+  const gd = /genre\s*[:=]\s*([^;,\n]+)/i.exec(desc);
+  const genre = genreKey(gd ? gd[1] : '') || genreKey(tags);
+  const mood = [...new Set((desc + ' ' + tags).toLowerCase().match(MOOD) || [])].join(' ');
   const i = base.indexOf(' - ');
   const artist = i > 0 ? base.slice(0, i).trim() : 'Koleksi Ryntax';
   const title = (i > 0 ? base.slice(i + 3) : base).trim() || 'Tanpa judul';
   meta.set(f.id, { mime: audioMime(f), size: +f.size || 0, mt: f.modifiedTime || '' });
-  return { id: 'dr:' + f.id, src: 'drive', title: title.slice(0, 140), artist: artist.slice(0, 100), album: 'Koleksi Ryntax', genre: '', duration: 0,
+  return { id: 'dr:' + f.id, src: 'drive', title: title.slice(0, 140), artist: artist.slice(0, 100), album: 'Koleksi Ryntax', genre, mood, duration: 0,
     cover: '', coverLg: '', dl: true, link: '', license: 'Koleksi Ryntax', availability: 'full' };
 }
 
@@ -87,8 +98,8 @@ async function loadList() {
   const a = await auth(), files = []; let page = '';
   do {
     const qs = new URLSearchParams({
-      q: `'${folderId()}' in parents and trashed=false and (mimeType contains 'audio/' or name contains '.mp3' or name contains '.m4a' or name contains '.flac' or name contains '.ogg' or name contains '.wav' or name contains '.aac' or name contains '.opus' or mimeType contains 'image/')`,
-      fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime)', pageSize: '1000', orderBy: 'modifiedTime desc',
+      q: `'${folderId()}' in parents and trashed=false`,
+      fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime,description)', pageSize: '1000', orderBy: 'modifiedTime desc',
       supportsAllDrives: 'true', includeItemsFromAllDrives: 'true', ...(a.key ? { key: a.key } : {}), ...(page ? { pageToken: page } : {})
     });
     const r = await fetch(`${API}/files?${qs}`, { headers: a.headers, signal: AbortSignal.timeout(15000) });
@@ -96,7 +107,7 @@ async function loadList() {
     if (!r.ok) { if (r.status === 401) dropToken(); throw new Error('Drive list gagal (HTTP ' + r.status + ')'); }
     files.push(...(d.files || [])); page = d.nextPageToken || '';
   } while (page && files.length < 3000);
-  const isAudio = f => EXT.test(f.name || '') || /^audio\//.test(f.mimeType);
+  const isAudio = f => !/^application\/vnd\.google-apps/.test(f.mimeType || '') && (EXT.test(f.name || '') || /^audio\//.test(f.mimeType));
   covers.clear();
   for (const f of files) if (/^image\//.test(f.mimeType || '')) covers.set(baseName(f.name), { id: f.id, mime: f.mimeType });
   const v = files.filter(isAudio).map(f => {
@@ -107,7 +118,20 @@ async function loadList() {
 }
 // Pemanasan: siapkan token Google + daftar lagu sebelum lagu pertama diminta (dipanggil dari ?ping=1).
 export async function driveWarm() { if (!driveReady()) return false; await Promise.all([driveTracks(), creds() ? token() : null]); return true; }
+/* Instance baru (cold start): periksa SATU file saja agar audio langsung mengalir; daftar lengkap dimuat menyusul. */
+async function findOne(id) {
+  const a = await auth();
+  const qs = new URLSearchParams({ fields: 'id,name,mimeType,size,modifiedTime,description,parents,trashed', supportsAllDrives: 'true', ...(a.key ? { key: a.key } : {}) });
+  const r = await fetch(`${API}/files/${encodeURIComponent(id)}?${qs}`, { headers: a.headers, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) return null;
+  const f = await r.json();
+  if (f.trashed || !(f.parents || []).includes(folderId()) || !(EXT.test(f.name || '') || /^audio\//.test(f.mimeType || ''))) return null;
+  return toTrack(f);
+}
 async function findTrack(id) {
+  if (!cache && driveReady()) {
+    try { const one = await findOne(id); if (one) { refresh().catch(() => { }); return one; } } catch { /* pakai jalur daftar */ }
+  }
   const list = await driveTracks(); if (list === null) throw new Error('Google Drive belum dikonfigurasi');
   const key = 'dr:' + id; let hit = cache.byId.get(key);
   if (!hit && Date.now() - forcedAt > 30e3) { forcedAt = Date.now(); await driveTracks(true); hit = cache.byId.get(key); } // lagu baru diunggah; maks. 1 muat ulang / 30 dtk
@@ -124,6 +148,39 @@ export async function driveSearch(p, origin = '') {
   return all.filter(hit).slice(0, 30).map(withCover);
 }
 
+/* Tag TCON (genre) dibaca dari 16 KB pertama file. Hasil diingat; dibatasi waktu agar respons tidak lambat. */
+const tagGenre = new Map(); // "id|modifiedTime" -> genre ('' = tidak ada tag)
+function id3Text(buf, want) {
+  if (!buf || buf.length < 10 || buf.toString('latin1', 0, 3) !== 'ID3') return '';
+  const ver = buf[3], end = Math.min(10 + syncsafe(buf, 6), buf.length); if (ver < 3) return '';
+  let pos = 10;
+  while (pos + 10 <= end) {
+    const id = buf.toString('latin1', pos, pos + 4); if (!/^[A-Z0-9]{4}$/.test(id)) break;
+    const size = ver === 4 ? syncsafe(buf, pos + 4) : be32(buf, pos + 4), stop = pos + 10 + size; if (size <= 0 || stop > end) break;
+    if (id === want) {
+      const enc = buf[pos + 10], body = buf.subarray(pos + 11, stop);
+      const t = enc === 1 || enc === 2 ? new TextDecoder(enc === 2 || body[0] === 0xFE ? 'utf-16be' : 'utf-16le').decode(body) : body.toString(enc === 3 ? 'utf8' : 'latin1');
+      return t.replace(/\0+/g, ' ').trim();
+    }
+    pos = stop;
+  }
+  return '';
+}
+async function fillGenres(tracks, budget = 1500) {
+  const until = Date.now() + budget, keyOf = t => t.id + '|' + ((meta.get(t.id.slice(3)) || {}).mt || '');
+  const todo = tracks.filter(t => !t.genre && !tagGenre.has(keyOf(t)) && /^audio\/mpeg/.test((meta.get(t.id.slice(3)) || {}).mime || ''));
+  let i = 0;
+  const work = async () => {
+    while (i < todo.length && Date.now() < until) {
+      const t = todo[i++];
+      try { const b = await fetchHead(t.id.slice(3), 16384, Math.max(300, until - Date.now())); if (b) tagGenre.set(keyOf(t), genreKey(id3Text(b, 'TCON'))); } catch { /* dicoba lagi lain waktu */ }
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, work));
+  if (tagGenre.size > 4000) tagGenre.clear();
+  return tracks.map(t => t.genre ? t : { ...t, genre: tagGenre.get(keyOf(t)) || '' });
+}
+
 // Lagu ACAK dari SELURUH isi folder Drive (bukan hasil pencarian). exclude = id 'dr:...' yang baru diputar supaya tidak berulang.
 // Bila sisa lagu (setelah exclude) kurang dari n, kekurangannya diisi dari lagu yang dikecualikan agar koleksi kecil tetap bisa diputar terus.
 const shufArr = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -135,7 +192,7 @@ export async function driveRandom(n = 40, exclude = [], origin = '') {
   const pick = fresh.slice(0, n);
   if (pick.length < n) pick.push(...shufArr(all.filter(t => ex.has(t.id))).slice(0, n - pick.length));
   const withCover = t => { if (!/^https:\/\//.test(origin)) return t; const u = `${origin}/api/ryntax-music?cover=${t.id}`; return { ...t, cover: u, coverLg: u }; };
-  return { total: all.length, tracks: pick.map(withCover) };
+  return { total: all.length, tracks: (await fillGenres(pick)).map(withCover) };
 }
 
 // Sampul lagu: gambar asli dari folder (nama sama dengan lagu, atau cover.jpg untuk semua), kalau tidak ada dibuat otomatis (SVG).
@@ -201,9 +258,9 @@ function m4aPicture(buf) {
   const size = be32(buf, d); if (d + size > buf.length) return null;
   return pic(buf.subarray(d + 16, d + size));
 }
-async function fetchHead(id, n) {
+async function fetchHead(id, n, ms = 20000) {
   const a = await auth();
-  const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true${a.key ? '&key=' + encodeURIComponent(a.key) : ''}`, { headers: { ...a.headers, Range: `bytes=0-${n - 1}` }, signal: AbortSignal.timeout(20000) });
+  const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true${a.key ? '&key=' + encodeURIComponent(a.key) : ''}`, { headers: { ...a.headers, Range: `bytes=0-${n - 1}` }, signal: AbortSignal.timeout(ms) });
   if (!r.ok && r.status !== 206) return null;
   const chunks = []; let got = 0; const rd = r.body.getReader();
   while (got < n) { const { done, value } = await rd.read(); if (done) break; chunks.push(Buffer.from(value)); got += value.length; }
@@ -270,7 +327,7 @@ async function driveMedia(id, range, tries = 3, headMs = 12000) {
 }
 export async function driveStream(id, req) {
   const hit = await findTrack(id); if (!hit) return null;
-  const m = meta.get(id) || { mime: 'audio/mpeg' }, total = +m.size || 0, mt = m.mt ? Date.parse(m.mt) || 0 : 0;
+  let m = meta.get(id) || { mime: 'audio/mpeg' }, total = +m.size || 0; const mt = m.mt ? Date.parse(m.mt) || 0 : 0;
   const etag = `"rx-${id}-${total}-${mt}"`, lastMod = mt ? new Date(mt).toUTCString() : '';
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges, ETag' };
   const base = { 'Content-Type': m.mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400', ETag: etag, ...(lastMod ? { 'Last-Modified': lastMod } : {}), ...cors };
@@ -280,16 +337,21 @@ export async function driveStream(id, req) {
   if (req.method === 'HEAD') return ok(new Response(null, { status: 200, headers: { ...base, ...(total ? { 'Content-Length': String(total) } : {}) } }));
   if (!range && req.headers.get('if-none-match') === etag) return ok(new Response(null, { status: 304, headers: base }));
   const rm = range && /^bytes=(\d*)-(\d*)$/.exec(range);
+  /* posisi di luar ukuran yang diingat: file mungkin baru diganti, muat ulang daftar sekali */
+  if (rm && total > 0 && rm[1] !== '' && +rm[1] >= total && Date.now() - forcedAt > 30e3) { forcedAt = Date.now(); await driveTracks(true); total = +(meta.get(id) || {}).size || total; }
   if (rm && total > 0 && (rm[1] !== '' || rm[2] !== '')) {
     let s0, e0;
     if (rm[1] === '') { s0 = Math.max(0, total - +rm[2]); e0 = total - 1; }        // akhiran: bytes=-N (pemutar mencari penanda di ujung file)
     else { s0 = +rm[1]; e0 = rm[2] !== '' ? Math.min(+rm[2], total - 1) : total - 1; }
     if (s0 >= total || e0 < s0) return ok(new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + total, ...cors } }));
     e0 = Math.min(e0, s0 + (s0 === 0 ? FIRST : CHUNK) - 1);
-    if (total - 1 - e0 < CHUNK / 4) e0 = total - 1; // sisa kecil digabung, tidak perlu permintaan ekor terpisah
+    if (rm[2] === '' && total - 1 - e0 < CHUNK / 4) e0 = total - 1; // sisa kecil digabung, tidak perlu permintaan ekor terpisah
     const r = await driveMedia(id, `bytes=${s0}-${e0}`);
     const out = { ...base };
-    if (r.status === 206) { out['Content-Range'] = `bytes ${s0}-${e0}/${total}`; out['Content-Length'] = String(e0 - s0 + 1); return ok(new Response(r.body, { status: 206, headers: out })); }
+    if (r.status === 206) {
+      const real = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(r.headers.get('content-range') || '');
+      out['Content-Range'] = real ? real[0] : `bytes ${s0}-${e0}/${total}`;
+      out['Content-Length'] = String(real ? +real[2] - +real[1] + 1 : e0 - s0 + 1); return ok(new Response(r.body, { status: 206, headers: out })); }
     if (r.headers.get('content-length')) out['Content-Length'] = r.headers.get('content-length'); // Drive mengabaikan Range: kirim utuh
     return ok(new Response(r.body, { status: 200, headers: out }));
   }
