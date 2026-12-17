@@ -760,7 +760,7 @@ registerGame({
     let camMode = 'top', soundOn = true, drag = null, toastTimer = 0, lastTurnShown = -1;
     let peer = null, conn = null, isHost = false, roomCode = '', joinTimer = 0, lastAimSend = 0, aimSendTimer = 0;
     const prevX = new Float64Array(16), prevY = new Float64Array(16), rendX = new Float64Array(16), rendZ = new Float64Array(16);
-    let falls = [], pocketIdx = 0, frameAvg = 1 / 60, frameCount = 0, pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    let falls = [], pocketIdx = 0, frameAvg = 1 / 60, frameCount = 0, pixelRatio = (window.RxGfx ? RxGfx.dpr : m => Math.min(window.devicePixelRatio || 1, m))(2);
 
     const threeReady = loadThree().then(m => { T = m; return m; }).catch(e => { E.status.textContent = 'Gagal memuat mesin 3D. Pastikan ada koneksi internet.'; throw e; });
     threeReady.catch(() => {});

@@ -4105,14 +4105,16 @@ RT.profile = {
           card('shop', '<span class="pfx-coin">$</span>', '<span data-rt-coins>' + RT.xp.data.coins + '</span>', 'Koin') +
           card('favorites', '<i class="fas fa-star pfx-ic violet"></i>', favT + favG, 'Favorit') +
           card('history', '<i class="far fa-clock pfx-ic blue"></i>', histT + histG, 'Riwayat') +
+          card('home', '<i class="fas fa-fire pfx-ic fire"></i>', sDays, 'STREAK') +
         '</div>' +
-        '<div class="pfx-tabs" role="tablist">' + tabBtn('main', 'Main') + tabBtn('activity', 'Activity') + tabBtn('achievements', 'Achievements') + '</div>' +
+        '<div class="pfx-tabs" role="tablist">' + tabBtn('main', '<i class="fas fa-house"></i> Main') + tabBtn('activity', '<i class="fas fa-chart-column"></i> Activity') + tabBtn('achievements', '<i class="fas fa-trophy"></i> Achievements') + '</div>' +
         pane('main',
           '<h4>About Me</h4><div class="pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">Belum ada bio.</span>') + '</div>' +
           '<h4>Private Note</h4><textarea class="pfx-box" id="pf-note" rows="2" maxlength="500" placeholder="Hanya kamu, tersimpan di perangkat ini"></textarea>' +
           '<div class="pfx-acts">' +
             act('badge', 'fa-award', 'Badge') + act('koleksi', 'fa-gift', 'Koleksi') + act('statistik', 'fa-chart-column', 'Statistik') + act('sosial', 'fa-link', 'Sosial') +
-          '</div>') +
+          '</div>' +
+          (window.RxGfx ? '<h4>Grafik Game</h4><div class="pfx-gfx">' + [['q', 'Kualitas', [['auto', 'Otomatis'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], RxGfx.quality()], ['fps', 'FPS Worm Zone', [['auto', 'Adaptif'], ['30', '30'], ['45', '45'], ['60', '60']], RxGfx.fpsPref()]].map(g => '<label class="pfx-box">' + g[1] + '<select data-gfx="' + g[0] + '">' + g[2].map(o => '<option value="' + o[0] + '"' + (o[0] === g[3] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>').join('') + '</div>' : '')) +
         pane('activity', this.activityHtml()) +
         pane('achievements', this.achievementHtml()) +
       '</div>' +
@@ -4128,6 +4130,7 @@ RT.profile = {
     });
     $$('[data-pfgo]', page).forEach(b => b.onclick = () => { if (b.dataset.pfgo === 'shop') this.community('shop'); else RT.nav.go(b.dataset.pfgo); });
     $$('[data-pfact]', page).forEach(b => b.onclick = () => this.open(b.dataset.pfact));
+    $$('[data-gfx]', page).forEach(s => s.onchange = () => (s.dataset.gfx === 'q' ? RxGfx.setQuality : RxGfx.setFps)(s.value));
     const ed = $('#pf-edit', page); if (ed) ed.onclick = () => this.editModal();
     $$('[data-pftab]', page).forEach(b => b.onclick = () => {
       this.tab = b.dataset.pftab;

@@ -422,7 +422,7 @@
     const lowEnd = !!((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
     const autoStart = lowEnd ? 1 : 0;                 /* perangkat kelas bawah: mulai di resolusi 1.5x, bukan 2x */
     let qLevel = H.quality === 'hd' ? 0 : H.quality === 'save' ? 2 : autoStart, qAuto = H.quality === 'auto' || !H.quality;
-    let frameEma = 16, slowCount = 0, fastCount = 0, qFast = 0, qBlock = 0, qUpAt = 0, lastRaf = 0, rafEma = 16.7;
+    let frameEma = 16, autoCap = 0, lowCount = 0, slowCount = 0, fastCount = 0, qFast = 0, qBlock = 0, qUpAt = 0, lastRaf = 0, rafEma = 16.7;
 
     /* ---------- state ---------- */
     const G = {
@@ -485,7 +485,7 @@
 
     /* ---------- ukuran kanvas & kualitas ---------- */
     /* HD = resolusi asli layar (maks 2x). Saat berat, turun bertahap 1.75 -> 1.4 -> 1.15 (tetap tajam). */
-    function dprFor() { const d = window.devicePixelRatio || 1; return qLevel === 0 ? Math.min(d, 2) : qLevel === 1 ? Math.min(d, 1.5) : Math.min(d, 1.25); }
+    function dprFor() { const d = window.devicePixelRatio || 1; const m = qLevel === 0 ? Math.min(d, 2) : qLevel === 1 ? Math.min(d, 1.5) : Math.min(d, 1.25); return window.RxGfx ? Math.min(m, RxGfx.dpr(2)) : m; }
     function resize() {
       /* ukuran dari viewport nyata (bukan rect saat transisi rotasi) agar tidak terpotong / ter-zoom */
       const vv = window.visualViewport, r = cv.getBoundingClientRect();
@@ -1285,8 +1285,8 @@
       if (Math.hypot(cx, cy) + Math.hypot(W / 2, Hh / 2) / z + 80 > R - 320) {
         const bp = 0.5 + 0.5 * Math.sin(t * 2.4);
         ctx.fillStyle = '#02060c'; ctx.beginPath(); ctx.rect(vx0 - 10, vy0 - 10, vx1 - vx0 + 20, vy1 - vy0 + 20); ctx.arc(0, 0, R, 0, TAU, true); ctx.fill('evenodd');
-        ctx.strokeStyle = 'rgba(255,40,70,.022)'; ctx.lineWidth = 520; ctx.beginPath(); ctx.arc(0, 0, R - 260, 0, TAU); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,40,70,' + (0.03 + 0.02 * bp).toFixed(3) + ')'; ctx.lineWidth = 260; ctx.beginPath(); ctx.arc(0, 0, R - 130, 0, TAU); ctx.stroke();     /* pendar bahaya di sisi dalam */
+        if (qLevel === 0) { ctx.strokeStyle = 'rgba(255,40,70,.022)'; ctx.lineWidth = 520; ctx.beginPath(); ctx.arc(0, 0, R - 260, 0, TAU); ctx.stroke(); }
+        if (qLevel === 0) { ctx.strokeStyle = 'rgba(255,40,70,' + (0.03 + 0.02 * bp).toFixed(3) + ')'; ctx.lineWidth = 260; ctx.beginPath(); ctx.arc(0, 0, R - 130, 0, TAU); ctx.stroke();     /* pendar bahaya di sisi dalam */ }
         ctx.strokeStyle = 'rgba(255,50,80,' + (0.09 + 0.04 * bp).toFixed(3) + ')'; ctx.lineWidth = 90; ctx.beginPath(); ctx.arc(0, 0, R - 45, 0, TAU); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,50,80,.12)'; ctx.lineWidth = 70; ctx.beginPath(); ctx.arc(0, 0, R + 35, 0, TAU); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,80,100,.9)'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(0, 0, R + 7, 0, TAU); ctx.stroke();
@@ -1364,7 +1364,7 @@
       ctx.globalAlpha = 1;
       /* lapisan layar: nama, penanda, teks melayang */
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (qLevel < 2) {                                      /* debu cahaya melayang (parallax di depan lantai) */
+      if (qLevel === 0) {                                    /* debu cahaya melayang (parallax di depan lantai) */
         const ds = dustSprite(), pw = W + 120, ph = Hh + 120; ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < DUST.length; i++) {
           const d = DUST[i], px = (((d.u * pw - cx * z * d.k + t * d.vx) % pw) + pw) % pw - 60, py = (((d.v * ph - cy * z * d.k + t * d.vy) % ph) + ph) % ph - 60, sz = d.s * (0.85 + 0.15 * Math.sin(t * 1.7 + i));
@@ -1647,9 +1647,13 @@
       const rd = t - lastRaf; lastRaf = t; if (rd > 0 && rd < 100) rafEma = rafEma * 0.9 + rd * 0.1;
       /* layar 120/144Hz: batasi ~60-72 fps (hemat baterai & suhu); gerak game memakai dt sehingga kecepatannya tetap sama */
       if (rafEma < 9.6 && t - lastT < 16.67 - rafEma * 0.5) return;
+      const cap = (window.RxGfx && RxGfx.fps()) || autoCap;
+      if (cap && t - lastT < 1000 / cap - Math.min(rafEma, 16.7) * 0.5) return;
       let raw = (t - lastT) / 1000; lastT = t; if (raw > 0.5 || raw <= 0) raw = 0.016;
       const dt = Math.min(raw, 0.05);
-      frameEma = frameEma * 0.96 + raw * 1000 * 0.04;
+      frameEma = frameEma * 0.96 + (raw * 1000 - (cap ? Math.max(0, 1000 / cap - 16.7) : 0)) * 0.04;
+      /* FPS adaptif: sudah kualitas terendah tapi masih berat = kunci 30 fps agar stabil */
+      if (qAuto && G.running && !G.paused && qLevel === 2 && frameEma > 30 && !(window.RxGfx && RxGfx.fps())) { if (++lowCount > 90) autoCap = 30; } else lowCount = 0;
       if (qAuto && G.running && !G.paused) {
         if (frameEma > 27) { slowCount++; qFast = 0; } else { slowCount = Math.max(0, slowCount - 1); qFast = frameEma < 18.5 ? qFast + 1 : 0; }
         if (slowCount > 90 && qLevel < 2) { qLevel++; slowCount = 0; frameEma = 16; qFast = 0; qBlock++; qUpAt = t; resize(); ui.quality && ui.quality(qLevel); }
@@ -1681,7 +1685,7 @@
       G: G, ctl: ctl, resize: resize, respawn: respawn, pause: pause, onVisibility: onVisibility,
       startOffline: startOffline, startOnline: startOnline,
       setSound(v) { sndOn = !!v; if (v) audio(); },
-      setQuality(q) { qAuto = q === 'auto'; qLevel = q === 'save' ? 2 : q === 'auto' ? autoStart : 0; qBlock = 0; qFast = 0; slowCount = 0; resize(); },
+      setQuality(q) { const gq = window.RxGfx ? RxGfx.quality() : 'auto'; if (gq !== 'auto') q = { low: 'save', medium: 'medium', high: 'hd' }[gq]; qAuto = q === 'auto'; qLevel = q === 'save' ? 2 : q === 'medium' ? 1 : q === 'auto' ? autoStart : 0; qBlock = 0; qFast = 0; slowCount = 0; resize(); },
       audio: audio,
       async stop() { alive = false; cancelAnimationFrame(raf); try { unAch(); Ach.flush(); } catch (e) { /* */ } try { if (G.me && G.me.alive && G.running) endLife(); } catch (e) { /* */ } G.running = false; await leaveChannels(); try { if (ownClient && client && client.realtime) client.realtime.disconnect(); } catch (e) { /* */ } client = null; try { actx && actx.close(); } catch (e) { /* */ } },
       info: () => ({ level: G.level, name: LV_NAME[G.level - 1], stats: G.stats }),
