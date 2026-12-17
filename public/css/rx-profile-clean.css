@@ -32,5 +32,3 @@ html:root body #profile-page .rt-menu-item-x h4{font-size:.9rem}
 html:root body #profile-page .rt-menu-item-x p{font-size:.76rem;color:var(--m)}
 html:root body #profile-page button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 @media (max-width:1023.98px){html:root:not(.rx-shell) body:has(#rx-mini.on) #profile-page{padding-bottom:72px}}
-html:root body #profile-page .pfx-gfx{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-html:root body #profile-page .pfx-gfx select{display:block;width:100%;margin-top:6px;height:36px;border-radius:10px;background:#22222a;color:#fff;border:1px solid var(--l)}
