@@ -212,3 +212,14 @@ html:root body:has(#tool-detail-page.active .rm) .rx-moon{opacity:.16!important;
 html:root body .rm .rm-hero-cv{width:8rem!important;height:8rem!important}}
 @media (prefers-reduced-motion:reduce){html:root body .rm-v.rm-enter>*,html:root body .rm .rm-skel{animation:none!important}
 html:root body .rm *,html:root body .rm-mini *,html:root body .rm-sheet *{transition-duration:.01ms!important}}
+
+/* ===== Ryntax Smart Autoplay: tombol ON/OFF (Sedang Diputar) ===== */
+html:root body .rm-np .rm-smart{display:flex;justify-content:center;margin:.2rem 0 .1rem}
+html:root body .rm-np .rm-smart-b{display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .5rem .4rem .85rem;border-radius:999px;border:1px solid var(--mp-bd);background:transparent;color:var(--mp-mu);font:inherit;font-size:.78rem;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,border-color .2s,transform .15s}
+html:root body .rm-np .rm-smart-b:active{transform:scale(.96)}
+html:root body .rm-np .rm-smart-b .rm-smart-s{padding:.2rem .5rem;border-radius:999px;font-size:.64rem;letter-spacing:.05em;background:var(--mp-s2);color:var(--mp-mu);transition:background .2s,color .2s}
+html:root body .rm-np .rm-smart-b.rm-on{background:var(--mp-s3);color:#fff;border-color:transparent}
+html:root body .rm-np .rm-smart-b.rm-on .rm-smart-s{background:rgba(255,255,255,.92);color:#0b0b0c}
+html:root body .rm-np.is-playing .rm-smart-b.rm-on svg{animation:rmSmartSpark 2.4s ease-in-out infinite}
+@keyframes rmSmartSpark{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.88)}}
+@media (prefers-reduced-motion:reduce){html:root body .rm-np.is-playing .rm-smart-b.rm-on svg{animation:none}}
