@@ -258,46 +258,83 @@ function m4aPicture(buf) {
   const size = be32(buf, d); if (d + size > buf.length) return null;
   return pic(buf.subarray(d + 16, d + size));
 }
-async function fetchHead(id, n, ms = 20000) {
-  const a = await auth();
-  const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true${a.key ? '&key=' + encodeURIComponent(a.key) : ''}`, { headers: { ...a.headers, Range: `bytes=0-${n - 1}` }, signal: AbortSignal.timeout(ms) });
-  if (!r.ok && r.status !== 206) return null;
-  const chunks = []; let got = 0; const rd = r.body.getReader();
-  while (got < n) { const { done, value } = await rd.read(); if (done) break; chunks.push(Buffer.from(value)); got += value.length; }
-  try { await rd.cancel(); } catch { /* sudah selesai */ }
-  return Buffer.concat(chunks).subarray(0, n);
+/* Baca n byte dari posisi `from`. Diulang sekali untuk 401/403/408/429/5xx; galat dilempar (BUKAN dianggap "file tanpa sampul"). */
+async function fetchHead(id, n, ms = 20000, from = 0) {
+  let last = '';
+  for (let k = 0; k < 2; k++) {
+    const a = await auth();
+    const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true${a.key ? '&key=' + encodeURIComponent(a.key) : ''}`, { headers: { ...a.headers, Range: `bytes=${from}-${from + n - 1}` }, signal: AbortSignal.timeout(ms) });
+    if (r.status === 416) { try { await r.body.cancel(); } catch { /* sudah ditutup */ } return Buffer.alloc(0); }
+    if (r.ok || r.status === 206) {
+      const chunks = []; let got = 0; const rd = r.body.getReader();
+      while (got < n) { const { done, value } = await rd.read(); if (done) break; chunks.push(Buffer.from(value)); got += value.length; }
+      try { await rd.cancel(); } catch { /* sudah selesai */ }
+      return Buffer.concat(chunks).subarray(0, n);
+    }
+    last = 'HTTP ' + r.status; try { await r.body.cancel(); } catch { /* sudah ditutup */ }
+    if (r.status === 401) dropToken();
+    if (k === 0 && [401, 403, 408, 429, 500, 502, 503, 504].includes(r.status)) { await sleep(250 + Math.random() * 250); continue; }
+    break;
+  }
+  throw new Error('Drive menolak (' + last + ')');
 }
-const emb = new Map(); // fileId -> { at, v }
+const emb = new Map(); // fileId -> { at, ttl, v, tr }  (tr = gagal sementara)
+const embJobs = new Map(); let embBusy = 0; const embWait = [];
+const embSlot = () => embBusy < 4 ? (embBusy++, Promise.resolve()) : new Promise(r => embWait.push(r)); // maks. 4 pembacaan sampul serentak (daftar 30 lagu tidak menghantam kuota Drive)
+const embFree = () => { const n = embWait.shift(); if (n) n(); else embBusy--; };
+async function readCover(id) {
+  let b = await fetchHead(id, 262144);
+  if (!b || b.length < 12) return null;
+  if (b.toString('latin1', 0, 3) === 'ID3') {
+    const need = Math.min(10 + syncsafe(b, 6), 4194304);
+    if (need > b.length) b = await fetchHead(id, need);
+    return id3Picture(b);
+  }
+  if (b.toString('latin1', 0, 4) === 'fLaC') { b = await fetchHead(id, 2097152); return flacPicture(b); }
+  if (b.toString('latin1', 4, 8) === 'ftyp') {
+    let p = m4aPicture(b); if (p) return p;
+    b = await fetchHead(id, 1572864); p = m4aPicture(b); if (p) return p;
+    const size = +(meta.get(id) || {}).size || 0; // m4a tanpa "faststart": metadata (moov) ada di ujung file
+    if (size > 2 * 1572864) { b = await fetchHead(id, 1572864, 20000, size - 1572864); return m4aPicture(b); }
+  }
+  return null;
+}
 async function embeddedCover(id) {
-  const hit = emb.get(id); if (hit && Date.now() - hit.at < 3600e3) return hit.v;
-  let v = null;
-  try {
-    let b = await fetchHead(id, 262144);
-    if (b && b.length >= 10 && b.toString('latin1', 0, 3) === 'ID3') {
-      const need = Math.min(10 + syncsafe(b, 6), 4194304);
-      if (need > b.length) b = await fetchHead(id, need);
-      v = b && id3Picture(b);
-    } else if (b && b.toString('latin1', 0, 4) === 'fLaC') { b = await fetchHead(id, 2097152); v = b && flacPicture(b); }
-    else if (b && b.length > 8 && b.toString('latin1', 4, 8) === 'ftyp') { b = await fetchHead(id, 1572864); v = b && m4aPicture(b); }
-  } catch { v = null; }
-  emb.set(id, { at: Date.now(), v: v || null }); if (emb.size > 120) emb.delete(emb.keys().next().value);
-  return v || null;
+  const hit = emb.get(id); if (hit && Date.now() - hit.at < hit.ttl) return hit;
+  if (embJobs.has(id)) return embJobs.get(id);
+  const job = (async () => {
+    await embSlot();
+    try {
+      const v = (await readCover(id)) || null;
+      const r = { at: Date.now(), ttl: 3600e3, v, tr: false }; emb.set(id, r); return r;
+    } catch (e) {
+      const r = { at: Date.now(), ttl: 3e3, v: null, tr: true }; emb.set(id, r); return r; // gagal sementara: coba lagi sebentar lagi, JANGAN diingat sejam
+    } finally { embFree(); embJobs.delete(id); if (emb.size > 400) emb.delete(emb.keys().next().value); }
+  })();
+  embJobs.set(id, job); return job;
 }
 
+const IMG_H = { 'Cache-Control': 'public, max-age=86400, s-maxage=86400', 'Access-Control-Allow-Origin': '*' };
+export const genCover = (title, artist, noCache = false) => new Response(svgCover(String(title || '').slice(0, 80) || 'Lagu', String(artist || '').slice(0, 60)), { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': noCache ? 'no-store' : 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
 export async function driveCover(id) {
   const list = await driveTracks(); if (list === null) return null;
-  const t = cache.byId.get('dr:' + id); if (!t) return null;
+  let t = cache.byId.get('dr:' + id);
+  if (!t && Date.now() - forcedAt > 30e3) { forcedAt = Date.now(); await driveTracks(true); t = cache.byId.get('dr:' + id); } // lagu baru diunggah
+  if (!t) return null;
+  let transient = false;
   const c = (meta.get(id) || {}).cover;
   if (c) {
     try {
       const a = await auth();
       const r = await fetch(`${API}/files/${encodeURIComponent(c.id)}?alt=media&supportsAllDrives=true${a.key ? '&key=' + encodeURIComponent(a.key) : ''}`, { headers: a.headers, signal: AbortSignal.timeout(15000) });
-      if (r.ok) return new Response(r.body, { headers: { 'Content-Type': c.mime || 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
-    } catch { /* jatuh ke sampul otomatis */ }
+      if (r.ok) return new Response(r.body, { headers: { 'Content-Type': c.mime || 'image/jpeg', ...IMG_H } });
+      transient = true; if (r.status === 401) dropToken(); try { await r.body.cancel(); } catch { /* sudah ditutup */ }
+    } catch { transient = true; /* jatuh ke sampul tertanam / otomatis */ }
   }
   const e = await embeddedCover(id); // sampul asli yang tertanam di file lagu
-  if (e) return new Response(e.buf, { headers: { 'Content-Type': e.mime, 'Cache-Control': 'public, max-age=86400, s-maxage=86400', 'Access-Control-Allow-Origin': '*' } });
-  return new Response(svgCover(t.title, t.artist), { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
+  if (e.v) return new Response(e.v.buf, { headers: { 'Content-Type': e.v.mime, ...IMG_H } });
+  transient = transient || e.tr;
+  return new Response(svgCover(t.title, t.artist), { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': transient ? 'no-store' : 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
 }
 
 // Teruskan audio dari Drive. Hanya file yang ada di folder yang boleh diputar.
