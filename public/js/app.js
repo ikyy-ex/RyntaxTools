@@ -5382,7 +5382,7 @@ const RM = (() => {
     Util.toast(m > 0 ? 'Timer tidur: lagu mati dalam ' + m + ' menit' : m < 0 ? 'Timer tidur: mati setelah lagu ini selesai' : 'Timer tidur dimatikan');
   }
   function sleepTick() {
-    if (SL.end && Date.now() >= SL.end) { SL.end = 0; wantPlay = false; audio.pause(); applyVol(); emit('sleep'); Util.toast('Timer tidur selesai: lagu dimatikan'); }
+    if (SL.end && Date.now() >= SL.end) { SL.end = 0; wantPlay = false; ownPauseAt = Date.now(); cancelReload(); audio.pause(); applyVol(); emit('sleep'); Util.toast('Timer tidur selesai: lagu dimatikan'); }
   }
   const fmtRem = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   setInterval(() => {
@@ -5394,25 +5394,56 @@ const RM = (() => {
   let seq = 0, urls = [], ui = 0, loadTimer = 0, lastSave = 0, objUrl = '';
   /* Pemulihan otomatis: bila aliran lagu putus/macet di tengah jalan, muat ulang sumber yang sama lalu lanjut dari detik terakhir (tanpa lompat ke awal) */
   let healN = 0, healAt = 0, stallT = 0, expDur = 0, cutN = 0;
-  function heal(why) {
-    if (!wantPlay || !audio.getAttribute('src') || audio.ended || healN >= 6) return false;
-    const pos = audio.currentTime || 0; if (pos < 1) return false;
-    if (navigator.onLine === false) { waitNet = seq; clearTimeout(stallT); S.resumeAt = pos; S.loading = true; S.err = ''; emit('state'); return true; } /* offline: tunggu koneksi kembali, lanjut dari detik yang sama */
-    healN++; healAt = pos; clearTimeout(stallT); S.resumeAt = pos; S.loading = true; S.err = ''; emit('state');
-    const my = seq; ui = Math.max(0, ui - 1);
-    setTimeout(() => { if (my === seq && wantPlay) tryNext(my); }, Math.min(2500, 250 * healN * healN));
+  /* ---------- Posisi tepercaya & status buffering (SATU sumber kebenaran untuk semua tampilan) ----------
+     goodPos = posisi terakhir yang benar-benar terdengar atau dituju seek; semua pemulihan melanjutkan dari sini
+             (bukan dari currentTime, yang menjadi 0 sesaat setelah sumber diganti).
+     isBuf   = pemutaran diminta jalan tetapi data belum cukup: jam di progress bar, notifikasi, Dynamic Island,
+             layar kunci dan Media Session WAJIB berhenti selama kondisi ini.
+     nowPos  = posisi yang ditampilkan: target seek saat sedang mencari, selain itu audio.currentTime. */
+  let goodPos = 0, seekT = -1, ownPauseAt = 0, gate = 0, bufSince = 0;
+  const hasSrc = () => !!audio.getAttribute('src');
+  const bufEnd = () => { try { const b = audio.buffered; return b.length ? b.end(b.length - 1) : 0; } catch (e) { return 0; } };
+  const isBuf = () => !!(wantPlay && hasSrc() && !audio.paused && !audio.ended && !S.err && (audio.seeking || audio.readyState < 3));
+  const nowPos = () => (audio.seeking && seekT >= 0) ? seekT : (audio.currentTime || 0);
+  const relGate = () => { gate = 0; try { audio.muted = !!S.muted; } catch (e) { /* abaikan */ } };
+  /* ---------- Satu-satunya jalur memuat ulang sumber yang SAMA ----------
+     Dulu error, macet, timeout muat, "ended" terpotong dan koneksi kembali masing-masing memuat ulang sendiri-sendiri,
+     sehingga dua pemuatan bisa saling menimpa (audio lompat maju-mundur / kembali ke awal). Sekarang hanya satu yang boleh menunggu giliran. */
+  let rl = { t: 0, seq: -1 };
+  function cancelReload() { clearTimeout(rl.t); rl.t = 0; }
+  function reloadSame(why, delay, pos) {
+    const my = seq; if (!wantPlay || !hasSrc()) return false;
+    if (rl.t && rl.seq === my) return true; /* sudah ada pemulihan terjadwal untuk lagu ini: jangan dobel */
+    S.resumeAt = Math.max(0, isFinite(pos) ? pos : (goodPos || 0)); goodPos = S.resumeAt;
+    S.loading = true; S.err = ''; emit('state');
+    rl = { seq: my, t: setTimeout(() => { rl.t = 0; if (my !== seq || !wantPlay) return; ui = Math.max(0, ui - 1); tryNext(my); }, Math.max(0, delay || 0)) };
     return true;
   }
-  const bufEnd = () => { try { const b = audio.buffered; return b.length ? b.end(b.length - 1) : 0; } catch (e) { return 0; } };
-  function armStall() {
-    clearTimeout(stallT); const before = bufEnd();
-    stallT = setTimeout(() => { if (!wantPlay || audio.paused || audio.readyState >= 3) return; if (bufEnd() > before + .5) armStall(); else heal('stall'); }, NET.slow() ? 12000 : 7000);
-  } /* jaringan lambat diberi waktu lebih lama sebelum sambungan diulang */
+  /* Pemulihan: aliran lagu putus/macet di tengah jalan -> muat ulang sumber yang sama lalu lanjut dari detik terakhir (tanpa lompat ke awal) */
+  function heal(why) {
+    if (!wantPlay || !hasSrc() || audio.ended || healN >= 8) return false;
+    const pos = goodPos; if (pos < 1) return false;
+    if (navigator.onLine === false) { waitNet = seq; cancelReload(); S.resumeAt = pos; S.loading = true; S.err = ''; emit('state'); return true; } /* offline: tunggu koneksi kembali, lanjut dari detik yang sama */
+    healN++; healAt = pos;
+    return reloadSame(why || 'heal', Math.min(3000, 250 * healN * healN), pos);
+  }
+  /* Pintu tunggal pemulihan: lanjut dari posisi terakhir -> ulangi alamat sama -> pindah sumber / lewati lagu */
+  function recover(why) { if (heal(why)) return; if (sameRetry()) return; tryNext(seq); }
+  /* Pengawas macet: berjalan terus selama pemutaran diminta. Posisi tidak maju DAN buffer tidak bertambah -> pulihkan.
+     (Menggantikan timer sekali-pakai yang bisa terlewat; jaringan lambat diberi waktu lebih lama sebelum sambungan diulang.) */
+  let wd = { pos: -1, at: 0, buf: 0 };
+  setInterval(() => {
+    if (!wantPlay || audio.paused || audio.ended || !hasSrc() || S.err || audio.readyState === 0 || rl.t) { wd.at = 0; return; }
+    const now = Date.now(), pos = audio.currentTime || 0, be = bufEnd();
+    if (audio.readyState >= 3 && !audio.seeking) { wd = { pos, at: 0, buf: be }; return; } /* sehat */
+    if (!wd.at || be > wd.buf + .5 || Math.abs(pos - wd.pos) > .5) { wd = { pos, at: now, buf: be }; return; } /* masih ada kemajuan data */
+    if (now - wd.at > (NET.slow() ? 14000 : 9000)) { wd.at = 0; recover('stall'); }
+  }, 1000);
   function freeObj() { if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) { /* abaikan */ } objUrl = ''; } }
   const subs = new Set(); function emit(kind) { subs.forEach(f => { try { f(kind); } catch (e) { console.error('[Ryntax Music]', e); } }); }
   const cur = () => S.queue[S.idx] || null;
   const isCurT = t => { const c = cur(); return !!(c && t && c.id === t.id); };
-  function saveState() { lastSave = Date.now(); store.set(K.state, { queue: S.queue.slice(0, 300).map(t => Object.assign(clean(t), { qid: t.qid, man: t.man ? 1 : 0 })), idx: S.idx, shuffle: S.shuffle, order: S.order, repeat: S.repeat, vol: S.vol, ctx: S.ctx, pos: audio.src ? audio.currentTime || 0 : S.resumeAt }); }
+  function saveState() { lastSave = Date.now(); store.set(K.state, { queue: S.queue.slice(0, 300).map(t => Object.assign(clean(t), { qid: t.qid, man: t.man ? 1 : 0 })), idx: S.idx, shuffle: S.shuffle, order: S.order, repeat: S.repeat, vol: S.vol, ctx: S.ctx, pos: (audio.src && audio.readyState > 0) ? nowPos() : (S.resumeAt || goodPos || 0) }); }
   const dur = () => (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : ((cur() && cur().duration) || 0);
   const sid = t => t.id.slice(3);
 /* ---------- Jaringan, pengunduh berpotongan (HTTP Range), preload lagu berikutnya ---------- */
@@ -5525,7 +5556,7 @@ const RM = (() => {
   const bufAhead = () => { try { const b = audio.buffered, c = audio.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= c + .3 && b.end(i) >= c) return b.end(i) - c; } catch (e) { /* abaikan */ } return 0; };
   let preSeq = -1, preAt = 0, waitNet = -1, rtN = 0, rtSeq = -1, lastWarm = 0;
   function preMaybe() {
-    if (!wantPlay || audio.paused || S.repeat === 2 || (preSeq === seq && Date.now() - preAt < 15000)) return;
+    if (!wantPlay || audio.paused || isBuf() || S.repeat === 2 || (preSeq === seq && Date.now() - preAt < 15000)) return;
     const full = dur() > 0 && audio.currentTime + bufAhead() >= dur() - .5; /* sudah termuat sampai akhir */
     if (!full && (audio.currentTime < 5 || (bufAhead() < 15 && audio.currentTime < 25))) return; /* lagu sekarang diutamakan: tunggu buffer aman */
     preSeq = seq; preAt = Date.now(); PRE.warm(S.queue[S.idx + 1] || (S.repeat === 1 ? S.queue[0] : null), true); /* warm() mengabaikan lagu yang sudah/sedang diunduh */
@@ -5537,16 +5568,15 @@ const RM = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { if (V.root && V.root.isConnected) warmApi(); } catch (e) { /* belum siap */ } } });
   window.addEventListener('online', () => {
-    if (waitNet === seq && wantPlay) { waitNet = -1; const my = seq; ui = Math.max(0, ui - 1); S.loading = true; emit('state'); tryNext(my); } /* koneksi kembali: lanjut dari detik terakhir */
+    if (waitNet === seq && wantPlay) { waitNet = -1; reloadSame('online', 300, goodPos); } /* koneksi kembali: lanjut dari detik terakhir */
+    else if (wantPlay && isBuf()) wd.at = 0; /* beri waktu sebelum dianggap macet */
   });
   function sameRetry() {
     if (rtSeq !== seq) { rtSeq = seq; rtN = 0; }
     const src = audio.getAttribute('src') || ''; if (!src || /^blob:/.test(src)) return false;
-    if (navigator.onLine === false) { waitNet = seq; S.resumeAt = audio.currentTime || S.resumeAt; S.loading = true; emit('state'); return true; }
+    if (navigator.onLine === false) { waitNet = seq; cancelReload(); S.resumeAt = goodPos || S.resumeAt; S.loading = true; emit('state'); return true; }
     if (rtN >= 2) return false;
-    rtN++; const my = seq; ui = Math.max(0, ui - 1); S.resumeAt = audio.currentTime || S.resumeAt; S.loading = true; emit('state');
-    setTimeout(() => { if (my === seq && wantPlay) tryNext(my); }, 500 * rtN * rtN);
-    return true;
+    rtN++; return reloadSame('retry', 500 * rtN * rtN, goodPos);
   }
   function streamUrls(t) {
     const out = [];
@@ -5565,20 +5595,23 @@ const RM = (() => {
     }).catch(() => { });
   }
   function tryNext(my) {
-    if (my !== seq) return; clearTimeout(loadTimer);
+    if (my !== seq) return; clearTimeout(loadTimer); cancelReload();
     if (ui >= urls.length) { S.loading = false; S.playing = false; S.err = navigator.onLine === false ? 'Tidak ada internet dan lagu ini belum disimpan offline.' : 'Lagu tidak dapat diputar: sumber audio gagal dimuat.'; audio.removeAttribute('src'); audio.load(); Util.toast(S.err); emit('state'); whyFail(my, urls.slice());
       /* Lewati lagu yang gagal: lanjut otomatis ke lagu berikutnya (maks. 6 gagal beruntun agar tidak berputar tanpa henti) */
       if (PF.skipErr && wantPlay && navigator.onLine !== false && S.queue.length > 1 && ++failN <= 6) { setTimeout(() => { if (my === seq && wantPlay) { Util.toast('Lagu dilewati karena gagal dimuat'); S.err = ''; next(true); } }, 1200); }
       return; }
     audio.crossOrigin = (!noCors && (PF.eq || EQ.ctx)) ? 'anonymous' : null; wantPlay = true;
+    /* melanjutkan dari detik tertentu: senyapkan sampai seek selesai supaya awal lagu tidak terdengar sekilas lalu melompat */
+    if (S.resumeAt > 1) { gate = my; try { audio.muted = true; } catch (e) { /* abaikan */ } setTimeout(() => { if (gate === my) relGate(); }, 4000); } else if (gate) relGate();
     audio.src = urls[ui++]; audio.load();
     loadTimer = setTimeout(() => { if (my === seq && wantPlay && audio.readyState < 2 && !sameRetry()) tryNext(my); }, NET.slow() ? 20000 : 12000);
-    audio.play().catch(e => { if (my !== seq) return; if (e && e.name === 'NotAllowedError') { S.loading = false; S.err = 'Tekan tombol putar untuk memulai.'; emit('state'); } });
+    audio.play().catch(e => { if (my !== seq) return; if (e && e.name === 'AbortError') return; if (e && e.name === 'NotAllowedError') { S.loading = false; S.err = 'Tekan tombol putar untuk memulai.'; emit('state'); } });
   }
   function load(i, resumeAt) {
     const t = S.queue[i]; if (!t) return;
     const my = ++seq; S.idx = i; S.err = ''; S.loading = true; S.playing = false; S.resumeAt = resumeAt || 0;
-    audio.pause(); freeObj(); urls = streamUrls(t); ui = 0; corsTried = false; noCors = false; healN = 0; expDur = 0; cutN = 0; clearTimeout(stallT);
+    ownPauseAt = Date.now(); audio.pause(); freeObj(); urls = streamUrls(t); ui = 0; corsTried = false; noCors = false; healN = 0; expDur = 0; cutN = 0; clearTimeout(stallT);
+    cancelReload(); relGate(); goodPos = S.resumeAt || 0; seekT = -1; bufSince = 0; wd.at = 0; rtN = 0;
     try { audio.volume = S.muted ? audio.volume : S.vol * (PF.fade > 0 ? .02 : 1); } catch (e) { /* abaikan */ }
     L.addRecent(t); media(t); saveState(); emit('track'); PRE.cancel();
     if (!OFF.has(t.id)) { const pb = PRE.get(t.id); if (pb) { try { objUrl = URL.createObjectURL(pb); urls = [objUrl].concat(urls); } catch (e) { objUrl = ''; } } } /* sudah dipreload: putar dari memori, mulai instan */
@@ -5586,21 +5619,37 @@ const RM = (() => {
     if (navigator.onLine === false) urls = objUrl ? [objUrl] : [];
     tryNext(my);
   }
-  audio.addEventListener('playing', () => { failN = 0; rtN = 0; eqAttach(); clearTimeout(loadTimer); clearTimeout(stallT); S.playing = true; S.loading = false; S.err = ''; emit('state'); });
+  audio.addEventListener('playing', () => { failN = 0; rtN = 0; bufSince = 0; eqAttach(); clearTimeout(loadTimer); wd.at = 0; S.playing = true; S.loading = false; S.err = ''; emit('state'); });
+  audio.addEventListener('play', () => { if (!audio.paused && hasSrc() && !S.err) wantPlay = true; }); /* diputar dari luar (fokus audio kembali, tombol headset): pemulihan jaringan ikut aktif lagi */
   audio.addEventListener('pause', () => {
     S.playing = false; emit('state'); saveState();
     /* layar HP mati: sistem kadang menjeda audio WebView; lanjutkan hanya jika jedanya terjadi tepat setelah layar/aplikasi disembunyikan */
-    if (wantPlay && PF.bg && document.hidden && Date.now() - hiddenAt < 3500 && !audio.ended && !S.err && audio.getAttribute('src')) setTimeout(() => { if (wantPlay && audio.paused && audio.getAttribute('src')) audio.play().catch(() => { }); }, 300);
+    if (wantPlay && PF.bg && document.hidden && Date.now() - hiddenAt < 3500 && !audio.ended && !S.err && hasSrc()) { setTimeout(() => { if (wantPlay && audio.paused && hasSrc()) audio.play().catch(() => { }); }, 300); return; }
+    /* dijeda dari luar (mini-player, headset, fokus audio): pemulihan jaringan tidak boleh menyalakannya lagi sendiri */
+    if (Date.now() - ownPauseAt >= 700 && !audio.ended && hasSrc()) { wantPlay = false; cancelReload(); }
   });
-  audio.addEventListener('waiting', () => { S.loading = true; emit('state'); armStall(); });
-  audio.addEventListener('stalled', () => { if (wantPlay && !audio.paused) armStall(); });
+  audio.addEventListener('waiting', () => {
+    S.loading = true; if (!bufSince) bufSince = Date.now(); if (!wd.at) wd.at = Date.now();
+    PRE.cancel(); preSeq = -1; /* lagu yang sedang diputar diutamakan: hentikan unduhan lagu berikutnya */
+    emit('state'); setTimeout(() => { mState(); posState(); }, 650);
+  });
+  audio.addEventListener('stalled', () => { if (wantPlay && !audio.paused && !wd.at) wd.at = Date.now(); });
   audio.addEventListener('canplay', () => { clearTimeout(loadTimer); if (S.loading && audio.paused) { S.loading = false; emit('state'); } });
-  audio.addEventListener('loadedmetadata', () => { if (S.resumeAt > 1 && S.resumeAt < dur() - 2) { try { audio.currentTime = S.resumeAt; } catch (e) { /* abaikan */ } } S.resumeAt = 0; if (isFinite(audio.duration)) expDur = Math.max(expDur, audio.duration); emit('time'); });
+  audio.addEventListener('loadedmetadata', () => {
+    if (S.resumeAt > 1 && S.resumeAt < dur() - 2) { try { audio.currentTime = S.resumeAt; goodPos = S.resumeAt; } catch (e) { relGate(); } } else if (gate) relGate();
+    S.resumeAt = 0; if (isFinite(audio.duration)) expDur = Math.max(expDur, audio.duration); emit('time');
+  });
   audio.addEventListener('durationchange', () => emit('time'));
-  audio.addEventListener('timeupdate', () => { emit('time'); if (healN && audio.currentTime - healAt > 30) healN = 0; if (Date.now() - lastSave > 5000) saveState(); posState(); if (PF.fade > 0 || SL.end) applyVol(); sleepTick(); preMaybe(); SM.tick(); });
+  audio.addEventListener('seeking', () => { if (!gate) goodPos = audio.currentTime || 0; wd.at = 0; emit('time'); });
+  audio.addEventListener('seeked', () => { seekT = -1; if (gate) relGate(); goodPos = audio.currentTime || goodPos; emit('time'); });
+  audio.addEventListener('timeupdate', () => {
+    if (!gate && !audio.seeking && audio.readyState >= 3 && audio.currentTime > 0) goodPos = audio.currentTime;
+    emit('time'); if (healN && audio.currentTime - healAt > 30) healN = 0; if (Date.now() - lastSave > 5000) saveState(); posState(); if (PF.fade > 0 || SL.end) applyVol(); sleepTick(); preMaybe(); SM.tick();
+  });
   audio.addEventListener('volumechange', () => emit('vol'));
   audio.addEventListener('error', () => {
-    if (!audio.getAttribute('src')) return;
+    if (!hasSrc()) return;
+    if (rl.t) return; /* pemulihan sudah terjadwal: jangan memuat ulang lagi */
     if (heal('error')) return;
     if (sameRetry()) return; /* ulangi alamat yang sama (2x, jeda bertahap) sebelum pindah sumber / lewati lagu */
     if (audio.crossOrigin === 'anonymous' && PF.eq && !EQ.ctx && !corsTried) { corsTried = true; noCors = true; ui = Math.max(0, ui - 1); Util.toast('Equalizer belum bisa dipakai di lagu ini'); }
@@ -5609,10 +5658,7 @@ const RM = (() => {
   audio.addEventListener('ended', () => {
     /* berakhir jauh sebelum durasi yang diketahui: aliran terpotong, sambung lagi dari detik itu (maks. 2x per lagu) */
     const want = Math.max(expDur, (cur() && cur().duration) || 0), at = audio.currentTime || 0;
-    if (wantPlay && at > 1 && want - at > 8 && cutN < 2) {
-      cutN++; S.resumeAt = at; S.loading = true; emit('state'); const my = seq; ui = Math.max(0, ui - 1);
-      setTimeout(() => { if (my === seq && wantPlay) tryNext(my); }, 500); return;
-    }
+    if (wantPlay && at > 1 && want - at > 8 && cutN < 2) { cutN++; reloadSame('cut', 500, at); return; }
     if (SL.eot) { SL.eot = false; wantPlay = false; S.playing = false; emit('sleep'); emit('state'); Util.toast('Timer tidur: lagu dimatikan'); return; }
     if (S.repeat === 2) { audio.currentTime = 0; audio.play().catch(() => {}); return; } next(true);
   });
@@ -5620,8 +5666,8 @@ const RM = (() => {
 
   function toggle() {
     if (!S.queue.length) { Util.toast('Pilih lagu untuk diputar'); return; }
-    if (!audio.getAttribute('src') || S.err) { load(S.idx, S.err ? 0 : S.resumeAt); return; }
-    if (audio.paused) { wantPlay = true; audio.play().catch(() => { S.err = 'Pemutaran diblokir browser. Tekan putar lagi.'; emit('state'); }); } else { wantPlay = false; audio.pause(); }
+    if (!hasSrc() || S.err) { load(S.idx, S.resumeAt || 0); return; }
+    if (audio.paused) { wantPlay = true; audio.play().catch(e => { if (e && e.name === 'AbortError') return; S.err = 'Pemutaran diblokir browser. Tekan putar lagi.'; emit('state'); }); } else { wantPlay = false; ownPauseAt = Date.now(); cancelReload(); audio.pause(); }
   }
   function next(auto) {
     const n = S.queue.length; if (!n) return;
@@ -5641,7 +5687,7 @@ const RM = (() => {
     for (let i = 0; i < n; i++) if (!off || OFF.has(S.queue[i].id)) { if (n > 1) Util.toast('Antrean diulang dari awal'); load(i); return; }
     endQueue();
   }
-  function endQueue() { wantPlay = false; audio.pause(); audio.currentTime = 0; Util.toast('Antrean selesai'); emit('state'); }
+  function endQueue() { wantPlay = false; ownPauseAt = Date.now(); cancelReload(); audio.pause(); audio.currentTime = 0; Util.toast('Antrean selesai'); emit('state'); }
   /* ---------- Acak dari SELURUH Drive ----------
      Setelah lagu yang dipilih dari Pencarian/Beranda/Riwayat selesai, lagu berikutnya diambil acak dari semua lagu di Drive,
      bukan dari hasil pencarian. Backend: /api/ryntax-music?random=1 (server/lib/drive.mjs -> driveRandom). */
@@ -5931,10 +5977,18 @@ const RM = (() => {
     fallbackAuto(auto);
   }
   function prev() {
-    if (audio.currentTime > 3 || !S.queue.length) { audio.currentTime = 0; return; }
-    if (S.idx > 0) load(S.idx - 1); else if (S.repeat === 1) load(S.queue.length - 1); else audio.currentTime = 0;
+    if (nowPos() > 3 || !S.queue.length) { seek(0); return; }
+    if (S.idx > 0) load(S.idx - 1); else if (S.repeat === 1) load(S.queue.length - 1); else seek(0);
   }
-  function seek(sec) { const d = dur(); if (!d) return; if (!audio.getAttribute('src')) { S.resumeAt = sec; emit('time'); return; } try { audio.currentTime = Math.min(Math.max(0, sec), d - .25); } catch (e) { /* abaikan */ } }
+  /* Seek: satu pintu. Target diingat (seekT/goodPos) supaya pemulihan jaringan saat seek ke bagian yang belum termuat melanjutkan dari TARGET, bukan dari posisi lama. */
+  function seek(sec) {
+    const d = dur(); sec = +sec; if (!d || !isFinite(sec)) return;
+    const t = Math.min(Math.max(0, sec), Math.max(0, d - .25));
+    if (!hasSrc()) { S.resumeAt = t; emit('time'); return; }
+    seekT = t; goodPos = t; wd.at = 0; if (audio.readyState === 0) S.resumeAt = t;
+    try { audio.currentTime = t; } catch (e) { /* abaikan */ }
+    emit('time');
+  }
   function setVol(v) { S.vol = Math.min(1, Math.max(0, v)); audio.volume = S.vol; applyVol(); audio.muted = false; S.muted = false; saveState(); }
   function mute() { S.muted = !S.muted; audio.muted = S.muted; emit('vol'); }
   const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -5987,10 +6041,10 @@ const RM = (() => {
     try { if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: t.album || 'Ryntax Music', artwork: [okImg(t.coverLg || t.cover) ? (t.coverLg || t.cover) : new URL('img/logo-192.png', location.href).href].map(src => ['96x96', '256x256', '512x512'].map(z => ({ src, sizes: z }))).flat() }); } catch (e) { /* abaikan */ }
   }
   /* status putar/jeda untuk kartu media (layar kunci & bilah notifikasi) agar tombol dan bilah progres selalu sinkron */
-  function mState() { try { if (navigator.mediaSession) navigator.mediaSession.playbackState = !S.queue.length ? 'none' : (audio.paused ? 'paused' : 'playing'); } catch (e) { /* abaikan */ } }
-  ['play', 'playing', 'pause', 'ended', 'emptied'].forEach(ev => audio.addEventListener(ev, () => { mState(); posState(); }));
-  function posState() { try { const d = dur(); if (navigator.mediaSession && navigator.mediaSession.setPositionState && d && isFinite(audio.currentTime)) navigator.mediaSession.setPositionState({ duration: d, position: Math.min(audio.currentTime, d), playbackRate: 1 }); } catch (e) { /* abaikan */ } }
-  if ('mediaSession' in navigator) [['play', toggle], ['pause', toggle], ['nexttrack', () => next(false)], ['previoustrack', prev], ['seekto', d => seek(d.seekTime)], ['seekbackward', () => seek(audio.currentTime - 10)], ['seekforward', () => seek(audio.currentTime + 10)]].forEach(([k, f]) => { try { navigator.mediaSession.setActionHandler(k, f); } catch (e) { /* abaikan */ } });
+  function mState() { try { if (navigator.mediaSession) navigator.mediaSession.playbackState = !S.queue.length ? 'none' : (audio.paused || (isBuf() && bufSince && Date.now() - bufSince > 500)) ? 'paused' : 'playing'; } catch (e) { /* abaikan */ } }
+  ['play', 'playing', 'pause', 'ended', 'emptied', 'waiting', 'seeking', 'seeked', 'canplay'].forEach(ev => audio.addEventListener(ev, () => { mState(); posState(); }));
+  function posState() { try { const d = dur(); if (navigator.mediaSession && navigator.mediaSession.setPositionState && d && isFinite(audio.currentTime)) navigator.mediaSession.setPositionState({ duration: d, position: Math.min(Math.max(0, nowPos()), d), playbackRate: 1 }); } catch (e) { /* abaikan */ } }
+  if ('mediaSession' in navigator) [['play', () => { if (audio.paused || !hasSrc() || S.err) toggle(); }], ['pause', () => { if (!audio.paused) toggle(); }], ['nexttrack', () => next(false)], ['previoustrack', prev], ['seekto', d => seek(d.seekTime)], ['seekbackward', () => seek(nowPos() - 10)], ['seekforward', () => seek(nowPos() + 10)]].forEach(([k, f]) => { try { navigator.mediaSession.setActionHandler(k, f); } catch (e) { /* abaikan */ } });
 
   /* Notifikasi "Sedang diputar" (lewat RxNotif: notifikasi APK / notifikasi browser) */
   const npnOn = () => store.get('ryntax-music-notif', true) !== false;
@@ -6007,8 +6061,9 @@ const RM = (() => {
       if (!window.RxNotif || !RxNotif.nowPlaying) return;
       const t = S.queue[S.idx];
       if (!npnOn() || !t || (!S.playing && !S.loading && !audio.getAttribute('src'))) { RxNotif.nowPlaying(null); return; }
-      npLast = { pos: audio.currentTime || 0, at: Date.now() }; npDur = dur();
-      RxNotif.nowPlaying(PF.saver ? Object.assign({}, t, { cover: '', coverLg: '' }) : t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: audio.currentTime || 0, liked: !!L.liked(t.id) });
+      /* buffering = jam di notifikasi / Dynamic Island / layar kunci DIBEKUKAN (native tidak boleh menghitung waktu sendiri saat tidak ada suara) */
+      const bf = isBuf(), ps = nowPos(); npLast = { pos: ps, at: Date.now(), buf: bf }; npDur = dur();
+      RxNotif.nowPlaying(PF.saver ? Object.assign({}, t, { cover: '', coverLg: '' }) : t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: ps, liked: !!L.liked(t.id), buffering: bf });
     } catch (e) { /* abaikan */ }
   }
   window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'play') { if (audio.paused) toggle(); } else if (a === 'pause') { if (!audio.paused) toggle(); } else if (a === 'seek') seek(+e.pos || 0); else if (a === 'next') next(false); else if (a === 'prev') prev(); else if (a === 'like') { const t = cur(); if (t) L.like(t); } });
@@ -6178,7 +6233,7 @@ const RM = (() => {
     if (isCurT(t)) {
       const pos = audio.getAttribute('src') && !S.err ? audio.currentTime || 0 : S.resumeAt || 0;
       if (S.playing || S.loading) load(S.idx, pos);
-      else { ++seq; clearTimeout(loadTimer); audio.pause(); freeObj(); audio.removeAttribute('src'); audio.load(); S.err = ''; S.resumeAt = pos; emit('track'); } /* putar lagi = langsung pakai file penuh */
+      else { ++seq; clearTimeout(loadTimer); cancelReload(); ownPauseAt = Date.now(); audio.pause(); freeObj(); audio.removeAttribute('src'); audio.load(); S.err = ''; S.resumeAt = pos; emit('track'); } /* putar lagi = langsung pakai file penuh */
     }
     else emit('lib');
   }
@@ -6489,7 +6544,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
 .rm .rm-tabs .chip.active,.rm .rm-tabs .chip[aria-selected=true]{background:linear-gradient(135deg,rgba(144,148,153,.55),rgba(174,178,182,.45))!important;color:#fff!important}
 `;
 
-  subs.add(k => { if (k === 'state' || k === 'track') npnSync(); else if (k === 'time' && S.playing && Math.abs((audio.currentTime || 0) - (npLast.pos + (Date.now() - npLast.at) / 1000)) > (document.hidden ? .7 : 2.5)) npnSync(); });
+  subs.add(k => { if (k === 'state' || k === 'track') npnSync(); else if (k === 'time' && (S.playing || S.loading) && Math.abs(nowPos() - (npLast.pos + (npLast.buf ? 0 : (Date.now() - npLast.at) / 1000))) > (document.hidden ? .7 : 2.5)) npnSync(); });
   /* ===================== LIRIK UNTUK DYNAMIC ISLAND (APK) =====================
      Dynamic Island HANYA ada di luar aplikasi (kartu native Android yang muncul setelah pengguna keluar dari aplikasi).
      Di dalam aplikasi tidak ada pil/kartu Dynamic Island sama sekali, jadi tidak ada lagi kode tampilannya di sini.
@@ -6941,7 +6996,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     };
     mini.addEventListener('click', ctl); np.addEventListener('click', ctl);
     $$('.rm-sk').forEach(sk => {
-      sk.addEventListener('input', () => { V.drag = true; const s = sk.value / 1000 * dur(); $$('.rm-cu').forEach(x => { x.textContent = fmt(s); }); });
+      sk.addEventListener('input', () => { V.drag = true; V.dragAt = Date.now(); const s = sk.value / 1000 * dur(); $$('.rm-cu').forEach(x => { x.textContent = fmt(s); }); });
       sk.addEventListener('change', () => { seek(sk.value / 1000 * dur()); V.drag = false; });
     });
     $$('.rm-vl').forEach(v => v.addEventListener('input', () => setVol(v.value / 100)));
@@ -7103,9 +7158,10 @@ body.rm-on .rm{padding-bottom:2rem!important}
   function paintDlNp(t) { const sv = !!(t && OFF.has(t.id)); if (t && t.src === 'itunes') { $$('[data-c=dl]').forEach(b => { b.innerHTML = I(sv ? 'check' : 'up', 18); b.classList.toggle('rm-on', sv); b.setAttribute('aria-disabled', 'false'); b.title = sv ? 'File lagu penuh diimpor (ketuk untuk menghapus)' : 'Impor file lagu penuh dari perangkat'; }); return; } $$('[data-c=dl]').forEach(b => { b.innerHTML = I(sv ? 'check' : 'dl', 18); b.classList.toggle('rm-on', sv); b.setAttribute('aria-disabled', !(t && (t.dl || sv))); b.title = sv ? 'Tersimpan offline (ketuk untuk menghapus)' : t && t.dl ? 'Download & simpan offline' : 'Download tidak tersedia'; }); }
   function paintPlayer(kind) {
     if (kind === 'off') { paintDlNp(cur()); if (!(cur() && cur().src === 'itunes')) return; if (np.classList.contains('open')) loadLyrics(); }
-    const t = cur(), d = dur(), pos = audio.getAttribute('src') ? audio.currentTime : S.resumeAt;
+    const t = cur(), d = dur(), pos = audio.getAttribute('src') ? nowPos() : S.resumeAt;
     const pc = d ? Math.min(100, pos / d * 100) : 0;
     $$('.rm-mprog i').forEach(x => { x.style.width = pc + '%'; });
+    if (V.drag && Date.now() - (V.dragAt || 0) > 6000) V.drag = false; /* geseran yang tidak pernah selesai tidak boleh membekukan progress bar */
     if (!V.drag) { $$('.rm-sk').forEach(sk => { sk.value = d ? Math.min(1000, pos / d * 1000) : 0; sk.disabled = !t; sk.style.setProperty('--p', pc + '%'); }); $$('.rm-cu').forEach(x => { x.textContent = fmt(pos); }); }
     $$('.rm-du').forEach(x => { x.textContent = fmt(d); });
     if (kind === 'time') { lyTick(pos); return; }

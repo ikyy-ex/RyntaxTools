@@ -36,6 +36,7 @@
 
   W.__rxKeepAlive = function () {
     var i, m = D.querySelectorAll('audio,video');
+    try { if (typeof RM !== 'undefined' && RM._audio && !RM._audio.paused && !RM._audio.ended) return true; } catch (e) { /* belum siap */ }
     for (i = 0; i < m.length; i++) if (!m[i].paused && !m[i].ended && m[i].readyState > 2) return true;
     streams = streams.filter(function (s) { return s.getTracks().some(function (t) { return t.readyState === 'live'; }); });
     if (streams.length) return true;
