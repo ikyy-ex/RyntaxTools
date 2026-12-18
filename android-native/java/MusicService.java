@@ -48,6 +48,19 @@ public class MusicService extends Service {
     private String title = "", artist = "", cover = "", artUrl = "";
     private long durMs = 0, posMs = 0;
     private boolean playing = false, buffering = false;
+    /** web masih MEMINTA lagu jalan (ganti lagu / memuat / buffering) walau belum ada suara: service jangan lepas foreground & wakelock. */
+    private boolean want = false;
+    /** masa tenggang sebelum service turun dari foreground setelah benar-benar berhenti (celah ganti lagu tidak boleh mematikan proses). */
+    private static final long GRACE_MS = 8000;
+    private boolean demotePending = false, demoted = false;
+    private final Runnable demote = new Runnable() {
+        @Override public void run() {
+            demotePending = false;
+            if (playing || want) return;
+            demoted = true; active = false; keepAwake(false);
+            try { stopForeground(false); } catch (Exception e) { /* abaikan */ }
+        }
+    };
     private Bitmap art;
     private boolean started = false;
     private PowerManager.WakeLock wake;
@@ -126,9 +139,9 @@ public class MusicService extends Service {
     @Override
     public int onStartCommand(Intent i, int flags, int startId) {
         String a = i == null ? null : i.getAction();
-        if (ACT_PREV.equals(a)) { MusicNotifPlugin.emit("prev", 0); }
-        else if (ACT_NEXT.equals(a)) { MusicNotifPlugin.emit("next", 0); }
-        else if (ACT_TOGGLE.equals(a)) { MusicNotifPlugin.emit(playing ? "pause" : "play", 0); }
+        if (ACT_PREV.equals(a)) { MusicNotifPlugin.emit("prev", 0); ensureForeground(); }
+        else if (ACT_NEXT.equals(a)) { MusicNotifPlugin.emit("next", 0); ensureForeground(); }
+        else if (ACT_TOGGLE.equals(a)) { MusicNotifPlugin.emit(playing ? "pause" : "play", 0); ensureForeground(); }
         else if (ACT_UPDATE.equals(a)) {
             String oldKey = title + "|" + artist; /* diambil sebelum diperbarui agar pergantian lagu terdeteksi */
             title = nz(i.getStringExtra("title"));
@@ -140,39 +153,74 @@ public class MusicService extends Service {
             boolean wasPlaying = playing;
             playing = i.getBooleanExtra("playing", false);
             buffering = playing && i.getBooleanExtra("buffering", false);
+            want = i.getBooleanExtra("want", false);
             if (!cover.equals(artUrl)) { art = null; artUrl = cover; loadArt(cover); }
             render();
             /* Dynamic Island luar aplikasi: muncul saat lagu berganti atau mulai diputar */
             if (!(title + "|" + artist).equals(oldKey) || (playing && !wasPlaying)) IslandOverlay.get(this).show(false);
             IslandOverlay.get(this).setLiked(i.getBooleanExtra("liked", false));
         } else if (!started) {
-            /* dihidupkan ulang sistem tanpa data: tidak ada yang ditampilkan */
-            stopSelf();
+            /* dihidupkan ulang sistem tanpa data: tidak ada yang ditampilkan (startForeground tetap wajib dipanggil, kalau tidak aplikasi crash) */
+            bareForeground();
         }
         return START_NOT_STICKY;
     }
 
     private static String nz(String s) { return s == null ? "" : s; }
 
+    /**
+     * Tombol notifikasi memakai PendingIntent.getForegroundService: Android WAJIB melihat startForeground() dalam 5 detik,
+     * kalau tidak service di-crash ("did not then call Service.startForeground()"). Karena halaman web mungkin sedang
+     * tertidur, panggilan itu dilakukan langsung di sini dari data terakhir.
+     */
+    private void ensureForeground() {
+        if (hasTrack && session != null) render(); else bareForeground();
+    }
+
+    private int smallIcon() {
+        int small = getResources().getIdentifier("ic_stat_rx", "drawable", getPackageName());
+        return small == 0 ? android.R.drawable.ic_media_play : small;
+    }
+
+    /** Notifikasi seperlunya supaya syarat startForeground terpenuhi, lalu service berhenti sendiri. */
+    private void bareForeground() {
+        try {
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
+            b.setSmallIcon(smallIcon()).setContentTitle("Ryntax Music").setShowWhen(false);
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NID, b.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(NID, b.build());
+        } catch (Exception e) { /* abaikan */ }
+        try { stopForeground(true); } catch (Exception e) { /* abaikan */ }
+        stopSelf();
+    }
+
     private void loadArt(final String url) {
         if (!url.startsWith("https://")) return;
         new Thread(() -> {
-            try {
-                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setInstanceFollowRedirects(true);
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) RyntaxMusic");
-                InputStream in = c.getInputStream();
-                Bitmap b = BitmapFactory.decodeStream(in);
-                in.close();
-                if (b == null) return;
-                int max = 512;
-                if (b.getWidth() > max || b.getHeight() > max) {
-                    float k = Math.min((float) max / b.getWidth(), (float) max / b.getHeight());
-                    b = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)), Math.max(1, Math.round(b.getHeight() * k)), true);
+            /* sampul sering gagal sekali (jaringan HP, server sibuk): coba sampai 3x sebelum memakai ikon cadangan */
+            for (int k = 0; k < 3; k++) {
+                if (!url.equals(artUrl)) return; /* lagu sudah berganti */
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setConnectTimeout(8000); c.setReadTimeout(10000); c.setInstanceFollowRedirects(true);
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) RyntaxMusic");
+                    if (c.getResponseCode() / 100 != 2) { c.disconnect(); throw new java.io.IOException("HTTP " + c.getResponseCode()); }
+                    InputStream in = c.getInputStream();
+                    Bitmap b = BitmapFactory.decodeStream(in);
+                    in.close();
+                    if (b == null) return; /* bukan gambar yang bisa dibaca (mis. SVG otomatis): pakai ikon cadangan */
+                    int max = 512;
+                    if (b.getWidth() > max || b.getHeight() > max) {
+                        float f = Math.min((float) max / b.getWidth(), (float) max / b.getHeight());
+                        b = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * f)), Math.max(1, Math.round(b.getHeight() * f)), true);
+                    }
+                    final Bitmap fb = b;
+                    main.post(() -> { if (url.equals(artUrl)) { art = fb; render(); } });
+                    return;
+                } catch (Exception e) {
+                    try { Thread.sleep(700L * (k + 1)); } catch (InterruptedException ie) { return; }
                 }
-                final Bitmap fb = b;
-                main.post(() -> { if (url.equals(artUrl)) { art = fb; render(); } });
-            } catch (Exception e) { /* tanpa sampul */ }
+            }
         }).start();
     }
 
@@ -211,8 +259,7 @@ public class MusicService extends Service {
         session.setPlaybackState(new PlaybackState.Builder().setActions(acts)
                 .setState(buffering ? PlaybackState.STATE_BUFFERING : playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, posMs, (playing && !buffering) ? 1f : 0f).build());
 
-        int small = getResources().getIdentifier("ic_stat_rx", "drawable", getPackageName());
-        if (small == 0) small = android.R.drawable.ic_media_play;
+        int small = smallIcon();
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
         b.setSmallIcon(small).setContentTitle(title).setContentText(artist).setShowWhen(false).setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(playing).setCategory(Notification.CATEGORY_TRANSPORT);
@@ -230,13 +277,22 @@ public class MusicService extends Service {
         if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         else startForeground(NID, n);
         started = true;
-        active = playing;
-        keepAwake(playing);
-        if (!playing) stopForeground(false); /* dijeda: notifikasi tetap tampil tapi bisa digeser hilang */
+        if (playing || want) {
+            /* diputar ATAU web masih memintanya jalan (ganti lagu, memuat, buffering): tetap foreground + wakelock */
+            main.removeCallbacks(demote); demotePending = false; demoted = false;
+            active = true; keepAwake(true);
+        } else if (demoted) {
+            active = false; keepAwake(false);
+            stopForeground(false); /* dijeda: notifikasi tetap tampil tapi bisa digeser hilang */
+        } else if (!demotePending) {
+            /* baru berhenti: beri masa tenggang, jangan langsung turun (celah antar-lagu pernah mematikan proses & suara) */
+            demotePending = true; main.postDelayed(demote, GRACE_MS);
+        }
     }
 
     @Override
     public void onDestroy() {
+        main.removeCallbacks(demote);
         active = false;
         hasTrack = false;
         try { if (lockRx != null) unregisterReceiver(lockRx); } catch (Exception e) { /* abaikan */ }

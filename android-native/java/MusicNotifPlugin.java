@@ -50,6 +50,9 @@ public class MusicNotifPlugin extends Plugin {
         /* buffering: lagu diminta jalan tetapi belum ada suara -> jam di notifikasi / island / layar kunci dibekukan */
         Boolean bf = call.getBoolean("buffering", false);
         i.putExtra("buffering", bf != null && bf);
+        /* want: web masih meminta lagu jalan (ganti lagu / memuat) -> service tetap foreground */
+        Boolean wt = call.getBoolean("want", false);
+        i.putExtra("want", wt != null && wt);
         try {
             ContextCompat.startForegroundService(getContext(), i);
             /* lagu diputar tetapi izin overlay belum ada: ingatkan sekali, kalau tidak pil tak akan muncul di luar aplikasi */
