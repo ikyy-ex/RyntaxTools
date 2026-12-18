@@ -6,9 +6,10 @@
 //   ?lyrics=1&title=&artist=&duration=   -> { found, synced, plain, source }
 //   ?download=au:<id> | ja:<id> | ia:<id> -> { allowed, url, filename, message }
 //   ?download=...&proxy=1                -> berkas diteruskan lewat server (bila browser memblokir unduhan langsung); mendukung Range (unduhan bisa dilanjutkan)
+//   ?cover=dr:<id> | ?cover=gen&title=&artist=  -> gambar sampul (asli dari Drive / tertanam di file / otomatis)
 //   ?ping=1                              -> pemanasan: siapkan token Google + daftar lagu Drive sebelum lagu pertama diminta
 import { json, fail, wrap, getJson, param, rateLimit, tooMany, CORS, env } from '../lib/util.mjs';
-import { driveSearch, driveStream, driveCover, driveRandom, driveWarm } from '../lib/drive.mjs';
+import { driveSearch, driveStream, driveCover, driveRandom, driveWarm, genCover } from '../lib/drive.mjs';
 
 const AU = 'https://api.audius.co', APP = 'RyntaxMusic', IA = 'https://archive.org';
 const GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'Electronic', 'lo-fi': 'Lo-Fi', jazz: 'Jazz', acoustic: 'Acoustic', 'r&b': 'R&B/Soul', classical: 'Classical', ambient: 'Ambient', metal: 'Metal', folk: 'Folk', reggae: 'Reggae', house: 'House', soundtrack: 'Soundtrack', latin: 'Latin' };
@@ -30,10 +31,12 @@ const au = async (path, params = {}) => (await getJson(`${AU}/v1${path}?` + new 
 function track(t, album) {
   if (!t || !t.id || !t.title || t.is_streamable === false || t.is_stream_gated || t.is_delete || t.is_unlisted) return null;
   const a = t.artwork || {};
-  return { id: 'au:' + t.id, src: 'audius', title: t.title, artist: (t.user && (t.user.name || t.user.handle)) || '', album: album || '', genre: t.genre || '', duration: Math.round(t.duration || 0), cover: a['480x480'] || a['150x150'] || '', coverLg: a['1000x1000'] || a['480x480'] || '', dl: !!(t.is_downloadable && !t.is_download_gated), link: t.permalink ? 'https://audius.co' + t.permalink : '', license: t.license || '' };
+  return { id: 'au:' + t.id, src: 'audius', title: t.title, artist: (t.user && (t.user.name || t.user.handle)) || '', album: album || '', genre: t.genre || '', duration: Math.round(t.duration || 0), cover: a['480x480'] || a['150x150'] || a['1000x1000'] || '', coverLg: a['1000x1000'] || a['480x480'] || a['150x150'] || '', dl: !!(t.is_downloadable && !t.is_download_gated), link: t.permalink ? 'https://audius.co' + t.permalink : '', license: t.license || '' };
 }
 const list = (a, al) => (Array.isArray(a) ? a : []).map(t => track(t, al)).filter(Boolean);
 const dedupe = arr => { const s = new Set(); return arr.filter(t => t && !s.has(t.id) && s.add(t.id)); };
+/* Lagu tanpa gambar sampul (Audius/Archive/Jamendo kadang kosong) diberi sampul otomatis dari server, supaya tidak ada kotak kosong. */
+const withGen = (arr, origin) => /^https:\/\//.test(origin || '') ? arr.map(t => (t && !t.cover ? { ...t, cover: `${origin}/api/ryntax-music?cover=gen&title=${encodeURIComponent(String(t.title || '').slice(0, 80))}&artist=${encodeURIComponent(String(t.artist || '').slice(0, 60))}`, coverLg: '' } : t)).map(t => (t && t.cover && !t.coverLg ? { ...t, coverLg: t.cover } : t)) : arr;
 const mix = (a, b) => { const out = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) out.push(a[i]); if (b[i]) out.push(b[i]); } return dedupe(out); };
 
 /* ---------------- Audius ---------------- */
@@ -206,16 +209,18 @@ async function search(p) {
   const mix3 = (...ls) => { const out = []; for (let i = 0; i < Math.max(0, ...ls.map(l => l.length)); i++) ls.forEach(l => { if (l[i]) out.push(l[i]); }); return dedupe(out); };
   const merged = p.trending ? (isID(p) ? ja1 : mix3(au1, ja1)) : isID(p) ? mix3(ja1, it1, au1, ia1.slice(0, 6)) : mix3(it1, au1, ja1, ia1.slice(0, 12));
   const results = driveOnly ? dedupe(dr1) : dedupe([...dr1, ...merged]); // Koleksi Ryntax (Drive) tampil paling atas
-  return { results: results.length || !p.trending || isID(p) ? results : ia1, sources, via: 'function' };
+  return { results: withGen(results.length || !p.trending || isID(p) ? results : ia1, p.origin), sources, via: 'function' };
 }
 
 export default wrap(async req => {
   const stream = param(req, 'stream'), dl = param(req, 'download'), cover = param(req, 'cover');
   /* permintaan audio (tiap potongan Range dihitung satu kali) punya jatah sendiri yang longgar, supaya lagu tidak tersendat kena batas 429 */
-  const wait = stream ? rateLimit(req, 'music-stream', 1500) : rateLimit(req, 'music', 120); if (wait) return tooMany(wait);
+  /* sampul: satu daftar bisa memuat 30-40 gambar sekaligus, jadi punya jatah sendiri; kalau ikut jatah 120/menit gambar sisanya kena 429 lalu kosong */
+  const wait = stream ? rateLimit(req, 'music-stream', 1500) : cover ? rateLimit(req, 'music-cover', 1200) : rateLimit(req, 'music', 120); if (wait) return tooMany(wait);
   if (cover) {
+    if (cover === 'gen') return genCover(param(req, 'title'), param(req, 'artist'));
     const m = /^dr:([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/.exec(cover); if (!m) return fail('ID sampul tidak valid.', 400);
-    try { const c = await driveCover(m[1]); return c || fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Sampul tidak tersedia.', 502); }
+    try { const c = await driveCover(m[1]); return c || fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return genCover('', '', true); /* Drive sedang bermasalah: tetap kirim gambar (tidak di-cache lama) */ }
   }
   if (param(req, 'ping')) {
     // pemanasan: bangunkan fungsi serverless, ambil token Google & daftar lagu Drive lebih dulu
