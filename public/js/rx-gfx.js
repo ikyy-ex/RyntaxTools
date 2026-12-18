@@ -60,7 +60,10 @@
     /* Hemat: animasi & transisi dipersingkat, blur kaca, bayangan teks, dan will-change dimatikan */
     + 'html.rx-pm-hemat :where(*,*::before,*::after):not(.fa-spin):not(.fa-pulse):not([class*=\"spin\"]):not([class*=\"load\"]):not([class*=\"typing\"]):not([class*=\"skel\"]):not([class*=\"progress\"]){animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;will-change:auto!important}'
     + 'html.rx-pm-hemat :where(*,*::before,*::after){transition-duration:.01ms!important;transition-delay:0s!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:none!important}'
-    + 'html.rx-pm-hemat{scroll-behavior:auto!important}';
+    + 'html.rx-pm-hemat{scroll-behavior:auto!important}'
+    /* saat Tes ponsel: bekukan animasi halaman agar hasil tidak bergantung pada mode yang sedang aktif */
+    + 'html.rx-bench *,html.rx-bench *::before,html.rx-bench *::after{animation-play-state:paused!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;box-shadow:none!important;text-shadow:none!important}'
+    + 'html.rx-bench body>*:not([data-rx-bench]){visibility:hidden!important}';
   function setSky(on) {
     const s = window.rtSky; if (!s) return;
     try {
@@ -91,35 +94,66 @@
   }
   function setCustom(k, v) { const c = custom(); c[k] = v; write('rx-gfx-custom', JSON.stringify(c)); write('rx-gfx-mode', 'kustom'); emit(); }
 
-  /* ---------- tes ponsel: menggambar beban mirip game selama ~2 detik ---------- */
+  /* ---------- tes ponsel: menggambar beban mirip game, diukur di kondisi yang SAMA untuk semua mode ----------
+     Hasil tes tidak boleh bergantung pada mode yang sedang aktif (dulu: Hemat -> disarankan Maksimal, Maksimal -> Hemat).
+     Selama tes: seluruh halaman tidak dirender (blur kaca, bayangan, animasi CSS), semua loop requestAnimationFrame milik
+     fitur lain (langit, efek, game) ditahan lalu dilanjutkan setelah tes, 0,5 dtk pertama dibuang (pemanasan), dan nilai
+     diambil dari rata-rata frame setelah membuang 10% frame terlambat. */
   function benchmark() {
     return new Promise(res => {
+      const h = document.documentElement;
+      const rawRaf = window.requestAnimationFrame.bind(window), rawCaf = window.cancelAnimationFrame.bind(window);
+      const origRaf = window.requestAnimationFrame, origCaf = window.cancelAnimationFrame;
+      const held = new Map(); let hid = 0x7ffe0000;
+      window.requestAnimationFrame = cb => { const id = ++hid; held.set(id, cb); return id; };
+      window.cancelAnimationFrame = id => { if (held.has(id)) held.delete(id); else rawCaf(id); };
+      h.classList.add('rx-bench'); setSky(false);
       const cv = document.createElement('canvas'), d = 1;
-      const w = cv.width = Math.round(window.innerWidth * d), h = cv.height = Math.round(window.innerHeight * d);
-      cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;opacity:.02;pointer-events:none;z-index:100001';
+      const w = cv.width = Math.round(window.innerWidth * d), ch = cv.height = Math.round(window.innerHeight * d);
+      cv.setAttribute('data-rx-bench', '1');
+      cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:100001;background:#0d0e11;visibility:visible';
       document.body.appendChild(cv);
       const x = cv.getContext('2d'), s = document.createElement('canvas'); s.width = s.height = 96;
       const sx = s.getContext('2d'), g = sx.createRadialGradient(40, 38, 2, 48, 48, 46);
       g.addColorStop(0, '#fff'); g.addColorStop(0.5, '#22d3ee'); g.addColorStop(1, 'rgba(8,60,90,0)'); sx.fillStyle = g; sx.fillRect(0, 0, 96, 96);
-      let n = 0, t0 = 0;
+      const WARM = 500, TOTAL = 2500, dts = [];
+      let n = 0, t0 = 0, prev = 0, ended = false;
       const done = fps => {
-        cv.remove();
-        if (!(fps > 0)) { res(null); return; }                      /* tab tersembunyi / pengukuran gagal: jangan ubah mode */
+        if (ended) return; ended = true;
+        cv.remove(); h.classList.remove('rx-bench');
+        window.requestAnimationFrame = origRaf; window.cancelAnimationFrame = origCaf;
+        held.forEach(cb => { try { rawRaf(cb); } catch (e) { /* abaikan */ } }); held.clear();   /* lanjutkan loop fitur lain */
+        applyGlobal();                                                 /* kembalikan efek sesuai mode aktif */
+        if (!(fps > 0)) { res(null); return; }                         /* tab tersembunyi / pengukuran gagal: jangan ubah apa pun */
         const ram = navigator.deviceMemory || 8;
         const pick = fps >= 48 && ram > 3 ? 'maks' : fps >= 30 && ram > 1 ? 'seimbang' : 'hemat';
         write('rx-gfx-test', JSON.stringify({ mode: pick, fps: Math.round(fps) }));
         res({ mode: pick, fps: Math.round(fps) });
       };
-      const step = t => {
-        if (!t0) t0 = t; else n++;
-        x.clearRect(0, 0, w, h);
-        x.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 450; i++) x.drawImage(s, (i * 97 + n * 7) % w, (i * 53 + n * 3) % h, 90, 90);
-        x.globalCompositeOperation = 'source-over';
-        if (document.hidden) { done(0); return; }
-        if (t - t0 < 2000) requestAnimationFrame(step); else done(n * 1000 / (t - t0));
+      const calc = () => {
+        if (dts.length < 8) { done(0); return; }
+        dts.sort((a, b) => a - b);
+        const keep = dts.slice(0, Math.max(6, Math.floor(dts.length * 0.9)));
+        const mean = keep.reduce((a, b) => a + b, 0) / keep.length;
+        done(1000 / mean);
       };
-      requestAnimationFrame(step);
+      const step = t => {
+        if (ended) return;
+        if (document.hidden) { done(0); return; }
+        if (!t0) t0 = t;
+        if (prev && t - t0 > WARM) dts.push(t - prev);
+        prev = t; n++;
+        x.globalCompositeOperation = 'source-over';
+        x.fillStyle = '#0d0e11'; x.fillRect(0, 0, w, ch);
+        x.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 450; i++) x.drawImage(s, (i * 97 + n * 7) % w, (i * 53 + n * 3) % ch, 90, 90);
+        x.globalCompositeOperation = 'source-over';
+        x.fillStyle = 'rgba(255,255,255,.85)'; x.font = '600 15px sans-serif'; x.textAlign = 'center';
+        x.fillText('Menguji ponsel\u2026 jangan tutup layar', w / 2, ch / 2);
+        if (t - t0 < TOTAL) rawRaf(step); else calc();
+      };
+      try { rawRaf(step); } catch (e) { done(0); }
+      setTimeout(() => { if (!ended) done(0); }, TOTAL + 4000);        /* pengaman: tes tidak boleh menggantung */
     });
   }
 
