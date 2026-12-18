@@ -301,13 +301,15 @@ export async function driveCover(id) {
 }
 
 // Teruskan audio dari Drive. Hanya file yang ada di folder yang boleh diputar.
-/* Lagu dikirim per potongan lewat HTTP Range (206), bukan satu aliran panjang, dan dialirkan langsung (lihat lib/send.mjs):
+/* Percobaan ke Drive dibuat singkat-tapi-banyak (4x, header maks. 7 dtk, jeda 120 ms bertahap): server sendiri yang mengulang secepatnya,
+   sehingga pemutar di browser tidak sempat menganggap aliran macet dan memuat ulang lagu.
+   /* Lagu dikirim per potongan lewat HTTP Range (206), bukan satu aliran panjang, dan dialirkan langsung (lihat lib/send.mjs):
    - potongan PERTAMA kecil (±512 KB) supaya lagu mulai berbunyi hampir seketika, potongan berikutnya 2 MB;
    - mendukung awalan (bytes=S-E), terbuka (bytes=S-), dan akhiran (bytes=-N), HEAD, ETag/If-Range, dan 416 yang benar;
    - permintaan ke Drive diulang otomatis (backoff) untuk 429/5xx/403-kuota, token otomatis diperbarui saat 401. */
 const FIRST = 512 * 1024, CHUNK = 2 * 1024 * 1024;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function driveMedia(id, range, tries = 3, headMs = 12000) {
+async function driveMedia(id, range, tries = 4, headMs = 7000) {
   let last = '';
   for (let k = 0; k < tries; k++) {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), headMs); // batas waktu hanya sampai header tiba; isi dialirkan bebas
@@ -321,7 +323,7 @@ async function driveMedia(id, range, tries = 3, headMs = 12000) {
       if (r.status === 401) dropToken();
       else if (r.status === 404 || r.status === 416 || (r.status < 500 && ![403, 408, 429].includes(r.status))) break;
     } catch (e) { clearTimeout(timer); last = e.name === 'AbortError' ? 'waktu habis' : e.message; }
-    if (k < tries - 1) await sleep(250 * 2 ** k + Math.random() * 150);
+    if (k < tries - 1) await sleep(120 * 2 ** k + Math.random() * 120);
   }
   throw new Error('Drive menolak (' + (last || 'tanpa respons') + ')');
 }
