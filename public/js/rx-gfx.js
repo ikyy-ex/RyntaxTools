@@ -140,7 +140,15 @@
     + '.rxpm-opt{display:flex;gap:10px;align-items:center;width:100%;padding:10px 18px 10px 14px}'
     + '.rxpm-list{border-top:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}.rxpm-list .rxpm-opt{box-sizing:border-box;min-height:52px}.rxpm-list .rxpm-opt+.rxpm-opt{border-top:1px solid rgba(255,255,255,.06)}.rxpm-list .rxpm-opt[aria-checked="true"]{background:rgba(255,255,255,.06)}.rxpm-list .rxpm-opt b{font-size:.9rem}.rxpm-list .rxpm-opt small{font-size:.74rem}'
     + '.rxpm-opt i{width:18px;flex:none;font-style:normal;font-size:1.05rem}'
-    + '.rxpm-opt b{display:block;font-weight:500;font-size:1rem}.rxpm-opt small{display:block;color:#a5abb5;font-size:.8rem;line-height:1.35}';
+    + '.rxpm-opt b{display:block;font-weight:500;font-size:1rem}.rxpm-opt small{display:block;color:#a5abb5;font-size:.8rem;line-height:1.35}'
+    /* akordeon: tinggi dianimasikan lewat Web Animations API (tidak terpengaruh aturan global Mode Hemat/Seimbang) */
+    + '.rxpm-fold{display:none;overflow:hidden;height:auto}'
+    + '.rxpm-chev{display:inline-block;margin-left:5px;font-size:.78em;line-height:1;will-change:transform;transform-origin:50% 55%}'
+    + '.rxpm-opt{transition:background-color .15s}.rxpm-opt:active{background:rgba(255,255,255,.06)}'
+    + '.rxpm-rec{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid rgba(255,255,255,.08);background:rgba(124,108,255,.08);font-size:.82rem;color:#c9ccd4;box-sizing:border-box}'
+    + '.rxpm-rec b{color:#fff;font-weight:600}.rxpm-rec span{min-width:0;flex:1 1 auto;line-height:1.35}'
+    + '.rxpm-chip{flex:none;padding:7px 14px;border-radius:99px;background:#6d5efc!important;color:#fff;font-weight:600;font-size:.8rem;text-align:center!important}.rxpm-chip:active{opacity:.85}'
+    + '.rxpm-row[aria-busy=\"true\"]{opacity:.6;pointer-events:none}';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
   const label = (title, sub) => { const s = el('span', '', title); if (sub) s.appendChild(el('small', '', sub)); return s; };
   const nameOf = m => MODES.find(x => x[0] === m)[1];
@@ -157,56 +165,127 @@
     back.appendChild(pop); document.body.appendChild(back);
   }
 
+  /* ---------- animasi akordeon (Web Animations API) ---------- */
+  const reduced = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+  const EASE = 'cubic-bezier(.22,.8,.24,1)';
+  function fold(w, open, instant) {
+    const isOpen = w.style.display === 'block';
+    const from = isOpen ? w.offsetHeight : 0;                 /* dibaca sebelum animasi lama dibatalkan: lanjut mulus dari posisi sekarang */
+    if (w._an) { try { w._an.cancel(); } catch (e) { /* abaikan */ } w._an = null; }
+    if (open === isOpen && !w._busy) return;
+    w._busy = false;
+    const finish = () => { w._an = null; w._busy = false; w.style.height = ''; if (!open) w.style.display = 'none'; };
+    w.style.display = 'block';
+    if (instant || reduced() || !w.animate) { finish(); return; }
+    w.style.height = 'auto';
+    const to = open ? w.scrollHeight : 0;
+    w.style.height = to + 'px';
+    if (from === to) { finish(); return; }
+    w._busy = true;
+    const a = w.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: open ? 300 : 220, easing: EASE });
+    w._an = a;
+    a.onfinish = finish;
+    a.oncancel = () => { if (w._an === a) finish(); };
+    if (open) {                                                /* pilihan muncul berurutan, halus */
+      Array.prototype.forEach.call(w.querySelectorAll('.rxpm-opt'), (o, k) => {
+        try { o.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 40 + k * 28, easing: EASE, fill: 'backwards' }); } catch (e) { /* abaikan */ }
+      });
+    }
+  }
+  function spin(chev, open, instant) {
+    const to = open ? 'rotate(180deg)' : 'rotate(0deg)', from = chev.style.transform || 'rotate(0deg)';
+    chev.style.transform = to;
+    if (instant || reduced() || !chev.animate || from === to) return;
+    try { chev.animate([{ transform: from }, { transform: to }], { duration: 260, easing: EASE }); } catch (e) { /* abaikan */ }
+  }
+
   function mount(host) {
     if (!host) return;
     if (!document.getElementById('rxpm-css')) { const st = el('style'); st.id = 'rxpm-css'; st.textContent = CSS; document.head.appendChild(st); }
-    let listOpen = false;
-    const draw = () => {
-      const box = el('div', 'rxpm'), m = mode();
-      const pick = el('button', 'rxpm-row'); pick.setAttribute('data-rxpm', 'mode');
-      pick.appendChild(label('Mode Performa', MODES.find(x => x[0] === m)[2])); pick.appendChild(el('span', 'rxpm-val', nameOf(m) + (listOpen ? ' \u25b4' : ' \u25be')));
-      pick.setAttribute('aria-expanded', String(listOpen));
-      pick.onclick = () => { listOpen = !listOpen; draw(); }; box.appendChild(pick);
-      if (listOpen) {                                   /* pilihan tampil langsung di kartu: tidak bergantung pada lapisan/overlay lain */
-        const list = el('div', 'rxpm-list'); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', 'Mode Performa');
-        MODES.forEach(x => {
-          const b = el('button', 'rxpm-opt'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(m === x[0])); b.setAttribute('data-rxpm-mode', x[0]);
-          b.appendChild(el('i', '', m === x[0] ? '\u2713' : '')); const t = el('span'); t.appendChild(el('b', '', x[1])); t.appendChild(el('small', '', x[2])); b.appendChild(t);
-          b.onclick = () => { listOpen = false; setMode(x[0]); draw(); };
-          list.appendChild(b);
-        });
-        box.appendChild(list);
-      }
+    if (host._rxpmOff) { try { host._rxpmOff(); } catch (e) { /* abaikan */ } }
+    let listOpen = false, rec = null;
+
+    const box = el('div', 'rxpm');
+    /* baris mode + daftar pilihan */
+    const pick = el('button', 'rxpm-row'); pick.setAttribute('data-rxpm', 'mode'); pick.setAttribute('aria-haspopup', 'listbox');
+    const pickLab = label('Mode Performa', ' '), pickSub = pickLab.querySelector('small');
+    const val = el('span', 'rxpm-val'), valTxt = document.createTextNode(''), chev = el('span', 'rxpm-chev', '\u25be');
+    val.appendChild(valTxt); val.appendChild(chev); pick.appendChild(pickLab); pick.appendChild(val); box.appendChild(pick);
+
+    const listW = el('div', 'rxpm-fold'), list = el('div', 'rxpm-list'); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', 'Mode Performa');
+    listW.id = 'rxpm-list-' + Math.random().toString(36).slice(2, 7); pick.setAttribute('aria-controls', listW.id);
+    const optEls = {};
+    MODES.forEach(x => {
+      const b = el('button', 'rxpm-opt'); b.setAttribute('role', 'radio'); b.setAttribute('data-rxpm-mode', x[0]);
+      const tick = el('i'); const t = el('span'); t.appendChild(el('b', '', x[1])); t.appendChild(el('small', '', x[2])); b.appendChild(tick); b.appendChild(t);
+      b.onclick = () => { setListOpen(false); if (mode() !== x[0]) setMode(x[0]); sync(); };
+      list.appendChild(b); optEls[x[0]] = { b, tick };
+    });
+    listW.appendChild(list); box.appendChild(listW);
+
+    /* baris tes ponsel + rekomendasi (mode TIDAK diubah otomatis) */
+    const test = el('button', 'rxpm-row'); test.setAttribute('data-rxpm', 'test');
+    const testLab = label('Tes ponsel', ' '), testSub = testLab.querySelector('small');
+    test.appendChild(testLab); test.appendChild(el('span', 'rxpm-val', '\u203a')); box.appendChild(test);
+    const recW = el('div', 'rxpm-fold'), recRow = el('div', 'rxpm-rec'), recTxt = el('span'), apply = el('button', 'rxpm-chip', 'Terapkan');
+    apply.setAttribute('data-rxpm', 'apply'); recRow.appendChild(recTxt); recRow.appendChild(apply); recW.appendChild(recRow); box.appendChild(recW);
+
+    /* pengaturan kustom */
+    const moreW = el('div', 'rxpm-fold'), more = el('div', 'rxpm-more'); moreW.appendChild(more); box.appendChild(moreW);
+    let moreBuilt = false; const moreRefs = [];
+    function buildMore() {
+      if (moreBuilt) return; moreBuilt = true; const c = custom();
+      SELECTS.forEach(s => {
+        const row = el('label', 'rxpm-row'); row.appendChild(label(s[1]));
+        const sel = el('select'); sel.setAttribute('data-rxpm', s[0]);
+        s[2].forEach(o => { const op = el('option', '', o[1]); op.value = o[0]; sel.appendChild(op); });
+        sel.onchange = () => setCustom(s[0], s[0] === 'fps' ? +sel.value : sel.value);
+        row.appendChild(sel); more.appendChild(row); moreRefs.push(() => { sel.value = String(custom()[s[0]]); });
+      });
+      TOGGLES.forEach(t => {
+        const row = el('button', 'rxpm-row'); row.setAttribute('role', 'switch'); row.setAttribute('data-rxpm', t[0]);
+        row.appendChild(label(t[1])); row.appendChild(el('span', 'rxpm-sw'));
+        row.onclick = () => setCustom(t[0], !custom()[t[0]]);
+        more.appendChild(row); moreRefs.push(() => row.setAttribute('aria-checked', String(!!custom()[t[0]])));
+      });
+      void c;
+    }
+
+    function setListOpen(v, instant) { listOpen = v; pick.setAttribute('aria-expanded', String(v)); spin(chev, v, instant); fold(listW, v, instant); }
+    function sync(instant) {
+      const m = mode(), info = MODES.find(x => x[0] === m);
+      pickSub.textContent = info[2]; valTxt.nodeValue = info[1];
+      MODES.forEach(x => { const o = optEls[x[0]], on = x[0] === m; o.b.setAttribute('aria-checked', String(on)); o.tick.textContent = on ? '\u2713' : ''; });
       let last = null; try { last = JSON.parse(read('rx-gfx-test') || 'null'); } catch (e) { /* abaikan */ }
-      const test = el('button', 'rxpm-row'); test.setAttribute('data-rxpm', 'test');
-      const lab = label('Tes ponsel', last && PRESET[last.mode] ? 'Terakhir: cocok ' + nameOf(last.mode) + ', ' + (+last.fps) + ' fps' : 'Ukur dan pilih mode yang cocok.');
-      test.appendChild(lab); test.appendChild(el('span', 'rxpm-val', '\u203a'));
-      test.onclick = async () => {
-        if (test.disabled) return; test.disabled = true; lab.querySelector('small').textContent = 'Menguji ponsel\u2026 jangan tutup layar';
-        let r = null; try { r = await benchmark(); } catch (e) { /* abaikan */ }
-        if (r) setMode(r.mode); draw();
-      };
-      box.appendChild(test);
-      if (m === 'kustom') {
-        const more = el('div', 'rxpm-more'), c = custom();
-        SELECTS.forEach(s => {
-          const row = el('label', 'rxpm-row'); row.appendChild(label(s[1]));
-          const sel = el('select'); sel.setAttribute('data-rxpm', s[0]);
-          s[2].forEach(o => { const op = el('option', '', o[1]); op.value = o[0]; op.selected = String(c[s[0]]) === o[0]; sel.appendChild(op); });
-          sel.onchange = () => setCustom(s[0], s[0] === 'fps' ? +sel.value : sel.value);
-          row.appendChild(sel); more.appendChild(row);
-        });
-        TOGGLES.forEach(t => {
-          const row = el('button', 'rxpm-row'); row.setAttribute('role', 'switch'); row.setAttribute('aria-checked', String(!!c[t[0]])); row.setAttribute('data-rxpm', t[0]);
-          row.appendChild(label(t[1])); row.appendChild(el('span', 'rxpm-sw'));
-          row.onclick = () => { setCustom(t[0], !custom()[t[0]]); row.setAttribute('aria-checked', String(custom()[t[0]])); };
-          more.appendChild(row);
-        });
-        box.appendChild(more);
-      }
-      host.textContent = ''; host.appendChild(box);
+      if (!test.disabled) testSub.textContent = last && PRESET[last.mode] ? 'Terakhir: cocok ' + nameOf(last.mode) + ', ' + (+last.fps) + ' fps' : 'Ukur dan pilih mode yang cocok.';
+      /* rekomendasi hanya muncul bila berbeda dari mode yang sedang dipakai */
+      const showRec = !!(rec && m !== 'auto' && m !== rec.mode);
+      if (showRec) { recTxt.textContent = ''; recTxt.appendChild(document.createTextNode('Hasil tes ' + rec.fps + ' fps. Disarankan: ')); recTxt.appendChild(el('b', '', nameOf(rec.mode))); recTxt.appendChild(document.createTextNode('. Mode kamu tidak diubah.')); }
+      fold(recW, showRec, instant);
+      if (m === 'kustom') { buildMore(); moreRefs.forEach(f => f()); }
+      fold(moreW, m === 'kustom', instant);
+    }
+
+    pick.onclick = () => setListOpen(!listOpen);
+    apply.onclick = () => { const r = rec; rec = null; if (r) setMode(r.mode); sync(); };
+    test.onclick = async () => {
+      if (test.disabled) return;
+      test.disabled = true; test.setAttribute('aria-busy', 'true'); testSub.textContent = 'Menguji ponsel\u2026 jangan tutup layar';
+      let r = null; try { r = await benchmark(); } catch (e) { /* abaikan */ }
+      test.disabled = false; test.removeAttribute('aria-busy');
+      if (r) { rec = r; if (mode() === 'auto') emit(); }       /* mode pilihan pengguna tidak pernah diganti oleh tes; hanya 'Otomatis' yang mengikuti hasilnya */
+      sync();
+      if (!r) testSub.textContent = 'Pengukuran gagal, coba lagi dengan layar tetap menyala.';
     };
-    draw();
+
+    const onGfx = () => { if (!box.isConnected && !host.contains(box)) { off(); return; } sync(); };
+    window.addEventListener('rx:gfx', onGfx);
+    function off() { window.removeEventListener('rx:gfx', onGfx); if (host._rxpmOff === off) host._rxpmOff = null; }
+    host._rxpmOff = off;
+
+    host.textContent = ''; host.appendChild(box);
+    pick.setAttribute('aria-expanded', 'false'); spin(chev, false, true);
+    sync(true);
   }
 
   window.RxGfx = {
