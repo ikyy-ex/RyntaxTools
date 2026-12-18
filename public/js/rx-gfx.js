@@ -71,7 +71,7 @@
   let lastLv = '';
   function applyGlobal() {
     const lv = level(), h = document.documentElement;
-    if (!document.getElementById('rxpm-css')) { const st = document.createElement('style'); st.id = 'rxpm-css'; st.textContent = GCSS; (document.head || h).appendChild(st); }
+    if (!document.getElementById('rx-pm-global-css')) { const st = document.createElement('style'); st.id = 'rx-pm-global-css'; st.textContent = GCSS; (document.head || h).appendChild(st); }
     ['hemat', 'seimbang', 'maks'].forEach(x => h.classList.toggle('rx-pm-' + x, x === lv));
     h.setAttribute('data-rx-perf', lv);
     setSky(lv === 'maks' && !isApk());
@@ -104,6 +104,7 @@
       let n = 0, t0 = 0;
       const done = fps => {
         cv.remove();
+        if (!(fps > 0)) { res(null); return; }                      /* tab tersembunyi / pengukuran gagal: jangan ubah mode */
         const ram = navigator.deviceMemory || 8;
         const pick = fps >= 55 && ram > 4 ? 'maks' : fps >= 45 && ram > 2 ? 'seimbang' : 'hemat';
         write('rx-gfx-test', JSON.stringify({ mode: pick, fps: Math.round(fps) }));
@@ -115,6 +116,7 @@
         x.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 900; i++) x.drawImage(s, (i * 97 + n * 7) % w, (i * 53 + n * 3) % h, 90, 90);
         x.globalCompositeOperation = 'source-over';
+        if (document.hidden) { done(0); return; }
         if (t - t0 < 2000) requestAnimationFrame(step); else done(n * 1000 / (t - t0));
       };
       requestAnimationFrame(step);
@@ -122,30 +124,31 @@
   }
 
   /* ---------- tampilan ---------- */
-  const CSS = '.rxg{border-radius:14px;background:#1b1d22;border:1px solid rgba(255,255,255,.08);color:#fff;text-align:left;overflow:hidden}'
-    + '.rxg button,.rxg-pop button{font-family:inherit;color:#fff;background:none;border:0;cursor:pointer;text-align:left;touch-action:manipulation}'
-    + '.rxg-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:9px 14px;font-size:.9rem;box-sizing:border-box}'
-    + '.rxg-row+.rxg-row,.rxg-more .rxg-row{border-top:1px solid rgba(255,255,255,.08)!important}'
-    + '.rxg-row small{display:block;font-size:.74rem;color:#9aa0aa;margin-top:2px}'
-    + '.rxg-val{color:#9aa0aa;white-space:nowrap}'
-    + '.rxg-sw{width:44px;height:26px;border-radius:99px;background:#3a3d45;position:relative;flex:none}'
-    + '.rxg-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}'
-    + '[aria-checked="true"]>.rxg-sw{background:#2fb65a}[aria-checked="true"]>.rxg-sw::after{transform:translateX(18px)}'
-    + '.rxg-row select{background:#262930;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:6px 8px}'
-    + '.rxg-back{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5);box-sizing:border-box}'
-    + '.rxg-pop{width:min(360px,100%);max-height:100%;overflow:auto;padding:6px 0;border-radius:26px;background:#23252b;border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 60px rgba(0,0,0,.6)}'
-    + '.rxg-opt{display:flex;gap:10px;align-items:center;width:100%;padding:10px 18px 10px 14px}'
-    + '.rxg-opt i{width:18px;flex:none;font-style:normal;font-size:1.05rem}'
-    + '.rxg-opt b{display:block;font-weight:500;font-size:1rem}.rxg-opt small{display:block;color:#a5abb5;font-size:.8rem;line-height:1.35}';
+  const CSS = '.rxpm{display:block;position:relative;width:100%;max-width:100%;height:auto;min-width:0;margin:0;box-sizing:border-box;border-radius:14px;background:#1b1d22;border:1px solid rgba(255,255,255,.08);color:#fff;text-align:left;overflow:hidden}'
+    + '.rxpm button,.rxpm-pop button{appearance:none;-webkit-appearance:none;margin:0;font-family:inherit;font-size:inherit;line-height:1.3;color:#fff;background:none;border:0;cursor:pointer;text-align:left;touch-action:manipulation}'
+    + '.rxpm-row{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:9px 14px;font-size:.9rem;box-sizing:border-box}'
+    + '.rxpm-row+.rxpm-row,.rxpm-more .rxpm-row{border-top:1px solid rgba(255,255,255,.08)!important}'
+    + '.rxpm-row>span:first-child{min-width:0;flex:1 1 auto}.rxpm-row:disabled{opacity:.6}'
+    + '.rxpm-row small{display:block;font-size:.74rem;color:#9aa0aa;margin-top:2px}'
+    + '.rxpm-val{color:#9aa0aa;white-space:nowrap}'
+    + '.rxpm-sw{width:44px;height:26px;border-radius:99px;background:#3a3d45;position:relative;flex:none}'
+    + '.rxpm-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}'
+    + '[aria-checked="true"]>.rxpm-sw{background:#2fb65a}[aria-checked="true"]>.rxpm-sw::after{transform:translateX(18px)}'
+    + '.rxpm-row select{background:#262930;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:6px 8px}'
+    + '.rxpm-back{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5);box-sizing:border-box}'
+    + '.rxpm-pop{width:min(360px,100%);max-height:100%;overflow:auto;padding:6px 0;border-radius:26px;background:#23252b;border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 60px rgba(0,0,0,.6)}'
+    + '.rxpm-opt{display:flex;gap:10px;align-items:center;width:100%;padding:10px 18px 10px 14px}'
+    + '.rxpm-opt i{width:18px;flex:none;font-style:normal;font-size:1.05rem}'
+    + '.rxpm-opt b{display:block;font-weight:500;font-size:1rem}.rxpm-opt small{display:block;color:#a5abb5;font-size:.8rem;line-height:1.35}';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
   const label = (title, sub) => { const s = el('span', '', title); if (sub) s.appendChild(el('small', '', sub)); return s; };
   const nameOf = m => MODES.find(x => x[0] === m)[1];
 
   function popup(onPick) {
-    const back = el('div', 'rxg-back'), pop = el('div', 'rxg-pop'); pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-label', 'Mode Performa');
+    const back = el('div', 'rxpm-back'), pop = el('div', 'rxpm-pop'); pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-label', 'Mode Performa');
     MODES.forEach(m => {
-      const b = el('button', 'rxg-opt'); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(mode() === m[0]));
-      b.appendChild(el('i', '', mode() === m[0] ? '✓' : '')); const t = el('span'); t.appendChild(el('b', '', m[1])); t.appendChild(el('small', '', m[2])); b.appendChild(t);
+      const b = el('button', 'rxpm-opt'); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(mode() === m[0]));
+      b.appendChild(el('i', '', mode() === m[0] ? '\u2713' : '')); const t = el('span'); t.appendChild(el('b', '', m[1])); t.appendChild(el('small', '', m[2])); b.appendChild(t);
       b.onclick = () => { back.remove(); setMode(m[0]); onPick(); };
       pop.appendChild(b);
     });
@@ -155,30 +158,34 @@
 
   function mount(host) {
     if (!host) return;
-    if (!document.getElementById('rxg-css')) { const st = el('style'); st.id = 'rxg-css'; st.textContent = CSS; document.head.appendChild(st); }
+    if (!document.getElementById('rxpm-css')) { const st = el('style'); st.id = 'rxpm-css'; st.textContent = CSS; document.head.appendChild(st); }
     const draw = () => {
-      const box = el('div', 'rxg'), m = mode();
-      const pick = el('button', 'rxg-row'); pick.setAttribute('data-rxg', 'mode');
-      pick.appendChild(label('Mode Performa', MODES.find(x => x[0] === m)[2])); pick.appendChild(el('span', 'rxg-val', nameOf(m) + ' ⇅'));
+      const box = el('div', 'rxpm'), m = mode();
+      const pick = el('button', 'rxpm-row'); pick.setAttribute('data-rxpm', 'mode');
+      pick.appendChild(label('Mode Performa', MODES.find(x => x[0] === m)[2])); pick.appendChild(el('span', 'rxpm-val', nameOf(m) + ' \u21c5'));
       pick.onclick = () => popup(draw); box.appendChild(pick);
       let last = null; try { last = JSON.parse(read('rx-gfx-test') || 'null'); } catch (e) { /* abaikan */ }
-      const test = el('button', 'rxg-row'); test.setAttribute('data-rxg', 'test');
+      const test = el('button', 'rxpm-row'); test.setAttribute('data-rxpm', 'test');
       const lab = label('Tes ponsel', last && PRESET[last.mode] ? 'Terakhir: cocok ' + nameOf(last.mode) + ', ' + (+last.fps) + ' fps' : 'Ukur dan pilih mode yang cocok.');
-      test.appendChild(lab); test.appendChild(el('span', 'rxg-val', '›'));
-      test.onclick = async () => { test.disabled = true; lab.querySelector('small').textContent = 'Menguji ponsel…'; const r = await benchmark(); setMode(r.mode); draw(); };
+      test.appendChild(lab); test.appendChild(el('span', 'rxpm-val', '\u203a'));
+      test.onclick = async () => {
+        if (test.disabled) return; test.disabled = true; lab.querySelector('small').textContent = 'Menguji ponsel\u2026 jangan tutup layar';
+        let r = null; try { r = await benchmark(); } catch (e) { /* abaikan */ }
+        if (r) setMode(r.mode); draw();
+      };
       box.appendChild(test);
       if (m === 'kustom') {
-        const more = el('div', 'rxg-more'), c = custom();
+        const more = el('div', 'rxpm-more'), c = custom();
         SELECTS.forEach(s => {
-          const row = el('label', 'rxg-row'); row.appendChild(label(s[1]));
-          const sel = el('select'); sel.setAttribute('data-rxg', s[0]);
+          const row = el('label', 'rxpm-row'); row.appendChild(label(s[1]));
+          const sel = el('select'); sel.setAttribute('data-rxpm', s[0]);
           s[2].forEach(o => { const op = el('option', '', o[1]); op.value = o[0]; op.selected = String(c[s[0]]) === o[0]; sel.appendChild(op); });
           sel.onchange = () => setCustom(s[0], s[0] === 'fps' ? +sel.value : sel.value);
           row.appendChild(sel); more.appendChild(row);
         });
         TOGGLES.forEach(t => {
-          const row = el('button', 'rxg-row'); row.setAttribute('role', 'switch'); row.setAttribute('aria-checked', String(!!c[t[0]])); row.setAttribute('data-rxg', t[0]);
-          row.appendChild(label(t[1])); row.appendChild(el('span', 'rxg-sw'));
+          const row = el('button', 'rxpm-row'); row.setAttribute('role', 'switch'); row.setAttribute('aria-checked', String(!!c[t[0]])); row.setAttribute('data-rxpm', t[0]);
+          row.appendChild(label(t[1])); row.appendChild(el('span', 'rxpm-sw'));
           row.onclick = () => { setCustom(t[0], !custom()[t[0]]); row.setAttribute('aria-checked', String(custom()[t[0]])); };
           more.appendChild(row);
         });
