@@ -5216,6 +5216,17 @@ const RM = (() => {
   const gkey = s => { s = String(s || '').toLowerCase().trim(); if (!s) return ''; if (/hip|rap/.test(s)) return 'hip-hop'; if (/lo-?fi/.test(s)) return 'lo-fi'; if (/r&b|rnb|soul/.test(s)) return 'r&b'; if (/electro|edm|techno|dubstep|trance/.test(s)) return 'electronic'; if (/klasik|classic/.test(s)) return 'classical'; if (/akustik|acoustic/.test(s)) return 'acoustic'; return AU_GEN[s] ? s : ''; };
   const fmt = sec => { sec = Math.max(0, Math.floor(+sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), r = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0'); };
   const okImg = u => /^https:\/\//.test(u || '');
+  /* Gambar sampul gagal sekali (429/502/jaringan putus-sambung) JANGAN langsung diganti ikon nada: coba lagi 2x dengan jeda, baru menyerah. */
+  const imgFail = im => {
+    const n = +im.dataset.rxr || 0, src = im.getAttribute('src') || '';
+    if (n < 2 && /^https:\/\//.test(src) && navigator.onLine !== false) {
+      im.dataset.rxr = String(n + 1);
+      const base = src.replace(/[?&]rxr=\d+/, '');
+      setTimeout(() => { if (im.isConnected) im.src = base + (base.indexOf('?') < 0 ? '?' : '&') + 'rxr=' + (n + 1); }, 700 * (n + 1));
+      return;
+    }
+    const s = document.createElement('span'); s.className = 'rm-ph'; s.innerHTML = I('note', 20); im.replaceWith(s);
+  };
   const clean = t => ({ id: t.id, src: t.src, title: t.title, artist: t.artist, album: t.album || '', genre: t.genre || '', mood: t.mood || '', duration: t.duration || 0, cover: t.cover || '', coverLg: t.coverLg || '', dl: !!t.dl, link: t.link || '', license: t.license || '', availability: t.availability || '', region: t.region || '' });
   const valid = t => t && /^(au|ja|ia|it|dr):[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t.id || '') && t.title;
   const tmo = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
@@ -6063,7 +6074,7 @@ const RM = (() => {
       if (!npnOn() || !t || (!S.playing && !S.loading && !audio.getAttribute('src'))) { RxNotif.nowPlaying(null); return; }
       /* buffering = jam di notifikasi / Dynamic Island / layar kunci DIBEKUKAN (native tidak boleh menghitung waktu sendiri saat tidak ada suara) */
       const bf = isBuf(), ps = nowPos(); npLast = { pos: ps, at: Date.now(), buf: bf }; npDur = dur();
-      RxNotif.nowPlaying(PF.saver ? Object.assign({}, t, { cover: '', coverLg: '' }) : t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: ps, liked: !!L.liked(t.id), buffering: bf });
+      RxNotif.nowPlaying(PF.saver ? Object.assign({}, t, { cover: '', coverLg: '' }) : t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: ps, liked: !!L.liked(t.id), buffering: bf, want: !!(wantPlay && !S.err) });
     } catch (e) { /* abaikan */ }
   }
   window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'play') { if (audio.paused) toggle(); } else if (a === 'pause') { if (!audio.paused) toggle(); } else if (a === 'seek') seek(+e.pos || 0); else if (a === 'next') next(false); else if (a === 'prev') prev(); else if (a === 'like') { const t = cur(); if (t) L.like(t); } });
@@ -7000,7 +7011,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       sk.addEventListener('change', () => { seek(sk.value / 1000 * dur()); V.drag = false; });
     });
     $$('.rm-vl').forEach(v => v.addEventListener('input', () => setVol(v.value / 100)));
-    const imgErr = e => { const im = e.target; if (im && im.tagName === 'IMG') { const s = document.createElement('span'); s.className = 'rm-ph'; s.innerHTML = I('note', 20); im.replaceWith(s); } };
+    const imgErr = e => { const im = e.target; if (im && im.tagName === 'IMG') imgFail(im); };
     [mini, np, sheet].forEach(el => el.addEventListener('error', imgErr, true));
     document.addEventListener('keydown', e => {
       if (!document.body.classList.contains('rm-on')) return;
@@ -7285,7 +7296,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       else if (act === 'unq') unqueue(a.dataset.q);
       else if (act === 'unpl' && V.pl) L.removeFrom(V.pl, a.dataset.tid);
     });
-    root.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG') { const s = document.createElement('span'); s.className = 'rm-ph'; s.innerHTML = I('note', 20); im.replaceWith(s); } }, true);
+    root.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG') imgFail(im); }, true);
     if (V.unsub) V.unsub();
     const onEmit = kind => {
       if (!root.isConnected) return;
