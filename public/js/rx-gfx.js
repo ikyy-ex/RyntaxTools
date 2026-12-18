@@ -94,7 +94,7 @@
   /* ---------- tes ponsel: menggambar beban mirip game selama ~2 detik ---------- */
   function benchmark() {
     return new Promise(res => {
-      const cv = document.createElement('canvas'), d = Math.min(window.devicePixelRatio || 1, 2);
+      const cv = document.createElement('canvas'), d = 1;
       const w = cv.width = Math.round(window.innerWidth * d), h = cv.height = Math.round(window.innerHeight * d);
       cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;opacity:.02;pointer-events:none;z-index:100001';
       document.body.appendChild(cv);
@@ -106,7 +106,7 @@
         cv.remove();
         if (!(fps > 0)) { res(null); return; }                      /* tab tersembunyi / pengukuran gagal: jangan ubah mode */
         const ram = navigator.deviceMemory || 8;
-        const pick = fps >= 55 && ram > 4 ? 'maks' : fps >= 45 && ram > 2 ? 'seimbang' : 'hemat';
+        const pick = fps >= 48 && ram > 3 ? 'maks' : fps >= 30 && ram > 1 ? 'seimbang' : 'hemat';
         write('rx-gfx-test', JSON.stringify({ mode: pick, fps: Math.round(fps) }));
         res({ mode: pick, fps: Math.round(fps) });
       };
@@ -114,7 +114,7 @@
         if (!t0) t0 = t; else n++;
         x.clearRect(0, 0, w, h);
         x.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 900; i++) x.drawImage(s, (i * 97 + n * 7) % w, (i * 53 + n * 3) % h, 90, 90);
+        for (let i = 0; i < 450; i++) x.drawImage(s, (i * 97 + n * 7) % w, (i * 53 + n * 3) % h, 90, 90);
         x.globalCompositeOperation = 'source-over';
         if (document.hidden) { done(0); return; }
         if (t - t0 < 2000) requestAnimationFrame(step); else done(n * 1000 / (t - t0));
@@ -138,6 +138,7 @@
     + '.rxpm-back{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5);box-sizing:border-box}'
     + '.rxpm-pop{width:min(360px,100%);max-height:100%;overflow:auto;padding:6px 0;border-radius:26px;background:#23252b;border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 60px rgba(0,0,0,.6)}'
     + '.rxpm-opt{display:flex;gap:10px;align-items:center;width:100%;padding:10px 18px 10px 14px}'
+    + '.rxpm-list{border-top:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}.rxpm-list .rxpm-opt{box-sizing:border-box;min-height:52px}.rxpm-list .rxpm-opt+.rxpm-opt{border-top:1px solid rgba(255,255,255,.06)}.rxpm-list .rxpm-opt[aria-checked="true"]{background:rgba(255,255,255,.06)}.rxpm-list .rxpm-opt b{font-size:.9rem}.rxpm-list .rxpm-opt small{font-size:.74rem}'
     + '.rxpm-opt i{width:18px;flex:none;font-style:normal;font-size:1.05rem}'
     + '.rxpm-opt b{display:block;font-weight:500;font-size:1rem}.rxpm-opt small{display:block;color:#a5abb5;font-size:.8rem;line-height:1.35}';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
@@ -159,11 +160,23 @@
   function mount(host) {
     if (!host) return;
     if (!document.getElementById('rxpm-css')) { const st = el('style'); st.id = 'rxpm-css'; st.textContent = CSS; document.head.appendChild(st); }
+    let listOpen = false;
     const draw = () => {
       const box = el('div', 'rxpm'), m = mode();
       const pick = el('button', 'rxpm-row'); pick.setAttribute('data-rxpm', 'mode');
-      pick.appendChild(label('Mode Performa', MODES.find(x => x[0] === m)[2])); pick.appendChild(el('span', 'rxpm-val', nameOf(m) + ' \u21c5'));
-      pick.onclick = () => popup(draw); box.appendChild(pick);
+      pick.appendChild(label('Mode Performa', MODES.find(x => x[0] === m)[2])); pick.appendChild(el('span', 'rxpm-val', nameOf(m) + (listOpen ? ' \u25b4' : ' \u25be')));
+      pick.setAttribute('aria-expanded', String(listOpen));
+      pick.onclick = () => { listOpen = !listOpen; draw(); }; box.appendChild(pick);
+      if (listOpen) {                                   /* pilihan tampil langsung di kartu: tidak bergantung pada lapisan/overlay lain */
+        const list = el('div', 'rxpm-list'); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', 'Mode Performa');
+        MODES.forEach(x => {
+          const b = el('button', 'rxpm-opt'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(m === x[0])); b.setAttribute('data-rxpm-mode', x[0]);
+          b.appendChild(el('i', '', m === x[0] ? '\u2713' : '')); const t = el('span'); t.appendChild(el('b', '', x[1])); t.appendChild(el('small', '', x[2])); b.appendChild(t);
+          b.onclick = () => { listOpen = false; setMode(x[0]); draw(); };
+          list.appendChild(b);
+        });
+        box.appendChild(list);
+      }
       let last = null; try { last = JSON.parse(read('rx-gfx-test') || 'null'); } catch (e) { /* abaikan */ }
       const test = el('button', 'rxpm-row'); test.setAttribute('data-rxpm', 'test');
       const lab = label('Tes ponsel', last && PRESET[last.mode] ? 'Terakhir: cocok ' + nameOf(last.mode) + ', ' + (+last.fps) + ' fps' : 'Ukur dan pilih mode yang cocok.');
