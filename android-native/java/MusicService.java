@@ -47,7 +47,7 @@ public class MusicService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
     private String title = "", artist = "", cover = "", artUrl = "";
     private long durMs = 0, posMs = 0;
-    private boolean playing = false;
+    private boolean playing = false, buffering = false;
     private Bitmap art;
     private boolean started = false;
     private PowerManager.WakeLock wake;
@@ -139,6 +139,7 @@ public class MusicService extends Service {
             posMs = i.getLongExtra("posMs", 0);
             boolean wasPlaying = playing;
             playing = i.getBooleanExtra("playing", false);
+            buffering = playing && i.getBooleanExtra("buffering", false);
             if (!cover.equals(artUrl)) { art = null; artUrl = cover; loadArt(cover); }
             render();
             /* Dynamic Island luar aplikasi: muncul saat lagu berganti atau mulai diputar */
@@ -204,10 +205,11 @@ public class MusicService extends Service {
         if (shown != null) md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, shown);
         session.setMetadata(md.build());
         IslandOverlay.get(this).set(title, artist, shown, durMs, posMs, playing);
+        IslandOverlay.get(this).setBuffering(buffering); /* posisi island berhenti selama buffering */
         long acts = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                 | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO;
         session.setPlaybackState(new PlaybackState.Builder().setActions(acts)
-                .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, posMs, playing ? 1f : 0f).build());
+                .setState(buffering ? PlaybackState.STATE_BUFFERING : playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, posMs, (playing && !buffering) ? 1f : 0f).build());
 
         int small = getResources().getIdentifier("ic_stat_rx", "drawable", getPackageName());
         if (small == 0) small = android.R.drawable.ic_media_play;

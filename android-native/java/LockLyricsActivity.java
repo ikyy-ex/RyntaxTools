@@ -370,7 +370,7 @@ public class LockLyricsActivity extends Activity {
     private long pos() {
         long now = System.currentTimeMillis(), p;
         if (now < ovUntil) p = ovBase + (ovPlay ? now - ovAt : 0);
-        else p = snap.baseMs + (snap.playing ? now - snap.baseAt : 0);
+        else p = snap.baseMs + ((snap.playing && !snap.buffering) ? now - snap.baseAt : 0);
         if (snap.durMs > 0) p = Math.min(p, snap.durMs);
         return Math.max(0, p);
     }

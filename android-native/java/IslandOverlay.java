@@ -215,7 +215,7 @@ public class IslandOverlay {
     private boolean inputOn = false;
     private int mode = OFF, cardW, page = 0;
     private float radius;
-    private boolean playing = false, liked = false, animating = false;
+    private boolean playing = false, liked = false, animating = false, buffering = false;
     private long durMs = 0, baseMs = 0, baseAt = 0, lastFrame = 0;
     private String title = "", artist = "";
     private Bitmap art;
@@ -336,6 +336,17 @@ public class IslandOverlay {
             title = t == null ? "" : t; artist = a == null ? "" : a; art = b; durMs = dur; baseMs = pos; baseAt = System.currentTimeMillis();
             boolean changed = playing != pl; playing = pl;
             if (mode != OFF) { paint(); if (changed) armIdle(); }
+        } });
+    }
+
+    /** Buffering: lagu diminta jalan tetapi belum ada suara. Posisi dibekukan supaya jam tidak berjalan tanpa suara. */
+    void setBuffering(final boolean v) {
+        h.post(new Runnable() { @Override public void run() {
+            if (buffering == v) return;
+            if (v) { baseMs = curPos(); baseAt = System.currentTimeMillis(); } /* simpan posisi saat ini lalu bekukan */
+            else baseAt = System.currentTimeMillis(); /* lanjut dari posisi beku */
+            buffering = v;
+            if (mode != OFF) paint();
         } });
     }
 
@@ -890,7 +901,7 @@ public class IslandOverlay {
     }
 
     private long curPos() {
-        long p = baseMs + (playing ? System.currentTimeMillis() - baseAt : 0);
+        long p = baseMs + ((playing && !buffering) ? System.currentTimeMillis() - baseAt : 0);
         if (durMs > 0) p = Math.min(p, durMs);
         return Math.max(0, p);
     }
@@ -1005,7 +1016,7 @@ public class IslandOverlay {
     static final class Snap {
         String title = "", artist = "", msg;
         Bitmap art;
-        boolean playing, synced;
+        boolean playing, synced, buffering;
         long durMs, baseMs, baseAt;
         long[] t;
         String[] x;
@@ -1015,7 +1026,7 @@ public class IslandOverlay {
     /** Harus dipanggil dari thread utama (sama dengan thread yang mengubah data island). */
     Snap snapshot() {
         Snap s = new Snap();
-        s.title = title; s.artist = artist; s.art = art; s.playing = playing;
+        s.title = title; s.artist = artist; s.art = art; s.playing = playing; s.buffering = buffering;
         s.durMs = durMs; s.baseMs = baseMs; s.baseAt = baseAt;
         s.msg = lyMsg(); s.synced = lySynced && lyT != null; s.t = lyT; s.x = lyX; s.ver = lyVer;
         return s;
