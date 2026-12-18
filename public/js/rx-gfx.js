@@ -94,66 +94,172 @@
   }
   function setCustom(k, v) { const c = custom(); c[k] = v; write('rx-gfx-custom', JSON.stringify(c)); write('rx-gfx-mode', 'kustom'); emit(); }
 
-  /* ---------- tes ponsel: menggambar beban mirip game, diukur di kondisi yang SAMA untuk semua mode ----------
-     Hasil tes tidak boleh bergantung pada mode yang sedang aktif (dulu: Hemat -> disarankan Maksimal, Maksimal -> Hemat).
-     Selama tes: seluruh halaman tidak dirender (blur kaca, bayangan, animasi CSS), semua loop requestAnimationFrame milik
-     fitur lain (langit, efek, game) ditahan lalu dilanjutkan setelah tes, 0,5 dtk pertama dibuang (pemanasan), dan nilai
-     diambil dari rata-rata frame setelah membuang 10% frame terlambat. */
+  /* ---------- tes ponsel: layar uji dengan scan berurutan ----------
+     Hasil tes tidak boleh bergantung pada mode yang sedang aktif. Selama tes seluruh halaman tidak dirender (blur kaca,
+     bayangan, animasi CSS), loop requestAnimationFrame fitur lain ditahan lalu dilanjutkan setelah tes, 0,5 dtk pertama
+     dibuang (pemanasan) dan frame terlambat 10% dibuang. Layar uji hanya memakai transform/tinggi 8 bar + teks: ringan.
+     Delapan bar = delapan pengaturan Mode Kustom. Bar biru terang bergerak kontinu dari kiri ke kanan (posisi dihitung dari
+     waktu, bukan per langkah, sehingga tetap mulus walau ada frame terlewat). */
+  const BT_ICONS = [
+    '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 9h3M8 9v3M16 15h-3M16 15v-3"/>',
+    '<path d="M4.5 16a7.5 7.5 0 1 1 15 0"/><path d="M12 16l3.5-4.5"/>',
+    '<circle cx="12" cy="12" r="3.6"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/>',
+    '<path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 12.5l8 4.5 8-4.5"/>',
+    '<circle cx="7" cy="8" r="1.6"/><circle cx="16" cy="7" r="1.2"/><circle cx="12" cy="13" r="2"/><circle cx="18" cy="16" r="1.4"/><circle cx="6.5" cy="17" r="1.1"/>',
+    '<path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z"/>',
+    '<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M4.5 9.5h15M4.5 14.5h15M9.5 4.5v15M14.5 4.5v15"/>',
+    '<path d="M3.5 12c2-5 4-5 6 0s4 5 6 0 3-4 5-2"/>'
+  ];
+  const BT_CSS = ''
+    + '.rxbt{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:#0d0e11;color:#fff;font-family:inherit;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}'
+    + '.rxbt-cv{position:absolute;inset:0;width:100%;height:100%;opacity:.06;pointer-events:none}'
+    + '.rxbt-card{position:relative;width:min(100%,420px);box-sizing:border-box;padding:18px 18px 16px;border-radius:18px;background:#17181d;border:1px solid rgba(255,255,255,.08)}'
+    + '.rxbt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}'
+    + '.rxbt-txt{min-width:0;flex:1 1 auto}'
+    + '.rxbt-cap{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#7d8594;font-weight:600;line-height:1.2}'
+    + '.rxbt-title{margin-top:5px;font-size:1.55rem;font-weight:700;line-height:1.15}'
+    + '.rxbt-sub{margin-top:5px;font-size:.82rem;line-height:1.35;color:#a5abb5;min-height:2.7em}'
+    + '.rxbt-cap span,.rxbt-title span,.rxbt-sub span,.rxbt-lab span{display:inline-block;will-change:opacity,transform}'
+    + '.rxbt-fps{flex:none;text-align:right;line-height:1}.rxbt-fps b{display:block;font-size:2.1rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:2.6ch}.rxbt-fps small{display:block;margin-top:4px;color:#7d8594;font-size:.75rem}'
+    + '.rxbt-bars{display:flex;gap:8px;height:132px;margin-top:14px}'
+    + '.rxbt-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px}'
+    + '.rxbt-well{position:relative;flex:1 1 auto;width:100%}'
+    + '.rxbt-bar{position:absolute;left:0;right:0;bottom:0;height:20%;border-radius:99px;background:linear-gradient(180deg,#8fc8ff,#3b82f6);opacity:.3}'
+    + '.rxbt-col svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#5b6270}'
+    + '.rxbt-col.on svg{color:#7db8ff}'
+    + '.rxbt-foot{display:flex;align-items:center;gap:12px;margin-top:14px}'
+    + '.rxbt-track{flex:1 1 auto;height:3px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}'
+    + '.rxbt-track i{display:block;width:100%;height:100%;border-radius:3px;background:linear-gradient(90deg,#3b82f6,#8fc8ff);transform-origin:0 50%;transform:scaleX(0)}'
+    + '.rxbt-lab{flex:none;font-size:.74rem;color:#7d8594}';
+
   function benchmark() {
     return new Promise(res => {
-      const h = document.documentElement;
+      const h = document.documentElement, N = 8, WARM = 500, TOTAL = 2500, SETTLE = 650, HOLD = 1700;
       const rawRaf = window.requestAnimationFrame.bind(window), rawCaf = window.cancelAnimationFrame.bind(window);
       const origRaf = window.requestAnimationFrame, origCaf = window.cancelAnimationFrame;
       const held = new Map(); let hid = 0x7ffe0000;
       window.requestAnimationFrame = cb => { const id = ++hid; held.set(id, cb); return id; };
       window.cancelAnimationFrame = id => { if (held.has(id)) held.delete(id); else rawCaf(id); };
       h.classList.add('rx-bench'); setSky(false);
-      const cv = document.createElement('canvas'), d = 1;
-      const w = cv.width = Math.round(window.innerWidth * d), ch = cv.height = Math.round(window.innerHeight * d);
-      cv.setAttribute('data-rx-bench', '1');
-      cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:100001;background:#0d0e11;visibility:visible';
-      document.body.appendChild(cv);
-      const x = cv.getContext('2d'), s = document.createElement('canvas'); s.width = s.height = 96;
-      const sx = s.getContext('2d'), g = sx.createRadialGradient(40, 38, 2, 48, 48, 46);
+      if (!document.getElementById('rxbt-css')) { const st = document.createElement('style'); st.id = 'rxbt-css'; st.textContent = BT_CSS; document.head.appendChild(st); }
+
+      /* ----- layar uji ----- */
+      const ov = document.createElement('div'); ov.className = 'rxbt'; ov.setAttribute('data-rx-bench', '1'); ov.setAttribute('role', 'status'); ov.setAttribute('aria-live', 'polite'); ov.setAttribute('aria-label', 'Menguji ponsel');
+      const names = ['Resolusi', 'Batas FPS'].concat(TOGGLES.map(t => t[1]));
+      ov.innerHTML = '<canvas class="rxbt-cv"></canvas><div class="rxbt-card"><div class="rxbt-head"><div class="rxbt-txt">'
+        + '<div class="rxbt-cap"><span>Tes ponsel</span></div><div class="rxbt-title"><span>Mengukur\u2026</span></div><div class="rxbt-sub"><span>Tetap di layar ini.</span></div></div>'
+        + '<div class="rxbt-fps"><b>0</b><small>fps</small></div></div>'
+        + '<div class="rxbt-bars">' + BT_ICONS.map((ic, k) => '<div class="rxbt-col" title="' + names[k] + '"><div class="rxbt-well"><i class="rxbt-bar"></i></div><svg viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg></div>').join('') + '</div>'
+        + '<div class="rxbt-foot"><div class="rxbt-track"><i></i></div><div class="rxbt-lab"><span>Mengukur setiap frame</span></div></div></div>';
+      document.body.appendChild(ov);
+      const cv = ov.querySelector('canvas'), card = ov.querySelector('.rxbt-card');
+      const w = cv.width = Math.max(1, Math.round(window.innerWidth)), ch = cv.height = Math.max(1, Math.round(window.innerHeight));
+      const bars = Array.prototype.slice.call(ov.querySelectorAll('.rxbt-bar')), cols = Array.prototype.slice.call(ov.querySelectorAll('.rxbt-col'));
+      const capS = ov.querySelector('.rxbt-cap span'), titS = ov.querySelector('.rxbt-title span'), subS = ov.querySelector('.rxbt-sub span'), labS = ov.querySelector('.rxbt-lab span');
+      const fpsB = ov.querySelector('.rxbt-fps b'), fill = ov.querySelector('.rxbt-track i');
+      const lit = new Array(N).fill(false), hNow = new Array(N).fill(0.2);
+
+      /* ----- beban uji (kanvas hampir tak terlihat, tetap digambar penuh) ----- */
+      const x = cv.getContext('2d'), sp = document.createElement('canvas'); sp.width = sp.height = 96;
+      const sx = sp.getContext('2d'), g = sx.createRadialGradient(40, 38, 2, 48, 48, 46);
       g.addColorStop(0, '#fff'); g.addColorStop(0.5, '#22d3ee'); g.addColorStop(1, 'rgba(8,60,90,0)'); sx.fillStyle = g; sx.fillRect(0, 0, 96, 96);
-      const WARM = 500, TOTAL = 2500, dts = [];
-      let n = 0, t0 = 0, prev = 0, ended = false;
-      const done = fps => {
-        if (ended) return; ended = true;
-        cv.remove(); h.classList.remove('rx-bench');
+
+      const swap = (span, txt) => {
+        if (reduced() || !span.animate) { span.textContent = txt; return; }
+        const a = span.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-3px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
+        a.onfinish = () => { span.textContent = txt; try { span.animate([{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE }); } catch (e) { /* abaikan */ } a.cancel(); };
+      };
+      const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const lerp = (a, b, t) => a + (b - a) * t;
+
+      let ended = false, phase = 'scan', t0 = 0, prev = 0, n = 0, tR = 0, result = null, safety = 0, holdT = 0;
+      const dts = [], sSum = new Array(N).fill(0), sCnt = new Array(N).fill(0), ring = []; let lastTxt = 0, slow = 0;
+      const finalH = new Array(N).fill(0.5), fromH = new Array(N).fill(0.5);
+
+      const cleanup = r => {
+        if (ended) return; ended = true; clearTimeout(safety); clearTimeout(holdT);
+        ov.remove(); h.classList.remove('rx-bench');
         window.requestAnimationFrame = origRaf; window.cancelAnimationFrame = origCaf;
         held.forEach(cb => { try { rawRaf(cb); } catch (e) { /* abaikan */ } }); held.clear();   /* lanjutkan loop fitur lain */
         applyGlobal();                                                 /* kembalikan efek sesuai mode aktif */
-        if (!(fps > 0)) { res(null); return; }                         /* tab tersembunyi / pengukuran gagal: jangan ubah apa pun */
-        const ram = navigator.deviceMemory || 8;
-        const pick = fps >= 48 && ram > 3 ? 'maks' : fps >= 30 && ram > 1 ? 'seimbang' : 'hemat';
-        write('rx-gfx-test', JSON.stringify({ mode: pick, fps: Math.round(fps) }));
-        res({ mode: pick, fps: Math.round(fps) });
+        res(r);
       };
+      const close = () => {
+        if (ended || phase === 'closing') return; phase = 'closing'; clearTimeout(holdT);
+        if (reduced() || !ov.animate) { cleanup(result); return; }
+        const a = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+        a.onfinish = () => cleanup(result);
+      };
+      ov.addEventListener('click', () => { if (phase === 'result') close(); });
+
+      const paintBars = P => {                                         /* P = posisi scan 0..N (kontinu) */
+        for (let k = 0; k < N; k++) {
+          const d = k + 0.5 - P, bump = Math.exp(-(d * d) / 0.3);          /* gelombang halus di sekitar posisi scan */
+          const l = smooth(k - 0.1, k + 0.9, P), doneH = 0.34 + 0.3 * (k / (N - 1));
+          let hh = lerp(0.2, doneH, l); hh += (0.98 - hh) * bump * 0.9;
+          hNow[k] = hh;
+          bars[k].style.height = (hh * 100).toFixed(1) + '%';
+          bars[k].style.opacity = (0.3 + 0.7 * Math.max(l, bump)).toFixed(2);
+          const on = l > 0.5; if (on !== lit[k]) { lit[k] = on; cols[k].classList.toggle('on', on); }
+        }
+      };
+
       const calc = () => {
-        if (dts.length < 8) { done(0); return; }
-        dts.sort((a, b) => a - b);
-        const keep = dts.slice(0, Math.max(6, Math.floor(dts.length * 0.9)));
-        const mean = keep.reduce((a, b) => a + b, 0) / keep.length;
-        done(1000 / mean);
+        if (dts.length < 8) return null;
+        const sorted = dts.slice().sort((a, b) => a - b);
+        const keep = sorted.slice(0, Math.max(6, Math.floor(sorted.length * 0.9)));
+        return 1000 / (keep.reduce((a, b) => a + b, 0) / keep.length);
       };
+
       const step = t => {
         if (ended) return;
-        if (document.hidden) { done(0); return; }
+        if (document.hidden) { cleanup(null); return; }               /* tab tersembunyi: batalkan tanpa mengubah apa pun */
         if (!t0) t0 = t;
-        if (prev && t - t0 > WARM) dts.push(t - prev);
-        prev = t; n++;
-        x.globalCompositeOperation = 'source-over';
-        x.fillStyle = '#0d0e11'; x.fillRect(0, 0, w, ch);
-        x.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 450; i++) x.drawImage(s, (i * 97 + n * 7) % w, (i * 53 + n * 3) % ch, 90, 90);
-        x.globalCompositeOperation = 'source-over';
-        x.fillStyle = 'rgba(255,255,255,.85)'; x.font = '600 15px sans-serif'; x.textAlign = 'center';
-        x.fillText('Menguji ponsel\u2026 jangan tutup layar', w / 2, ch / 2);
-        if (t - t0 < TOTAL) rawRaf(step); else calc();
+        if (phase === 'scan') {
+          const el_ = t - t0;
+          if (prev) {
+            const dt = t - prev, sl = Math.min(N - 1, Math.floor(el_ / TOTAL * N));
+            sSum[sl] += dt; sCnt[sl]++;
+            if (el_ > WARM) { dts.push(dt); if (dt > 33.4) slow++; }
+            ring.push(dt); if (ring.length > 10) ring.shift();
+          }
+          prev = t; n++;
+          x.globalCompositeOperation = 'source-over'; x.fillStyle = '#0d0e11'; x.fillRect(0, 0, w, ch);
+          x.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 450; i++) x.drawImage(sp, (i * 97 + n * 7) % w, (i * 53 + n * 3) % ch, 90, 90);
+          x.globalCompositeOperation = 'source-over';
+          const P = Math.min(1, el_ / TOTAL) * N;
+          paintBars(P); fill.style.transform = 'scaleX(' + (P / N).toFixed(4) + ')';
+          if (t - lastTxt > 180 && ring.length > 2) { lastTxt = t; fpsB.textContent = Math.round(1000 / (ring.reduce((a, b) => a + b, 0) / ring.length)); }
+          if (el_ >= TOTAL) {
+            const fps = calc();
+            if (!(fps > 0)) { cleanup(null); return; }
+            const ram = navigator.deviceMemory || 8, pick = fps >= 48 && ram > 3 ? 'maks' : fps >= 30 && ram > 1 ? 'seimbang' : 'hemat';
+            result = { mode: pick, fps: Math.round(fps) };
+            write('rx-gfx-test', JSON.stringify(result));
+            /* tinggi akhir tiap bar: tangga naik halus + sedikit variasi dari fps terukur per tahap */
+            const per = sSum.map((sm, k) => sCnt[k] ? 1000 / (sm / sCnt[k]) : fps), best = Math.max.apply(null, per) || 1;
+            for (let k = 0; k < N; k++) { fromH[k] = hNow[k]; finalH[k] = 0.34 + 0.3 * (k / (N - 1)) + 0.28 * Math.min(1, per[k] / best); }
+            const pct = dts.length ? Math.round(slow / dts.length * 100) : 0, info = [pct + '% frame lambat'];
+            if (navigator.deviceMemory) info.push('RAM ' + navigator.deviceMemory + ' GB');
+            try { if (performance.memory) info.push('memori aplikasi ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB'); } catch (e) { /* abaikan */ }
+            fpsB.textContent = result.fps; swap(capS, 'Cocok untuk ponsel kamu'); swap(titS, nameOf(pick)); swap(subS, info.join(' \u00b7 ')); swap(labS, 'Selesai');
+            phase = 'result'; tR = t; fill.style.transform = 'scaleX(1)';
+            holdT = setTimeout(close, SETTLE + HOLD);
+          }
+        } else if (phase === 'result') {
+          const e = Math.min(1, (t - tR) / SETTLE), ee = 1 - Math.pow(1 - e, 3);
+          for (let k = 0; k < N; k++) { bars[k].style.height = (lerp(fromH[k], finalH[k], ee) * 100).toFixed(1) + '%'; bars[k].style.opacity = (1).toString(); if (!lit[k]) { lit[k] = true; cols[k].classList.add('on'); } }
+          if (e >= 1) return;                                          /* selesai menetap: tidak perlu loop lagi */
+        }
+        rawRaf(step);
       };
-      try { rawRaf(step); } catch (e) { done(0); }
-      setTimeout(() => { if (!ended) done(0); }, TOTAL + 4000);        /* pengaman: tes tidak boleh menggantung */
+
+      /* muncul halus, lalu mulai mengukur (0,5 dtk pertama = pemanasan) */
+      if (!reduced() && ov.animate) { try { ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }); card.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE }); } catch (e) { /* abaikan */ } }
+      paintBars(0);
+      try { rawRaf(step); } catch (e) { cleanup(null); }
+      safety = setTimeout(() => { if (!ended) cleanup(result); }, TOTAL + SETTLE + HOLD + 4000);   /* pengaman: tes tidak boleh menggantung */
     });
   }
 
