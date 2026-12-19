@@ -108,3 +108,10 @@ html:root .sk-count::before{ content:""; position:absolute; inset:0; z-index:1; 
 /* podium leaderboard: cakram medali asli diganti batang netral selama memuat */
 .rx-skel-wrap .lbp-av{ background:none!important; border-color:transparent!important; box-shadow:none!important; }
 .rx-skel-wrap .lbp-pod,.rx-skel-wrap .lbp-row{ animation:none!important; }
+
+/* ---- chat RyntaxAI: gelembung kerangka menggantikan titik "mengetik" (ukuran tetap, tanpa layout shift) ---- */
+.rx-bub.a.rx-tsk{ display:block; width:min(72vw,280px); padding:15px 17px; }
+.rx-bub.a.rx-tsk .rx-skel-wrap{ display:grid; gap:10px; }
+
+/* ---- panel yang selalu gelap (AI, profil publik, Ryntax Together): warna shimmer tetap terlihat di tema terang ---- */
+.rxai,.pp-sheet,#rx-together{ --rxk-base:rgba(255,255,255,.08); --rxk-hi:rgba(255,255,255,.18); }
