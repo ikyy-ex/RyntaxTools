@@ -9,6 +9,7 @@
 //   Artis - Judul.jpg                 -> sampul lagu (nama sama dengan lagu); cover.jpg di folder/akar = sampul bawaan
 import { createHash } from 'node:crypto';
 import { s3Ready, s3Prefix, s3List, s3Get, s3Bytes } from './s3.mjs';
+import { catOf, catExplicit, catFromLang, catHint, catFromGenreParam, CAT_KEYS } from './music-cat.mjs';
 
 export const storeReady = s3Ready;
 const sha1 = v => createHash('sha1').update(v).digest('hex');
@@ -24,23 +25,26 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const meta = new Map(); // id pendek (tanpa "s3:") -> { key, mime, size, mt, cover }
 /* Genre & suasana lagu (dipakai Smart Autoplay): penanda di nama file ("Artis - Judul [pop, santai].mp3"), lalu tag genre ID3 di dalam file. */
-const GENRES = [['lo-fi', /lo-?fi/], ['hip-hop', /hip-?\s?hop|\brap\b/], ['r&b', /r&b|\brnb\b|soul/], ['electronic', /electro|\bedm\b|techno|trance|house|dubstep|dance/], ['acoustic', /acoustic|akustik/], ['classical', /classic|klasik/], ['ambient', /ambient/], ['jazz', /jazz/], ['metal', /metal/], ['rock', /rock|punk/], ['folk', /folk/], ['reggae', /reggae/], ['pop', /pop/]];
+const GENRES = [['phonk', /phonk/], ['lo-fi', /lo-?fi/], ['hip-hop', /hip-?\s?hop|\brap\b/], ['r&b', /r&b|\brnb\b|soul/], ['electronic', /electro|\bedm\b|techno|trance|house|dubstep|dance/], ['acoustic', /acoustic|akustik/], ['classical', /classic|klasik/], ['ambient', /ambient/], ['jazz', /jazz/], ['metal', /metal/], ['rock', /rock|punk/], ['folk', /folk/], ['reggae', /reggae/], ['pop', /pop/]];
 const genreKey = s => { s = String(s || '').toLowerCase(); const g = GENRES.find(x => x[1].test(s)); return g ? g[0] : ''; };
 const MOOD = /\b(sedih|galau|mellow|santai|chill|tenang|semangat|upbeat|ceria|happy|romantis|koplo|dangdut)\b/g;
 
 function toTrack(f) {
   const name = f.key.slice(f.key.lastIndexOf('/') + 1), pre = s3Prefix();
   let base = name.replace(EXT, '').replace(/_/g, ' ').trim(), tags = '';
-  base = base.replace(/\s*\[([^\]]*)\]\s*$/, (all, x) => { if (!genreKey(x) && !new RegExp(MOOD.source, 'i').test(x)) return all; tags = x; return ''; }).trim();
+  base = base.replace(/\s*\[([^\]]*)\]\s*$/, (all, x) => { if (!genreKey(x) && !catExplicit(x) && !new RegExp(MOOD.source, 'i').test(x)) return all; tags = x; return ''; }).trim();
   const rel = f.key.startsWith(pre) ? f.key.slice(pre.length) : f.key, parts = rel.split('/'), folder = parts.length > 1 ? parts[parts.length - 2].replace(/_/g, ' ').trim() : '';
-  const genre = genreKey(tags), mood = [...new Set(tags.toLowerCase().match(MOOD) || [])].join(' ');
+  const genre = genreKey(tags), explicit = catExplicit(tags + ' / ' + parts.slice(0, -1).join(' / ')), mood = [...new Set(tags.toLowerCase().match(MOOD) || [])].join(' ');
   const i = base.indexOf(' - ');
   const artist = i > 0 ? base.slice(0, i).trim() : (folder || 'Koleksi Ryntax');
   const title = (i > 0 ? base.slice(i + 3) : base).trim() || 'Tanpa judul';
   const sid = sha1(f.key).slice(0, 24);
   meta.set(sid, { key: f.key, mime: audioMime(name), size: f.size || 0, mt: f.mt || '', etag: f.etag || '' });
-  return { id: 's3:' + sid, src: 's3', title: title.slice(0, 140), artist: artist.slice(0, 100), album: (folder || 'Koleksi Ryntax').slice(0, 100), genre, mood, duration: 0,
+  const t = { id: 's3:' + sid, src: 's3', title: title.slice(0, 140), artist: artist.slice(0, 100), album: (folder || 'Koleksi Ryntax').slice(0, 100), genre, mood, duration: 0,
     cover: '', coverLg: '', dl: true, link: '', license: 'Koleksi Ryntax', availability: 'full' };
+  /* kategori: penanda eksplisit (tag nama file / folder) menang; tebakan judul+artis disimpan terpisah sebagai petunjuk (hint) */
+  t.cat = explicit || (genre === 'phonk' ? 'phonk' : ''); t.hint = t.cat ? '' : catOf({ title: t.title, artist: t.artist, album: '', genre, mood });
+  return t;
 }
 
 let cache = null, inflight = null, forcedAt = 0;
@@ -74,19 +78,30 @@ async function findTrack(id) {
   return hit || null;
 }
 
-const coverUrl = (t, origin) => { if (!/^https:\/\//.test(origin)) return t; const u = `${origin}/api/ryntax-music?cover=${t.id}`; return { ...t, cover: u, coverLg: u }; };
+/* Kategori akhir: penanda eksplisit > tag ID3 (genre/bahasa) yang sudah dibaca > tebakan judul+artis. hint dibuang dari respons. */
+const tagInfo = new Map(); // "id|modifiedTime" -> { g: genre, c: kategori dari tag ('' bila tag tidak memberi petunjuk) }
+const tagKey = t => t.id + '|' + ((meta.get(t.id.slice(3)) || {}).mt || '');
+export const finalCat = t => t.cat || (tagInfo.get(tagKey(t)) || {}).c || t.hint || '';
+const shape = (t, origin) => {
+  const { hint, ...o } = t; o.cat = finalCat(t);
+  const g = (tagInfo.get(tagKey(t)) || {}).g; if (!o.genre && g) o.genre = g;
+  if (!/^https:\/\//.test(origin)) return o;
+  const u = `${origin}/api/ryntax-music?cover=${t.id}`; return { ...o, cover: u, coverLg: u };
+};
+const coverUrl = shape;
 
 // Cari/urutkan lagu untuk endpoint search. trending = lagu terbaru diunggah.
 export async function storeSearch(p, origin = '') {
   const all = await storeTracks(); if (all === null) return null;
-  if (p.trending) return all.slice(0, 12).map(t => coverUrl(t, origin));
+  const want = CAT_KEYS.includes(p.cat) ? p.cat : catFromGenreParam(p.genre); /* ?cat=id|en|phonk, atau chip genre "Indonesia"/"Phonk" */
+  const pool = want ? await pickCat(all, want, 400) : all;
+  if (p.trending) return pool.slice(0, 12).map(t => coverUrl(t, origin));
   const words = String(p.q || '').toLowerCase().trim().split(/\s+/).filter(Boolean); if (!words.length) return [];
   const hit = t => { const hay = (t.title + ' ' + t.artist + ' ' + t.album + ' ' + t.genre + ' ' + (t.mood || '')).toLowerCase(); return words.every(w => hay.includes(w)); };
-  return all.filter(hit).slice(0, 30).map(t => coverUrl(t, origin));
+  return pool.filter(hit).slice(0, 30).map(t => coverUrl(t, origin));
 }
 
-/* Tag TCON (genre) dibaca dari 16 KB pertama file. Hasil diingat; dibatasi waktu agar respons tidak lambat. */
-const tagGenre = new Map(); // "id|modifiedTime" -> genre ('' = tidak ada tag)
+/* Tag TCON (genre) dan TLAN (bahasa) dibaca dari 16 KB pertama file. Hasil diingat (tagInfo); dibatasi waktu agar respons tidak lambat. */
 const fetchHead = (sid, n, ms = 20000, from = 0) => { const m = meta.get(sid); if (!m) throw new Error('lagu tidak dikenal'); return s3Bytes(m.key, n, from, ms); };
 function id3Text(buf, want) {
   if (!buf || buf.length < 10 || buf.toString('latin1', 0, 3) !== 'ID3') return '';
@@ -104,28 +119,48 @@ function id3Text(buf, want) {
   }
   return '';
 }
-async function fillGenres(tracks, budget = 1500) {
-  const until = Date.now() + budget, keyOf = t => t.id + '|' + ((meta.get(t.id.slice(3)) || {}).mt || '');
-  const todo = tracks.filter(t => !t.genre && !tagGenre.has(keyOf(t)) && /^audio\/mpeg/.test((meta.get(t.id.slice(3)) || {}).mime || ''));
+const isMp3 = t => /^audio\/mpeg/.test((meta.get(t.id.slice(3)) || {}).mime || '');
+/* Baca tag genre + bahasa untuk lagu yang belum jelas kategorinya/genrenya. Aman dipanggil berulang (hasil di-cache). */
+async function readTags(tracks, budget = 1500) {
+  const until = Date.now() + budget;
+  const todo = tracks.filter(t => (!t.genre || !finalCat(t)) && !tagInfo.has(tagKey(t)) && isMp3(t));
   let i = 0;
   const work = async () => {
     while (i < todo.length && Date.now() < until) {
       const t = todo[i++];
-      try { const b = await fetchHead(t.id.slice(3), 16384, Math.max(300, until - Date.now())); if (b) tagGenre.set(keyOf(t), genreKey(id3Text(b, 'TCON'))); } catch { /* dicoba lagi lain waktu */ }
+      try {
+        const b = await fetchHead(t.id.slice(3), 16384, Math.max(300, until - Date.now()));
+        if (!b) continue;
+        const tcon = id3Text(b, 'TCON'), g = genreKey(tcon), c = g === 'phonk' ? 'phonk' : (catFromLang(id3Text(b, 'TLAN')) || catExplicit(tcon));
+        tagInfo.set(tagKey(t), { g, c });
+      } catch { /* dicoba lagi lain waktu */ }
     }
   };
   await Promise.all(Array.from({ length: 8 }, work));
-  if (tagGenre.size > 4000) tagGenre.clear();
-  return tracks.map(t => t.genre ? t : { ...t, genre: tagGenre.get(keyOf(t)) || '' });
+  if (tagInfo.size > 4000) tagInfo.clear();
+}
+async function fillGenres(tracks, budget = 1500) { await readTags(tracks, budget); return tracks; }
+/* Semua lagu dalam satu kategori. Lagu yang belum bisa dikenali dari nama/folder dibantu tag ID3-nya (maks. 40 per permintaan, sisanya di permintaan berikutnya). */
+async function pickCat(all, want, limit = 400) {
+  const unk = all.filter(t => !finalCat(t) && !tagInfo.has(tagKey(t)) && isMp3(t)).slice(0, 40);
+  if (unk.length) await readTags(unk, 1200);
+  return all.filter(t => finalCat(t) === want).slice(0, limit);
 }
 
 // Lagu ACAK dari SELURUH isi bucket (bukan hasil pencarian). exclude = id 's3:...' yang baru diputar supaya tidak berulang.
 // Bila sisa lagu (setelah exclude) kurang dari n, kekurangannya diisi dari lagu yang dikecualikan agar koleksi kecil tetap bisa diputar terus.
 const shufArr = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export async function storeRandom(n = 40, exclude = [], origin = '') {
+export async function storeRandom(n = 40, exclude = [], origin = '', cat = '') {
   const all = await storeTracks(); if (all === null) return null;
   n = Math.min(100, Math.max(1, Math.floor(+n) || 40));
   const ex = new Set(exclude);
+  if (CAT_KEYS.includes(cat)) {
+    /* Mode kategori KETAT: hanya lagu dari kategori itu. Tidak ada isi-ulang dari lagu yang dikecualikan:
+       bila hasilnya kosong, pemutar tahu kategori ini sudah habis dan memakai "lagu serupa". */
+    const inCat = await pickCat(all, cat), fresh = shufArr(inCat.filter(t => !ex.has(t.id)));
+    const pick = fresh.slice(0, n);
+    return { total: all.length, catTotal: inCat.length, fresh: fresh.length, tracks: (await fillGenres(pick)).map(t => coverUrl(t, origin)) };
+  }
   const fresh = shufArr(all.filter(t => !ex.has(t.id)));
   const pick = fresh.slice(0, n);
   if (pick.length < n) pick.push(...shufArr(all.filter(t => ex.has(t.id))).slice(0, n - pick.length));
