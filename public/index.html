@@ -1845,10 +1845,15 @@ async function syncAvatar() {
   if (!bioOk) row.bio = bio;
   if (safeAvatar(me.avatar)) row.avatar = me.avatar; /* jangan hapus foto yang sudah ada dari perangkat lain */
   let avOk = false;
-  if (row.avatar) { try { const r = await sb.rpc("rx_avatar_save", { p_avatar: row.avatar }); avOk = !r.error; if (r.error) console.warn("Simpan foto (RPC) gagal:", r.error.message); } catch (e) { } }
+  let avErr = "";
+  if (row.avatar) { try { const r = await sb.rpc("rx_avatar_save", { p_avatar: row.avatar }); avOk = !r.error; if (r.error) { avErr = r.error.message; console.warn("Simpan foto (RPC) gagal:", r.error.message); } } catch (e) { avErr = String(e && e.message || e); } }
   if (avOk) delete row.avatar;
   if (Object.keys(row).length > 1) {
     const { error } = await sb.from("user_avatars").upsert(row);
+    if (error && row.avatar && !window.__rxAvWarned) {
+      window.__rxAvWarned = true;
+      notice("Foto profilmu belum tersimpan di server, jadi belum terlihat oleh orang lain.\n\nAlasan: " + (avErr || error.message) + "\n\nJalankan SQL-FIX-FOTO-PROFIL.sql di Supabase > SQL Editor, lalu buka halaman ini lagi.");
+    }
     if (error) {
       console.warn("Sinkron foto profil gagal:", error.message);
       /* foto gagal (mis. terlalu besar) tidak boleh ikut menggagalkan bio */
