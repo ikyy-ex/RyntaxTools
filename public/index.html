@@ -570,6 +570,9 @@
 <script src="js/ryntax-layout.js?v=20261212-lb2"></script>
 <script src="js/rx-navfx.js?v=20261219-noir2"></script>
 <script src="js/rx-mono.js?v=20261215-pfx2"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script defer src="js/rx-title-scroll.js?v=20261219-gsap1"></script>
 <script src="js/rx-gate.js?v=20261210-gate3-cc1"></script>
 <script src="js/rx-immersive.js?v=20261208-im1"></script>
 <script src="js/rx-liquid.js?v=20261219-noir1"></script>
@@ -760,15 +763,15 @@ function notice(msg) {
 }
 function shell(sec) {
   sec.innerHTML = `
-    <div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
-      <div><h2><i class="fas fa-comments" style="color:#bfc2c6"></i> Community Center</h2>
-      <p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Diskusi, teman, dan reputasi komunitas</p></div>
-      <div id="sb-account"></div>
+    <div class="rt-page-head cc-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:nowrap;align-items:center;margin-bottom:14px">
+      <div style="min-width:0"><h2 style="display:flex;align-items:center;gap:10px;line-height:1.2"><i class="fas fa-comments" style="color:#bfc2c6"></i> Community Center</h2>
+      <p style="color:var(--rt-muted);font-size:.82rem;line-height:1.4;margin-top:5px">Diskusi, teman, dan reputasi komunitas</p></div>
+      <div id="sb-account" style="flex:none;max-width:46%"></div>
     </div>
     <div class="rt-card" id="sb-status" style="display:none;font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid #888c92">
       <i class="fas fa-plug-circle-check" style="color:#a9acb1"></i> Menghubungkan ke Supabase…
     </div>
-    <div class="rt-chip-row" style="margin-bottom:14px">
+    <div class="rt-chip-row" style="margin-bottom:14px;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch">
       <button class="rt-chip active" data-sb-tab="chat">Global Chat</button>
       <button class="rt-chip" type="button" data-rx-together><i class="fas fa-headphones"></i> Together</button>
       <button class="rt-chip" data-sb-tab="friends">Teman</button>
@@ -925,6 +928,25 @@ async function renderChat(sec) {
     .gc-prev.rep .gc-pn small{display:block;font-size:.72rem;opacity:.75;overflow:hidden;text-overflow:ellipsis}
     .gc-prev.rep.on{animation:gcRp .18s ease}@keyframes gcRp{from{opacity:0;transform:translateY(6px)}}
     .gc-name[data-copy-user]{cursor:pointer}
+    /* ===== Rapikan tampilan Global Chat & foto profil pas ===== */
+    .gc-wrap{border-radius:22px}
+    .gc-list{padding:14px 10px 10px;gap:0}
+    .gc-row{gap:8px;margin-top:10px}
+    .gc-row.cont{margin-top:2px}
+    .gc-av{width:38px;flex:0 0 38px;display:flex;justify-content:center;padding-top:3px}
+    .gc-av button{width:30px;height:30px;line-height:0;border-radius:50%;-webkit-tap-highlight-color:transparent}
+    .gc-av button>img,.gc-av button>span:not(.rxf){display:block;width:30px;height:30px;border-radius:50%;object-fit:cover;aspect-ratio:1/1;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+    .gc-av .rxf{display:block;width:30px;height:30px}
+    .gc-av .rxf>img,.gc-av .rxf>span{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;aspect-ratio:1/1;box-shadow:none}
+    .gc-bub{padding:6px 10px 5px;min-width:72px;box-sizing:border-box}
+    .gc-name{margin-bottom:3px;font-size:.78rem}
+    .gc-txt{display:block;line-height:1.42}
+    .gc-time{margin:7px 0 0 12px;font-size:.64rem}
+    .gc-q{margin:3px 0 6px;padding:5px 9px;border-radius:9px}
+    .gc-in{gap:10px}
+    .gc-attach,.gc-send{width:42px;height:42px}
+    .gc-bar{padding-top:10px}
+    .gc-bar small{padding-left:4px}
     .gc-swi{position:absolute;top:50%;width:30px;height:30px;border-radius:50%;background:rgba(127,127,127,.35);color:#e8eaed;display:grid;place-items:center;font-size:.8rem;opacity:0;pointer-events:none;transform:translateY(-50%) scale(.6)}.gc-swi.ok{background:#e8eaed;color:#111}
     .gcm-back{position:fixed;inset:0;z-index:99998;background:rgba(10,12,14,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:sbdFade .15s ease}
     .gcm-msg{position:fixed;margin:0;pointer-events:none}
