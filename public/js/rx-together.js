@@ -891,12 +891,46 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       };
     });
   }
+  /* ---- Bagikan undangan otomatis ke Global Chat (jeda 5 menit per orang, dicek ke server) ---- */
+  const GS_CD = 5 * 60 * 1000;
+  const mmss = ms => { const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  async function gsWait() {
+    let last = +store.get('rxt-gs-at') || 0;
+    try {
+      const r = await sb().from('community_messages').select('created_at').eq('user_id', user.id).like('content', '[rxt]%').order('created_at', { ascending: false }).limit(1);
+      if (!r.error && r.data && r.data[0]) last = Math.max(last, new Date(r.data[0].created_at).getTime());
+    } catch (e) { /* pakai catatan lokal */ }
+    return Math.max(0, last + GS_CD - Date.now());
+  }
+  let gsTimer = 0;
+  function gsTick(btn, ms) {
+    clearInterval(gsTimer); const end = Date.now() + ms, lbl = btn.querySelector('#gsl');
+    const upd = () => { const left = end - Date.now(); if (!btn.isConnected || left <= 0) { clearInterval(gsTimer); if (btn.isConnected) { btn.disabled = false; if (lbl) lbl.textContent = 'Bagikan ke Global Chat'; } return; } btn.disabled = true; if (lbl) lbl.textContent = 'Bisa dibagikan lagi dalam ' + mmss(left); };
+    upd(); gsTimer = setInterval(upd, 1000);
+  }
+  async function shareGlobal(btn) {
+    if (!room || !user || btn.dataset.busy) return; btn.dataset.busy = '1';
+    const lbl = btn.querySelector('#gsl'); btn.disabled = true; if (lbl) lbl.textContent = 'Mengirim…';
+    try {
+      const wait = await gsWait();
+      if (wait > 0) { gsTick(btn, wait); toast('Tunggu ' + mmss(wait) + ' lagi sebelum membagikan lagi.'); return; }
+      /* Kartu undangan di Global Chat: [rxt]kode|nama ruangan|judul lagu|artis|id lagu|@host|jumlah pendengar[/rxt] */
+      const f = (t, n) => cz(String(t == null ? '' : t)).replace(/[|\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+      const hostM = members.find(m => m.user_id === room.host_id) || {}, t = room.track || {};
+      const content = '[rxt]' + [room.code, f(room.name || 'Ruang musik', 60), f(t.title, 80), f(t.artist, 60), /^s3:[\w.-]+$/.test(t.id || '') ? t.id : '', f(hostM.username || hostM.name, 30), members.length].join('|') + '[/rxt]';
+      const r = await sb().from('community_messages').insert({ user_id: user.id, content });
+      if (r.error) { btn.disabled = false; if (lbl) lbl.textContent = 'Bagikan ke Global Chat'; toast('Gagal dibagikan: ' + r.error.message); return; }
+      store.set('rxt-gs-at', String(Date.now())); toast('Undangan dibagikan ke Global Chat'); gsTick(btn, GS_CD);
+    } catch (e) { btn.disabled = false; if (lbl) lbl.textContent = 'Bagikan ke Global Chat'; toast(errText(e)); }
+    finally { delete btn.dataset.busy; }
+  }
   async function inviteSheet() {
     const link = location.origin + '/?together=' + room.code, rid = room.id;
     let qr = '';
     if (window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(link); q.make(); qr = '<div class="qrbox">' + q.createSvgTag({ scalable: true, margin: 0 }) + '</div>'; }
-    const v = sheet('invite', 'Undang teman', qr + '<div class="code">' + esc(room.code) + '</div><button type="button" class="big w" data-a="share">' + svg('share') + 'Bagikan tautan</button><button type="button" class="big" data-a="copy">Salin tautan</button><button type="button" class="big" data-a="gshare">Bagikan ke Global Chat</button><div class="lbl">Teman kamu</div><div id="friends"><p class="empty">Memuat…</p></div>');
+    const v = sheet('invite', 'Undang teman', qr + '<div class="code">' + esc(room.code) + '</div><button type="button" class="big w" data-a="gshare">' + svg('share') + '<span id="gsl">Bagikan ke Global Chat</span></button><button type="button" class="big" data-a="copy">Salin tautan</button><div class="lbl">Teman kamu</div><div id="friends"><p class="empty">Memuat…</p></div>');
     v.dataset.link = link;
+    gsWait().then(ms => { const gb = v.querySelector('[data-a="gshare"]'); if (ms > 0 && gb && v.isConnected) gsTick(gb, ms); }).catch(() => { });
     try {
       const r = await sb().from('community_friend_requests').select('sender_id,receiver_id').eq('status', 'accepted').or('sender_id.eq.' + user.id + ',receiver_id.eq.' + user.id);
       const ids = (r.data || []).map(f => f.sender_id === user.id ? f.receiver_id : f.sender_id).filter(i => !members.some(m => m.user_id === i));
@@ -979,16 +1013,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
         if (a === 'share' && navigator.share) await navigator.share({ title: 'Ryntax Together', text: 'Dengar bareng di "' + room.name + '" (kode ' + room.code + ')', url: link }).catch(() => { });
         else { await navigator.clipboard.writeText(link); toast('Tautan disalin'); }
       }
-      else if (a === 'gshare') {
-        if (!room || !user) return; b.disabled = true;
-        /* Kartu undangan di Global Chat: [rxt]kode|nama ruangan|judul lagu|artis|id lagu|@host|jumlah pendengar[/rxt] */
-        const f = (t, n) => cz(String(t == null ? '' : t)).replace(/[|\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-        const hostM = members.find(m => m.user_id === room.host_id) || {}, t = room.track || {};
-        const content = '[rxt]' + [room.code, f(room.name || 'Ruang musik', 60), f(t.title, 80), f(t.artist, 60), /^s3:[\w.-]+$/.test(t.id || '') ? t.id : '', f(hostM.username || hostM.name, 30), members.length].join('|') + '[/rxt]';
-        const r = await sb().from('community_messages').insert({ user_id: user.id, content });
-        if (r.error) { b.disabled = false; toast('Gagal dibagikan: ' + r.error.message); }
-        else { b.textContent = 'Terkirim ke Global Chat'; toast('Undangan dikirim ke Global Chat'); }
-      }
+      else if (a === 'gshare') { await shareGlobal(b); }
       else if (a === 'invf') { b.disabled = true; await rpc('together_invite', { p_room: room.id, p_user: v }); b.textContent = 'Terkirim'; }
       else if (a === 'blocked') blockedSheet();
       else if (a === 'reply') {
