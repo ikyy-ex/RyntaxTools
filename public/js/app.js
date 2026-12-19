@@ -5206,11 +5206,11 @@ registerTool({
 registerTool(DK_SUB.drama);
 
 /* ---------- Ryntax Music: streaming lagu penuh (HTML5 Audio API) ----------
-   Sumber legal: Audius + Jamendo (Creative Commons) + Internet Archive. Lirik: LRCLIB.
+   Sumber lagu: penyimpanan S3 Ryntax (Koleksi Ryntax). Lirik: LRCLIB.
    Backend: /api/ryntax-music  (lihat server/handlers/ryntax-music.mjs)
-   Jika backend belum aktif, pencarian otomatis memakai API publik Audius langsung dari browser. */
+   Tanpa backend/S3 yang aktif, pencarian menampilkan pesan galat (tidak ada sumber cadangan). */
 const RM = (() => {
-  const API = '/api/ryntax-music', AU_ROOT = 'https://api.audius.co', APP = 'RyntaxMusic';
+  const API = '/api/ryntax-music';
   const K = { likes: 'ryntax-music-likes', pls: 'ryntax-music-playlists', recent: 'ryntax-music-recent', state: 'ryntax-music-state', hist: 'ryntax-music-hist', plays: 'ryntax-music-plays' };
   const GEN = [['indonesia', 'Indonesia'], ['pop', 'Pop'], ['rock', 'Rock'], ['hip-hop', 'Hip-Hop'], ['electronic', 'Electronic'], ['lo-fi', 'Lo-Fi'], ['jazz', 'Jazz'], ['acoustic', 'Akustik'], ['r&b', 'R&B'], ['classical', 'Klasik'], ['ambient', 'Ambient'], ['metal', 'Metal'], ['folk', 'Folk'], ['reggae', 'Reggae'], ['house', 'House'], ['soundtrack', 'Soundtrack'], ['latin', 'Latin']];
   const AU_GEN = { pop: 'Pop', rock: 'Rock', 'hip-hop': 'Hip-Hop/Rap', electronic: 'Electronic', 'lo-fi': 'Lo-Fi', jazz: 'Jazz', acoustic: 'Acoustic', 'r&b': 'R&B/Soul', classical: 'Classical', ambient: 'Ambient', metal: 'Metal', folk: 'Folk', reggae: 'Reggae', house: 'House', soundtrack: 'Soundtrack', latin: 'Latin' };
@@ -5229,7 +5229,7 @@ const RM = (() => {
     const s = document.createElement('span'); s.className = 'rm-ph'; s.innerHTML = I('note', 20); im.replaceWith(s);
   };
   const clean = t => ({ id: t.id, src: t.src, title: t.title, artist: t.artist, album: t.album || '', genre: t.genre || '', mood: t.mood || '', duration: t.duration || 0, cover: t.cover || '', coverLg: t.coverLg || '', dl: !!t.dl, link: t.link || '', license: t.license || '', availability: t.availability || '', region: t.region || '' });
-  const valid = t => t && /^(au|ja|ia|it|dr):[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t.id || '') && t.title;
+  const valid = t => t && /^(s3|it):[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t.id || '') && t.title;
   const tmo = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
 
   /* ===================== Data tersimpan (localStorage) ===================== */
@@ -5354,7 +5354,7 @@ const RM = (() => {
   }
   /* Backend dianggap "mati" HANYA bila endpoint memang tidak ada (404/405, atau halaman HTML biasa dengan status 200).
      Galat sesaat (502/503/504 HTML dari Vercel, cold start, 429, timeout) TIDAK boleh mematikan backend selamanya:
-     dulu satu respons non-JSON saja membuat S.fnOk=false sehingga lagu Drive (dr:) tidak punya sumber audio sama sekali.
+     dulu satu respons non-JSON saja membuat S.fnOk=false sehingga lagu S3 (s3:) tidak punya sumber audio sama sekali.
      Walau sempat dianggap mati, backend dicoba lagi otomatis setiap 2 menit. */
   const fnOn = () => S.fnOk !== false || (location.protocol !== 'file:' && Date.now() - (S.fnAt || 0) > 120000);
   const fnGone = r => r.status === 404 || r.status === 405 || (r.ok && !/json/i.test(r.headers.get('content-type') || ''));
@@ -5548,7 +5548,7 @@ const RM = (() => {
     if (store) await store.clear().catch(() => { });
     return { blob: new Blob(parts, { type: type || 'application/octet-stream' }), type, url: rurl, total };
   }
-  /* Preload: lagu Koleksi Ryntax (Drive) berikutnya diunduh utuh ke memori saat lagu sekarang sudah aman, lalu diputar dari memori = mulai instan & tanpa putus */
+  /* Preload: lagu Koleksi Ryntax (S3) berikutnya diunduh utuh ke memori saat lagu sekarang sudah aman, lalu diputar dari memori = mulai instan & tanpa putus */
   const PRE = (() => {
     const done = new Map(); let job = null;
     const cancel = () => { if (job) { job.ac.abort(); job = null; } };
@@ -5557,9 +5557,9 @@ const RM = (() => {
       cancel,
       warm(t, any) {
         if (!t || done.has(t.id) || (job && job.id === t.id)) return;
-        if ((t.src !== 'drive' && !(any && t.src !== 'itunes')) || OFF.has(t.id) || !fnOn() || !window.fetch || !NET.good()) return;
+        if ((t.src !== 's3' && !(any && t.src !== 'itunes')) || OFF.has(t.id) || !fnOn() || !window.fetch || !NET.good()) return;
         cancel(); const me = { id: t.id, ac: new AbortController() }; job = me;
-        rangedGet(API + '?stream=' + encodeURIComponent(t.id) + (t.src === 'drive' ? '' : '&quality=' + qEff()), { sig: me.ac.signal, tries: 3, maxBytes: 30 * 1048576, audioOnly: true })
+        rangedGet(API + '?stream=' + encodeURIComponent(t.id) + '', { sig: me.ac.signal, tries: 3, maxBytes: 30 * 1048576, audioOnly: true })
           .then(r => { if (job === me) job = null; if (r && r.blob.size) { done.set(t.id, r.blob); while (done.size > 2) done.delete(done.keys().next().value); } })
           .catch(() => { if (job === me) job = null; });
       }
@@ -5573,7 +5573,7 @@ const RM = (() => {
     if (!full && (audio.currentTime < 5 || (bufAhead() < 15 && audio.currentTime < 25))) return; /* lagu sekarang diutamakan: tunggu buffer aman */
     preSeq = seq; preAt = Date.now(); PRE.warm(S.queue[S.idx + 1] || (S.repeat === 1 ? S.queue[0] : null), true); /* warm() mengabaikan lagu yang sudah/sedang diunduh */
   }
-  /* Pemanasan backend: bangunkan fungsi serverless + token Google + daftar lagu Drive supaya lagu pertama langsung mulai */
+  /* Pemanasan backend: bangunkan fungsi serverless + daftar lagu S3 supaya lagu pertama langsung mulai */
   function warmApi() {
     if (!fnOn() || location.protocol === 'file:' || Date.now() - lastWarm < 240000) return; lastWarm = Date.now();
     try { fetch(API + '?ping=1', { cache: 'no-store' }).catch(() => { }); } catch (e) { /* abaikan */ }
@@ -5592,11 +5592,10 @@ const RM = (() => {
   }
   function streamUrls(t) {
     const out = [];
-    if (fnOn() || (t.src === 'drive' && location.protocol !== 'file:')) out.push(API + '?stream=' + encodeURIComponent(t.id) + (t.src === 'drive' ? '' : '&quality=' + qEff())); /* lagu Drive hanya bisa lewat backend, jadi selalu dicoba */
-    if (t.src === 'audius') out.push(AU_ROOT + '/v1/tracks/' + encodeURIComponent(sid(t)) + '/stream?app_name=' + APP);
+    if (fnOn() || (t.src === 's3' && location.protocol !== 'file:')) out.push(API + '?stream=' + encodeURIComponent(t.id) + ''); /* lagu S3 hanya bisa lewat backend, jadi selalu dicoba */
     return out;
   }
-  /* Semua sumber gagal: tanyakan ke backend KENAPA (Drive belum dikonfigurasi, kuota Drive habis, lagu dihapus, dst.) dan tampilkan pesannya */
+  /* Semua sumber gagal: tanyakan ke backend KENAPA (S3 belum dikonfigurasi, bucket tidak bisa dihubungi, lagu dihapus, dst.) dan tampilkan pesannya */
   function whyFail(my, list) {
     const u = (list || []).find(x => /^https?:|^\//.test(x) && !/^blob:/.test(x)); if (!u || navigator.onLine === false || !window.fetch) return;
     fetch(u, { headers: { Range: 'bytes=0-0' }, cache: 'no-store', signal: tmo(8000) }).then(async r => {
@@ -5700,12 +5699,12 @@ const RM = (() => {
     endQueue();
   }
   function endQueue() { wantPlay = false; ownPauseAt = Date.now(); cancelReload(); audio.pause(); audio.currentTime = 0; Util.toast('Antrean selesai'); emit('state'); }
-  /* ---------- Acak dari SELURUH Drive ----------
-     Setelah lagu yang dipilih dari Pencarian/Beranda/Riwayat selesai, lagu berikutnya diambil acak dari semua lagu di Drive,
-     bukan dari hasil pencarian. Backend: /api/ryntax-music?random=1 (server/lib/drive.mjs -> driveRandom). */
+  /* ---------- Acak dari SELURUH koleksi S3 ----------
+     Setelah lagu yang dipilih dari Pencarian/Beranda/Riwayat selesai, lagu berikutnya diambil acak dari semua lagu di S3,
+     bukan dari hasil pencarian. Backend: /api/ryntax-music?random=1 (server/lib/music-store.mjs -> storeRandom). */
   let fillTok = 0;
   const WIDE = key => key === 'res' || key === 'recent' || key === 'prof-last' || /^rec-/.test(key || '');
-  function driveEx() { const s = new Set(); S.queue.slice(-40).concat(L.recent.slice(0, 40)).forEach(t => { if (t && /^dr:/.test(t.id)) s.add(t.id); }); return Array.from(s).slice(0, 80); }
+  function driveEx() { const s = new Set(); S.queue.slice(-40).concat(L.recent.slice(0, 40)).forEach(t => { if (t && /^s3:/.test(t.id)) s.add(t.id); }); return Array.from(s).slice(0, 80); }
   async function driveRand(n) {
     if (!fnOn() || navigator.onLine === false) return [];
     try {
@@ -5719,7 +5718,7 @@ const RM = (() => {
     if (tok !== fillTok) return; /* sudah ganti pilihan lagu */
     const c = cur(); if (!c) return;
     let add = items.filter(t => t.id !== c.id);
-    if (!add.length) { const have = new Set(S.queue.map(t => t.id)); add = shuf((fallback || []).filter(t => valid(t) && !have.has(t.id))); } /* Drive belum aktif: pakai hasil daftar yang dipilih */
+    if (!add.length) { const have = new Set(S.queue.map(t => t.id)); add = shuf((fallback || []).filter(t => valid(t) && !have.has(t.id))); } /* S3 belum aktif: pakai hasil daftar yang dipilih */
     if (!add.length) return;
     const e = add.map(x => Object.assign(clean(x), { qid: qid() }));
     S.queue = S.queue.concat(e); if (S.order) S.order = S.order.concat(e.map(t => t.qid));
@@ -5728,7 +5727,7 @@ const RM = (() => {
   /* Autoplay (seperti Spotify): antrean habis -> campuran lagu acak dari beberapa genre berbeda + sedikit lagu dari Disukai/Riwayat */
   async function autoFill() {
     const tok = ++fillTok;
-    /* 1) Utama: acak dari SELURUH lagu di Drive (Koleksi Ryntax), bukan dari hasil pencarian/beranda */
+    /* 1) Utama: acak dari SELURUH lagu di S3 (Koleksi Ryntax), bukan dari hasil pencarian/beranda */
     const dr = (await driveRand(40)).filter(t => !(cur() && cur().id === t.id));
     if (tok !== fillTok) return true; /* pengguna sudah memilih lagu lain saat menunggu */
     if (dr.length) {
@@ -5736,7 +5735,7 @@ const RM = (() => {
       S.queue = S.queue.concat(add); if (S.order) S.order = S.order.concat(add.map(t => t.qid));
       emit('queue'); load(first); Util.toast('Autoplay: memutar lagu acak dari Koleksi Ryntax'); return true;
     }
-    /* 2) Cadangan (Drive belum aktif / kosong): campuran lagu tren seperti sebelumnya */
+    /* 2) Cadangan (S3 belum aktif / kosong): campuran lagu tren seperti sebelumnya */
     const have = new Set(S.queue.map(t => t.id)), gs = shuf(GEN.map(x => x[0]).filter(g => g !== 'classical' && g !== 'ambient')).slice(0, 3);
     const reqs = [{ trending: 1 }].concat(gs.map(g => ({ trending: 1, genre: g })));
     const got = await Promise.all(reqs.map(p => api(p).then(d => d.results || []).catch(() => [])));
@@ -5974,7 +5973,7 @@ const RM = (() => {
     } else SM.reset();
     Util.toast(PF.smart ? 'Ryntax Smart Autoplay: ON' : 'Ryntax Smart Autoplay: OFF'); emit('state');
   }
-  /* Smart Autoplay gagal / mati: cara lama (acak dari Drive) tetap jadi cadangan supaya musik tidak berhenti tiba-tiba */
+  /* Smart Autoplay gagal / mati: cara lama (acak dari S3) tetap jadi cadangan supaya musik tidak berhenti tiba-tiba */
   function fallbackAuto(auto) {
     const off = navigator.onLine === false;
     if (PF.autoplay && !off && !autoBusy) { autoBusy = true; const fail = () => { autoBusy = false; if (auto) wrapQueue(); else Util.toast('Ini lagu terakhir di antrean'); }; autoFill().then(ok => { autoBusy = false; if (!ok) fail(); }).catch(fail); return; }
@@ -6017,7 +6016,7 @@ const RM = (() => {
     if (cur() && cur().id === t.id && audio.getAttribute('src') && !S.err) { if (audio.paused) toggle(); return; }
     fillTok++;
     if (wide && PF.rand) {
-      /* Satu lagu dipilih dari Pencarian/Beranda: putar lagu itu saja, lalu lanjut ke lagu ACAK dari seluruh Drive (bukan sisa hasil pencarian) */
+      /* Satu lagu dipilih dari Pencarian/Beranda: putar lagu itu saja, lalu lanjut ke lagu ACAK dari seluruh koleksi S3 (bukan sisa hasil pencarian) */
       const keep = S.queue.slice(S.idx + 1).filter(q => q.man && q.id !== t.id);
       S.queue = [Object.assign(clean(t), { qid: qid() })].concat(keep); S.order = null; S.idx = 0; if (ctx) S.ctx = ctx;
       emit('queue'); load(0); if (!smOn()) extendFromDrive(list.filter(x => x.id !== t.id)); return;
@@ -6083,40 +6082,14 @@ const RM = (() => {
   document.addEventListener('visibilitychange', () => { npnSync(); if (!document.hidden && V.isl !== undefined) { V.isl = undefined; if (typeof inLib === 'function' && inLib('settings')) render(); } });
 
   /* ===================== API musik ===================== */
-  let auBase = AU_ROOT;
-  async function au(path, params) {
-    const qs = new URLSearchParams(Object.assign({}, params, { app_name: APP })).toString();
-    const get = async b => { const r = await fetch(b + '/v1' + path + '?' + qs, { signal: tmo(9000) }); if (!r.ok) throw new Error('HTTP ' + r.status); const d = await r.json(); auBase = b; return d.data; };
-    try { return await get(auBase); } catch (e) {
-      try { const r = await fetch(AU_ROOT, { signal: tmo(5000) }); const hosts = ((await r.json()).data || []).filter(h => /^https:\/\//.test(h)); for (const h of shuf(hosts).slice(0, 2)) { try { return await get(h); } catch (e2) { /* host berikutnya */ } } } catch (e3) { /* abaikan */ }
-      throw e;
-    }
-  }
-  function auTrack(t, album) {
-    if (!t || !t.id || !t.title || t.is_streamable === false || t.is_stream_gated || t.is_delete || t.is_unlisted) return null;
-    const a = t.artwork || {};
-    return { id: 'au:' + t.id, src: 'audius', title: t.title, artist: (t.user && (t.user.name || t.user.handle)) || '', album: album || '', genre: t.genre || '', duration: Math.round(t.duration || 0), cover: a['480x480'] || a['150x150'] || '', coverLg: a['1000x1000'] || a['480x480'] || '', dl: !!(t.is_downloadable && !t.is_download_gated), link: t.permalink ? 'https://audius.co' + t.permalink : '', license: '' };
-  }
-  const auList = (a, al) => (Array.isArray(a) ? a : []).map(t => auTrack(t, al)).filter(Boolean);
-  async function direct(p) {
-    let items;
-    if (p.trending) items = auList(await au('/tracks/trending', AU_GEN[p.genre] ? { genre: AU_GEN[p.genre], time: 'week' } : { time: 'week' })).slice(0, 24);
-    else if (p.type === 'artist') { const us = (await au('/users/search', { query: p.q, limit: 5 }) || []).filter(u => u.track_count > 0).slice(0, 2); items = (await Promise.all(us.map(u => au('/users/' + u.id + '/tracks', { limit: 25, sort: 'plays' }).then(l => auList(l)).catch(() => [])))).flat(); }
-    else if (p.type === 'album') { const ps = await au('/playlists/search', { query: p.q, limit: 8 }) || []; const al = (ps.filter(x => x.is_album).length ? ps.filter(x => x.is_album) : ps).slice(0, 2); items = (await Promise.all(al.map(x => au('/playlists/' + x.id + '/tracks').then(l => auList(l, x.playlist_name)).catch(() => [])))).flat(); }
-    else if (p.type === 'genre' && AU_GEN[gkey(p.q)]) items = auList(await au('/tracks/trending', { genre: AU_GEN[gkey(p.q)], time: 'month' }));
-    if (!items || (!items.length && !p.trending)) items = (items && items.length) ? items : auList(await au('/tracks/search', { query: p.q, limit: 30 }));
-    return { results: items, sources: { audius: 'ok' }, via: 'direct' };
-  }
-  function dropJamendo(d) {
-    /* Jamendo (musik Creative Commons) dipakai lagi; aktif bila server punya JAMENDO_CLIENT_ID */
-    return d;
-  }
+  /* Satu-satunya sumber: penyimpanan S3 lewat backend /api/ryntax-music (tanpa jalur langsung ke layanan lain). */
+  async function direct() { throw new Error('Backend musik (S3) belum aktif atau belum dikonfigurasi.'); }
   async function api(p) {
     let fnErr = null;
     if (fnOn()) {
       try {
         const r = await fetch(API + '?' + new URLSearchParams(p).toString(), { signal: tmo(15000) }), ct = r.headers.get('content-type') || '';
-        if (ct.includes('json')) { S.fnOk = true; const d = await r.json(); if (r.ok) return dropJamendo(d); fnErr = new Error(d.message || ('HTTP ' + r.status)); }
+        if (ct.includes('json')) { S.fnOk = true; const d = await r.json(); if (r.ok) return d; fnErr = new Error(d.message || ('HTTP ' + r.status)); }
         else if (fnGone(r)) fnDown(); /* Function belum di-deploy (404 HTML) → mode langsung */
         else fnErr = new Error('HTTP ' + r.status); /* galat sesaat (502/504/429...): jangan matikan backend */
       } catch (e) { fnErr = e; }
@@ -6178,7 +6151,7 @@ const RM = (() => {
         if (info && info.allowed === false) { Util.toast(info.message || 'Download tidak tersedia untuk lagu ini.'); return; }
         if (info && !info.url) throw new Error(info.message || 'Server menolak');
       }
-      if (!info) { if (t.src !== 'audius') throw new Error('Backend download belum aktif'); info = { allowed: true, url: auBase + '/v1/tracks/' + encodeURIComponent(sid(t)) + '/download?app_name=' + APP, filename: fname(t.title + ' - ' + t.artist) }; }
+      if (!info) throw new Error('Backend download belum aktif');
       let res;
       try { res = await grab(info.url, onp, t.id); }
       catch (e) { if (!S.fnOk || e.progressed || e.name === 'AbortError') throw e; res = await grab(API + '?download=' + encodeURIComponent(t.id) + '&proxy=1', onp, t.id); } /* sudah ada kemajuan = lanjutkan lewat tombol unduh lagi, bukan ganti sumber */
@@ -6266,7 +6239,7 @@ const RM = (() => {
   };
   const I = (n, s) => '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>';
   const cov = (t, big) => (!PF.saver && okImg(big ? (t.coverLg || t.cover) : t.cover)) ? '<img src="' + esc(big ? (t.coverLg || t.cover) : t.cover) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="rm-ph">' + I('note', big ? 64 : 20) + '</span>';
-  const srcLabel = t => (t && t.src === 'itunes') ? (OFF.imp(t.id) ? 'FILE IMPOR' : 'CUPLIKAN 30 DTK') : (t && t.src === 'archive') ? 'ARCHIVE' : (t && t.src === 'jamendo') ? 'JAMENDO' : (t && t.src === 'drive') ? 'KOLEKSI RYNTAX' : 'AUDIUS';
+  const srcLabel = t => (t && t.src === 'itunes') ? (OFF.imp(t.id) ? 'FILE IMPOR' : 'CUPLIKAN 30 DTK') : 'KOLEKSI RYNTAX';
 
   /* ===================== CSS (hanya untuk Ryntax Music, memakai variabel tema yang sudah ada) ===================== */
   const CSS = `
@@ -6649,11 +6622,9 @@ body.rm-on .rm{padding-bottom:9.5rem}
   }
   function srcNote(d) {
     if (!d) return '';
-    if (d.via === 'direct') return '<p class="rm-note">Mode langsung: backend /api belum aktif, hanya katalog Audius yang dipakai.</p>';
     const s = d.sources || {}; const n = [];
-    if (s.audius === 'error') n.push('Audius sedang tidak merespons.');
-    if (s.archive === 'error') n.push('Internet Archive sedang tidak merespons.');
-    if (s.jamendo === 'error') n.push('Jamendo sedang tidak merespons.');
+    if (s.s3 === 'error') n.push('Penyimpanan musik (S3) sedang tidak merespons.');
+    if (s.s3 === 'off') n.push('Penyimpanan musik (S3) belum dikonfigurasi di server.');
     return n.length ? '<p class="rm-note">' + n.join(' ') + '</p>' : '';
   }
 
@@ -6744,14 +6715,14 @@ body.rm-on .rm{padding-bottom:9.5rem}
         sec('play', 'Pemutaran',
           row('Berhenti di akhir antrean', PF.stopEnd ? 'Musik berhenti sendiri setelah lagu terakhir selesai.' : 'Mati: musik terus berputar tanpa berhenti sendiri.', tg('stopEnd', PF.stopEnd, 'Berhenti di akhir antrean')) +
           row('Ryntax Smart Autoplay', 'Saat lagu selesai, otomatis lanjut ke lagu dengan genre, mood, tempo, dan suasana serupa (santai ke santai, sedih ke mellow, semangat ke upbeat). Lagu berikutnya disiapkan sebelum lagu selesai agar perpindahan mulus.', tg('smart', smOn(), 'Ryntax Smart Autoplay')) +
-          row('Autoplay', 'Dipakai saat Smart Autoplay mati: saat antrean habis, lanjut memutar lagu acak dari seluruh Drive. Jika gagal, antrean diulang dari awal.', tg('autoplay', PF.autoplay, 'Autoplay')) +
-          row('Lagu berikutnya acak', 'Lagu dari Beranda/Pencarian/Riwayat dilanjutkan dengan lagu acak dari seluruh Drive. Lagu yang kamu tambahkan ke antrean tetap diputar lebih dulu.', tg('rand', PF.rand, 'Lagu berikutnya acak')) +
+          row('Autoplay', 'Dipakai saat Smart Autoplay mati: saat antrean habis, lanjut memutar lagu acak dari seluruh koleksi. Jika gagal, antrean diulang dari awal.', tg('autoplay', PF.autoplay, 'Autoplay')) +
+          row('Lagu berikutnya acak', 'Lagu dari Beranda/Pencarian/Riwayat dilanjutkan dengan lagu acak dari seluruh koleksi. Lagu yang kamu tambahkan ke antrean tetap diputar lebih dulu.', tg('rand', PF.rand, 'Lagu berikutnya acak')) +
           row('Lewati lagu yang gagal', 'Jika sebuah lagu tidak bisa dimuat, otomatis lanjut ke lagu berikutnya.', tg('skipErr', PF.skipErr, 'Lewati lagu yang gagal')) +
           row('Putar saat layar mati', 'Lagu terus diputar saat layar HP mati atau aplikasi di latar belakang.', tg('bg', PF.bg, 'Putar saat layar mati')) +
           stack('Crossfade', 'Lagu memudar keluar dan lagu berikutnya memudar masuk.', seg('fade', [[0, 'Mati'], [3, '3 dtk'], [5, '5 dtk'], [8, '8 dtk'], [12, '12 dtk']], PF.fade)) +
           stack('Timer tidur', slTxt, sleepSeg), 'play', 'Antrean, autoplay, crossfade, timer tidur') +
         sec('vol', 'Suara & data',
-          stack('Kualitas audio', 'Sekarang: ' + ({ low: 'Rendah', normal: 'Normal', high: 'Tinggi' })[qEff()] + '. Berlaku untuk sumber yang mendukung pilihan kualitas (mis. Jamendo); sumber lain memakai kualitas dari penyedia.', seg('quality', [['auto', 'Otomatis'], ['low', 'Rendah'], ['normal', 'Normal'], ['high', 'Tinggi']], PF.quality)) +
+          stack('Kualitas audio', 'Sekarang: ' + ({ low: 'Rendah', normal: 'Normal', high: 'Tinggi' })[qEff()] + '. Lagu dari Koleksi Ryntax diputar dengan kualitas aslinya.', seg('quality', [['auto', 'Otomatis'], ['low', 'Rendah'], ['normal', 'Normal'], ['high', 'Tinggi']], PF.quality)) +
           row('Penghemat data', 'Pakai kualitas rendah dan jangan muat gambar sampul.', tg('saver', PF.saver, 'Penghemat data')) +
           row('Equalizer', EQ.bad ? 'Tidak didukung di perangkat ini.' : 'Atur bass, vokal, dan treble. Jika ada lagu gagal dimuat saat aktif, matikan Equalizer.', tg('eq', PF.eq, 'Equalizer')) + eqPanel, 'sound', 'Kualitas audio, penghemat data, equalizer') +
         sec('user', 'Akun & notifikasi',
@@ -6855,7 +6826,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
         ? '<button class="btn" type="button" data-m="imp">' + I('up', 16) + ' ' + (OFF.imp(t.id) ? 'Ganti file lagu penuh' : 'Impor file lagu penuh (ganti cuplikan)') + '</button>' +
           (OFF.has(t.id) ? '<button class="btn" type="button" data-m="dl">' + I('trash', 16) + ' Hapus file impor (kembali ke cuplikan)</button>' : '')
         : '<button class="btn" type="button" data-m="dl"' + ((t.dl || OFF.has(t.id)) ? '' : ' aria-disabled="true" style="opacity:.55"') + '>' + I('dl', 16) + ' ' + (OFF.has(t.id) ? 'Hapus dari lagu offline' : t.dl ? 'Download & simpan offline' : 'Download tidak tersedia') + '</button>') +
-      (/^https:\/\//.test(t.link) ? '<a class="btn" href="' + esc(t.link) + '" target="_blank" rel="noopener noreferrer">' + I('link', 16) + ' ' + (t.src === 'archive' ? 'Halaman di Internet Archive' : t.src === 'jamendo' ? 'Halaman di Jamendo' : t.src === 'itunes' ? 'Halaman di Apple Music' : 'Halaman artis di Audius') + '</a>' : '') +
+      (/^https:\/\//.test(t.link) ? '<a class="btn" href="' + esc(t.link) + '" target="_blank" rel="noopener noreferrer">' + I('link', 16) + ' ' + (t.src === 'itunes' ? 'Halaman di Apple Music' : 'Halaman lagu') + '</a>' : '') +
       (/^https:\/\//.test(t.license) ? '<a class="btn" href="' + esc(t.license) + '" target="_blank" rel="noopener noreferrer">' + I('link', 16) + ' Lisensi Creative Commons</a>' : '') +
       '<button class="btn" type="button" data-m="x">Tutup</button>', el => el.addEventListener('click', e => {
       const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
@@ -7317,7 +7288,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
 registerTool({
   id: 'ryntax-music', name: 'Ryntax Music', category: 'Media', badge: 'PREMIUM',
   description: 'Cari dan putar lagu (termasuk lagu Indonesia), lirik, playlist, download legal, dan putar offline.',
-  keywords: 'musik lagu music spotify streaming putar cari audio player playlist antrean queue favorit download audius jamendo lirik lyrics offline archive pustaka riwayat',
+  keywords: 'musik lagu music spotify streaming putar cari audio player playlist antrean queue favorit download s3 lirik lyrics offline pustaka riwayat',
   icon: '<circle cx="8" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M11 18V6l10-2v12"/>',
   mount(root) { RM.mount(root); }
 });
