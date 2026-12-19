@@ -777,14 +777,14 @@
 
     /* ---------- musik ---------- */
     async function search(url, label) {
-      say(label); $('#rxlv-res').innerHTML = '';
+      say(label); if (window.RxSkel) RxSkel.show($('#rxlv-res'), 'rows', 4, { h: 56 }); else $('#rxlv-res').innerHTML = '';
       try {
         const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
         results = (await r.json()).results || [];
         $('#rxlv-res').innerHTML = results.map((t, i) => `<div class="rxlv-tr">${t.cover ? `<img src="${esc(t.cover)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : '<span class="ph">♫</span>'}<div><b>${esc(t.title || '-')}</b><small>${esc(t.artist || 'Tanpa artis')} · ${esc(t.src || '')}</small></div>
           <button data-hear="${i}" aria-label="Dengarkan">▶</button>${t.dl === false ? '' : `<button data-get="${i}" aria-label="Unduh lagu">${svg('out', 14)}</button>`}<button class="pri" data-use="${i}">Pakai</button></div>`).join('');
         say(results.length ? results.length + ' lagu ditemukan.' : 'Tidak ada hasil. Coba kata kunci lain.', !results.length);
-      } catch (e) { say('Layanan musik belum bisa dihubungi. Anda tetap bisa menulis judul sendiri di tab Kartu.', true); }
+      } catch (e) { $('#rxlv-res').innerHTML = ''; say('Layanan musik belum bisa dihubungi. Anda tetap bisa menulis judul sendiri di tab Kartu.', true); }
     }
     function listen(track) {
       if (!track || !track.id) return say('Kartu ini belum punya lagu. Pilih lagu di tab Lagu.', true);

@@ -206,12 +206,13 @@
         /* =========================================
            DETAIL TOOL, TUMPUKAN, DAN ANIMASI PERGANTIAN
            ========================================= */
-        const SKELETON_HTML = '<div class="fx-skel rich" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
+        const SKELETON_HTML = (window.RxSkel ? RxSkel.html('detail') : '<div class="fx-skel rich" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>');
         /* Skeleton daftar tool: dipakai saat pertama dibuka & saat pindah kategori */
         const SK_CARD = '<div class="sk-card"><span class="sk sk-ic"></span><div class="sk-tx"><span class="sk sk-l1"></span><span class="sk sk-l2"></span><span class="sk sk-l3"></span></div></div>';
         function showToolsSkeleton(n) {
             const c = document.getElementById('tools-container');
             c.setAttribute('aria-busy', 'true');
+            if (window.RxSkel) { RxSkel.show(c, 'tool', n || 5); return; }
             c.innerHTML = '<div class="sk-wrap" aria-hidden="true">' + SK_CARD.repeat(n || 5) + '</div>';
         }
         let mountToken = 0; // membatalkan proses mount yang tertunda saat pengguna berpindah
@@ -270,7 +271,7 @@
                 if (token !== mountToken) return;
                 holder.classList.remove('swap-out', 'swap-in');
                 holder.removeAttribute('data-real');
-                holder.innerHTML = SKELETON_HTML;
+                if (window.RxSkel) RxSkel.show(holder, 'detail'); else holder.innerHTML = SKELETON_HTML;
                 void holder.offsetWidth;
                 holder.classList.add('swap-in');
                 if (typeof Fx !== 'undefined') Fx.bar();
@@ -6636,7 +6637,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
   function list(arr, key, extraFn) { V.lists[key] = arr; return arr.length ? '<div class="rm-list">' + arr.map((t, i) => row(t, i, key, extraFn ? extraFn(t, i) : '')).join('') + '</div>' : ''; }
   function cards(arr, key) { V.lists[key] = arr; return '<div class="rm-cards">' + arr.map((t, i) => '<button type="button" class="btn rm-card" data-l="' + key + '" data-i="' + i + '" data-act="play" data-id="' + esc(t.id) + '"><span class="rm-card-cv">' + cov(t, false) + '<span class="rm-fab">' + I('play', 16) + '</span></span><span class="rm-t">' + esc(t.title) + '</span><span class="rm-a">' + esc(t.artist) + '</span></button>').join('') + '</div>'; }
   const empty = (ic, txt) => '<div class="rm-empty">' + I(ic, 34) + '<p>' + txt + '</p></div>';
-  const skel = n => '<div class="rm-list">' + '<div class="rm-skel"></div>'.repeat(n) + '</div>';
+  const skel = n => '<div class="rm-list">' + '<div class="rm-skel rx-skel"></div>'.repeat(n) + '</div>';
   const greet = () => { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 19 ? 'Selamat sore' : 'Selamat malam'; };
   function topGenre() { const c = {}; L.recent.slice(0, 30).concat(L.likes.slice(0, 30)).forEach(t => { const g = gkey(t.genre); if (g) c[g] = (c[g] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ''; }
   async function loadRec(g) {
@@ -6663,7 +6664,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const tiles = [['liked', I('heart', 22), 'Disukai · ' + L.likes.length], ['offline', I('dl', 22), 'Offline · ' + OFF.size]]
         .map(x => '<button type="button" class="btn rm-tile" data-tab="' + x[0] + '"><span class="rm-tile-cv">' + x[1] + '</span><b>' + x[2] + '</b></button>').join('');
       const sec = (title, r, key) => '<section><h3 class="rm-h">' + title + (r && r.items && r.items.length ? '<button type="button" class="btn" data-playall="' + key + '">' + I('play', 14) + ' Putar</button>' : '') + '</h3>' +
-        (!r || r.loading ? '<div class="rm-cards">' + '<div class="rm-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : r.error ? '<p class="rm-st" style="color:#d93a3a">' + esc(r.error) + ' <button type="button" class="btn" data-retry="' + key + '" style="padding:.2rem .6rem">Coba lagi</button></p>' : r.items.length ? cards(r.items.slice(0, 12), key) : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
+        (!r || r.loading ? '<div class="rm-cards">' + '<div class="rm-skel rx-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : r.error ? '<p class="rm-st" style="color:#d93a3a">' + esc(r.error) + ' <button type="button" class="btn" data-retry="' + key + '" style="padding:.2rem .6rem">Coba lagi</button></p>' : r.items.length ? cards(r.items.slice(0, 12), key) : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
       const top = Object.keys(L.plays || {}).map(k => L.plays[k]).filter(x => x && valid(x.t)).sort((a, b) => b.n - a.n).slice(0, 12).map(x => x.t);
       const pool = ((ind && ind.items) || []).concat((tr && tr.items) || []);
       const sig = top.map(x => x.id).join(',') + '|' + pool.length;
@@ -6675,7 +6676,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       }
       const mixLoading = !top.length && (!ind || ind.loading) && (!tr || tr.loading);
       const mixSec = '<section><h3 class="rm-h">Sering kamu putar baru-baru ini' + (V.mix.items.length ? '<button type="button" class="btn" data-playall="rec-mix">' + I('play', 14) + ' Putar</button>' : '') + '</h3>' +
-        (mixLoading ? '<div class="rm-cards">' + '<div class="rm-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : V.mix.items.length ? cards(V.mix.items, 'rec-mix') : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
+        (mixLoading ? '<div class="rm-cards">' + '<div class="rm-skel rx-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : V.mix.items.length ? cards(V.mix.items, 'rec-mix') : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
       const mcards = (arr, key, sub) => { V.lists[key] = arr; return '<div class="rm-mc">' + arr.map((t, i) => '<button type="button" class="rm-mc-i" data-l="' + key + '" data-i="' + i + '" data-act="play" data-id="' + esc(t.id) + '"><span class="rm-mc-cv">' + cov(t, false) + '</span><b>' + esc(t.title) + '</b><span>' + esc(sub(t)) + '</span></button>').join('') + '</div>'; };
       const albCards = '<button type="button" class="rm-mc-i" data-newalb="1"><span class="rm-mc-cv rm-mc-new">' + I('plus', 34) + '</span><b>Buat album</b><span>Album baru</span></button>' +
         L.pls.map(p => { const c0 = p.tracks.find(t => okImg(t.cover)); return '<button type="button" class="rm-mc-i" data-openpl="' + esc(p.id) + '"><span class="rm-mc-cv">' + (c0 && !PF.saver ? '<img src="' + esc(c0.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 34)) + '</span><b>' + esc(p.name) + '</b><span>Album · ' + p.tracks.length + ' lagu</span></button>'; }).join('');

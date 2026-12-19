@@ -4349,6 +4349,7 @@ RT.home = {
     $$('[data-go]', page).forEach(b => b.onclick = () => RT.nav.go(b.dataset.go));
     RT.globalSearch.bind('home-search');
     this.announcements();
+    if (window.RxSkel) { const su = document.getElementById('st-users'); if (su && su.textContent === '…') RxSkel.txt(su); }
     window.rtHomeStats && window.rtHomeStats();
   },
   stat(v, label) { return '<div class="rt-stat"><b>' + v + '</b><span>' + label + '</span></div>'; },
@@ -4393,7 +4394,7 @@ RT.pages['rewards'] = function (sec) {
   sec.innerHTML = '<div class="rt-page-head lbp-head"><div><h2><i class="fa-solid fa-ranking-star"></i> Leaderboard</h2><p>Peringkat pemain berdasarkan level tertinggi.</p></div></div><div id="rw-board"></div>';
   const board = $('#rw-board', sec);
   if (window.rtLeaderboard) window.rtLeaderboard(board);
-  else { board.innerHTML = '<div class="lbp-empty"><b>Memuat leaderboard…</b></div>'; addEventListener('rt:board-ready', () => window.rtLeaderboard(board), { once: true }); }
+  else { if (window.RxSkel) RxSkel.show(board, 'lb', 5); else board.innerHTML = '<div class="lbp-empty"><b>Memuat leaderboard…</b></div>'; addEventListener('rt:board-ready', () => window.rtLeaderboard(board), { once: true }); }
 };
 RT.rewardsRender = function (host) {
   RT.coins.refresh();
@@ -4420,7 +4421,7 @@ RT.rewardsRender = function (host) {
     '<div class="rt-section-title"><b><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Reward</b></div><div class="rt-card" style="max-height:220px;overflow:auto">' + (d.history.length ? d.history.slice(0, 20).map(h => '<div class="rt-row-line"><i class="fa-solid fa-star" style="color:var(--rt-amber);width:18px"></i><span style="flex:1;font-size:.82rem">' + esc(h.label) + '</span><b>+' + h.pts + ' XP</b><small style="color:var(--rt-faint)">' + new Date(h.at).toLocaleString('id-ID', { timeStyle: 'short' }) + '</small></div>').join('') : '<p style="color:var(--rt-muted);font-size:.85rem">Belum ada aktivitas reward.</p>') + '</div>';
   const board = $('#rw-board', host);
   if (window.rtLeaderboard) window.rtLeaderboard(board);
-  else { board.innerHTML = '<div class="rt-card">Memuat leaderboard…</div>'; addEventListener('rt:board-ready', () => window.rtLeaderboard(board), { once: true }); }
+  else { if (window.RxSkel) RxSkel.show(board, 'lb', 5); else board.innerHTML = '<div class="rt-card">Memuat leaderboard…</div>'; addEventListener('rt:board-ready', () => window.rtLeaderboard(board), { once: true }); }
   const ck = $('#rw-checkin', host);
   if (ck) ck.onclick = () => { RT.xp.data.streak = (RT.xp.data.lastDay === new Date(Date.now() - 864e5).toISOString().slice(0, 10) ? RT.xp.data.streak : 0) + 1; RT.xp.award('checkin', 30, 'Check-in harian', 1); RT.rewardsRender(host); };
   $$('[data-claim]', host).forEach(b => b.onclick = () => {
@@ -6565,7 +6566,8 @@ RT.page_cloud = function (sec) {
     '<div class="rt-card" id="cl-note" style="font-size:.82rem;margin-bottom:14px;padding:12px 14px;border-left:3px solid #a9adb1"><i class="fas fa-spinner fa-spin"></i> Memeriksa penyimpanan…</div>' +
     '<div class="rt-stat" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--rt-muted);margin-bottom:6px"><span>Pemakaian ' + esc(owner) + '</span><span id="cl-quota-txt">0 MB / 50 MB</span></div><div class="rt-xp-wrap"><i id="cl-bar" style="width:0%"></i></div></div>' +
     '<input class="rt-input" id="cl-q" placeholder="Cari nama file atau folder…" style="margin-bottom:12px">' +
-    '<div id="cl-path" class="rt-chip-row" style="margin-bottom:12px"></div><div id="cl-body"><div class="rt-card" style="color:var(--rt-muted);text-align:center;padding:30px">Memuat…</div></div>';
+    '<div id="cl-path" class="rt-chip-row" style="margin-bottom:12px"></div><div id="cl-body"></div>';
+  if (window.RxSkel) RxSkel.show($('#cl-body', sec), 'list', 4); else $('#cl-body', sec).innerHTML = '<div class="rt-card" style="color:var(--rt-muted);text-align:center;padding:30px">Memuat…</div>';
 
   const note = (kind, html) => { const el = $('#cl-note', sec); if (!el) return; el.style.display = html ? '' : 'none'; el.style.borderLeft = '3px solid ' + (kind === 'ok' ? '#888c92' : '#a9adb1'); el.innerHTML = html; };
 
@@ -7233,7 +7235,7 @@ RT.page_admin = function (sec) {
         /* skeleton singkat sebelum kartu tampil */
         const box = document.getElementById('tools-container');
         box.setAttribute('aria-busy', 'true');
-        box.innerHTML = '<div class="sk-wrap" aria-hidden="true">' + '<div class="sk-card"><span class="sk sk-ic"></span><div class="sk-tx"><span class="sk sk-l1"></span><span class="sk sk-l2"></span><span class="sk sk-l3"></span></div></div>'.repeat(5) + '</div>';
+        if (window.RxSkel) RxSkel.show(box, 'tool', 5); else box.innerHTML = '<div class="sk-wrap" aria-hidden="true">' + '<div class="sk-card"><span class="sk sk-ic"></span><div class="sk-tx"><span class="sk sk-l1"></span><span class="sk sk-l2"></span><span class="sk sk-l3"></span></div></div>'.repeat(5) + '</div>';
         clearTimeout(window.__skT);
         window.__skT = setTimeout(() => renderTools(true), 260);
       };

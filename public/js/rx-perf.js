@@ -66,6 +66,7 @@
     try {
       if (!im.hasAttribute('decoding')) im.decoding = 'async';
       if (!im.complete && !skip(im)) im.loading = 'lazy';
+      if (!im.complete && W.__rxSkelImg && !(im.closest && im.closest('.gc-lb,#rx-splash,[data-eager]'))) W.__rxSkelImg(im);
     } catch (e) { /* abaikan */ }
   };
   var flush = function () {

@@ -197,7 +197,7 @@ registerTool({
         (r.biaya ? '<span>' + ico('fa-wallet') + ' ±' + rupiah(r.biaya) + '</span>' : '<span>' + ico('fa-list-ul') + ' ' + r.ing.length + ' bahan</span>') + '</span></span></button>' +
         '<button type="button" class="kk-love' + (isFav(r) ? ' on' : '') + '" data-l="' + i + '" aria-label="Favorit" aria-pressed="' + isFav(r) + '">' + ico('fa-heart') + '</button></article>';
     }
-    const skeleton = n => '<div class="kk-grid">' + '<div class="kk-sk"></div>'.repeat(n) + '</div>';
+    const skeleton = n => '<div class="kk-grid">' + '<div class="kk-sk rx-skel"></div>'.repeat(n) + '</div>';
     function grid(box, list, kosong) {
       box.innerHTML = list.length ? '<div class="kk-grid">' + list.map(card).join('') + '</div>' : '<div class="kk-empty">' + ico('fa-bowl-food') + '<p>' + kosong + '</p></div>';
       on('.kk-open', 'click', el => open(list[+el.dataset.i]), box);

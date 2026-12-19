@@ -313,7 +313,7 @@
     const st = S.state || fallbackState();
     if (!S.uid && S.authKnown) return '<button type="button" class="rx-cta rxs-cta" data-rxs="login"><i class="fas fa-right-to-bracket"></i> Masuk untuk Check In</button>';
     if (S.err && !S.state) return '<div class="rxs-empty">' + (S.err === 'setup' ? 'Fitur hadiah belum diaktifkan di server.' : 'Data streak belum bisa dimuat.') + '</div>' + (S.err === 'net' ? '<button type="button" class="rx-cta rxs-cta" data-rxs="retry"><i class="fas fa-rotate"></i> Coba lagi</button>' : '');
-    if (!S.state) return '<div class="rxs-sk"></div>';
+    if (!S.state) return '<div class="rxs-sk rx-skel"></div>';
     const ms = st.missions || [], done = ms.filter(m => m.cur >= m.max).length;
     const ach = st.achievements || [], got = ach.filter(a => a.unlocked).length;
     const q = (k, ic, lb, v) => '<button type="button" class="rxs-qk" data-rxs="sheet:' + k + '"><i class="fas ' + ic + '"></i><span>' + lb + '</span><b>' + v + '</b></button>';
@@ -419,7 +419,7 @@
     const st = S.state || fallbackState();
     if (tab === 'misi') return S.uid ? missionBody(st) : '<div class="rxs-empty">Masuk untuk melihat misi harian.</div>';
     if (tab === 'ach') return S.uid ? achBody(st) : '<div class="rxs-empty">Masuk untuk melihat achievement.</div>';
-    return '<div class="rxs-list" id="rxs-hl"><div class="rxs-sk" style="margin:0"></div></div>';
+    return '<div class="rxs-list" id="rxs-hl"><div class="rxs-sk rx-skel" style="margin:0"></div></div>';
   }
   function renderSheet() {
     const sh = S.sheet; if (!sh || !sh.ov.isConnected) { S.sheet = null; return; }

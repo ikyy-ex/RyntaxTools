@@ -73,7 +73,7 @@ async function getJson(url) {
 }
 const qs = o => new URLSearchParams(o).toString();
 const okImg = u => /^https:\/\//.test(u || '');
-const sk = n => Array.from({ length: n }, () => '<div class="rxm-sk"></div>').join('');
+const sk = n => Array.from({ length: n }, () => '<div class="rxm-sk rx-skel"></div>').join('');
 function tabs(root, list, onPick) {
   const bar = document.createElement('div'); bar.className = 'rxm-tabs'; bar.setAttribute('role', 'tablist');
   bar.innerHTML = list.map((t, i) => '<button type="button" class="rxm-tab' + (i ? '' : ' on') + '" data-t="' + t[0] + '" role="tab">' + t[1] + '</button>').join('');
@@ -144,7 +144,7 @@ registerTool({
       text = String(text || '').trim(); const st = $('#pn-st', M), out = $('#pn-out', M);
       if (!text) { setSt(st, 'Masukkan kata kunci.', '#d93a3a'); return; }
       q = text; hist = [text].concat(hist.filter(h => h !== text)).slice(0, 6); store.set(HK, hist);
-      out.innerHTML = '<div class="rxm-masonry">' + [150, 220, 180, 260, 200, 150].map(h => '<div class="rxm-sk" style="height:' + h + 'px;margin-bottom:10px"></div>').join('') + '</div>'; setSt(st, 'Mencari…');
+      out.innerHTML = '<div class="rxm-masonry">' + [150, 220, 180, 260, 200, 150].map(h => '<div class="rxm-sk rx-skel" style="height:' + h + 'px;margin-bottom:10px"></div>').join('') + '</div>'; setSt(st, 'Mencari…');
       try {
         const d = await getJson(ENDPOINTS.pinterest + '?q=' + encodeURIComponent(text));
         items = (Array.isArray(d) ? d : (d.results || [])).filter(x => okImg(x.thumb));

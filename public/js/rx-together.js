@@ -593,7 +593,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function paintRooms() {
     const el = app && app.querySelector('#rooms'); if (!el) return;
     if (lobbyErr) el.innerHTML = '<p class="empty">' + esc(lobbyErr) + '</p>';
-    else if (!rooms) el.innerHTML = '<p class="empty">Memuat ruangan…</p>';
+    else if (!rooms) el.innerHTML = window.RxSkel ? RxSkel.html('rows', 3) : '<p class="empty">Memuat ruangan…</p>';
     else if (!rooms.length) el.innerHTML = '<p class="empty">Belum ada ruang publik yang aktif.<br>Jadilah yang pertama membuka ruang.</p>';
     else el.innerHTML = rooms.map(r => '<button type="button" class="card" data-a="join" data-v="' + esc(r.id) + '">' + cover(r.track_id) + '<div class="tx"><b>' + esc(r.name) + '</b><small>@' + esc(r.username || r.host_name) + ' · ' + (+r.listeners) + ' pendengar</small></div><span class="go">' + svg('go', 18) + '</span></button>').join('');
   }

@@ -144,7 +144,7 @@
     }
     /* tab teman */
     if (!sb || !me) { ui.panel.innerHTML = head() + '<small>Masuk ke akun komunitas dulu untuk mengundang teman langsung. Sementara itu, kamu tetap bisa mengajak teman lewat tab <b>Pakai Kode</b>.</small>'; bindTabs(); return; }
-    if (!cache) { ui.panel.innerHTML = head() + '<div>Memuat teman…</div>'; bindTabs(); }
+    if (!cache) { ui.panel.innerHTML = head() + (window.RxSkel ? RxSkel.html('rows', 3, { h: 44 }) : '<div>Memuat teman…</div>'); bindTabs(); }
     var list;
     try { list = await friends(); } catch (e) { ui.panel.innerHTML = head() + '<small>Gagal memuat daftar teman: ' + esc(e.message || e) + '. Kamu masih bisa pakai tab <b>Pakai Kode</b>.</small>'; bindTabs(); return; }
     if (tab !== 'friends') return;
@@ -178,7 +178,7 @@
       '<div>Main <b>' + esc(g) + '</b> &middot; kode <span class="gc">' + esc(mroom.code) + '</span></div>';
     var draw = function (inner) { ui.modal.innerHTML = '<div class="gm">' + top + inner + '</div>'; ui.modal.querySelector('[data-x]').onclick = closeModal; };
     if (!sb || !me) { draw('<div class="ge">Masuk ke akun komunitas dulu untuk mengundang teman langsung.<br>Sementara itu, bagikan <b>kode room</b> ke temanmu.</div>'); return; }
-    if (!cache) draw('<div class="ge">Memuat teman…</div>');
+    if (!cache) draw(window.RxSkel ? RxSkel.html('rows', 3, { h: 44 }) : '<div class="ge">Memuat teman…</div>');
     var list;
     try { list = await friends(); } catch (e) { if (!mroom) return; draw('<div class="ge">Gagal memuat daftar teman: ' + esc(e.message || e) + '.<br>Kamu masih bisa memakai kode room.</div>'); return; }
     if (!mroom) return;
