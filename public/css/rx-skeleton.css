@@ -1,0 +1,110 @@
+/* RYNTAX — Skeleton Loading (shimmer) terpusat.
+   - Warna mengikuti tema: diturunkan dari --rt-text (color-mix) dengan cadangan rgba.
+   - Shimmer hanya memakai transform (GPU, tanpa repaint) -> ringan untuk HP spesifikasi rendah.
+   - Placeholder memakai class kontainer ASLI (tool-card, fr-row, gc-row, shp-card, ...), jadi ukuran & posisinya sama
+     dengan konten sebenarnya (tanpa layout shift). Nama class sengaja memuat "skel" agar tidak dihentikan mode Hemat. */
+
+:root{
+  --rxk-base:rgba(255,255,255,.07);
+  --rxk-hi:rgba(255,255,255,.16);
+  --rxk-dur:2.1s;
+  --rxk-r:10px;
+}
+html:not(.dark){ --rxk-base:rgba(20,24,28,.08); --rxk-hi:rgba(255,255,255,.75); }
+@supports (color:color-mix(in srgb,red,blue)){
+  :root{
+    --rxk-base:color-mix(in srgb,var(--rt-text,#fff) 7%,transparent);
+    --rxk-hi:color-mix(in srgb,var(--rt-text,#fff) 15%,transparent);
+  }
+  html:not(.dark){ --rxk-base:rgba(20,24,28,.08); --rxk-hi:rgba(255,255,255,.75); }
+}
+/* perangkat lemah / mode hemat: sapuan lebih lambat = lebih sedikit frame */
+html.rt-lite,html.rx-pm-seimbang,html.rx-pm-hemat{ --rxk-dur:2.8s; }
+
+/* ---- bentuk dasar ---- */
+html:root .rx-skel{
+  position:relative; overflow:hidden; display:block;
+  background:var(--rxk-base)!important; border-color:transparent!important; box-shadow:none!important;
+  color:transparent!important; text-shadow:none!important; outline:0!important;
+  -webkit-user-select:none; user-select:none; pointer-events:none;
+  contain:paint; transform:translateZ(0);
+}
+html:root .rx-skel>*{ visibility:hidden!important; }
+html:root .rx-skel::before{ display:none!important; }
+html:root .rx-skel::after{
+  content:""; position:absolute; top:0; bottom:0; left:0; width:100%; display:block!important;
+  background:linear-gradient(90deg,transparent 0,var(--rxk-hi) 50%,transparent 100%)!important;
+  transform:translate3d(-100%,0,0); opacity:1; border:0; box-shadow:none; inset:auto;
+  top:0; bottom:0; left:0; right:auto;
+  animation:rxkSweep var(--rxk-dur) cubic-bezier(.45,0,.35,1) infinite;
+}
+@keyframes rxkSweep{ 0%{transform:translate3d(-100%,0,0)} 70%,100%{transform:translate3d(100%,0,0)} }
+
+/* batang teks: tinggi mengikuti font kontainer, jadi baris sama tinggi dengan teks asli */
+.rx-skel-ln{ display:block; }
+html:root .rx-skel.rx-skel-t{ display:inline-block; height:.74em; vertical-align:middle; border-radius:6px; max-width:100%; }
+html:root .rx-skel.rx-skel-c{ border-radius:50%; flex:0 0 auto; }
+html:root .rx-skel.rx-skel-p{ border-radius:999px; flex:0 0 auto; }
+html:root .rx-skel.rx-skel-b{ border-radius:12px; }
+
+/* teks yang nanti diisi skrip (mis. angka statistik) */
+html:root .rx-skel-txt{ position:relative; display:inline-block; min-width:2.2em; border-radius:6px; color:transparent!important; overflow:hidden; background:var(--rxk-base); -webkit-user-select:none; user-select:none; vertical-align:bottom; }
+html:root .rx-skel-txt::after{ content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,var(--rxk-hi),transparent); transform:translate3d(-100%,0,0); animation:rxkSweep var(--rxk-dur) cubic-bezier(.45,0,.35,1) infinite; }
+
+/* ---- kontainer: muncul halus (tertunda 90 ms agar muatan cepat tidak berkedip) ---- */
+.rx-skel-wrap{ opacity:0; animation:rxkIn .24s ease .09s forwards; pointer-events:none; -webkit-user-select:none; user-select:none; }
+.rx-skel-wrap *{ pointer-events:none!important; }
+@keyframes rxkIn{ to{opacity:1} }
+/* keluar halus: kerangka dilepas jadi lapisan di atas konten, lalu memudar */
+.rx-skel-ghost{ position:absolute!important; left:0; top:0; width:100%; z-index:5; overflow:hidden; opacity:1; animation:rxkOut .22s ease forwards!important; pointer-events:none!important; }
+@keyframes rxkOut{ from{opacity:1} to{opacity:0} }
+/* konten asli masuk halus */
+.rx-skel-in>*:not(.rx-skel-ghost){ animation:rxkFade .26s ease both; }
+@keyframes rxkFade{ from{opacity:0} to{opacity:1} }
+
+/* gambar yang sedang dimuat */
+img.rx-skel-img{ background:var(--rxk-base) linear-gradient(90deg,transparent,var(--rxk-hi),transparent) no-repeat -100% 0/60% 100%; animation:rxkImg var(--rxk-dur) linear infinite; }
+img.rx-skel-img-in{ animation:rxkFade .26s ease both; }
+@keyframes rxkImg{ to{ background-position:200% 0; } }
+
+/* ---- penyesuaian per kerangka (memakai class asli) ---- */
+.rx-skel-wrap .tool-card-wrapper{ animation:none; }
+.rx-skel-wrap .tool-card-wrapper::before,.rx-skel-wrap .tool-card-wrapper::after{ opacity:.35; }
+.rx-skel-wrap .tool-decor{ visibility:hidden; }
+.rx-skel-wrap .tool-icon{ flex:0 0 50px; }
+.rx-skel-wrap.rxk-cats{ display:flex; gap:10px; overflow:hidden; padding:2px 0; }
+.rx-skel-wrap.rxk-cats .rx-skel{ height:38px; width:96px; min-width:96px; border-radius:999px; }
+.rx-skel-wrap.rxk-cats .rx-skel:nth-child(2n){ width:116px; min-width:116px; }
+.rx-skel-wrap .gc-bub{ min-height:30px; }
+.rx-skel-wrap .shp-prev{ background:none; }
+.rx-skel-wrap .shp-card{ border-color:var(--rt-line,rgba(255,255,255,.08)); }
+.rx-skel-wrap .shp-foot .rx-skel-t{ height:.8em; }
+.rx-skel-wrap .fr-row{ border-bottom-color:var(--rt-line,rgba(255,255,255,.08)); }
+.rx-skel-wrap .fr-row:last-child{ border-bottom:0; }
+.rxk-blkbox{ display:block; width:100%; }
+
+/* kerangka detail tool (pengganti .fx-skel lama) */
+.rxk-detail{ display:grid; gap:16px; padding:4px 0; min-height:280px; align-content:start; }
+
+/* animasi bawaan lama pada elemen kerangka dimatikan (sapuan ada di ::after) */
+html:root .rx-skel{ animation:none!important; }
+
+@media (prefers-reduced-motion:reduce){
+  html:root .rx-skel::after,.rx-skel-txt::after,img.rx-skel-img{ animation:none!important; }
+  .rx-skel-wrap{ animation-duration:.01ms; animation-delay:0s; }
+  .rx-skel-ghost,.rx-skel-in>*{ animation-duration:.01ms!important; }
+}
+/* tab di latar belakang: hentikan semua sapuan (hemat baterai/CPU) */
+html.rx-skel-paused .rx-skel::after,html.rx-skel-paused .rx-skel-txt::after,html.rx-skel-paused img.rx-skel-img{ animation-play-state:paused!important; }
+
+/* penghitung "N fitur tersedia" sebelum angka asli terisi */
+html:root .sk-count{ position:relative; overflow:hidden; }
+html:root .sk-count::after{ content:""; position:absolute; inset:0; border-radius:10px; background:var(--rxk-base); animation:none; }
+html:root .sk-count::before{ content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(90deg,transparent,var(--rxk-hi),transparent); transform:translate3d(-100%,0,0); animation:rxkSweep var(--rxk-dur) cubic-bezier(.45,0,.35,1) infinite; }
+
+/* radius bawaan berspesifisitas nol: tinggi/radius milik kontainer asli tetap dipakai */
+:where(.rx-skel){ border-radius:var(--rxk-r); }
+
+/* podium leaderboard: cakram medali asli diganti batang netral selama memuat */
+.rx-skel-wrap .lbp-av{ background:none!important; border-color:transparent!important; box-shadow:none!important; }
+.rx-skel-wrap .lbp-pod,.rx-skel-wrap .lbp-row{ animation:none!important; }

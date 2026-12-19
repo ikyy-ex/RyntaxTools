@@ -81,7 +81,7 @@ html:root body .rm .icon-btn.rm-ib[aria-pressed=true]{color:#fff!important}
 html:root body .rm .icon-btn.rm-on{background:var(--mp-s3)!important;color:#fff!important}
 @media (max-width:640px){html:root body .rm .rm-row{grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem}
 html:root body .rm .rm-acts .icon-btn.rm-ib{width:1.95rem!important;height:1.95rem!important}}
-html:root body .rm .rm-skel{border:0!important;border-radius:14px!important;background:var(--mp-s2)!important;opacity:1;animation:mpPulse 1.3s ease-in-out infinite!important}
+html:root body .rm .rm-skel{border:0!important;border-radius:14px!important;opacity:1}
 html:root body .rm .rm-cards .rm-skel,html:root body .rm .rm-mc .rm-skel{height:11rem!important}
 html:root body .rm .rm-list .rm-skel{height:3.9rem}
 html:root body .rm .rm-empty{display:flex;flex-direction:column;align-items:center;gap:.35rem;padding:1.1rem 1rem!important;border:1px dashed var(--mp-bd2)!important;border-radius:16px!important;background:transparent!important;color:var(--mp-mu);font-size:.82rem;font-weight:500;text-align:center}
