@@ -107,6 +107,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 .app.ghost .col>*:not(.veil){display:none!important}
 .app.ghost .veil{position:fixed;inset:0;justify-content:center}
 .app.ghost .veil .sheet{max-width:520px}
+.app.ghost .col>.sbd-back{display:flex!important;position:fixed;inset:0;z-index:40}
 /* menu pesan (tekan-tahan) & daftar blokir */
 .bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .onl{flex:none;padding:0 20px 6px;font-size:12px;color:#a7abb0}
@@ -1149,6 +1150,17 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   }, 200);
 
   /* Gabung lewat kode (dipakai tombol "Gabung" di Global Chat) */
-  async function joinCode(code) { const c = parseCode(code); if (!c) return; if (!(await ensureUser().catch(() => false))) { store.set('rxt-pending', c); await open(); return; } await open(); await join({ p_code: c }); }
+  async function joinCode(code, name) {
+    const c = parseCode(code); if (!c) return;
+    if (!(await ensureUser().catch(() => false))) { store.set('rxt-pending', c); await open(); return; }
+    if (room && room.code === c) { await open(); return; } /* sudah di ruangan ini: cukup buka */
+    /* Tanya dulu sebelum masuk. Bila Together belum terbuka, kotak tampil di atas halaman (mode ghost) tanpa membuka lobi. */
+    const wasOpen = isOpen; if (!wasOpen) openGhost();
+    const nm = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const msg = (room ? 'Kamu akan keluar dari ruangan "' + String(room.name || '').slice(0, 60) + '" dan pindah ke ruangan ini. ' : 'Kamu akan mendengarkan bersama orang-orang di ruangan ini. ') + 'Ryntax Music akan dijeda selama kamu mendengarkan bersama.';
+    const ok = await confirmBox(nm ? 'Gabung ke "' + nm + '"?' : 'Gabung ke ruangan ini?', msg, 'Gabung', 'live');
+    if (!ok) { if (!wasOpen && !room) close(); return; }
+    await open(); await join({ p_code: c });
+  }
   window.RyntaxTogether = { open, close, mount, joinCode };
 })();
