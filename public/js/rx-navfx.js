@@ -16,7 +16,7 @@
   var ACC = [['#c6c9cd', '#696d73'], ['#95999e', '#575b60'], ['#a2a6ab', '#5e6268'],
              ['#a2a6ab', '#63676c'], ['#c0c3c7', '#878b91'], ['#bfc2c5', '#676b71']];
   var DEFS = [
-    { sel: '.rx-bnav', item: 'a', on: 'active', mode: 'icon' },   /* HP / tablet: ring di ikon */
+    { sel: '.rx-bnav', item: 'a', on: 'active', mode: 'full' },   /* HP / tablet: pil penanda di menu aktif */
     { sel: '.rx-nav-d', item: 'button', on: 'on', mode: 'full' }  /* desktop: ring di seluruh tombol */
   ];
 
