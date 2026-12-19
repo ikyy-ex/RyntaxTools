@@ -223,3 +223,8 @@ html:root body .rm-np .rm-smart-b.rm-on .rm-smart-s{background:rgba(255,255,255,
 html:root body .rm-np.is-playing .rm-smart-b.rm-on svg{animation:rmSmartSpark 2.4s ease-in-out infinite}
 @keyframes rmSmartSpark{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.88)}}
 @media (prefers-reduced-motion:reduce){html:root body .rm-np.is-playing .rm-smart-b.rm-on svg{animation:none}}
+
+/* Disembunyikan sesuai permintaan: pil "Smart Autoplay ON" dan label "Perangkat ini · ..." di layar pemutar.
+   Elemennya tetap ada di DOM supaya fitur tidak berubah (Smart Autoplay tetap bisa diatur di Pengaturan). */
+html:root body .rm-np .rm-smart,html:root body .rm-np .rm-dev{display:none!important}
+html:root body .rm-np .rm-np-bot{justify-content:flex-end}
