@@ -5228,7 +5228,7 @@ const RM = (() => {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   };
   /* URL sampul sebuah lagu. Lagu Koleksi (s3:) SELALU dibangun ulang dari ID ke alamat situs saat ini: URL yang tersimpan di riwayat/playlist
-     bisa kosong atau memakai host lama. Lagu lain memakai URL https tersimpan, dan terakhir sampul otomatis. */
+     bisa kosong atau memakai host lama (apex/www, domain lama). Lagu lain memakai URL https tersimpan, dan terakhir sampul otomatis. */
   const coverUrl = (t, big) => {
     if (!t) return genCoverUri('', '');
     if (/^s3:[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t.id || '') && /^https:/.test(location.origin)) return location.origin + API + '?cover=' + t.id;
@@ -5237,15 +5237,25 @@ const RM = (() => {
   };
   /* Gambar sampul gagal sekali (429/502/jaringan putus-sambung) JANGAN langsung diganti ikon nada: coba lagi 2x dengan jeda, baru menyerah. */
   const imgFail = im => {
-    const n = +im.dataset.rxr || 0, src = im.getAttribute('src') || '';
-    if (n < 2 && /^https:\/\//.test(src) && navigator.onLine !== false) {
+    if (!im || !im.isConnected && !im.parentNode) return;
+    const src = im.getAttribute('src') || '';
+    /* Satu kegagalan bisa memicu beberapa listener (mini/np/sheet + root, atau root yang di-mount ulang): tangani SEKALI per src, kalau tidak jatah retry
+       habis serentak dan gambar langsung jadi ikon nada tanpa sampah sampul otomatis. */
+    if (im.dataset.rxe === src) return;
+    im.dataset.rxe = src;
+    const n = +im.dataset.rxr || 0, isData = /^data:/.test(src), online = navigator.onLine !== false;
+    if (!isData && n < 2 && /^https:\/\//.test(src) && online) {
       im.dataset.rxr = String(n + 1);
       const base = src.replace(/[?&]rxr=\d+/, '');
       setTimeout(() => { if (im.isConnected) im.src = base + (base.indexOf('?') < 0 ? '?' : '&') + 'rxr=' + (n + 1); }, 700 * (n + 1));
       return;
     }
-    if (!im.dataset.rxg && im.dataset.t != null) { im.dataset.rxg = '1'; im.src = genCoverUri(im.dataset.t, im.dataset.a); return; } /* tetap tampilkan sampul otomatis, bukan ikon nada */
-    const s = document.createElement('span'); s.className = 'rm-ph'; s.innerHTML = I('note', 20); im.replaceWith(s);
+    if (!isData && !im.dataset.rxg && im.dataset.t != null) { im.dataset.rxg = '1'; im.src = genCoverUri(im.dataset.t, im.dataset.a); return; } /* tetap tampilkan sampul otomatis, bukan ikon nada */
+    if (isData && !im.dataset.rxg2) { /* sampul otomatis pun gagal dimuat: coba sekali lagi dengan SVG baru sebelum menyerah */
+      im.dataset.rxg2 = '1'; im.dataset.rxe = '';
+      im.src = genCoverUri(im.dataset.t || '', im.dataset.a || '') + '#' + Date.now(); return;
+    }
+    const sp = document.createElement('span'); sp.className = 'rm-ph'; sp.innerHTML = I('note', 20); im.replaceWith(sp);
   };
   const clean = t => ({ id: t.id, src: t.src, title: t.title, artist: t.artist, album: t.album || '', genre: t.genre || '', mood: t.mood || '', cat: t.cat || '', duration: t.duration || 0, cover: t.cover || '', coverLg: t.coverLg || '', dl: !!t.dl, link: t.link || '', license: t.license || '', availability: t.availability || '', region: t.region || '' });
   const valid = t => t && /^(s3|it):[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t.id || '') && t.title;
@@ -5483,7 +5493,9 @@ const RM = (() => {
   const catOf = t => { try { return (t && t.cat) || (window.RxCat ? window.RxCat.catOf(t) : ''); } catch (e) { return ''; } };
   const catOn = () => PF.cat !== false;
   function lockCat() { if (!catOn()) return ''; const c = cur(); if (!c) return ''; return (c.fb && c.lock) ? c.lock : catOf(c); }
-  const accept = (t, lock) => !lock || !t || !!t.man || (!!t.fb && t.lock === lock) || catOf(t) === lock;
+  /* Phonk hanya boleh diputar bila kunci = Phonk (atau lagu antrean manual). Lagu yang kategorinya belum dikenal tidak boleh membawa pemutar ke Phonk. */
+  const phonkNo = (t, lock) => catOn() && lock !== 'phonk' && catOf(t) === 'phonk';
+  const accept = (t, lock) => !t || !!t.man || (!phonkNo(t, lock) && (!lock || (!!t.fb && t.lock === lock) || catOf(t) === lock));
   let catPlayed = []; /* id lagu yang sudah diputar sejak pilihan manual terakhir: dasar penentu "kategori habis" */
   function catMark(t) { if (!t) return; const i = catPlayed.indexOf(t.id); if (i >= 0) catPlayed.splice(i, 1); catPlayed.push(t.id); if (catPlayed.length > 400) catPlayed.splice(0, catPlayed.length - 400); }
   const catReset = () => { catPlayed = []; };
@@ -5774,7 +5786,7 @@ const RM = (() => {
     const tok = ++fillTok, lock = lockCat();
     /* 1) Utama: acak dari SELURUH lagu di S3 (Koleksi Ryntax), bukan dari hasil pencarian/beranda. Kunci kategori aktif: hanya kategori yang sama; bila habis, boleh kategori lain (lagu serupa). */
     let dr = (await driveRand(40, lock)).filter(t => !(cur() && cur().id === t.id) && accept(t, lock) && !(lock && catPlayed.includes(t.id))), fb = false;
-    if (!dr.length && lock) { fb = true; dr = (await driveRand(40)).filter(t => !(cur() && cur().id === t.id)); }
+    if (!dr.length && lock) { fb = true; dr = (await driveRand(40)).filter(t => !(cur() && cur().id === t.id) && !phonkNo(t, lock)); }
     if (tok !== fillTok) return true; /* pengguna sudah memilih lagu lain saat menunggu */
     if (dr.length) {
       const add = dr.map(x => Object.assign(clean(x), { qid: qid() }, fb ? { fb: 1, lock } : {})), first = S.queue.length;
@@ -5944,7 +5956,7 @@ const RM = (() => {
       const have = new Set(S.queue.map(t => t.id)), seen = new Set(), seenT = new Set([norm(c.title) + '|' + norm(c.artist)]);
       return all.filter(t => {
         if (!valid(t) || t.src === 'itunes' || t.id === c.id || have.has(t.id) || seen.has(t.id) || (off && !OFF.has(t.id))) return false;
-        if (lock && (catPlayed.includes(t.id) || (strict && catOf(t) !== lock))) return false;
+        if (phonkNo(t, lock) || (lock && (catPlayed.includes(t.id) || (strict && catOf(t) !== lock)))) return false;
         const k = norm(t.title) + '|' + norm(t.artist); if (seenT.has(k)) return false;
         seen.add(t.id); seenT.add(k); return true;
       });
@@ -7323,7 +7335,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       else if (act === 'unq') unqueue(a.dataset.q);
       else if (act === 'unpl' && V.pl) L.removeFrom(V.pl, a.dataset.tid);
     });
-    root.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG') imgFail(im); }, true);
+    if (!root.__rmImgErr) { root.__rmImgErr = 1; root.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG') imgFail(im); }, true); }
     if (V.unsub) V.unsub();
     const onEmit = kind => {
       if (!root.isConnected) return;
