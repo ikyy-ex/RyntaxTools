@@ -3541,7 +3541,7 @@ RT.theme = {
     const root = document.documentElement;
     root.classList.add('dark');
     root.style.colorScheme = 'dark';
-    try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#181C1F'); } catch (e) {}
+    try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#060D1C'); } catch (e) {}
   }
 };
 try { localStorage.removeItem('rtyn-theme'); } catch (e) {}
