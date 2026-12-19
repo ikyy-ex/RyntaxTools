@@ -19,7 +19,7 @@
   const ERR = {
     LOGIN: 'Masuk dulu untuk memakai Ryntax Together.', NO_ROOM: 'Ruangan tidak ditemukan atau sudah ditutup.', ROOM_FULL: 'Ruangan penuh (50 orang).',
     KICKED: 'Kamu telah dikeluarkan dari ruangan ini.', NOT_MEMBER: 'Kamu sudah tidak berada di ruangan.', HOST_ONLY: 'Hanya host yang bisa melakukan ini.',
-    BAD_TRACK: 'Hanya lagu dari Koleksi Ryntax (S3) yang bisa diputar.', QUEUE_FULL: 'Antrean penuh (100 lagu).', QUEUE_LIMIT: 'Maksimal 10 permintaan lagu per orang.',
+    BAD_TRACK: 'Database Together belum diperbarui untuk lagu S3. Jalankan SQL-FIX-TOGETHER.sql di Supabase > SQL Editor.', QUEUE_FULL: 'Antrean penuh (100 lagu).', QUEUE_LIMIT: 'Maksimal 10 permintaan lagu per orang.',
     SLOW_DOWN: 'Terlalu cepat. Tunggu sebentar.', NOT_FRIEND: 'Kamu hanya bisa mengundang teman.'
   };
   const errText = e => {
@@ -250,7 +250,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     clearTimeout(retryT); audio.pause();
     if (objUrl) URL.revokeObjectURL(objUrl); objUrl = '';
     if (pre.id === id && pre.blob) objUrl = URL.createObjectURL(pre.blob);
-    loadedId = id; loadedSeq = room.seq; audioErr = ''; lastPos = -1; lastMove = Date.now(); lastSeek = Date.now();
+    loadedId = id; loadedSeq = room.seq; sentDur = -1; audioErr = ''; lastPos = -1; lastMove = Date.now(); lastSeek = Date.now();
     audio.playbackRate = 1; audio.src = objUrl || streamUrl(id); audio.load();
   }
   function reload() { loadedSeq = -1; sync(); }
@@ -258,22 +258,31 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     const p = audio.play();
     if (p) p.then(() => { if (blocked) { blocked = false; paint(); } }).catch(e => { if (e && e.name === 'NotAllowedError' && !blocked) { blocked = true; paint(); } });
   }
+  /* Host melaporkan durasi; boleh dikoreksi NAIK (durasi awal mp3 streaming sering terlalu pendek) */
+  function reportDur() {
+    if (!room || !room.track || !amHost() || audio.readyState < 1) return;
+    const d = audio.duration; if (!isFinite(d) || d < 1) return;
+    const ms = Math.round(d * 1000);
+    if (ms > room.duration_ms + 1500 && ms > sentDur) {
+      sentDur = ms; room.duration_ms = ms;
+      rpc('together_duration', { p_room: room.id, p_seq: room.seq, p_ms: ms }).catch(() => { });
+    }
+  }
   function seekTo(s) { try { audio.currentTime = s; lastSeek = Date.now(); } catch (e) { /* metadata belum siap */ } }
   function sync() {
     if (!room || !room.track) { if (loadedId) stopAudio(); return; }
     if (room.seq !== loadedSeq || room.track.id !== loadedId) loadTrack();
     const want = expected(), d = duration();
-    if (audio.readyState >= 1 && d && room.duration_ms === 0 && amHost() && sentDur !== room.seq) {
-      sentDur = room.seq; room.duration_ms = Math.round(d * 1000);
-      rpc('together_duration', { p_room: room.id, p_seq: room.seq, p_ms: room.duration_ms }).catch(() => { });
-    }
+    reportDur();
     if (!room.playing || localPause) {
       if (!audio.paused) audio.pause();
       audio.playbackRate = 1;
       if (!room.playing && audio.readyState >= 1 && Math.abs(audio.currentTime - want) > .5) seekTo(want);
       return;
     }
-    if (d && want >= d - .25) { advance(false); return; }
+    /* Pindah lagu HANYA saat audio benar-benar selesai (event "ended") atau posisi ruangan jauh melewati durasi.
+       Dulu pindah di durasi-0,25 dtk memakai audio.duration yang bisa meleset (mp3 VBR) sehingga lagu terpotong. */
+    if (audio.ended || (d && room.duration_ms && want >= room.duration_ms / 1000 + 3 && audio.readyState >= 1 && audio.paused)) { advance(false); return; }
     if (audio.readyState < 1) return;
     const drift = audio.currentTime - want, since = Date.now() - lastSeek;
     if (audio.paused) { if (audio.ended) return; if (Math.abs(drift) > .4) seekTo(want); if (!blocked) play(); return; }
@@ -306,7 +315,8 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   audio.addEventListener('loadedmetadata', () => { if (room && room.track) { seekTo(expected()); sync(); } });
   audio.addEventListener('playing', () => { audioErr = ''; blocked = false; paintPlayer(); });
   audio.addEventListener('pause', () => paintPlayer());
-  audio.addEventListener('ended', () => advance(false));
+  audio.addEventListener('durationchange', reportDur);
+  audio.addEventListener('ended', () => { if (room && amHost() && audio.currentTime > 1) { const ms = Math.round(audio.currentTime * 1000); if (ms > room.duration_ms) { room.duration_ms = ms; rpc('together_duration', { p_room: room.id, p_seq: room.seq, p_ms: ms }).catch(() => { }); } } advance(false); });
   audio.addEventListener('error', () => {
     if (!room || !audio.getAttribute('src')) return;
     if (retries >= 5) { audioErr = 'Tidak bisa diputar'; paintPlayer(); return; }
@@ -326,7 +336,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   async function advance(manual, qid) {
     if (!room || !room.track) return;
     const h = amHost();
-    if (!h && (manual || expected() < room.duration_ms / 1000 + 5)) return;
+    if (!h && (manual || expected() < room.duration_ms / 1000 + 10)) return;
     if (Date.now() - askedNext < 2500) return; askedNext = Date.now();
     const id = room.id, seq = room.seq;
     try {
@@ -897,22 +907,34 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     } catch (e) { const el = v.querySelector('#friends'); if (el) el.innerHTML = '<p class="empty">Daftar teman tidak bisa dimuat.</p>'; }
   }
   function requestSheet() {
-    let results = [], timer = 0, n = 0;
+    let results = [], timer = 0, n = 0, total = 0, query = '';
     sheet('request', 'Minta lagu', '<input class="inp" type="search" placeholder="Cari lagu di Koleksi Ryntax" aria-label="Cari lagu"><div id="res">' + (window.RxSkel ? RxSkel.html('rows', 4, { h: 52 }) : '<p class="empty">Memuat…</p>') + '</div>', v => {
       v.classList.add('full');
       const el = v.querySelector('#res');
-      const search = async q => {
-        const my = ++n; if (window.RxSkel) RxSkel.show(el, 'rows', 4, { h: 52 }); else el.innerHTML = '<p class="empty">Memuat…</p>';
+      const paint = (d) => {
+        const rows = results.map((t, i) => '<div class="row">' + cover(t.id) + '<div class="tx"><b>' + esc(t.title) + '</b><small>' + esc(t.artist) + '</small></div><button type="button" class="tag" data-i="' + i + '">Tambah</button></div>').join('');
+        const more = !query && results.length < total ? '<button type="button" class="big" data-more="1">Muat lebih banyak (' + results.length + ' / ' + total + ')</button>' : '';
+        el.innerHTML = results.length ? rows + more
+          : '<p class="empty">' + (d && (d.s3 === 'off' || (d.sources && d.sources.s3 !== 'ok')) ? 'Penyimpanan musik (S3) belum terhubung di server.' : 'Lagu tidak ditemukan di koleksi.') + '</p>';
+      };
+      /* Tanpa kata kunci: tampilkan SELURUH koleksi per halaman. Dengan kata kunci: cari di seluruh koleksi (maks. 300 hasil). */
+      const search = async (q, more) => {
+        const my = ++n; query = q;
+        if (!more) { results = []; if (window.RxSkel) RxSkel.show(el, 'rows', 4, { h: 52 }); else el.innerHTML = '<p class="empty">Memuat…</p>'; }
         try {
-          const r = await fetch(API + (q ? '?type=all&q=' + encodeURIComponent(q) : '?random=1&limit=30')), d = await r.json();
+          const url = q ? API + '?type=all&limit=300&q=' + encodeURIComponent(q) : API + '?list=1&limit=60&offset=' + (more ? results.length : 0);
+          const r = await fetch(url), d = await r.json();
           if (my !== n) return;
-          results = (d.results || []).filter(t => /^s3:/.test(t.id));
-          el.innerHTML = results.length ? results.map((t, i) => '<div class="row">' + cover(t.id) + '<div class="tx"><b>' + esc(t.title) + '</b><small>' + esc(t.artist) + '</small></div><button type="button" class="tag" data-i="' + i + '">Tambah</button></div>').join('')
-            : '<p class="empty">' + (d.s3 === 'off' || (d.sources && d.sources.s3 !== 'ok') ? 'Penyimpanan musik (S3) belum terhubung di server.' : 'Lagu tidak ditemukan di koleksi.') + '</p>';
+          const got = (d.results || []).filter(t => /^s3:/.test(t.id));
+          results = more ? results.concat(got.filter(t => !results.some(x => x.id === t.id))) : got;
+          total = q ? results.length : (+d.total || results.length);
+          paint(d);
         } catch (e) { if (my === n) el.innerHTML = '<p class="empty">Gagal memuat lagu.</p>'; }
       };
       v.querySelector('input').oninput = e => { clearTimeout(timer); timer = setTimeout(() => search(e.target.value.trim()), 350); };
       el.onclick = async e => {
+        const mb = e.target.closest('[data-more]');
+        if (mb) { mb.disabled = true; mb.textContent = 'Memuat…'; search('', true); return; }
         const b = e.target.closest('[data-i]'); if (!b || !room) return; const t = results[+b.dataset.i]; b.disabled = true;
         try { apply(await rpc('together_add', { p_room: room.id, p_track: { id: t.id, title: t.title, artist: t.artist } })); b.textContent = 'Ditambahkan'; }
         catch (x) { b.disabled = false; toast(errText(x)); }
