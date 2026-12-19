@@ -878,6 +878,7 @@ function authUI(sec) {
 async function renderChat(sec) {
   const body = sec.querySelector("#sb-community-body");
   if (!currentUser) { authUI(sec); return; }
+  if (!window.__rxAvSynced) { window.__rxAvSynced = true; syncAvatar().catch(() => { window.__rxAvSynced = false; }); }
   body.innerHTML = `<style>
     .gc-wrap{display:flex;flex-direction:column;height:520px;padding:0;overflow:hidden;position:relative}
     .gc-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 10px;display:flex;flex-direction:column;gap:2px;scroll-behavior:auto}
@@ -1784,8 +1785,18 @@ const avatarOf = id => {
 async function loadAvatars(ids) {
   avatars = {};
   if (!ids.length) return;
-  const { data } = await sb.from("user_avatars").select("user_id,avatar,bio").in("user_id", [...new Set(ids)]);
+  const uniq = [...new Set(ids)];
+  let { data, error } = await sb.from("user_avatars").select("user_id,avatar,bio").in("user_id", uniq);
+  if (error) console.warn("Baca foto profil gagal:", error.message);
   (data || []).forEach(x => { avatars[x.user_id] = x; });
+  /* cadangan: fungsi server (butuh SQL-FIX-FOTO-PROFIL.sql) untuk akun yang fotonya belum terbaca */
+  const miss = uniq.filter(id => !safeAvatar(avatars[id]?.avatar));
+  if (miss.length) {
+    try {
+      const r = await sb.rpc("rx_avatars_get", { p_ids: miss });
+      (r.data || []).forEach(x => { if (x.avatar) avatars[x.user_id] = Object.assign({}, avatars[x.user_id], x); });
+    } catch (e) { }
+  }
 }
 function avatarImg(id, name, size) {
   const src = avatarOf(id);
@@ -1833,6 +1844,9 @@ async function syncAvatar() {
   const row = { user_id: uid };
   if (!bioOk) row.bio = bio;
   if (safeAvatar(me.avatar)) row.avatar = me.avatar; /* jangan hapus foto yang sudah ada dari perangkat lain */
+  let avOk = false;
+  if (row.avatar) { try { const r = await sb.rpc("rx_avatar_save", { p_avatar: row.avatar }); avOk = !r.error; if (r.error) console.warn("Simpan foto (RPC) gagal:", r.error.message); } catch (e) { } }
+  if (avOk) delete row.avatar;
   if (Object.keys(row).length > 1) {
     const { error } = await sb.from("user_avatars").upsert(row);
     if (error) {
