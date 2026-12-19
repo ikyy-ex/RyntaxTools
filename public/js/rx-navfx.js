@@ -16,7 +16,7 @@
   var ACC = [['#c6c9cd', '#696d73'], ['#95999e', '#575b60'], ['#a2a6ab', '#5e6268'],
              ['#a2a6ab', '#63676c'], ['#c0c3c7', '#878b91'], ['#bfc2c5', '#676b71']];
   var DEFS = [
-    { sel: '.rx-bnav', item: 'a', on: 'active', mode: 'full' },   /* HP / tablet: pil penanda di menu aktif */
+    { sel: '.rx-bnav', item: 'a', on: 'active', mode: 'full', pill: true },   /* HP / tablet: pil penanda di menu aktif */
     { sel: '.rx-nav-d', item: 'button', on: 'on', mode: 'full' }  /* desktop: ring di seluruh tombol */
   ];
 
@@ -48,7 +48,8 @@
         /* batang tipis di tepi atas bar, selebar menu aktif (dengan sedikit inset) */
         var inset = 3;
         L = ir.left + inset - ox; R = ir.right - inset - ox; T = 0; H = 3;
-      } else { L = ir.left - ox; R = ir.right - ox; T = ir.top - oy; H = ir.height; }
+      } else if (def.pill) { L = ir.left + 2 - ox; R = ir.right - 2 - ox; T = 0; H = 0; }   /* tinggi & posisi vertikal diatur CSS agar pas */
+      else { L = ir.left - ox; R = ir.right - ox; T = ir.top - oy; H = ir.height; }
       return { L: L, R: R, T: T, H: H };
     }
     function paint() {
