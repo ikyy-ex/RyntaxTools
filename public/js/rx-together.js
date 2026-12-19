@@ -981,9 +981,11 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       }
       else if (a === 'gshare') {
         if (!room || !user) return; b.disabled = true;
-        const nm = String(room.name || 'Ruang musik').replace(/\s+/g, ' ').slice(0, 60), link = app.querySelector('.veil').dataset.link;
-        const content = cz('🎧 Ayo dengar bareng di "' + nm + '"\nKode: ' + room.code + '\n') + link;
-        const r = await sb().from('community_messages').insert({ user_id: user.id, content: content.slice(0, 500) });
+        /* Kartu undangan di Global Chat: [rxt]kode|nama ruangan|judul lagu|artis|id lagu|@host|jumlah pendengar[/rxt] */
+        const f = (t, n) => cz(String(t == null ? '' : t)).replace(/[|\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+        const hostM = members.find(m => m.user_id === room.host_id) || {}, t = room.track || {};
+        const content = '[rxt]' + [room.code, f(room.name || 'Ruang musik', 60), f(t.title, 80), f(t.artist, 60), /^s3:[\w.-]+$/.test(t.id || '') ? t.id : '', f(hostM.username || hostM.name, 30), members.length].join('|') + '[/rxt]';
+        const r = await sb().from('community_messages').insert({ user_id: user.id, content });
         if (r.error) { b.disabled = false; toast('Gagal dibagikan: ' + r.error.message); }
         else { b.textContent = 'Terkirim ke Global Chat'; toast('Undangan dikirim ke Global Chat'); }
       }
