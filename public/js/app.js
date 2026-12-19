@@ -5464,9 +5464,7 @@ const RM = (() => {
   const catOf = t => { try { return (t && t.cat) || (window.RxCat ? window.RxCat.catOf(t) : ''); } catch (e) { return ''; } };
   const catOn = () => PF.cat !== false;
   function lockCat() { if (!catOn()) return ''; const c = cur(); if (!c) return ''; return (c.fb && c.lock) ? c.lock : catOf(c); }
-  /* Phonk hanya boleh diputar bila kunci = Phonk (atau lagu antrean manual). Lagu yang kategorinya belum dikenal tidak boleh membawa pemutar ke Phonk. */
-  const phonkNo = (t, lock) => catOn() && lock !== 'phonk' && catOf(t) === 'phonk';
-  const accept = (t, lock) => !t || !!t.man || (!phonkNo(t, lock) && (!lock || (!!t.fb && t.lock === lock) || catOf(t) === lock));
+  const accept = (t, lock) => !lock || !t || !!t.man || (!!t.fb && t.lock === lock) || catOf(t) === lock;
   let catPlayed = []; /* id lagu yang sudah diputar sejak pilihan manual terakhir: dasar penentu "kategori habis" */
   function catMark(t) { if (!t) return; const i = catPlayed.indexOf(t.id); if (i >= 0) catPlayed.splice(i, 1); catPlayed.push(t.id); if (catPlayed.length > 400) catPlayed.splice(0, catPlayed.length - 400); }
   const catReset = () => { catPlayed = []; };
@@ -5757,7 +5755,7 @@ const RM = (() => {
     const tok = ++fillTok, lock = lockCat();
     /* 1) Utama: acak dari SELURUH lagu di S3 (Koleksi Ryntax), bukan dari hasil pencarian/beranda. Kunci kategori aktif: hanya kategori yang sama; bila habis, boleh kategori lain (lagu serupa). */
     let dr = (await driveRand(40, lock)).filter(t => !(cur() && cur().id === t.id) && accept(t, lock) && !(lock && catPlayed.includes(t.id))), fb = false;
-    if (!dr.length && lock) { fb = true; dr = (await driveRand(40)).filter(t => !(cur() && cur().id === t.id) && !phonkNo(t, lock)); }
+    if (!dr.length && lock) { fb = true; dr = (await driveRand(40)).filter(t => !(cur() && cur().id === t.id)); }
     if (tok !== fillTok) return true; /* pengguna sudah memilih lagu lain saat menunggu */
     if (dr.length) {
       const add = dr.map(x => Object.assign(clean(x), { qid: qid() }, fb ? { fb: 1, lock } : {})), first = S.queue.length;
@@ -5927,7 +5925,7 @@ const RM = (() => {
       const have = new Set(S.queue.map(t => t.id)), seen = new Set(), seenT = new Set([norm(c.title) + '|' + norm(c.artist)]);
       return all.filter(t => {
         if (!valid(t) || t.src === 'itunes' || t.id === c.id || have.has(t.id) || seen.has(t.id) || (off && !OFF.has(t.id))) return false;
-        if (phonkNo(t, lock) || (lock && (catPlayed.includes(t.id) || (strict && catOf(t) !== lock)))) return false;
+        if (lock && (catPlayed.includes(t.id) || (strict && catOf(t) !== lock))) return false;
         const k = norm(t.title) + '|' + norm(t.artist); if (seenT.has(k)) return false;
         seen.add(t.id); seenT.add(k); return true;
       });
