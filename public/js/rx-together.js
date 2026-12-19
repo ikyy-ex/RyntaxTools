@@ -895,7 +895,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     const link = location.origin + '/?together=' + room.code, rid = room.id;
     let qr = '';
     if (window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(link); q.make(); qr = '<div class="qrbox">' + q.createSvgTag({ scalable: true, margin: 0 }) + '</div>'; }
-    const v = sheet('invite', 'Undang teman', qr + '<div class="code">' + esc(room.code) + '</div><button type="button" class="big w" data-a="share">' + svg('share') + 'Bagikan tautan</button><button type="button" class="big" data-a="copy">Salin tautan</button><div class="lbl">Teman kamu</div><div id="friends"><p class="empty">Memuat…</p></div>');
+    const v = sheet('invite', 'Undang teman', qr + '<div class="code">' + esc(room.code) + '</div><button type="button" class="big w" data-a="share">' + svg('share') + 'Bagikan tautan</button><button type="button" class="big" data-a="copy">Salin tautan</button><button type="button" class="big" data-a="gshare">Bagikan ke Global Chat</button><div class="lbl">Teman kamu</div><div id="friends"><p class="empty">Memuat…</p></div>');
     v.dataset.link = link;
     try {
       const r = await sb().from('community_friend_requests').select('sender_id,receiver_id').eq('status', 'accepted').or('sender_id.eq.' + user.id + ',receiver_id.eq.' + user.id);
@@ -978,6 +978,14 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
         const link = app.querySelector('.veil').dataset.link;
         if (a === 'share' && navigator.share) await navigator.share({ title: 'Ryntax Together', text: 'Dengar bareng di "' + room.name + '" (kode ' + room.code + ')', url: link }).catch(() => { });
         else { await navigator.clipboard.writeText(link); toast('Tautan disalin'); }
+      }
+      else if (a === 'gshare') {
+        if (!room || !user) return; b.disabled = true;
+        const nm = String(room.name || 'Ruang musik').replace(/\s+/g, ' ').slice(0, 60), link = app.querySelector('.veil').dataset.link;
+        const content = cz('🎧 Ayo dengar bareng di "' + nm + '"\nKode: ' + room.code + '\n') + link;
+        const r = await sb().from('community_messages').insert({ user_id: user.id, content: content.slice(0, 500) });
+        if (r.error) { b.disabled = false; toast('Gagal dibagikan: ' + r.error.message); }
+        else { b.textContent = 'Terkirim ke Global Chat'; toast('Undangan dikirim ke Global Chat'); }
       }
       else if (a === 'invf') { b.disabled = true; await rpc('together_invite', { p_room: room.id, p_user: v }); b.textContent = 'Terkirim'; }
       else if (a === 'blocked') blockedSheet();
@@ -1113,5 +1121,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     onSession();
   }, 200);
 
-  window.RyntaxTogether = { open, close, mount };
+  /* Gabung lewat kode (dipakai tombol "Gabung" di Global Chat) */
+  async function joinCode(code) { const c = parseCode(code); if (!c) return; if (!(await ensureUser().catch(() => false))) { store.set('rxt-pending', c); await open(); return; } await open(); await join({ p_code: c }); }
+  window.RyntaxTogether = { open, close, mount, joinCode };
 })();
