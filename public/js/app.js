@@ -1256,7 +1256,7 @@ registerTool({
     root.innerHTML = '<div id="ip-out" aria-live="polite"></div><div class="flex gap-2 mt-4"><button id="ip-go" class="btn btn-primary" type="button">Cek ulang</button><button id="ip-copy" class="btn" type="button">Salin IP</button></div><p class="muted text-xs mt-3">Lokasi berdasarkan IP hanya perkiraan (kota/wilayah), bukan posisi GPS.</p>';
     const $ = s => Util.$(s, root); let ip = '';
     async function go() {
-      const out = $('#ip-out'); out.innerHTML = '<span class="muted">Memuat...</span>';
+      const out = $('#ip-out'); if (window.RxSkel) RxSkel.show(out, 'rows', 6, { h: 74 }); else out.innerHTML = '<span class="muted">Memuat...</span>';
       try {
         const r = await fetch('https://ipapi.co/json/'); if (!r.ok) throw new Error('x');
         const d = await r.json(); if (d.error) throw new Error('x');
@@ -2522,7 +2522,7 @@ registerTool({
     }
     async function load() {
       if (!BASE) { $('#amv-list').innerHTML = '<span class="muted">Database komunitas belum tersambung.</span>'; return; }
-      $('#amv-list').innerHTML = '<span class="muted">Memuat antrean...</span>';
+      if (window.RxSkel) RxSkel.show($('#amv-list'), 'rows', 3, { h: 64 }); else $('#amv-list').innerHTML = '<span class="muted">Memuat antrean...</span>';
       try {
         const r = await fetch(BASE + PATH + '.json'); const d = await r.json();
         renderList(d);
@@ -2891,13 +2891,13 @@ registerTool({
     root.innerHTML = '<label for="js-c" class="block text-sm font-semibold mb-2">Kota / kabupaten</label><div class="flex gap-2"><input id="js-c" class="field" list="js-dl" value="Jakarta"><datalist id="js-dl">' + CITIES.map(c => '<option value="' + c + '">').join('') + '</datalist><button id="js-go" class="btn btn-primary" type="button">Tampilkan</button></div><p id="js-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p><div id="js-out" class="mt-3"></div><p class="muted text-xs mt-3">Sumber: API Aladhan (metode Kemenag RI). Hasil bisa berbeda beberapa menit dari jadwal setempat; ketik nama kota atau kabupaten lain jika tidak ada di daftar.</p>';
     const $ = s => Util.$(s, root);
     async function go() {
-      const c = $('#js-c').value.trim(); if (!c) return; setSt($('#js-st'), 'Memuat...'); $('#js-out').innerHTML = '';
+      const c = $('#js-c').value.trim(); if (!c) return; setSt($('#js-st'), 'Memuat...'); if (window.RxSkel) RxSkel.show($('#js-out'), 'rows', 6, { h: 74 }); else $('#js-out').innerHTML = '';
       const n = new Date(), ds = String(n.getDate()).padStart(2, '0') + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + n.getFullYear();
       try {
         const r = await fetch('https://api.aladhan.com/v1/timingsByCity/' + ds + '?city=' + encodeURIComponent(c) + '&country=Indonesia&method=20'), d = await r.json();
         if (!r.ok || !d.data) throw 0; const t = d.data.timings;
         $('#js-out').innerHTML = rowsHtml({ 'Subuh': t.Fajr, 'Terbit': t.Sunrise, 'Dzuhur': t.Dhuhr, 'Ashar': t.Asr, 'Maghrib': t.Maghrib, 'Isya': t.Isha }); setSt($('#js-st'), c + ' · ' + d.data.date.readable, '#1f8a4c');
-      } catch (e) { setSt($('#js-st'), 'Gagal memuat jadwal. Periksa nama kota dan koneksi internet.', '#d93a3a'); }
+      } catch (e) { if (window.RxSkel) RxSkel.clear($('#js-out')); setSt($('#js-st'), 'Gagal memuat jadwal. Periksa nama kota dan koneksi internet.', '#d93a3a'); }
     }
     $('#js-go').addEventListener('click', go); $('#js-c').addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); go();
   }
@@ -3180,6 +3180,7 @@ const AM_PREMIUM = {
       '.amp-tabs .chip[aria-pressed=true]{background:#ffe14d;color:#111}' +
       '</style><div id="amp-root"><p class="text-sm font-semibold">Memuat...</p></div>';
     const $ = s => Util.$(s, root), box = $('#amp-root');
+    if (window.RxSkel) RxSkel.show(box, 'detail');
     const API = (location.protocol === 'file:' ? '' : location.origin) + '/api/asset';
     const sb = window.RYNTAX_SUPABASE;
     const rp = n => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
@@ -3461,7 +3462,7 @@ registerTool({
     $('#np-go').addEventListener('click', async () => {
       if (!valid()) return; const out = $('#np-out');
       if (!ENDPOINTS.npsn) { out.innerHTML = '<span style="color:#b86b00">Format valid. Endpoint data belum diatur (ENDPOINTS.npsn), gunakan tombol pencarian resmi.</span>'; return; }
-      out.innerHTML = '<span class="muted">Mencari...</span>';
+      if (window.RxSkel) RxSkel.show(out, 'rows', 4, { h: 38 }); else out.innerHTML = '<span class="muted">Mencari...</span>';
       try { const r = await fetch(ENDPOINTS.npsn + (ENDPOINTS.npsn.includes('?') ? '&' : '?') + 'npsn=' + inp.value); if (!r.ok) throw 0; const d = await r.json(); out.innerHTML = rowsHtml(d.data || d); } catch (e) { out.innerHTML = '<span style="color:#d93a3a">Data tidak ditemukan atau endpoint gagal dihubungi.</span>'; }
     });
     $('#np-web').addEventListener('click', () => { if (valid()) window.open('https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/' + inp.value, '_blank', 'noopener,noreferrer'); });
@@ -5159,7 +5160,7 @@ registerTool({
     root.innerHTML = fieldGrid([{ id: 'l', label: 'Kompetisi', opts: LG }, { id: 'd', label: 'Tanggal (opsional)', attr: 'type="date"' }], 'jb-') + '<div class="mt-3"><button id="jb-go" class="btn btn-primary" type="button">Tampilkan jadwal</button></div><p id="jb-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p><ul id="jb-out" class="grid gap-2 mt-3"></ul><p class="muted text-xs mt-3">Sumber: TheSportsDB (kunci uji gratis, data bisa terbatas). Untuk data lengkap, isi ENDPOINTS.bola: GET ?league=ID&amp;date=YYYY-MM-DD, balasan [{"home","away","time":"ISO","league"}]. Jam ditampilkan sesuai zona waktu perangkat Anda.</p>';
     const $ = s => Util.$(s, root);
     async function go() {
-      const lg = $('#jb-l').value, d = $('#jb-d').value, st = $('#jb-st'); setSt(st, 'Memuat...'); $('#jb-out').innerHTML = '';
+      const lg = $('#jb-l').value, d = $('#jb-d').value, st = $('#jb-st'); setSt(st, 'Memuat...'); if (window.RxSkel) RxSkel.show($('#jb-out'), 'rows', 5, { h: 58 }); else $('#jb-out').innerHTML = '';
       try {
         let ev;
         if (ENDPOINTS.bola) { const r = await fetch(ENDPOINTS.bola + '?league=' + lg + '&date=' + d); if (!r.ok) throw 0; ev = (await r.json()).map(x => ({ home: x.home, away: x.away, t: new Date(x.time), lg: x.league })); }
@@ -5169,7 +5170,7 @@ registerTool({
         }
         $('#jb-out').innerHTML = ev.map(e => '<li class="stat"><b>' + esc(e.home) + ' vs ' + esc(e.away) + '</b><span class="muted text-sm block">' + (isNaN(e.t) ? '-' : e.t.toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) + ' · ' + esc(e.lg || '') + '</span></li>').join('');
         setSt(st, ev.length ? ev.length + ' pertandingan.' : 'Tidak ada pertandingan untuk pilihan ini.', ev.length ? '#1f8a4c' : '#b86b00');
-      } catch (e) { setSt(st, 'Gagal memuat jadwal. Periksa koneksi internet.', '#d93a3a'); }
+      } catch (e) { if (window.RxSkel) RxSkel.clear($('#jb-out')); setSt(st, 'Gagal memuat jadwal. Periksa koneksi internet.', '#d93a3a'); }
     }
     $('#jb-go').addEventListener('click', go); go();
   }
@@ -5188,7 +5189,7 @@ registerTool({
       return d.items.map(i => ({ title: i.title, link: i.link, date: i.pubDate, desc: plain(i.description).slice(0, 160), thumb: i.thumbnail || (i.enclosure && i.enclosure.link) || '', source: name }));
     }
     async function go() {
-      const src = $('#br-s').value, q = $('#br-q').value.trim().toLowerCase(), st = $('#br-st'); setSt(st, 'Memuat...'); $('#br-out').innerHTML = '';
+      const src = $('#br-s').value, q = $('#br-q').value.trim().toLowerCase(), st = $('#br-st'); setSt(st, 'Memuat...'); if (window.RxSkel) RxSkel.show($('#br-out'), 'rows', 4, { h: 96 }); else $('#br-out').innerHTML = '';
       try {
         let items;
         if (ENDPOINTS.berita) { const r = await fetch(ENDPOINTS.berita + '?source=' + encodeURIComponent(src) + '&q=' + encodeURIComponent(q)); if (!r.ok) throw 0; items = await r.json(); }
@@ -5196,7 +5197,7 @@ registerTool({
         items = items.filter(i => !q || (i.title + ' ' + i.desc).toLowerCase().includes(q)).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 40);
         $('#br-out').innerHTML = items.map(i => '<article class="stat flex gap-3">' + (/^https:\/\//.test(i.thumb) ? '<img src="' + esc(i.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:5rem;height:5rem;object-fit:cover;border:2px solid #111;flex:none">' : '') + '<div><b class="block leading-tight">' + esc(i.title) + '</b><span class="muted text-xs block mt-1">' + esc(i.source || '') + ' · ' + (isNaN(new Date(i.date)) ? '' : new Date(i.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })) + '</span><span class="text-sm block mt-1">' + esc(i.desc || '') + '</span>' + (/^https?:\/\//.test(i.link) ? '<a class="btn mt-2 inline-block" style="padding:.2rem .6rem" href="' + esc(i.link) + '" target="_blank" rel="noopener noreferrer">Baca selengkapnya</a>' : '') + '</div></article>').join('');
         setSt(st, items.length ? items.length + ' berita.' : 'Tidak ada berita yang cocok.', items.length ? '#1f8a4c' : '#b86b00');
-      } catch (e) { setSt(st, 'Gagal memuat berita. Periksa koneksi internet atau alamat RSS.', '#d93a3a'); }
+      } catch (e) { if (window.RxSkel) RxSkel.clear($('#br-out')); setSt(st, 'Gagal memuat berita. Periksa koneksi internet atau alamat RSS.', '#d93a3a'); }
     }
     $('#br-go').addEventListener('click', go); $('#br-q').addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); go();
   }
@@ -7757,14 +7758,14 @@ T({ id: 'pencari-lagu', name: 'Pencari Lagu', category: 'Media', badge: 'BARU', 
     const drawH = () => { $('#lg-h').innerHTML = hist.map(h => '<button type="button" class="chip" data-h="' + esc(h) + '">' + esc(h) + '</button>').join(''); };
     async function run() {
       const q = $('#lg-q').value.trim(); if (!q) { st('Masukkan kata kunci.', '#d93a3a'); return; }
-      hist = [q].concat(hist.filter(h => h !== q)).slice(0, 8); store.set(HK, hist); drawH(); st('Mencari...'); $('#lg-o').innerHTML = '';
+      hist = [q].concat(hist.filter(h => h !== q)).slice(0, 8); store.set(HK, hist); drawH(); st('Mencari...'); if (window.RxSkel) RxSkel.show($('#lg-o'), 'rows', 5, { h: 72 }); else $('#lg-o').innerHTML = '';
       gen++; queue.length = 0; Object.keys(STA).forEach(k => delete STA[k]); Object.keys(LNK).forEach(k => delete LNK[k]); Object.keys(YTC).forEach(k => delete YTC[k]); Object.keys(MED).forEach(k => delete MED[k]);
       try {
         const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=20&country=ID&term=' + encodeURIComponent(q)); if (!r.ok) throw 0;
         const d = (await r.json()).results || []; res = d; st(d.length ? d.length + ' lagu ditemukan.' : 'Tidak ada hasil. Coba kata kunci lain.', d.length ? '#1f8a4c' : '#b86b00');
         $('#lg-o').innerHTML = d.map((s, i) => card(s, i)).join('');
         $('#lg-all').classList.toggle('hidden', !d.length); setupObserver();
-      } catch (e) { st('Gagal mengambil data. Periksa koneksi internet.', '#d93a3a'); }
+      } catch (e) { if (window.RxSkel) RxSkel.clear($('#lg-o')); st('Gagal mengambil data. Periksa koneksi internet.', '#d93a3a'); }
     }
     $('#lg-go').addEventListener('click', e => busy(e.currentTarget, run)); $('#lg-q').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lg-go').click(); });
     root.addEventListener('click', e => {

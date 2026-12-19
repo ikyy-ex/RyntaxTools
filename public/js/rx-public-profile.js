@@ -250,7 +250,7 @@
     stack.push(t); cur = { t: t, data: null };
     var bk = $('[data-a="back"]'); if (bk) bk.hidden = stack.length < 2;
     var sc = $('#pp-scroll'); if (!sc) return;
-    sc.innerHTML = '<div class="pp-cover"><div class="pp-sk" style="position:absolute;inset:0;border-radius:0"></div></div><div class="pp-head"><div class="pp-sk" style="width:104px;height:104px;border-radius:50%"></div><div class="pp-sk" style="width:180px;height:24px;margin-top:8px"></div><div class="pp-sk" style="width:120px;height:16px"></div></div><div class="pp-sec"><div class="pp-sk" style="height:46px"></div></div><div class="pp-sec"><div class="pp-sk" style="height:110px"></div></div>';
+    sc.innerHTML = '<div class="rx-skel-wrap" aria-hidden="true"><div class="pp-cover"><div class="pp-sk rx-skel" style="position:absolute;inset:0;border-radius:0"></div></div><div class="pp-head"><div class="pp-sk rx-skel" style="width:104px;height:104px;border-radius:50%"></div><div class="pp-sk rx-skel" style="width:180px;height:24px;margin-top:8px"></div><div class="pp-sk rx-skel" style="width:120px;height:16px"></div></div><div class="pp-sec"><div class="pp-sk rx-skel" style="height:46px"></div></div><div class="pp-sec"><div class="pp-sk rx-skel" style="height:110px"></div></div></div>'; if (window.RxSkel) RxSkel.watch(sc);
     sc.scrollTop = 0;
     var mine = t.id === ME;
     try {
@@ -599,7 +599,7 @@
   function closeChatSub() { if (dmCh) { try { sb().removeChannel(dmCh); } catch (e) { } dmCh = null; } chat = null; }
   async function chatPanel(d) {
     var name = d.display_name || d.username;
-    var p = panel('chat', esc(name), '<div class="pp-msgs" id="pp-msgs"><div class="pp-sk" style="height:40px;width:60%"></div><div class="pp-sk" style="height:40px;width:45%;align-self:flex-end"></div></div>' +
+    var p = panel('chat', esc(name), '<div class="pp-msgs" id="pp-msgs"><div class="pp-sk rx-skel" style="height:40px;width:60%"></div><div class="pp-sk rx-skel" style="height:40px;width:45%;align-self:flex-end"></div></div>' +
       '<div class="pp-in-bar"><textarea class="pp-ta" id="pp-dmin" rows="1" maxlength="1000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea><button type="button" class="pp-send" id="pp-dmsend" aria-label="Kirim"><i class="fas fa-paper-plane"></i></button></div>');
     chat = { id: d.id, seen: {} };
     var list = p.querySelector('#pp-msgs'), inp = p.querySelector('#pp-dmin'), send = p.querySelector('#pp-dmsend');

@@ -5,6 +5,8 @@
            memudar keluar (crossfade) dan konten asli memudar masuk. Tidak perlu mengubah kode pengisi konten.
      RxSkel.html(kind, n, opt)   -> string HTML kerangka saja
      RxSkel.txt(el)              -> teks yang akan diisi skrip (angka dll.) tampil sebagai batang shimmer sampai diisi
+     RxSkel.watch(host)          -> pasang keluar-halus pada kerangka buatan sendiri yang sudah ada di host
+     RxSkel.clear(host)          -> lepas kerangka yang masih tampil (dipakai di jalur galat)
    Ringan: hanya CSS transform; tidak ada timer/observer yang hidup terus (observer 1x per kerangka lalu lepas). */
 (function () {
   'use strict';
@@ -142,18 +144,33 @@
     } catch (e) { }
   }
 
+  /* pasang pengamat keluar-halus pada kerangka yang SUDAH ada di host (kerangka buatan sendiri, mis. profil publik) */
+  function watch(host) {
+    if (typeof host === 'string') host = D.querySelector(host);
+    if (!host) return null;
+    var sk = host.firstElementChild;
+    if (!sk) return host;
+    host.setAttribute('aria-busy', 'true');
+    /* pengaman: bila konten asli tak pernah datang (galat tak tertangani), kerangka dilepas setelah 20 dtk */
+    var to = setTimeout(function () { if (sk.parentNode === host) { host.removeChild(sk); host.removeAttribute('aria-busy'); } }, 20000);
+    arm(host, sk, to);
+    return host;
+  }
+
   function show(host, kind, n, opt) {
     if (typeof host === 'string') host = D.querySelector(host);
     if (!host) return null;
-    host.setAttribute('aria-busy', 'true');
     host.innerHTML = html(kind, n, opt);
+    return watch(host);
+  }
+
+  /* lepas kerangka yang masih tampil (mis. jalur galat yang hanya mengubah teks status) */
+  function clear(host) {
+    if (typeof host === 'string') host = D.querySelector(host);
+    if (!host) return;
     var sk = host.firstElementChild;
-    if (sk) {
-      /* pengaman: bila konten asli tak pernah datang (galat tak tertangani), kerangka dilepas setelah 20 dtk */
-      var to = setTimeout(function () { if (sk.parentNode === host) { host.removeChild(sk); host.removeAttribute('aria-busy'); } }, 20000);
-      arm(host, sk, to);
-    }
-    return host;
+    if (sk && sk.classList && sk.classList.contains('rx-skel-wrap')) host.removeChild(sk); /* pengamat arm() melepas dirinya sendiri */
+    host.removeAttribute('aria-busy');
   }
 
   /* ---------- teks yang diisi belakangan ---------- */
@@ -192,6 +209,6 @@
     D.addEventListener('visibilitychange', function () { D.documentElement.classList.toggle('rx-skel-paused', D.hidden); });
   } catch (e) { }
 
-  W.RxSkel = { tpl: tpl, html: html, show: show, txt: txt, img: img };
+  W.RxSkel = { tpl: tpl, html: html, show: show, watch: watch, clear: clear, txt: txt, img: img };
   W.__rxSkelImg = img;
 })();

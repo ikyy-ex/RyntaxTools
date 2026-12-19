@@ -2,7 +2,7 @@
    RYNTAX TOGETHER — dengar bareng + chat real-time (maks. 50 orang)
    Berdiri sendiri: tampilan hidup di Shadow DOM sehingga CSS/animasi Ryntax
    tidak terpengaruh. Backend: Supabase (SQL-RYNTAX-TOGETHER.sql).
-   Musik: hanya Google Drive lewat /api/ryntax-music (Range streaming).
+   Musik: hanya S3 lewat /api/ryntax-music (Range streaming).
    ===================================================================== */
 (function () {
   'use strict';
@@ -14,12 +14,12 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* abaikan */ } } };
-  const coverUrl = id => /^dr:[\w.-]+$/.test(id || '') ? API + '?cover=' + encodeURIComponent(id) : '';
+  const coverUrl = id => /^s3:[\w.-]+$/.test(id || '') ? API + '?cover=' + encodeURIComponent(id) : '';
   const streamUrl = id => API + '?stream=' + encodeURIComponent(id);
   const ERR = {
     LOGIN: 'Masuk dulu untuk memakai Ryntax Together.', NO_ROOM: 'Ruangan tidak ditemukan atau sudah ditutup.', ROOM_FULL: 'Ruangan penuh (50 orang).',
     KICKED: 'Kamu telah dikeluarkan dari ruangan ini.', NOT_MEMBER: 'Kamu sudah tidak berada di ruangan.', HOST_ONLY: 'Hanya host yang bisa melakukan ini.',
-    BAD_TRACK: 'Hanya lagu dari Google Drive yang bisa diputar.', QUEUE_FULL: 'Antrean penuh (100 lagu).', QUEUE_LIMIT: 'Maksimal 10 permintaan lagu per orang.',
+    BAD_TRACK: 'Hanya lagu dari Koleksi Ryntax (S3) yang bisa diputar.', QUEUE_FULL: 'Antrean penuh (100 lagu).', QUEUE_LIMIT: 'Maksimal 10 permintaan lagu per orang.',
     SLOW_DOWN: 'Terlalu cepat. Tunggu sebentar.', NOT_FRIEND: 'Kamu hanya bisa mengundang teman.'
   };
   const errText = e => {
@@ -189,6 +189,18 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
 .pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .invite{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:98500;max-width:480px;margin:0 auto;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:18px;background:#f1f2f4;color:#111;box-shadow:0 12px 32px rgba(0,0,0,.5);font-size:13px}
 .invite .tx small{color:#555}.invite .tag{background:#111;color:#fff;border-color:#111}
+/* skeleton (shimmer) — selaras dengan css/rx-skeleton.css; custom property --rxk-* diwarisi dari halaman */
+.rx-skel-wrap{opacity:0;animation:rxkIn .24s ease .09s forwards;pointer-events:none;-webkit-user-select:none;user-select:none}
+.rx-skel{position:relative;overflow:hidden;display:block;border-radius:12px;background:var(--rxk-base,rgba(255,255,255,.07));contain:paint;transform:translateZ(0)}
+.rx-skel::after{content:"";position:absolute;top:0;bottom:0;left:0;width:100%;background:linear-gradient(90deg,transparent 0,var(--rxk-hi,rgba(255,255,255,.16)) 50%,transparent 100%);transform:translate3d(-100%,0,0);animation:rxkSweep var(--rxk-dur,2.1s) cubic-bezier(.45,0,.35,1) infinite}
+.rx-skel>*{visibility:hidden}
+.rx-skel-ln{display:block}.rx-skel-t{display:inline-block;height:.74em;border-radius:6px;vertical-align:middle;max-width:100%}
+.rx-skel-c{border-radius:50%;flex:none}.rx-skel-p{border-radius:999px;flex:none}.rx-skel-b{border-radius:12px}
+.rx-skel-ghost{position:absolute!important;left:0;top:0;width:100%;z-index:5;overflow:hidden;animation:rxkOut .22s ease forwards!important;pointer-events:none!important}
+.rx-skel-in>*:not(.rx-skel-ghost){animation:rxkFade .26s ease both}
+@keyframes rxkIn{to{opacity:1}}@keyframes rxkOut{to{opacity:0}}@keyframes rxkFade{from{opacity:0}to{opacity:1}}
+@keyframes rxkSweep{0%{transform:translate3d(-100%,0,0)}70%,100%{transform:translate3d(100%,0,0)}}
+@media (prefers-reduced-motion:reduce){.rx-skel::after{animation:none}.rx-skel-wrap{animation-duration:.01ms;animation-delay:0s}}
 `;
 
   /* ---------------- status ---------------- */
@@ -476,7 +488,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     });
   }
   async function blockedSheet() {
-    const v = sheet('blocked', 'Akun diblokir', '<p class="empty">Memuat…</p>'), ids = [...blockedUsers];
+    const v = sheet('blocked', 'Akun diblokir', window.RxSkel ? RxSkel.html('rows', 3, { h: 52 }) : '<p class="empty">Memuat…</p>'), ids = [...blockedUsers];
     let names = []; try { if (ids.length) names = (await sb().from('profiles').select('id,username,display_name').in('id', ids)).data || []; } catch (e) { /* abaikan */ }
     const draw = () => {
       const el = v.querySelector('.body'); if (!el) return;
@@ -737,7 +749,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function paintSheetList() {
     const el = app.querySelector('.veil .body'); if (!el) return;
     if (sheetKind === 'queue') el.innerHTML = queue.length ? queue.map(x => '<div class="row">' + cover(x.track.id) + '<div class="tx"><b>' + esc(x.track.title) + '</b><small>' + esc(x.track.artist) + ' · ' + esc(x.track.by) + '</small></div>' +
-      (amHost() ? '<button type="button" class="tag" data-a="jump" data-v="' + (+x.qid) + '">Putar</button>' : '') + (amHost() || x.track.by_id === user.id ? '<button type="button" data-a="unq" data-v="' + (+x.qid) + '" aria-label="Hapus">' + svg('x', 18) + '</button>' : '') + '</div>').join('') : '<p class="empty">Antrean kosong. Lagu acak dari Drive akan diputar setelah lagu ini.</p>';
+      (amHost() ? '<button type="button" class="tag" data-a="jump" data-v="' + (+x.qid) + '">Putar</button>' : '') + (amHost() || x.track.by_id === user.id ? '<button type="button" data-a="unq" data-v="' + (+x.qid) + '" aria-label="Hapus">' + svg('x', 18) + '</button>' : '') + '</div>').join('') : '<p class="empty">Antrean kosong. Lagu acak dari koleksi akan diputar setelah lagu ini.</p>';
     else el.innerHTML = '<div class="lbl" style="margin-top:0">' + members.length + ' / 50 orang</div>' + members.map(m => '<div class="row">' + avatar(m) + '<div class="tx"><b>' + esc(m.name) + '</b><small>' + (m.user_id === room.host_id ? 'Host' : m.username ? '@' + esc(m.username) : 'Pendengar') + '</small></div>' + (amHost() && m.user_id !== user.id ? '<button type="button" class="tag" data-a="kick" data-v="' + esc(m.user_id) + '">Keluarkan</button>' : '') + '</div>').join('');
   }
   function createSheet() {
@@ -791,17 +803,17 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   }
   function requestSheet() {
     let results = [], timer = 0, n = 0;
-    sheet('request', 'Minta lagu', '<input class="inp" type="search" placeholder="Cari lagu di Google Drive" aria-label="Cari lagu"><div id="res"><p class="empty">Memuat…</p></div>', v => {
+    sheet('request', 'Minta lagu', '<input class="inp" type="search" placeholder="Cari lagu di Koleksi Ryntax" aria-label="Cari lagu"><div id="res">' + (window.RxSkel ? RxSkel.html('rows', 4, { h: 52 }) : '<p class="empty">Memuat…</p>') + '</div>', v => {
       v.classList.add('full');
       const el = v.querySelector('#res');
       const search = async q => {
-        const my = ++n; el.innerHTML = '<p class="empty">Memuat…</p>';
+        const my = ++n; if (window.RxSkel) RxSkel.show(el, 'rows', 4, { h: 52 }); else el.innerHTML = '<p class="empty">Memuat…</p>';
         try {
-          const r = await fetch(API + (q ? '?source=drive&type=all&q=' + encodeURIComponent(q) : '?random=1&limit=30')), d = await r.json();
+          const r = await fetch(API + (q ? '?type=all&q=' + encodeURIComponent(q) : '?random=1&limit=30')), d = await r.json();
           if (my !== n) return;
-          results = (d.results || []).filter(t => /^dr:/.test(t.id));
+          results = (d.results || []).filter(t => /^s3:/.test(t.id));
           el.innerHTML = results.length ? results.map((t, i) => '<div class="row">' + cover(t.id) + '<div class="tx"><b>' + esc(t.title) + '</b><small>' + esc(t.artist) + '</small></div><button type="button" class="tag" data-i="' + i + '">Tambah</button></div>').join('')
-            : '<p class="empty">' + (d.drive === 'off' || (d.sources && d.sources.drive !== 'ok') ? 'Google Drive belum terhubung di server.' : 'Lagu tidak ditemukan di Drive.') + '</p>';
+            : '<p class="empty">' + (d.s3 === 'off' || (d.sources && d.sources.s3 !== 'ok') ? 'Penyimpanan musik (S3) belum terhubung di server.' : 'Lagu tidak ditemukan di koleksi.') + '</p>';
         } catch (e) { if (my === n) el.innerHTML = '<p class="empty">Gagal memuat lagu.</p>'; }
       };
       v.querySelector('input').oninput = e => { clearTimeout(timer); timer = setTimeout(() => search(e.target.value.trim()), 350); };
@@ -844,7 +856,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       else if (a === 'kick') apply(await rpc('together_kick', { p_room: room.id, p_user: v }));
       else if (a === 'leave') { closeSheet(); confirmLeave(); }
       else if (a === 'resync') { closeSheet(); localPause = false; retries = 0; await refresh(); reload(); }
-      else if (a === 'like') { if (typeof RM !== 'undefined' && RM._L && room.track) { const t = room.track; RM._L.like({ id: t.id, src: 'drive', title: t.title, artist: t.artist, album: 'Koleksi Ryntax', cover: location.origin + coverUrl(t.id), coverLg: location.origin + coverUrl(t.id), dl: true }); paintPlayer(); toast(RM._L.liked(t.id) ? 'Disimpan ke Lagu Disukai' : 'Dihapus dari Lagu Disukai'); } }
+      else if (a === 'like') { if (typeof RM !== 'undefined' && RM._L && room.track) { const t = room.track; RM._L.like({ id: t.id, src: 's3', title: t.title, artist: t.artist, album: 'Koleksi Ryntax', cover: location.origin + coverUrl(t.id), coverLg: location.origin + coverUrl(t.id), dl: true }); paintPlayer(); toast(RM._L.liked(t.id) ? 'Disimpan ke Lagu Disukai' : 'Dihapus dari Lagu Disukai'); } }
       else if (a === 'copy' || a === 'share') {
         const link = app.querySelector('.veil').dataset.link;
         if (a === 'share' && navigator.share) await navigator.share({ title: 'Ryntax Together', text: 'Dengar bareng di "' + room.name + '" (kode ' + room.code + ')', url: link }).catch(() => { });

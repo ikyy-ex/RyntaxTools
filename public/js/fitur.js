@@ -6486,7 +6486,7 @@ RT.page_ai = function (sec) {
 
   function showTyping() {
     $('#ai-typing', msgsEl)?.remove();
-    msgsEl.insertAdjacentHTML('beforeend', '<div class="rx-row a in" id="ai-typing" role="status" aria-live="polite" aria-label="RyntaxAI sedang mengetik"><div class="rx-av">' + SPARK + '</div><div class="rx-bub a rx-typing"><span></span><span></span><span></span></div></div>');
+    msgsEl.insertAdjacentHTML('beforeend', '<div class="rx-row a in" id="ai-typing" role="status" aria-live="polite" aria-label="RyntaxAI sedang mengetik"><div class="rx-av">' + SPARK + '</div>' + (window.RxSkel ? '<div class="rx-bub a rx-tsk">' + RxSkel.html('ai') + '</div>' : '<div class="rx-bub a rx-typing"><span></span><span></span><span></span></div>') + '</div>');
     const sb = $('#ai-send', sec); if (sb) { sb.disabled = true; sb.classList.add('ai-busy'); }
     setStatus('busy'); toBottom(true);
   }
