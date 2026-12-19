@@ -578,7 +578,7 @@
 <script src="js/rx-liquid.js?v=20261219-noir1"></script>
 <script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
-<script src="js/rx-together.js?v=20261219-gc1"></script>
+<script src="js/rx-together.js?v=20261219-gc2"></script>
 <script src="js/rx-public-profile.js?v=20261219-sk2"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
@@ -894,17 +894,18 @@ async function renderChat(sec) {
     .gc-join{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:6px 0 2px;padding:9px 12px;border-radius:12px;font-weight:700;font-size:.86rem;color:#fff;background:linear-gradient(135deg,#7f8388,#73777d);border:1px solid rgba(255,255,255,.18);cursor:pointer}
     .gc-join:active{transform:scale(.97)}
     .gc-row.mine .gc-join{background:rgba(255,255,255,.2)}
-    .gc-row .gc-bub.gc-tgb{width:min(88%,350px);max-width:none;min-width:0;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
-    .gc-bub.gc-tgb .gc-name{display:block;margin:0 0 4px 2px}
+    .gc-row .gc-bub.gc-tgb{width:min(78%,270px);max-width:none;min-width:0;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+    .gc-bub.gc-tgb .gc-name{display:block;margin:0 0 3px 2px}
     .gc-bub.gc-tgb .gc-time{display:none}
-    .gc-tg{display:block;background:#1a1c20;border:1px solid rgba(255,255,255,.1);border-radius:20px;overflow:hidden;color:#fff;text-align:left}
-    .gc-tg-top{display:flex;gap:14px;align-items:center;padding:14px 14px 14px}
-    .gc-tg-cv{display:block;width:80px;height:80px;flex:none;border-radius:14px;object-fit:cover;background:linear-gradient(145deg,#33363b,#202226)}
+    .gc-tg{display:block;background:#1a1c20;border:1px solid rgba(255,255,255,.1);border-radius:16px;overflow:hidden;color:#fff;text-align:left}
+    .gc-tg-top{display:flex;gap:10px;align-items:center;padding:9px 10px}
+    .gc-tg-cv{display:block;width:50px;height:50px;flex:none;border-radius:10px;object-fit:cover;background:linear-gradient(145deg,#33363b,#202226)}
     .gc-tg-in{min-width:0;flex:1;display:block}
-    .gc-tg-lbl{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:#cfd2d6;margin-bottom:2px}
-    .gc-tg-t{display:block;font-size:1.12rem;font-weight:800;line-height:1.25;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .gc-tg-s{display:block;font-size:.84rem;line-height:1.4;color:#a7abb1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .gc-tg .gc-join{display:block;width:100%;margin:0;padding:14px 0;border-radius:0;background:none;border:0;border-top:1px solid rgba(255,255,255,.12);box-shadow:none;color:#fff;font-size:1rem;font-weight:700;cursor:pointer}
+    .gc-tg-lbl{display:flex;align-items:center;gap:4px;font-size:.66rem;font-weight:700;color:#cfd2d6;margin-bottom:1px}
+    .gc-tg-lbl svg{width:11px;height:11px}
+    .gc-tg-t{display:block;font-size:.9rem;font-weight:800;line-height:1.25;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gc-tg-s{display:block;font-size:.72rem;line-height:1.35;color:#a7abb1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gc-tg .gc-join{display:block;width:100%;margin:0;padding:8px 0;border-radius:0;background:none;border:0;border-top:1px solid rgba(255,255,255,.12);box-shadow:none;color:#fff;font-size:.86rem;font-weight:700;cursor:pointer}
     .gc-tg .gc-join:active{background:rgba(255,255,255,.06);transform:none}
     .gc-tg .gc-join:disabled{opacity:.45;cursor:default}
     .gc-time{float:right;margin:6px 0 0 10px;font-size:.62rem;opacity:.65;line-height:1;white-space:nowrap}
@@ -1148,7 +1149,7 @@ async function renderChat(sec) {
   list.addEventListener("click", e => {
     const b = e.target.closest("[data-join]"); if (!b) return;
     e.stopPropagation();
-    if (window.RyntaxTogether && RyntaxTogether.joinCode) RyntaxTogether.joinCode(b.dataset.join); else notice("Ryntax Together belum siap. Coba lagi sebentar.");
+    if (window.RyntaxTogether && RyntaxTogether.joinCode) RyntaxTogether.joinCode(b.dataset.join, (b.closest(".gc-tg") && b.closest(".gc-tg").querySelector(".gc-tg-t") || {}).textContent || ""); else notice("Ryntax Together belum siap. Coba lagi sebentar.");
   });
   async function refresh() {
     const { data, error } = await sb.from("community_messages")
