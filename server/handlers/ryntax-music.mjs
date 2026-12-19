@@ -11,7 +11,7 @@
 //   ?cover=s3:<id> | ?cover=gen&title=&artist=  -> gambar sampul (asli dari bucket / tertanam di file / otomatis)
 //   ?ping=1                              -> pemanasan: muat daftar lagu S3 sebelum lagu pertama diminta
 import { json, fail, wrap, getJson, param, rateLimit, tooMany } from '../lib/util.mjs';
-import { storeSearch, storeStream, storeCover, storeRandom, storeWarm, genCover } from '../lib/music-store.mjs';
+import { storeSearch, storeStream, storeCover, storeRandom, storeWarm, storeList, genCover } from '../lib/music-store.mjs';
 
 const ID = /^s3:([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/;
 
@@ -55,6 +55,13 @@ export default wrap(async req => {
     // pemanasan: bangunkan fungsi serverless dan muat daftar lagu S3 lebih dulu
     let s3 = 'off'; try { s3 = (await storeWarm()) ? 'ok' : 'off'; } catch (e) { s3 = 'error'; }
     return json({ ok: true, s3 }, 200, { 'Cache-Control': 'no-store' });
+  }
+  if (param(req, 'list')) {
+    // ?list=1&offset=0&limit=60 -> { results:[track], total, offset } : seluruh koleksi, terbaru dulu, per halaman
+    try {
+      const off = Math.max(0, Math.floor(+param(req, 'offset')) || 0), r = await storeList(off, +param(req, 'limit') || 60, originOf(req));
+      return json({ results: r ? r.tracks : [], total: r ? r.total : 0, offset: off, s3: r ? 'ok' : 'off', via: 'function' }, 200, { 'Cache-Control': 'no-store' });
+    } catch (e) { return fail('Penyimpanan musik (S3) tidak dapat dihubungi: ' + e.message, 502); }
   }
   if (param(req, 'random')) {
     // ?random=1&limit=40&exclude=s3:a,s3:b -> { results:[track], total, via } : lagu acak dari SELURUH bucket (untuk lanjutan antrean/autoplay)
