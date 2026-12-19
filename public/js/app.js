@@ -5217,6 +5217,24 @@ const RM = (() => {
   const gkey = s => { s = String(s || '').toLowerCase().trim(); if (!s) return ''; if (/hip|rap/.test(s)) return 'hip-hop'; if (/lo-?fi/.test(s)) return 'lo-fi'; if (/r&b|rnb|soul/.test(s)) return 'r&b'; if (/electro|edm|techno|dubstep|trance/.test(s)) return 'electronic'; if (/klasik|classic/.test(s)) return 'classical'; if (/akustik|acoustic/.test(s)) return 'acoustic'; return AU_GEN[s] ? s : ''; };
   const fmt = sec => { sec = Math.max(0, Math.floor(+sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), r = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0'); };
   const okImg = u => /^https:\/\//.test(u || '');
+  /* Sampul otomatis (SVG tertanam, tanpa jaringan): dipakai bila lagu tak punya gambar atau gambar gagal dimuat, supaya tidak pernah ada kotak kosong / ikon nada. */
+  const genCoverUri = (title, artist) => {
+    title = String(title || '').slice(0, 80) || 'Lagu'; artist = String(artist || '').slice(0, 60);
+    let h = 0; for (const ch of title + artist) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const a = h % 360, b = (a + 55) % 360, x = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const w = title.replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).filter(Boolean), ini = ((w[0] || '?')[0] + (w[1] ? w[1][0] : '')).toUpperCase();
+    const ln = (t, n) => x(t.length > n ? t.slice(0, n - 1) + '\u2026' : t);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(' + a + ',70%,45%)"/><stop offset="1" stop-color="hsl(' + b + ',75%,28%)"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="470" cy="130" r="150" fill="#fff" opacity=".08"/><text x="300" y="330" text-anchor="middle" font-family="Arial,sans-serif" font-size="190" font-weight="700" fill="#fff" opacity=".92">' + x(ini) + '</text><text x="300" y="450" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="#fff" opacity=".9">' + ln(title, 28) + '</text><text x="300" y="495" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#fff" opacity=".65">' + ln(artist, 32) + '</text></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  };
+  /* URL sampul sebuah lagu. Lagu Koleksi (s3:) SELALU dibangun ulang dari ID ke alamat situs saat ini: URL yang tersimpan di riwayat/playlist
+     bisa kosong atau memakai host lama. Lagu lain memakai URL https tersimpan, dan terakhir sampul otomatis. */
+  const coverUrl = (t, big) => {
+    if (!t) return genCoverUri('', '');
+    if (/^s3:[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t.id || '') && /^https:/.test(location.origin)) return location.origin + API + '?cover=' + t.id;
+    const u = big ? (t.coverLg || t.cover) : t.cover;
+    return okImg(u) ? u : genCoverUri(t.title, t.artist);
+  };
   /* Gambar sampul gagal sekali (429/502/jaringan putus-sambung) JANGAN langsung diganti ikon nada: coba lagi 2x dengan jeda, baru menyerah. */
   const imgFail = im => {
     const n = +im.dataset.rxr || 0, src = im.getAttribute('src') || '';
@@ -5226,6 +5244,7 @@ const RM = (() => {
       setTimeout(() => { if (im.isConnected) im.src = base + (base.indexOf('?') < 0 ? '?' : '&') + 'rxr=' + (n + 1); }, 700 * (n + 1));
       return;
     }
+    if (!im.dataset.rxg && im.dataset.t != null) { im.dataset.rxg = '1'; im.src = genCoverUri(im.dataset.t, im.dataset.a); return; } /* tetap tampilkan sampul otomatis, bukan ikon nada */
     const s = document.createElement('span'); s.className = 'rm-ph'; s.innerHTML = I('note', 20); im.replaceWith(s);
   };
   const clean = t => ({ id: t.id, src: t.src, title: t.title, artist: t.artist, album: t.album || '', genre: t.genre || '', mood: t.mood || '', cat: t.cat || '', duration: t.duration || 0, cover: t.cover || '', coverLg: t.coverLg || '', dl: !!t.dl, link: t.link || '', license: t.license || '', availability: t.availability || '', region: t.region || '' });
@@ -6083,7 +6102,7 @@ const RM = (() => {
   /* Media Session: kontrol dari layar kunci / notifikasi Android */
   function media(t) {
     if (!('mediaSession' in navigator)) return;
-    try { if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: t.album || 'Ryntax Music', artwork: [okImg(t.coverLg || t.cover) ? (t.coverLg || t.cover) : new URL('img/logo-192.png', location.href).href].map(src => ['96x96', '256x256', '512x512'].map(z => ({ src, sizes: z }))).flat() }); } catch (e) { /* abaikan */ }
+    try { if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: t.album || 'Ryntax Music', artwork: [okImg(coverUrl(t, true)) ? coverUrl(t, true) : new URL('img/logo-192.png', location.href).href].map(src => ['96x96', '256x256', '512x512'].map(z => ({ src, sizes: z }))).flat() }); } catch (e) { /* abaikan */ }
   }
   /* status putar/jeda untuk kartu media (layar kunci & bilah notifikasi) agar tombol dan bilah progres selalu sinkron */
   function mState() { try { if (navigator.mediaSession) navigator.mediaSession.playbackState = !S.queue.length ? 'none' : (audio.paused || (isBuf() && bufSince && Date.now() - bufSince > 500)) ? 'paused' : 'playing'; } catch (e) { /* abaikan */ } }
@@ -6272,7 +6291,7 @@ const RM = (() => {
     home: '<path d="m3 11 9-8 9 8v10H3z"/><path d="M9 21v-7h6v7"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>', link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'
   };
   const I = (n, s) => '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>';
-  const cov = (t, big) => (!PF.saver && okImg(big ? (t.coverLg || t.cover) : t.cover)) ? '<img src="' + esc(big ? (t.coverLg || t.cover) : t.cover) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="rm-ph">' + I('note', big ? 64 : 20) + '</span>';
+  const cov = (t, big) => (!PF.saver && t) ? '<img src="' + esc(coverUrl(t, big)) + '" data-t="' + esc(t.title || '') + '" data-a="' + esc(t.artist || '') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="rm-ph">' + I('note', big ? 64 : 20) + '</span>';
   const srcLabel = t => (t && t.src === 'itunes') ? (OFF.imp(t.id) ? 'FILE IMPOR' : 'CUPLIKAN 30 DTK') : 'KOLEKSI RYNTAX';
 
   /* ===================== CSS (hanya untuk Ryntax Music, memakai variabel tema yang sudah ada) ===================== */
@@ -6684,7 +6703,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
         (mixLoading ? '<div class="rm-cards">' + '<div class="rm-skel rx-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : V.mix.items.length ? cards(V.mix.items, 'rec-mix') : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
       const mcards = (arr, key, sub) => { V.lists[key] = arr; return '<div class="rm-mc">' + arr.map((t, i) => '<button type="button" class="rm-mc-i" data-l="' + key + '" data-i="' + i + '" data-act="play" data-id="' + esc(t.id) + '"><span class="rm-mc-cv">' + cov(t, false) + '</span><b>' + esc(t.title) + '</b><span>' + esc(sub(t)) + '</span></button>').join('') + '</div>'; };
       const albCards = '<button type="button" class="rm-mc-i" data-newalb="1"><span class="rm-mc-cv rm-mc-new">' + I('plus', 34) + '</span><b>Buat album</b><span>Album baru</span></button>' +
-        L.pls.map(p => { const c0 = p.tracks.find(t => okImg(t.cover)); return '<button type="button" class="rm-mc-i" data-openpl="' + esc(p.id) + '"><span class="rm-mc-cv">' + (c0 && !PF.saver ? '<img src="' + esc(c0.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 34)) + '</span><b>' + esc(p.name) + '</b><span>Album · ' + p.tracks.length + ' lagu</span></button>'; }).join('');
+        L.pls.map(p => { const c0 = p.tracks[0]; return '<button type="button" class="rm-mc-i" data-openpl="' + esc(p.id) + '"><span class="rm-mc-cv">' + (c0 && !PF.saver ? '<img src="' + esc(coverUrl(c0)) + '" data-t="' + esc(c0.title || '') + '" data-a="' + esc(c0.artist || '') + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 34)) + '</span><b>' + esc(p.name) + '</b><span>Album · ' + p.tracks.length + ' lagu</span></button>'; }).join('');
       const albSec = '<section><h3 class="rm-h"><span>Album lagu</span>' + (L.pls.length ? '<button type="button" class="btn" data-tab="playlists">Tampilkan semua</button>' : '') + '</h3><div class="rm-mc">' + albCards + '</div>' +
         '</section>';
       const hist = L.recent.slice(0, 12);
@@ -6789,14 +6808,14 @@ body.rm-on .rm{padding-bottom:9.5rem}
     playlists() {
       if (V.pl) {
         const p = L.pl(V.pl); if (!p) { V.pl = null; return VIEWS.playlists(); }
-        const tot = p.tracks.reduce((a, t) => a + (t.duration || 0), 0), c0 = p.tracks.find(t => okImg(t.cover));
+        const tot = p.tracks.reduce((a, t) => a + (t.duration || 0), 0), c0 = p.tracks[0];
         return '<button type="button" class="btn" data-ctl="plback" style="justify-self:start">← Semua playlist</button>' +
-          '<div class="rm-hero-pl"><div class="rm-hero-cv">' + (c0 ? '<img src="' + esc(c0.coverLg || c0.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 48)) + '</div><div style="min-width:0"><span class="muted text-xs font-bold">PLAYLIST PRIBADI</span><h3 class="rm-h" style="font-size:2rem;margin:0;overflow-wrap:anywhere">' + esc(p.name) + '</h3><p class="muted text-sm font-bold">' + p.tracks.length + ' lagu · ' + fmt(tot) + '</p></div></div>' +
+          '<div class="rm-hero-pl"><div class="rm-hero-cv">' + (c0 ? '<img src="' + esc(coverUrl(c0, true)) + '" data-t="' + esc(c0.title || '') + '" data-a="' + esc(c0.artist || '') + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 48)) + '</div><div style="min-width:0"><span class="muted text-xs font-bold">PLAYLIST PRIBADI</span><h3 class="rm-h" style="font-size:2rem;margin:0;overflow-wrap:anywhere">' + esc(p.name) + '</h3><p class="muted text-sm font-bold">' + p.tracks.length + ' lagu · ' + fmt(tot) + '</p></div></div>' +
           '<div class="rm-btns">' + (p.tracks.length ? '<button type="button" class="btn btn-primary" data-playall="pl">' + I('play', 15) + ' Putar</button><button type="button" class="btn" data-shufall="pl">' + I('shuffle', 15) + ' Acak</button>' : '') + '<button type="button" class="btn" data-ctl="plrename">' + I('edit', 15) + ' Ubah nama</button><button type="button" class="btn" data-ctl="pldelete">' + I('trash', 15) + ' Hapus</button></div>' +
           (p.tracks.length ? list(p.tracks, 'pl', t => '<button type="button" class="icon-btn rm-ib" data-act="unpl" data-tid="' + esc(t.id) + '" aria-label="Hapus dari playlist">' + I('x', 15) + '</button>') : empty('list', 'Playlist masih kosong. Tambahkan lagu lewat menu ⋯ pada lagu.'));
       }
       return '<form class="rm-search" data-form="newpl" style="grid-template-columns:1fr auto"><input class="field" name="n" maxlength="60" placeholder="Nama playlist baru" aria-label="Nama playlist baru" required><button class="btn btn-primary" type="submit">' + I('plus', 15) + ' Buat</button></form>' +
-        (L.pls.length ? '<div class="rm-tiles">' + L.pls.map(p => '<button type="button" class="btn rm-tile" data-openpl="' + p.id + '"><span class="rm-tile-cv">' + (p.tracks[0] && okImg(p.tracks[0].cover) ? '<img src="' + esc(p.tracks[0].cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 22)) + '</span><span style="min-width:0;display:grid"><b>' + esc(p.name) + '</b><span class="rm-a">' + p.tracks.length + ' lagu</span></span></button>').join('') + '</div>' : empty('list', 'Belum ada playlist. Buat playlist pertamamu di atas.'));
+        (L.pls.length ? '<div class="rm-tiles">' + L.pls.map(p => '<button type="button" class="btn rm-tile" data-openpl="' + p.id + '"><span class="rm-tile-cv">' + (p.tracks[0] && !PF.saver ? '<img src="' + esc(coverUrl(p.tracks[0])) + '" data-t="' + esc(p.tracks[0].title || '') + '" data-a="' + esc(p.tracks[0].artist || '') + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 22)) + '</span><span style="min-width:0;display:grid"><b>' + esc(p.name) + '</b><span class="rm-a">' + p.tracks.length + ' lagu</span></span></button>').join('') + '</div>' : empty('list', 'Belum ada playlist. Buat playlist pertamamu di atas.'));
     }
   };
 
@@ -7103,7 +7122,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
   function domColor(t) {
     if (COL.has(t.id)) return Promise.resolve(COL.get(t.id));
     const fb = [hueOf(t.id + t.title), .42, .3];
-    const u = t.cover || t.coverLg; if (!okImg(u)) { COL.set(t.id, fb); return Promise.resolve(fb); }
+    const u = coverUrl(t); if (!okImg(u)) { COL.set(t.id, fb); return Promise.resolve(fb); }
     return new Promise(res => {
       const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.decoding = 'async';
       const done = v => { clearTimeout(tm); COL.set(t.id, v); res(v); }, tm = setTimeout(() => done(fb), 6000);
