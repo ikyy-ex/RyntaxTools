@@ -1801,7 +1801,7 @@ async function loadAvatars(ids) {
 function avatarImg(id, name, size) {
   const src = avatarOf(id);
   const box = `width:${size}px;height:${size}px;border-radius:50%;flex-shrink:0;`;
-  return src ? `<img src="${src}" alt="" style="${box}object-fit:cover">`
+  return src ? `<img src="${src}" alt="" referrerpolicy="no-referrer" style="${box}object-fit:cover">`
     : `<span style="${box}display:grid;place-items:center;background:linear-gradient(145deg,#9ea2a7,#7a7e84);color:#fff;font-weight:700;font-size:${Math.round(size * .42)}px">${esc(String(name || "?").trim().charAt(0).toUpperCase())}</span>`;
 }
 /* Profil publik baru (js/rx-public-profile.js). Bila belum tersedia / SQL belum dijalankan, dialog lama di bawah dipakai. */
@@ -1828,21 +1828,28 @@ function showProfileLegacy(id, name, username) {
   back.onclick = e => { if (e.target === back || e.target.closest(".sbd-btn")) back.remove(); };
   document.body.appendChild(back);
 }
-/* Foto besar (data URL > ~120 KB) diperkecil jadi 320x320 JPEG sebelum dikirim agar tidak ditolak server */
+/* Foto dikirim sebagai data JPEG 320x320: foto besar diperkecil, dan foto Google (tautan https) diunduh lalu
+   disimpan sebagai gambar agar tampil untuk semua orang (tautan Google sering diblokir / kedaluwarsa) */
 function shrinkAvatar(src) {
-  if (!/^data:image\//.test(src) || src.length < 120000) return Promise.resolve(src);
+  const isData = /^data:image\//.test(src);
+  if (isData && src.length < 120000) return Promise.resolve(src);
+  if (!isData && !/^https:\/\//.test(src)) return Promise.resolve(src);
+  const url = isData ? src : src.replace(/=s\d+(-c)?$/, "=s256-c");
   return new Promise(res => {
     const im = new Image();
+    if (!isData) { im.crossOrigin = "anonymous"; im.referrerPolicy = "no-referrer"; }
+    const t = setTimeout(() => res(src), 8000);
     im.onload = () => {
+      clearTimeout(t);
       try {
-        const m = Math.min(im.width, im.height), c = document.createElement("canvas");
+        const m = Math.min(im.naturalWidth || im.width, im.naturalHeight || im.height), c = document.createElement("canvas");
         c.width = c.height = 320;
-        c.getContext("2d").drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 320, 320);
+        c.getContext("2d").drawImage(im, ((im.naturalWidth || im.width) - m) / 2, ((im.naturalHeight || im.height) - m) / 2, m, m, 0, 0, 320, 320);
         res(c.toDataURL("image/jpeg", .85));
       } catch (e) { res(src); }
     };
-    im.onerror = () => res(src);
-    im.src = src;
+    im.onerror = () => { clearTimeout(t); res(src); };
+    im.src = url;
   });
 }
 async function syncAvatar() {
