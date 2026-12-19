@@ -102,9 +102,6 @@ html::before, html::after, html.dark::before, html.dark::after, html.rx-lg::befo
    --------------------------------------------------------------------- */
 html{ scrollbar-color:rgba(255,255,255,.22) transparent; }
 ::selection{ background:rgba(255,255,255,.28); color:#fff; }
-html.dark ::-webkit-scrollbar-track, html.rx-lg ::-webkit-scrollbar-track{ background:transparent; }
-html.dark ::-webkit-scrollbar-thumb, html.rx-lg ::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.18); border:2px solid transparent; background-clip:padding-box; border-radius:10px; }
-html.dark ::-webkit-scrollbar-thumb:hover, html.rx-lg ::-webkit-scrollbar-thumb:hover{ background:rgba(255,255,255,.34); background-clip:padding-box; }
 html :is(button,a,input,textarea,select,[tabindex]):focus-visible,
 html.dark :is(button,a,input,textarea,select,[tabindex]):focus-visible{ outline:2px solid rgba(255,255,255,.7); outline-offset:2px; }
 html.dark .muted, html.rx-lg .muted{ color:var(--dg-mut); }
@@ -392,3 +389,47 @@ html.rt-lite .page.active, html.rt-lite .rt-modal{ animation:none!important; }
 .rxs-hero::after{ background:radial-gradient(circle at 26% 24%, rgba(78,88,104,.85), #07080c 64%); }
 .rxs-hero::after{ box-shadow:0 0 0 1.5px rgba(255,255,255,.22), inset 14px 14px 40px rgba(255,255,255,.06); }
 .rxs-hero:not([data-tier]), .rxs-hero[data-tier="gray"]{ box-shadow:0 0 0 1px rgba(255,255,255,.10) inset, 0 12px 34px rgba(0,0,0,.45); }
+
+/* ---------------------------------------------------------------------
+   13. HILANGKAN GARIS SCROLLBAR (garis panjang di tepi kanan saat scroll)
+   --------------------------------------------------------------------- */
+html, html *{ scrollbar-width:none!important; -ms-overflow-style:none; }
+html ::-webkit-scrollbar, html *::-webkit-scrollbar{ display:none!important; width:0!important; height:0!important; background:transparent!important; }
+
+/* ---------------------------------------------------------------------
+   14. DOCK BAWAH — meniru video referensi (final, menimpa rx-liquid/rx-navfx)
+   Pil lebar penuh, 5 menu rata, penanda kaca pas mengisi menu aktif.
+   --------------------------------------------------------------------- */
+@media (max-width:1023.98px){
+  html.rx-shell .rx-bnav, html.rx-lg.rx-shell .rx-bnav, html.rx-lg.rx-shell.dark .rx-bnav, html.rx-lg.rx-shell:not(.dark) .rx-bnav, html.rx-shell.dark .rx-bnav{
+    left:max(12px,env(safe-area-inset-left)); right:max(12px,env(safe-area-inset-right));
+    bottom:calc(12px + env(safe-area-inset-bottom));
+    padding:4px; gap:0; border-radius:999px; border:1px solid rgba(255,255,255,.14);
+    background:rgba(21,22,28,.90);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 10px 26px rgba(0,0,0,.5);
+    -webkit-backdrop-filter:blur(14px)!important; backdrop-filter:blur(14px)!important;
+    animation:none;
+  }
+  html.rx-shell .rx-bnav a, html.rx-lg .rx-bnav.nx-on > a{
+    flex:1 1 0; min-width:0; padding:8px 2px 7px; gap:3px; border-radius:999px;
+    color:#8d909b; font-size:.72rem; font-weight:700; letter-spacing:.01em;
+  }
+  html.rx-shell .rx-bnav a i, html.rx-shell .rx-bnav a svg{ font-size:1.3rem; width:24px; height:24px; }
+  html.rx-lg .rx-bnav.nx-on > a.active, html.rx-shell .rx-bnav a.active{ color:#fff; font-weight:800; }
+  html.rx-lg .rx-bnav.nx-on > a.active i, html.rx-lg .rx-bnav.nx-on > a.active svg,
+  html.rx-shell.dark .rx-bnav a.active i{ transform:none; filter:none; }
+  html.rx-shell .rx-bnav a.active::before{ display:none; }
+  html.rx-lg .rx-bnav.nx-on > a:active{ transform:none; }
+
+  /* penanda kaca: posisi X digerakkan JS (pegas), Y & tinggi dari CSS => selalu pas */
+  html.rx-lg .rx-bnav.nx-on > .nx-ring, .rx-bnav.nx-on > .nx-ring{
+    top:4px!important; bottom:4px!important; height:auto!important;
+    border:1px solid rgba(255,255,255,.20); border-radius:999px;
+    background:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.07) 55%,rgba(255,255,255,.12) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38), inset 0 -4px 10px rgba(255,255,255,.05), 0 4px 14px rgba(0,0,0,.35);
+    transition:opacity .25s ease, scale .3s cubic-bezier(.22,1,.36,1), background-color .25s ease;
+  }
+  html.rx-lg .rx-bnav.nx-on.nx-drag > .nx-ring, .rx-bnav.nx-on.nx-drag > .nx-ring{
+    scale:1.05 1.12; transition:opacity .25s ease, scale .2s cubic-bezier(.22,1,.36,1);
+  }
+}
