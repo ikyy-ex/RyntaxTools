@@ -101,6 +101,12 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 /* Halaman pilih lagu: gaya gambar 2 (layar penuh) */
 .veil.full{background:#0e1114;align-items:stretch;z-index:30}
 .veil.full .sheet{max-height:none;height:100%;border-radius:0;border:0;background:#0e1114;padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
+/* mode ghost: layar penuh transparan, hanya lembar (Buka ruang / Gabung kode) yang tampil di atas halaman */
+.app.ghost{background:transparent}
+.app.ghost .col{max-width:none}
+.app.ghost .col>*:not(.veil){display:none!important}
+.app.ghost .veil{position:fixed;inset:0;justify-content:center}
+.app.ghost .veil .sheet{max-width:520px}
 /* menu pesan (tekan-tahan) & daftar blokir */
 .bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .onl{flex:none;padding:0 20px 6px;font-size:12px;color:#a7abb0}
@@ -418,18 +424,19 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       })
       .subscribe(s => { if (s === 'SUBSCRIBED') { refresh(); pullChat(); } });
   }
-  async function enter(st) {
-    stopAudio(); closeSheet();
+  async function enter(st, quiet) {
+    stopAudio(); closeSheet(true);
     room = st.room; members = st.members || []; queue = st.queue || []; messages = []; reply = null; retries = 0; unread = 0; togHidden = false;
     members.forEach(m => profiles.set(m.user_id, m));
     hookMusic(); clearTimers();
     timers = [setInterval(() => { sync(); watch(); prefetch(); paintTime(); }, 1000), setInterval(heartbeat, 20000), setInterval(() => { refresh(); pullChat(); }, 7000)]; // cadangan bila Realtime putus
-    subscribeRoom(); render(); sync(); pullChat();
+    subscribeRoom(); if (!quiet) ensureRoomView(); render(); sync(); pullChat();
     try { window.dispatchEvent(new CustomEvent('rx-room-entered', { detail: { code: room.code } })); } catch (e) { /* abaikan */ }
   }
   function clearTimers() { timers.forEach(clearInterval); timers = []; }
-  function reset() { clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(); render(); paintPill(); }
-  function dropped() { if (!room) return; reset(); toast('Kamu sudah keluar dari ruangan.'); loadRooms(); }
+  function reset() { clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(true); render(); paintPill(); }
+  function exitToPage() { if (emb && emb.el.isConnected && isOpen && !ghost) close(); }
+  function dropped() { if (!room) return; reset(); exitToPage(); toastOut('Kamu sudah keluar dari ruangan.'); loadRooms(); }
   function confirmBox(title, msg, okText, icon) {
     return new Promise(res => {
       if (!app) return res(false);
@@ -512,14 +519,14 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     });
     app.firstElementChild.appendChild(back); back.querySelector('[data-d="no"]').focus();
   }
-  async function leave() { try { await rpc('together_leave'); } catch (e) { toast(errText(e)); return; } reset(); loadRooms(); }
+  async function leave() { try { await rpc('together_leave'); } catch (e) { toast(errText(e)); return; } reset(); exitToPage(); loadRooms(); }
   async function join(args) {
     if (busy) return; busy = true;
     try {
-      if (!(await ensureUser())) { render(); return; }
+      if (!(await ensureUser())) { render(); if (ghost && !room) close(); return; }
       const st = await rpc('together_join', args);
-      if (room && room.id === st.room.id) { closeSheet(); apply(st); } else { if (room) reset(); await enter(st); }
-    } catch (e) { toast(errText(e)); }
+      if (room && room.id === st.room.id) { closeSheet(true); ensureRoomView(); apply(st); } else { if (room) reset(); await enter(st); }
+    } catch (e) { toastOut(errText(e)); }
     finally { busy = false; }
   }
 
@@ -577,9 +584,98 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   const chatBar = () => '<div class="reply" hidden><span></span><button type="button" data-a="noreply" aria-label="Batal balas">' + svg('x', 16) + '</button></div>' +
     '<form class="bar"><input name="m" maxlength="500" placeholder="Tulis pesan" autocomplete="off" aria-label="Tulis pesan"><button type="submit" class="send" aria-label="Kirim">' + svg('up', 18) + '</button></form>';
 
+  /* ---------------- lobi tertanam di halaman Community Center ---------------- */
+  const EMB_CSS = `
+:host{display:block}
+.emb{color:#edeeef;border:1px solid rgba(184,187,191,.16);border-radius:22px;padding:16px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012)),rgba(10,12,14,.5)}
+.eh{margin:2px 2px 14px}
+.eh b{display:block;font-size:1.02rem;font-weight:800;letter-spacing:-.01em}
+.eh small{display:block;margin-top:4px;font-size:.8rem;line-height:1.45;color:#a7abb0}
+.lrow{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 8px}
+.lrow .lbl{margin:0}
+.rl{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#a7abb0;padding:6px 10px;border-radius:99px;border:1px solid rgba(184,187,191,.2)}
+.emb .card:last-child{margin-bottom:0}
+`;
+  let emb = null, embT = 0, ghost = false;
+  const roomsHtml = () => {
+    if (lobbyErr) return '<p class="empty">' + esc(lobbyErr) + '</p>';
+    if (!rooms) return window.RxSkel ? RxSkel.html('rows', 3) : '<p class="empty">Memuat ruangan…</p>';
+    if (!rooms.length) return '<p class="empty">Belum ada ruang publik yang aktif.<br>Jadilah yang pertama membuka ruang.</p>';
+    return rooms.map(r => '<button type="button" class="card" data-a="join" data-v="' + esc(r.id) + '">' + cover(r.track_id) + '<div class="tx"><b>' + esc(r.name) + '</b><small>@' + esc(r.username || r.host_name) + ' · ' + (+r.listeners) + ' pendengar</small></div><span class="go">' + svg('go', 18) + '</span></button>').join('');
+  };
+  function paintEmbed() {
+    if (!emb || !emb.box) return;
+    if (!emb.el.isConnected) { unmountEmb(); return; }
+    let h;
+    if (!user) {
+      h = '<div class="eh"><b>Dengar Bersama</b><small>Masuk ke akun RYNTAX untuk membuat atau bergabung ke ruangan.</small></div><button type="button" class="big w" data-a="login" style="margin-bottom:0">Masuk / Daftar</button>';
+    } else if (room) {
+      h = '<div class="eh"><b>Kamu sedang di ruangan</b><small>Ketuk untuk kembali dan lanjut mendengarkan bersama.</small></div>' +
+        '<button type="button" class="card" data-a="resume">' + cover(room.track && room.track.id) + '<div class="tx"><b>' + esc(room.name) + '</b><small>' + members.length + ' orang di ruangan' + (room.track ? ' · ' + esc(room.track.title) : '') + '</small></div><span class="go">' + svg('go', 18) + '</span></button>';
+    } else {
+      h = '<div class="eh"><b>Dengar Bersama</b><small>Dengarkan lagu yang sama bareng teman, lengkap dengan obrolan ruangan.</small></div>' +
+        '<button type="button" class="big w" data-a="create">' + svg('plus') + 'Buka ruang</button>' +
+        '<button type="button" class="big" data-a="code">' + svg('qr') + 'Gabung dengan kode</button>' +
+        '<div class="lrow"><div class="lbl">Ruang aktif</div><button type="button" class="rl" data-a="reload">Muat ulang</button></div><div id="rooms">' + roomsHtml() + '</div>';
+    }
+    if (emb.sig === h) return; emb.sig = h; emb.box.innerHTML = h;
+  }
+  function unmountEmb() { clearInterval(embT); embT = 0; if (emb) { try { emb.root.removeEventListener('click', onEmbClick); } catch (e) { /* abaikan */ } } emb = null; }
+  async function mount(el) {
+    if (!el) return;
+    build(); unmountEmb();
+    const r = el.shadowRoot || el.attachShadow({ mode: 'open' });
+    r.innerHTML = '<style>' + CSS + EMB_CSS + '</style><div class="emb"></div>';
+    const mine = { el, root: r, box: r.querySelector('.emb'), sig: '' };
+    emb = mine; r.addEventListener('click', onEmbClick);
+    paintEmbed();
+    embT = setInterval(() => { if (!emb || !emb.el.isConnected) { unmountEmb(); return; } if (!room) loadRooms(); }, 8000);
+    try {
+      if (!sb()) for (let i = 0; i < 40 && !sb(); i++) await new Promise(ok => setTimeout(ok, 200));
+      await ensureUser();
+      if (emb !== mine) return;
+      if (user && !room) { const m = await rpc('together_mine'); if (m && !room) await enter(m, true); }
+    } catch (e) { lobbyErr = errText(e); }
+    if (emb !== mine) return;
+    paintEmbed();
+    if (user && !room) loadRooms();
+  }
+  async function onEmbClick(e) {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a, v = b.dataset.v;
+    try {
+      if (a === 'login') { if (window.RT && RT.authModal) { RT._authReturn = 'community'; RT.authModal('login'); } }
+      else if (a === 'create') { openGhost(); createSheet(); }
+      else if (a === 'code') { openGhost(); codeSheet(); }
+      else if (a === 'join') { b.disabled = true; try { await join({ p_room: v }); } finally { b.disabled = false; } }
+      else if (a === 'resume') open();
+      else if (a === 'reload') { rooms = null; paintRooms(); loadRooms(); }
+    } catch (x) { toastOut(x && x.message ? errText(x) : String(x)); }
+  }
+  /* lembar (buat ruang / kode) tampil di atas halaman tanpa membuka layar ruangan */
+  function openGhost() {
+    build();
+    if (isOpen) return;
+    ghost = true; app.classList.add('ghost'); app.firstElementChild.innerHTML = '';
+    show(true); try { history.pushState({ rxt: 1 }, ''); } catch (e) { /* abaikan */ }
+  }
+  /* dari lembar/halaman menuju layar ruangan penuh */
+  function ensureRoomView() {
+    if (ghost) { ghost = false; app.classList.remove('ghost'); }
+    else if (!isOpen) { show(true); try { history.pushState({ rxt: 1 }, ''); } catch (e) { /* abaikan */ } }
+  }
+  function toastOut(msg) {
+    if (!room && (ghost || (emb && emb.el.isConnected))) {
+      if (ghost) close();
+      try { if (typeof Util !== 'undefined') { Util.toast(msg); return; } } catch (e) { /* abaikan */ }
+    }
+    toast(msg);
+  }
+
   let view = '';
   function render() {
     if (!app) return;
+    if (ghost && !room) return;
     const col = app.firstElementChild;
     view = !user ? 'login' : room ? 'room' : 'lobby';
     col.classList.remove('folded', 'typing');
@@ -599,18 +695,17 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     }
     col.innerHTML = h + '<div id="mini"></div>';
     paint(); paintChat(true); if (view === 'lobby') paintRooms();
+    paintEmbed();
   }
   /* gaya gambar 1 hanya di ruangan yang sudah punya lagu; lobi & ruangan baru memakai gaya gambar 2 */
-  function theme() { const c = app && app.firstElementChild; if (c) c.classList.toggle('rt', !!(user && room && room.track)); }
+  function theme() { const c = app && app.firstElementChild; if (c) c.classList.remove('rt'); }
   function paintRooms() {
-    const el = app && app.querySelector('#rooms'); if (!el) return;
-    if (lobbyErr) el.innerHTML = '<p class="empty">' + esc(lobbyErr) + '</p>';
-    else if (!rooms) el.innerHTML = window.RxSkel ? RxSkel.html('rows', 3) : '<p class="empty">Memuat ruangan…</p>';
-    else if (!rooms.length) el.innerHTML = '<p class="empty">Belum ada ruang publik yang aktif.<br>Jadilah yang pertama membuka ruang.</p>';
-    else el.innerHTML = rooms.map(r => '<button type="button" class="card" data-a="join" data-v="' + esc(r.id) + '">' + cover(r.track_id) + '<div class="tx"><b>' + esc(r.name) + '</b><small>@' + esc(r.username || r.host_name) + ' · ' + (+r.listeners) + ' pendengar</small></div><span class="go">' + svg('go', 18) + '</span></button>').join('');
+    const html = roomsHtml();
+    [emb && emb.root && emb.root.querySelector('#rooms'), app && app.querySelector('#rooms')].forEach(el => { if (el) el.innerHTML = html; });
+    if (emb) emb.sig = '';
   }
   async function loadRooms() {
-    if (!user || room || !isOpen) return;
+    if (!user || room || !(isOpen || (emb && emb.el.isConnected))) return;
     try { rooms = await rpc('together_list'); lobbyErr = ''; } catch (e) { lobbyErr = errText(e); }
     paintRooms();
   }
@@ -738,14 +833,14 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
 
   /* ---------------- lembar bawah ---------------- */
   function sheet(kind, title, body, after) {
-    closeSheet(); sheetKind = kind;
+    closeSheet(true); sheetKind = kind;
     const v = document.createElement('div'); v.className = 'veil';
     v.innerHTML = '<div class="sheet" role="dialog" aria-label="' + esc(title) + '"><h2>' + esc(title) + '<button type="button" data-a="close" aria-label="Tutup">' + svg('x') + '</button></h2><div class="body">' + body + '</div></div>';
     v.addEventListener('click', e => { if (e.target === v) closeSheet(); });
     app.firstElementChild.appendChild(v); if (after) after(v);
     return v;
   }
-  function closeSheet() { if (sheetClean) { sheetClean(); sheetClean = null; } sheetKind = ''; const v = app && app.querySelector('.veil'); if (v) v.remove(); }
+  function closeSheet(keep) { if (sheetClean) { sheetClean(); sheetClean = null; } sheetKind = ''; const v = app && app.querySelector('.veil'); if (v) v.remove(); if (!keep && ghost && !room) close(); }
   function paintSheetList() {
     const el = app.querySelector('.veil .body'); if (!el) return;
     if (sheetKind === 'queue') el.innerHTML = queue.length ? queue.map(x => '<div class="row">' + cover(x.track.id) + '<div class="tx"><b>' + esc(x.track.title) + '</b><small>' + esc(x.track.artist) + ' · ' + esc(x.track.by) + '</small></div>' +
@@ -766,7 +861,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   const parseCode = text => { const s = String(text || '').trim(), m = /[?&]together=([A-Za-z0-9]{6})\b/.exec(s) || /^([A-Za-z0-9]{6})$/.exec(s); return m ? m[1].toUpperCase() : ''; };
   function codeSheet() {
     sheet('code', 'Gabung dengan kode', '<form><input class="inp" name="c" placeholder="Kode 6 karakter" autocapitalize="characters" autocomplete="off" aria-label="Kode ruangan"><button type="submit" class="big w">Gabung</button></form><button type="button" class="big" id="scan">' + svg('qr') + 'Pindai QR</button><label class="big" style="cursor:pointer">Pilih gambar QR<input type="file" accept="image/*" hidden id="qrf"></label><video playsinline muted hidden></video>', v => {
-      const found = text => { const c = parseCode(text); if (c) { closeSheet(); join({ p_code: c }); } return !!c; };
+      const found = text => { const c = parseCode(text); if (c) { closeSheet(true); join({ p_code: c }); } return !!c; };
       v.querySelector('form').onsubmit = e => { e.preventDefault(); if (!found(e.target.c.value)) toast('Kode harus 6 karakter.'); };
       const read = (src, w, h) => { if (!window.jsQR) return null; const s = Math.min(1, 800 / Math.max(w, h)), c = document.createElement('canvas'); c.width = w * s; c.height = h * s; const x = c.getContext('2d'); x.drawImage(src, 0, 0, c.width, c.height); const r = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); return r && r.data; };
       v.querySelector('#qrf').onchange = e => {
@@ -948,11 +1043,12 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (isOpen === on) return; isOpen = on; app.hidden = !on;
     const de = document.documentElement;
     if (on) { prevOverflow = de.style.overflow; de.style.overflow = 'hidden'; lobbyT = setInterval(() => { if (!room) loadRooms(); }, 8000); }
-    else { de.style.overflow = prevOverflow; clearInterval(lobbyT); closeSheet(); app.style.height = app.style.top = ''; }
+    else { de.style.overflow = prevOverflow; clearInterval(lobbyT); closeSheet(true); ghost = false; app.classList.remove('ghost'); app.style.height = app.style.top = ''; }
   }
   async function open() {
     build();
     if (!isOpen) { show(true); try { history.pushState({ rxt: 1 }, ''); } catch (e) { /* abaikan */ } }
+    else if (ghost) { ghost = false; app.classList.remove('ghost'); }
     unread = 0; togHidden = false; paintPill();
     if (!sb()) { app.firstElementChild.innerHTML = header('Dengar Bersama') + '<p class="empty">Menghubungkan ke server…</p>'; for (let i = 0; i < 40 && !sb(); i++) await new Promise(ok => setTimeout(ok, 200)); }
     try {
@@ -995,5 +1091,5 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     onSession();
   }, 200);
 
-  window.RyntaxTogether = { open, close };
+  window.RyntaxTogether = { open, close, mount };
 })();
