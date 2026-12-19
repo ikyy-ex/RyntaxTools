@@ -2,6 +2,8 @@
 // Param sama dengan yang dipakai frontend:
 //   ?q=kata&type=all|track|song|artist|album|genre   ?trending=1&genre=pop   -> { results:[track], sources, via }
 //   ?random=1&limit=40&exclude=s3:a,s3:b  -> { results:[track], total } : lagu acak dari seluruh bucket (autoplay)
+//   ?random=1&cat=id|en|phonk&exclude=... -> hanya lagu kategori itu (Indonesia / Inggris / Phonk): { results, total, catTotal, fresh }. results kosong = kategori habis.
+//   ?trending=1&cat=phonk | ?q=kata&cat=id -> daftar/cari lagu dibatasi satu kategori. Tiap lagu membawa field cat ('id'|'en'|'phonk'|'').
 //   ?stream=s3:<id>                      -> audio dari S3 (mendukung Range)
 //   ?lyrics=1&title=&artist=&duration=   -> { found, synced, plain, source }
 //   ?download=s3:<id>                    -> { allowed, url, filename }
@@ -58,8 +60,8 @@ export default wrap(async req => {
     // ?random=1&limit=40&exclude=s3:a,s3:b -> { results:[track], total, via } : lagu acak dari SELURUH bucket (untuk lanjutan antrean/autoplay)
     const ex = param(req, 'exclude').split(',').map(s => s.trim()).filter(s => ID.test(s)).slice(0, 150);
     try {
-      const r = await storeRandom(+param(req, 'limit') || 40, ex, originOf(req));
-      return json({ results: r ? r.tracks : [], total: r ? r.total : 0, s3: r ? 'ok' : 'off', via: 'function' }, 200, { 'Cache-Control': 'no-store' });
+      const cat = param(req, 'cat'), r = await storeRandom(+param(req, 'limit') || 40, ex, originOf(req), /^(id|en|phonk)$/.test(cat) ? cat : '');
+      return json({ results: r ? r.tracks : [], total: r ? r.total : 0, catTotal: r && r.catTotal != null ? r.catTotal : undefined, fresh: r && r.fresh != null ? r.fresh : undefined, s3: r ? 'ok' : 'off', via: 'function' }, 200, { 'Cache-Control': 'no-store' });
     } catch (e) { return fail('Penyimpanan musik (S3) tidak dapat dihubungi: ' + e.message, 502); }
   }
   if (param(req, 'lyrics')) {
@@ -78,6 +80,6 @@ export default wrap(async req => {
   }
   const type = param(req, 'type'), q = param(req, 'q').trim().slice(0, 80), trending = param(req, 'trending');
   if (!trending && !q) return fail('Parameter q wajib.', 400);
-  try { return json(await search({ q, type, trending, genre: param(req, 'genre'), origin: originOf(req) }), 200, { 'Cache-Control': 'public, max-age=300' }); }
+  try { return json(await search({ q, type, trending, genre: param(req, 'genre'), cat: param(req, 'cat'), origin: originOf(req) }), 200, { 'Cache-Control': 'public, max-age=300' }); }
   catch (e) { return fail('Penyimpanan musik (S3) tidak dapat dihubungi: ' + e.message, 502); }
 });
