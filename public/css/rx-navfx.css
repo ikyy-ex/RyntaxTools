@@ -52,7 +52,7 @@ html:not(.dark) .rx-bnav.nx-on a.active svg{ stroke:var(--nx-l); }
     bottom:calc(10px + env(safe-area-inset-bottom));
     padding:8px 6px; border:1px solid var(--gx-line-hi,rgba(255,255,255,.3)); border-radius:26px;
     background:var(--gx-glass-strong,rgba(17,21,24,.9));
-    -webkit-backdrop-filter:blur(18px) saturate(1.2); backdrop-filter:blur(18px) saturate(1.2);
+    
     box-shadow:0 16px 40px rgba(0,0,0,.4);
   }
   html.rx-shell:not(.dark) .rx-bnav{ box-shadow:0 14px 34px rgba(62,64,68,.2); }
@@ -62,40 +62,33 @@ html:not(.dark) .rx-bnav.nx-on a.active svg{ stroke:var(--nx-l); }
 
 /* ---------- Transisi halaman: kabur lalu menajam ---------- */
 @keyframes nxPage{
-  from{ opacity:0; transform:translateY(14px); filter:blur(8px); }
-  to{ opacity:1; transform:none; filter:blur(0); }
+  from{ opacity:0; transform:translate3d(0,8px,0); }
+  to{ opacity:1; transform:none; }
 }
-html:not(.rt-lite) .page.active{ animation:nxPage .5s cubic-bezier(.22,1,.36,1) backwards; }
+html:not(.rt-lite) .page.active{ animation:nxPage .26s cubic-bezier(.22,1,.36,1) backwards; }
 
 @media (prefers-reduced-motion:reduce){
   .nx-ring{ transition:none; }
   html:not(.rt-lite) .page.active{ animation:none; }
 }
 
-/* ---------- Bottom nav: batang putih meluncur di tepi atas (seperti video) ---------- */
+/* ---------- Dock bawah: pil penanda yang meluncur (mengikuti video referensi) ---------- */
 .rx-bnav.nx-on{ overflow:visible; }
-.rx-bnav.nx-on > .nx-ring{
-  height:3px!important; border:0; border-radius:0 0 4px 4px;
-  background:var(--gx-text,#fff); box-shadow:0 0 10px color-mix(in srgb,var(--gx-text,#fff) 55%,transparent);
-}
 .rx-bnav.nx-on > a{ flex:1 1 0; min-width:0; transition:color .25s ease; }
-.rx-bnav.nx-on > a.active{ color:var(--gx-text,#fff); font-weight:800; }
+.rx-bnav.nx-on > a.active{ color:var(--gx-text,#fff); font-weight:700; }
 html.dark .rx-bnav.nx-on a.active i,
 html:not(.dark) .rx-bnav.nx-on a.active i{ color:var(--gx-text,#fff); filter:none; }
 .rx-bnav.nx-on a.active svg,
 html:not(.dark) .rx-bnav.nx-on a.active svg{ stroke:var(--gx-text,#fff); }
-
-/* Batang meluncur dengan easing (ukuran tetap), dan lingkaran sentuh seperti video */
+/* posisi/ukuran pil digerakkan pegas di JS; CSS hanya warna & efek "lensa" saat diseret */
 .rx-bnav.nx-on > .nx-ring{
-  transition:transform .38s cubic-bezier(.22,1,.36,1), opacity .25s ease;
-  border-radius:0 0 4px 4px; box-shadow:none;
+  border:0; border-radius:999px; background:rgba(255,255,255,.11);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  transition:opacity .25s ease, scale .28s cubic-bezier(.22,1,.36,1), background-color .25s ease, box-shadow .25s ease;
 }
-.rx-bnav.nx-on.nx-drag > .nx-ring{ transition:none; }
-.nx-tap{
-  position:absolute; width:38px; height:38px; margin:-19px 0 0 -19px; border-radius:50%;
-  background:rgba(153,157,162,.55); pointer-events:none; z-index:-1;
-  animation:nxTapIn .18s ease-out both;
+.rx-bnav.nx-on.nx-drag > .nx-ring{
+  scale:1.1 1.16; background:rgba(255,255,255,.17);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.32), inset 0 1px 0 rgba(255,255,255,.4), 0 8px 22px rgba(0,0,0,.45);
 }
-.nx-tap.out{ opacity:0; transition:opacity .3s ease; }
-@keyframes nxTapIn{ from{ transform:scale(.5); opacity:0; } to{ transform:scale(1); opacity:1; } }
-@media (prefers-reduced-motion:reduce){ .rx-bnav.nx-on > .nx-ring{ transition:none; } }
+.nx-tap{ display:none; }
+@media (prefers-reduced-motion:reduce){ .nx-ring{ transition:none; } }
