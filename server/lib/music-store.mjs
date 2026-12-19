@@ -98,7 +98,8 @@ export async function storeSearch(p, origin = '') {
   if (p.trending) return pool.slice(0, 12).map(t => coverUrl(t, origin));
   const words = String(p.q || '').toLowerCase().trim().split(/\s+/).filter(Boolean); if (!words.length) return [];
   const hit = t => { const hay = (t.title + ' ' + t.artist + ' ' + t.album + ' ' + t.genre + ' ' + (t.mood || '')).toLowerCase(); return words.every(w => hay.includes(w)); };
-  return pool.filter(hit).slice(0, 30).map(t => coverUrl(t, origin));
+  const lim = Math.min(300, Math.max(1, Math.floor(+p.limit) || 100)); /* dulu tetap 30; sekarang 100 (maks. 300 lewat ?limit=) */
+  return pool.filter(hit).slice(0, lim).map(t => coverUrl(t, origin));
 }
 
 /* Tag TCON (genre) dan TLAN (bahasa) dibaca dari 16 KB pertama file. Hasil diingat (tagInfo); dibatasi waktu agar respons tidak lambat. */
