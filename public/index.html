@@ -891,6 +891,9 @@ async function renderChat(sec) {
     .gc-row.mine.cont .gc-bub{border-radius:14px}
     .gc-name{display:block;font-size:.76rem;font-weight:700;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .gc-txt{white-space:pre-wrap}
+    .gc-join{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:6px 0 2px;padding:9px 12px;border-radius:12px;font-weight:700;font-size:.86rem;color:#fff;background:linear-gradient(135deg,#7f8388,#73777d);border:1px solid rgba(255,255,255,.18);cursor:pointer}
+    .gc-join:active{transform:scale(.97)}
+    .gc-row.mine .gc-join{background:rgba(255,255,255,.2)}
     .gc-time{float:right;margin:6px 0 0 10px;font-size:.62rem;opacity:.65;line-height:1;white-space:nowrap}
     .gc-media{position:relative;display:block;margin:2px 0 3px;border-radius:10px;overflow:hidden;cursor:pointer;background:rgba(127,127,127,.22);min-width:150px;min-height:110px;max-width:100%;line-height:0}
     .gc-media.ok{min-width:0;min-height:0;background:none}
@@ -1097,6 +1100,18 @@ async function renderChat(sec) {
     prev.classList.add("on");
   });
   body.querySelector("#sb-media-clear").onclick = () => { mediaInput.value = ""; clearPrev(); };
+  /* Teks pesan aman (di-escape). Tautan undangan Ryntax Together diubah jadi tombol "Gabung ruangan". */
+  const TG_RE = /https?:\/\/[^\s]*[?&]together=([A-Za-z0-9]{6})\b[^\s]*/;
+  const gcText = t => {
+    const m = TG_RE.exec(t || "");
+    if (!m) return esc(t);
+    return esc(t.slice(0, m.index)) + `<button type="button" class="gc-join" data-join="${m[1].toUpperCase()}">🎧 Gabung ruangan</button>` + esc(t.slice(m.index + m[0].length));
+  };
+  list.addEventListener("click", e => {
+    const b = e.target.closest("[data-join]"); if (!b) return;
+    e.stopPropagation();
+    if (window.RyntaxTogether && RyntaxTogether.joinCode) RyntaxTogether.joinCode(b.dataset.join); else notice("Ryntax Together belum siap. Coba lagi sebentar.");
+  });
   async function refresh() {
     const { data, error } = await sb.from("community_messages")
       .select("*,profiles(username,display_name)")
@@ -1123,7 +1138,7 @@ async function renderChat(sec) {
       const av = cont ? "" : `<button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}">${RXSHOP.frame(avatarImg(m.user_id, nameOf(m), 30), styles[m.user_id]?.frame, 30)}</button>`;
       return `<div class="gc-row${mine ? " mine" : ""}${cont ? " cont" : ""}">
         <div class="gc-av">${av}</div>
-        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}${RXSHOP.bubbleClass(styles[m.user_id]?.bubble)}" data-mi="${i}">${!mine && !cont ? `<span class="gc-name"${m.profiles?.username ? ` data-copy-user="${esc(m.profiles.username)}"` : ""}>${styledName(m.user_id, nameOf(m))}</span>` : ""}${m.reply_body ? `<span class="gc-q"><b>${esc(m.reply_name || "Pengguna")}</b>${esc(cz(m.reply_body))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${esc(cz(txt))}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
+        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}${RXSHOP.bubbleClass(styles[m.user_id]?.bubble)}" data-mi="${i}">${!mine && !cont ? `<span class="gc-name"${m.profiles?.username ? ` data-copy-user="${esc(m.profiles.username)}"` : ""}>${styledName(m.user_id, nameOf(m))}</span>` : ""}${m.reply_body ? `<span class="gc-q"><b>${esc(m.reply_name || "Pengguna")}</b>${esc(cz(m.reply_body))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${gcText(cz(txt))}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
     }).join("") || `<p style="color:var(--rt-muted);text-align:center;margin:auto">Belum ada pesan. Mulai percakapan!</p>`;
     const doDelete = async m => {
       const what = m.media_url ? (m.media_type === "video" ? "video" : "foto") : "pesan";
