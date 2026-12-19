@@ -578,7 +578,7 @@
 <script src="js/rx-liquid.js?v=20261219-noir1"></script>
 <script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
-<script src="js/rx-together.js?v=20261219-emb1"></script>
+<script src="js/rx-together.js?v=20261219-gc1"></script>
 <script src="js/rx-public-profile.js?v=20261219-sk2"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
@@ -894,16 +894,19 @@ async function renderChat(sec) {
     .gc-join{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:6px 0 2px;padding:9px 12px;border-radius:12px;font-weight:700;font-size:.86rem;color:#fff;background:linear-gradient(135deg,#7f8388,#73777d);border:1px solid rgba(255,255,255,.18);cursor:pointer}
     .gc-join:active{transform:scale(.97)}
     .gc-row.mine .gc-join{background:rgba(255,255,255,.2)}
-    .gc-bub.gc-tgb{width:min(88%,340px);max-width:none}
-    .gc-tg{display:block;margin:2px 0 0}
-    .gc-tg-top{display:flex;gap:12px;align-items:center;padding:2px 0 10px}
-    .gc-tg-cv{width:64px;height:64px;flex:none;border-radius:12px;object-fit:cover;background:rgba(255,255,255,.1)}
+    .gc-row .gc-bub.gc-tgb{width:min(88%,350px);max-width:none;min-width:0;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+    .gc-bub.gc-tgb .gc-name{display:block;margin:0 0 4px 2px}
+    .gc-bub.gc-tgb .gc-time{display:none}
+    .gc-tg{display:block;background:#1a1c20;border:1px solid rgba(255,255,255,.1);border-radius:20px;overflow:hidden;color:#fff;text-align:left}
+    .gc-tg-top{display:flex;gap:14px;align-items:center;padding:14px 14px 14px}
+    .gc-tg-cv{display:block;width:80px;height:80px;flex:none;border-radius:14px;object-fit:cover;background:linear-gradient(145deg,#33363b,#202226)}
     .gc-tg-in{min-width:0;flex:1;display:block}
-    .gc-tg-lbl{display:flex;align-items:center;gap:5px;font-size:.72rem;font-weight:700;opacity:.8}
-    .gc-tg-t{display:block;font-size:1rem;font-weight:800;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .gc-tg-s{display:block;font-size:.76rem;opacity:.72;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .gc-tg .gc-join{width:100%;margin:0;padding:11px 0 6px;border-radius:0;background:none;border:0;border-top:1px solid rgba(255,255,255,.14);box-shadow:none;font-size:.95rem}
-    .gc-tg .gc-join:disabled{opacity:.45}
+    .gc-tg-lbl{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:#cfd2d6;margin-bottom:2px}
+    .gc-tg-t{display:block;font-size:1.12rem;font-weight:800;line-height:1.25;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gc-tg-s{display:block;font-size:.84rem;line-height:1.4;color:#a7abb1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gc-tg .gc-join{display:block;width:100%;margin:0;padding:14px 0;border-radius:0;background:none;border:0;border-top:1px solid rgba(255,255,255,.12);box-shadow:none;color:#fff;font-size:1rem;font-weight:700;cursor:pointer}
+    .gc-tg .gc-join:active{background:rgba(255,255,255,.06);transform:none}
+    .gc-tg .gc-join:disabled{opacity:.45;cursor:default}
     .gc-time{float:right;margin:6px 0 0 10px;font-size:.62rem;opacity:.65;line-height:1;white-space:nowrap}
     .gc-media{position:relative;display:block;margin:2px 0 3px;border-radius:10px;overflow:hidden;cursor:pointer;background:rgba(127,127,127,.22);min-width:150px;min-height:110px;max-width:100%;line-height:0}
     .gc-media.ok{min-width:0;min-height:0;background:none}
