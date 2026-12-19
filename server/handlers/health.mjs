@@ -28,6 +28,6 @@ export default async () =>
       tube: { configured: true, note: has('YOUTUBE_API_KEY') ? 'youtube-api' : 'scrape' },
       bilibili: { configured: true }, pinterest: { configured: true }, manga: { configured: true },
       bola: { configured: true }, berita: { configured: true }, npsn: { configured: true },
-      music: { configured: true }, katalog: { configured: true }
+      music: { configured: has('S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'), note: 's3' }, katalog: { configured: true }
     }
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
