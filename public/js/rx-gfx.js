@@ -41,7 +41,7 @@
     return c;
   }
   /* ---------- efek global: seluruh aplikasi & APK ---------- */
-  const isApk = () => { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform()); } catch (e) { return false; } };
+  const isApk = () => true; /* WEB = APK: web memakai tingkat efek dan latar yang sama dengan aplikasi */
   /* tingkat efektif: 'hemat' | 'seimbang' | 'maks' */
   function level() {
     const m = mode();

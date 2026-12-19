@@ -5235,6 +5235,13 @@ const RM = (() => {
     const u = big ? (t.coverLg || t.cover) : t.cover;
     return okImg(u) ? u : genCoverUri(t.title, t.artist);
   };
+  /* Sampul pengganti berupa elemen HTML murni (gradien + inisial), tanpa <img> dan tanpa jaringan: tidak bisa gagal dimuat. Dipakai untuk Penghemat Data dan sebagai pertahanan terakhir. */
+  const phCover = (title, artist, big) => {
+    title = String(title || '').slice(0, 80) || 'Lagu'; artist = String(artist || '');
+    let h = 0; for (const ch of title + artist) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const a = h % 360, b = (a + 55) % 360, w = title.replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).filter(Boolean), ini = ((w[0] || '?')[0] + (w[1] ? w[1][0] : '')).toUpperCase();
+    return '<span class="rm-ph rm-gen" aria-hidden="true" style="background:linear-gradient(135deg,hsl(' + a + ',70%,45%),hsl(' + b + ',75%,28%));color:#fff;font-weight:800;letter-spacing:.02em;font-size:' + (big ? '4rem' : '1.05rem') + '">' + esc(ini) + '</span>';
+  };
   /* Gambar sampul gagal sekali (429/502/jaringan putus-sambung) JANGAN langsung diganti ikon nada: coba lagi 2x dengan jeda, baru menyerah. */
   const imgFail = im => {
     if (!im || !im.isConnected && !im.parentNode) return;
@@ -5255,7 +5262,8 @@ const RM = (() => {
       im.dataset.rxg2 = '1'; im.dataset.rxe = '';
       im.src = genCoverUri(im.dataset.t || '', im.dataset.a || '') + '#' + Date.now(); return;
     }
-    const sp = document.createElement('span'); sp.className = 'rm-ph'; sp.innerHTML = I('note', 20); im.replaceWith(sp);
+    const hold = document.createElement('span'); hold.innerHTML = im.dataset.t != null ? phCover(im.dataset.t, im.dataset.a, im.closest && !!im.closest('.rm-big')) : '<span class="rm-ph">' + I('note', 20) + '</span>';
+    im.replaceWith(hold.firstElementChild);
   };
   const clean = t => ({ id: t.id, src: t.src, title: t.title, artist: t.artist, album: t.album || '', genre: t.genre || '', mood: t.mood || '', cat: t.cat || '', duration: t.duration || 0, cover: t.cover || '', coverLg: t.coverLg || '', dl: !!t.dl, link: t.link || '', license: t.license || '', availability: t.availability || '', region: t.region || '' });
   const valid = t => t && /^(s3|it):[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t.id || '') && t.title;
@@ -6303,7 +6311,7 @@ const RM = (() => {
     home: '<path d="m3 11 9-8 9 8v10H3z"/><path d="M9 21v-7h6v7"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>', link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'
   };
   const I = (n, s) => '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>';
-  const cov = (t, big) => (!PF.saver && t) ? '<img src="' + esc(coverUrl(t, big)) + '" data-t="' + esc(t.title || '') + '" data-a="' + esc(t.artist || '') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="rm-ph">' + I('note', big ? 64 : 20) + '</span>';
+  const cov = (t, big) => (!PF.saver && t) ? '<img src="' + esc(coverUrl(t, big)) + '" data-t="' + esc(t.title || '') + '" data-a="' + esc(t.artist || '') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : (t ? phCover(t.title, t.artist, big) : '<span class="rm-ph">' + I('note', big ? 64 : 20) + '</span>');
   const srcLabel = t => (t && t.src === 'itunes') ? (OFF.imp(t.id) ? 'FILE IMPOR' : 'CUPLIKAN 30 DTK') : 'KOLEKSI RYNTAX';
 
   /* ===================== CSS (hanya untuk Ryntax Music, memakai variabel tema yang sudah ada) ===================== */

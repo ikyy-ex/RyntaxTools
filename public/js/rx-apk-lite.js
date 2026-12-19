@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var C = window.Capacitor;
-  if (!(C && C.isNativePlatform && C.isNativePlatform())) return;
+  /* WEB = APK: mode ringan ini dipakai juga di browser supaya tampilannya sama dengan aplikasi. */
   var root = document.documentElement;
   root.classList.add('rx-apk');
 
