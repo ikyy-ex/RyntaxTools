@@ -80,6 +80,6 @@ export default wrap(async req => {
   }
   const type = param(req, 'type'), q = param(req, 'q').trim().slice(0, 80), trending = param(req, 'trending');
   if (!trending && !q) return fail('Parameter q wajib.', 400);
-  try { return json(await search({ q, type, trending, genre: param(req, 'genre'), cat: param(req, 'cat'), origin: originOf(req) }), 200, { 'Cache-Control': 'public, max-age=300' }); }
+  try { return json(await search({ q, type, trending, genre: param(req, 'genre'), cat: param(req, 'cat'), limit: param(req, 'limit'), origin: originOf(req) }), 200, { 'Cache-Control': 'public, max-age=300' }); }
   catch (e) { return fail('Penyimpanan musik (S3) tidak dapat dihubungi: ' + e.message, 502); }
 });
