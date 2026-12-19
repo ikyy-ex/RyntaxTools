@@ -894,6 +894,16 @@ async function renderChat(sec) {
     .gc-join{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:6px 0 2px;padding:9px 12px;border-radius:12px;font-weight:700;font-size:.86rem;color:#fff;background:linear-gradient(135deg,#7f8388,#73777d);border:1px solid rgba(255,255,255,.18);cursor:pointer}
     .gc-join:active{transform:scale(.97)}
     .gc-row.mine .gc-join{background:rgba(255,255,255,.2)}
+    .gc-bub.gc-tgb{width:min(88%,340px);max-width:none}
+    .gc-tg{display:block;margin:2px 0 0}
+    .gc-tg-top{display:flex;gap:12px;align-items:center;padding:2px 0 10px}
+    .gc-tg-cv{width:64px;height:64px;flex:none;border-radius:12px;object-fit:cover;background:rgba(255,255,255,.1)}
+    .gc-tg-in{min-width:0;flex:1;display:block}
+    .gc-tg-lbl{display:flex;align-items:center;gap:5px;font-size:.72rem;font-weight:700;opacity:.8}
+    .gc-tg-t{display:block;font-size:1rem;font-weight:800;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gc-tg-s{display:block;font-size:.76rem;opacity:.72;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gc-tg .gc-join{width:100%;margin:0;padding:11px 0 6px;border-radius:0;background:none;border:0;border-top:1px solid rgba(255,255,255,.14);box-shadow:none;font-size:.95rem}
+    .gc-tg .gc-join:disabled{opacity:.45}
     .gc-time{float:right;margin:6px 0 0 10px;font-size:.62rem;opacity:.65;line-height:1;white-space:nowrap}
     .gc-media{position:relative;display:block;margin:2px 0 3px;border-radius:10px;overflow:hidden;cursor:pointer;background:rgba(127,127,127,.22);min-width:150px;min-height:110px;max-width:100%;line-height:0}
     .gc-media.ok{min-width:0;min-height:0;background:none}
@@ -1102,7 +1112,32 @@ async function renderChat(sec) {
   body.querySelector("#sb-media-clear").onclick = () => { mediaInput.value = ""; clearPrev(); };
   /* Teks pesan aman (di-escape). Tautan undangan Ryntax Together diubah jadi tombol "Gabung ruangan". */
   const TG_RE = /https?:\/\/[^\s]*[?&]together=([A-Za-z0-9]{6})\b[^\s]*/;
+  const RXT_RE = /\[rxt\]([\s\S]*?)\[\/rxt\]/;
+  const RADIO = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 000 8M16 8a6 6 0 010 8M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/></svg>';
+  const tgCard = f => {
+    const code = (f[0] || "").toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(code)) return "";
+    const song = [f[2], f[3]].filter(Boolean).join(" · "), cv = /^s3:[\w.-]+$/.test(f[4] || "") ? `<img class="gc-tg-cv" src="/api/ryntax-music?cover=${encodeURIComponent(f[4])}" loading="lazy" alt="">` : `<span class="gc-tg-cv"></span>`;
+    const n = Math.max(1, parseInt(f[6], 10) || 1);
+    return `<span class="gc-tg" data-code="${code}"><span class="gc-tg-top">${cv}<span class="gc-tg-in"><span class="gc-tg-lbl">${RADIO}Dengar Bersama</span><b class="gc-tg-t">${esc(f[1] || "Ruang musik")}</b><span class="gc-tg-s" data-r="song">${esc(song || "Belum ada lagu")}</span><span class="gc-tg-s" data-r="who">${f[5] ? "@" + esc(f[5]) + " · " : ""}<span data-r="n">${n}</span> mendengarkan</span></span></span><button type="button" class="gc-join" data-join="${code}">Gabung</button></span>`;
+  };
+  const plainMsg = t => String(t || "").replace(/\[rxt\][\s\S]*?\[\/rxt\]/g, "🎧 Undangan Dengar Bersama");
+  /* Perbarui kartu dengan data ruangan terkini (jumlah pendengar, lagu). Bila gagal, data saat dibagikan tetap dipakai. */
+  const peekCache = new Map();
+  const liveTg = () => {
+    list.querySelectorAll(".gc-tg[data-code]").forEach(async el => {
+      const code = el.dataset.code; let c = peekCache.get(code);
+      if (!c || Date.now() - c.at > 15000) { c = { at: Date.now(), p: sb.rpc("together_peek", { p_code: code }).then(r => r.error ? undefined : r.data, () => undefined) }; peekCache.set(code, c); }
+      const d = await c.p; if (d === undefined || !el.isConnected) return;
+      const btn = el.querySelector(".gc-join");
+      if (d === null) { el.querySelector('[data-r="who"]').textContent = "Ruangan sudah ditutup"; btn.disabled = true; btn.textContent = "Selesai"; return; }
+      const song = [d.title, d.artist].filter(Boolean).join(" · ");
+      if (song) el.querySelector('[data-r="song"]').textContent = song;
+      el.querySelector('[data-r="who"]').innerHTML = (d.host ? "@" + esc(d.host) + " · " : "") + "<span>" + (+d.listeners || 1) + "</span> mendengarkan";
+    });
+  };
   const gcText = t => {
+    const cm = RXT_RE.exec(t || "");
+    if (cm) { const card = tgCard(cm[1].split("|")); if (card) return card; }
     const m = TG_RE.exec(t || "");
     if (!m) return esc(t);
     return esc(t.slice(0, m.index)) + `<button type="button" class="gc-join" data-join="${m[1].toUpperCase()}">🎧 Gabung ruangan</button>` + esc(t.slice(m.index + m[0].length));
@@ -1138,7 +1173,7 @@ async function renderChat(sec) {
       const av = cont ? "" : `<button type="button" data-profile="${i}" aria-label="Lihat profil ${esc(nameOf(m))}">${RXSHOP.frame(avatarImg(m.user_id, nameOf(m), 30), styles[m.user_id]?.frame, 30)}</button>`;
       return `<div class="gc-row${mine ? " mine" : ""}${cont ? " cont" : ""}">
         <div class="gc-av">${av}</div>
-        <div class="gc-bub${media && !txt && (mine || cont) ? " only-media" : ""}${RXSHOP.bubbleClass(styles[m.user_id]?.bubble)}" data-mi="${i}">${!mine && !cont ? `<span class="gc-name"${m.profiles?.username ? ` data-copy-user="${esc(m.profiles.username)}"` : ""}>${styledName(m.user_id, nameOf(m))}</span>` : ""}${m.reply_body ? `<span class="gc-q"><b>${esc(m.reply_name || "Pengguna")}</b>${esc(cz(m.reply_body))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${gcText(cz(txt))}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
+        <div class="gc-bub${/\[rxt\]/.test(txt) ? " gc-tgb" : ""}${media && !txt && (mine || cont) ? " only-media" : ""}${RXSHOP.bubbleClass(styles[m.user_id]?.bubble)}" data-mi="${i}">${!mine && !cont ? `<span class="gc-name"${m.profiles?.username ? ` data-copy-user="${esc(m.profiles.username)}"` : ""}>${styledName(m.user_id, nameOf(m))}</span>` : ""}${m.reply_body ? `<span class="gc-q"><b>${esc(m.reply_name || "Pengguna")}</b>${esc(cz(m.reply_body))}</span>` : ""}${media}${txt ? `<span class="gc-txt">${gcText(cz(txt))}</span><span class="gc-time">${t}</span>` : ""}<span style="display:block;clear:both;height:0"></span></div></div>`;
     }).join("") || `<p style="color:var(--rt-muted);text-align:center;margin:auto">Belum ada pesan. Mulai percakapan!</p>`;
     const doDelete = async m => {
       const what = m.media_url ? (m.media_type === "video" ? "video" : "foto") : "pesan";
@@ -1156,7 +1191,7 @@ async function renderChat(sec) {
     const openMenu = (el, m) => {
       closeMenu();
       const mine = m.user_id === currentUser.id, uname = m.profiles?.username || nameOf(m);
-      const plain = (m.media_url && !(m.content || "").replace(/[\u200B\uFEFF\s📷🎥]/gu, "")) ? "" : cz(m.content || "");
+      const plain = (m.media_url && !(m.content || "").replace(/[\u200B\uFEFF\s📷🎥]/gu, "")) ? "" : plainMsg(cz(m.content || ""));
       const act = [["reply", "Balas", "fa-reply"]];
       if (mine) act.push(["del", "Hapus", "fa-trash-can", "red"]);
       else { act.push(["report", "Laporkan", "fa-triangle-exclamation"]); act.push(["block", "Blokir @" + uname, "fa-eye-slash", "red"]); }
@@ -1216,7 +1251,7 @@ async function renderChat(sec) {
         x.ic.style.transition = "opacity .2s,left .22s"; x.ic.style.opacity = "0"; x.ic.style.left = el.offsetLeft - 38 + "px"; setTimeout(() => x.ic.remove(), 240);
         if (fire) {
           const m = rows[+el.dataset.mi]; if (!m) return;
-          const pl = (m.media_url && !(m.content || "").replace(/[\u200B\uFEFF\s📷🎥]/gu, "")) ? "" : cz(m.content || "");
+          const pl = (m.media_url && !(m.content || "").replace(/[\u200B\uFEFF\s📷🎥]/gu, "")) ? "" : plainMsg(cz(m.content || ""));
           setReply({ name: nameOf(m), uname: m.profiles?.username || nameOf(m), body: (pl || (m.media_type === "video" ? "🎥 Video" : "📷 Foto")).slice(0, 100) });
         }
       };
@@ -1248,6 +1283,7 @@ async function renderChat(sec) {
     });
     list.querySelectorAll(".gc-media video").forEach(v => { v.onloadedmetadata = () => { v.parentElement.classList.add("ok"); if (first || nearBottom) list.scrollTop = list.scrollHeight; }; });
     list.querySelectorAll("[data-profile]").forEach(b => b.onclick = () => { const m = rows[+b.dataset.profile]; showProfile(m.user_id, nameOf(m), m.profiles?.username); });
+    liveTg();
     if (first || nearBottom) list.scrollTop = list.scrollHeight;
   }
   async function send() {
