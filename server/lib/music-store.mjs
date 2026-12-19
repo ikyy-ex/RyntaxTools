@@ -102,6 +102,13 @@ export async function storeSearch(p, origin = '') {
   return pool.filter(hit).slice(0, lim).map(t => coverUrl(t, origin));
 }
 
+// Daftar LENGKAP koleksi (terbaru dulu) per halaman, untuk "Minta lagu" di Ryntax Together.
+export async function storeList(offset = 0, limit = 60, origin = '') {
+  const all = await storeTracks(); if (all === null) return null;
+  const o = Math.max(0, Math.floor(+offset) || 0), n = Math.min(100, Math.max(1, Math.floor(+limit) || 60));
+  return { total: all.length, tracks: all.slice(o, o + n).map(t => coverUrl(t, origin)) };
+}
+
 /* Tag TCON (genre) dan TLAN (bahasa) dibaca dari 16 KB pertama file. Hasil diingat (tagInfo); dibatasi waktu agar respons tidak lambat. */
 const fetchHead = (sid, n, ms = 20000, from = 0) => { const m = meta.get(sid); if (!m) throw new Error('lagu tidak dikenal'); return s3Bytes(m.key, n, from, ms); };
 function id3Text(buf, want) {
