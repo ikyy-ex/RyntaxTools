@@ -53,6 +53,19 @@ if (!xml.includes('.MusicService')) xml = xml.replace(/<\/application>/, `
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
     </application>`);
+/* Dynamic Island lewat layanan Aksesibilitas (RxIslandService): hanya menggambar jendela, tidak membaca layar */
+if (!xml.includes('.RxIslandService')) xml = xml.replace(/<\/application>/, `
+        <service
+            android:name="${appId}.RxIslandService"
+            android:exported="true"
+            android:label="@string/rx_island_a11y_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/rx_island_accessibility" />
+        </service>
+    </application>`);
 /* layar kunci lirik: tampil di atas layar kunci saat lagu diputar (LockLyricsActivity) */
 if (!xml.includes('.LockLyricsActivity')) xml = xml.replace(/<\/application>/, `
         <activity
