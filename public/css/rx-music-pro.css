@@ -228,3 +228,12 @@ html:root body .rm-np.is-playing .rm-smart-b.rm-on svg{animation:rmSmartSpark 2.
    Elemennya tetap ada di DOM supaya fitur tidak berubah (Smart Autoplay tetap bisa diatur di Pengaturan). */
 html:root body .rm-np .rm-smart,html:root body .rm-np .rm-dev{display:none!important}
 html:root body .rm-np .rm-np-bot{justify-content:flex-end}
+
+/* Timer tidur & sheet lain: chip memakai gaya pil yang sama dengan chip genre (sebelumnya hanya berlaku di dalam .rm, jadi tampil kotak abu-abu polos). */
+html:root body .rm-sheet .chip{min-height:2.1rem;padding:.35rem .9rem;font-size:.8rem;font-weight:650;border-radius:999px!important;background:var(--mp-s1)!important;border:1px solid var(--mp-bd)!important;color:var(--mp-tx)!important;transition:background .2s var(--mp-ease),transform .15s var(--mp-ease),border-color .2s!important}
+html:root body .rm-sheet .chip:hover{background:var(--mp-s2)!important}
+html:root body .rm-sheet .chip:active{transform:scale(.96)!important}
+html:root body .rm-sheet .chip.active,html:root body .rm-sheet .chip[aria-pressed=true]{background:#fff!important;color:var(--mp-ink)!important;border-color:#fff!important}
+html:root body .rm-sheet .chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html:root body .rm-sheet .rm-genres{gap:.5rem}
+html:root body .rm-sheet-in>b.text-sm{font-size:1.05rem;font-weight:750}
