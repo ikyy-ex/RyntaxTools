@@ -1,8 +1,7 @@
 /* =====================================================================
    RYNTAX — TAMPILAN BARU (css/rx-avesa.css)
    Dimuat PALING AKHIR. Meniru gaya katalog gelap dengan aksen oranye:
-   - header: menu, logo kotak oranye, tombol bulat (cari / notifikasi / profil)
-   - halaman Tools & Beranda: bagian per kategori (judul + jumlah + "Semua ... →")
+   - halaman Tools: bagian per kategori (judul + jumlah + "Semua ... →")
      berisi kartu 2 kolom dengan gambar sampul berwarna + dua label
    - navigasi musik / pemutar mini DISEMBUNYIKAN saat sebuah tool dibuka
    Tidak mengubah isi tool, game, auth, database, maupun API.
@@ -19,58 +18,6 @@ html.rx-shell {
   --av-on-accent: #0b0b0c;
   --av-r: 18px;
   --av-font: 'Outfit', 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-
-/* ---------- 1) Header ---------- */
-html.rx-shell body header.rx-top {
-    gap: 10px; padding-left: 14px; padding-right: 14px;
-}
-html.rx-shell body header.rx-top .rx-ibtn,
-html.rx-shell body header.rx-top .rx-avatar {
-  width: 42px; height: 42px; flex: none; border-radius: 50%;
-  color: var(--av-text) !important;
-  border: 1px solid var(--av-line-2) !important; box-shadow: none !important; font-size: 1.02rem;
-}
-html.rx-shell body header.rx-top .rx-burger {
-  background: transparent !important; border-color: transparent !important; font-size: 1.3rem; margin-left: -6px;
-}
-html.rx-shell body header.rx-top .rx-ibtn:active,
-html.rx-shell body header.rx-top .rx-avatar:active { transform: scale(.93); }
-html.rx-shell body header.rx-top .rx-avatar { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; padding: 0; }
-html.rx-shell body header.rx-top .rx-brand { gap: 10px; flex: 0 1 auto; min-width: 0; }
-html.rx-shell body header.rx-top .rx-brand small { display: none !important; }
-html.rx-shell body header.rx-top .rx-brand > img.rx-logo,
-html.rx-shell body header.rx-top .rx-brand > svg { display: none !important; }
-html.rx-shell body header.rx-top .rx-grow { flex: 1 1 auto; }
-html.rx-shell body header.rx-top .rx-sep { display: none !important; }
-
-.av-logo {
-  flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
-  background: #f4f4f5; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .12);
-}
-.av-logo img { width: 26px; height: 26px; object-fit: contain; display: block; filter: invert(1); }
-.av-name {
-  font-family: var(--av-font); font-weight: 800; font-size: 1.32rem; line-height: 1; letter-spacing: -.01em;
-  color: var(--av-text); white-space: nowrap;
-}
-.av-name em { font-style: normal; font-weight: 500; color: var(--av-mute); margin-left: .28em; }
-html.rx-shell body header.rx-top .rx-brand b { display: none !important; } /* diganti .av-name oleh JS */
-
-/* HP: muat dalam satu baris (menu + logo + nama + 3 tombol bulat) */
-@media (max-width: 480px) {
-  html.rx-shell body header.rx-top { gap: 8px; padding-left: 12px; padding-right: 12px; }
-  html.rx-shell body header.rx-top .rx-ibtn,
-  html.rx-shell body header.rx-top .rx-avatar { width: 38px; height: 38px; font-size: .95rem; }
-  html.rx-shell body header.rx-top .rx-burger { width: 34px; margin-left: -4px; margin-right: -2px; }
-  html.rx-shell body header.rx-top .rx-brand { gap: 8px; }
-  .av-name { font-size: 1.18rem; }
-  .av-logo { width: 36px; height: 36px; border-radius: 11px; }
-  .av-logo img { width: 23px; height: 23px; }
-}
-@media (max-width: 360px) {
-  .av-name { font-size: 1.04rem; }
-  html.rx-shell body header.rx-top .rx-ibtn,
-  html.rx-shell body header.rx-top .rx-avatar { width: 34px; height: 34px; }
 }
 
 /* ---------- 3) Halaman Tools ---------- */
@@ -214,12 +161,6 @@ html.rx-shell #tools-container .tool-card-wrapper.av-card .tool-card,
 html.rx-shell #tools-container .tool-card-wrapper.av-card .tool-decor { display: none !important; }
 html.rx-shell #tools-container .tool-card-wrapper.av-card { animation: none !important; opacity: 1 !important; transform: none; }
 html.rx-shell #tools-container .tool-card-wrapper.av-card:active { transform: scale(.985); }
-
-/* ---------- 5) Beranda: katalog di bawah banner ---------- */
-#av-home-cat { margin-top: 22px; }
-#av-home-cat .av-intro { margin: 0 2px 18px; }
-#av-home-cat .av-intro h1 { margin: 0 0 4px; font: 800 1.7rem/1.1 var(--av-font); letter-spacing: -.02em; color: var(--av-text); }
-#av-home-cat .av-intro p { margin: 0; color: var(--av-mute); font-size: .95rem; }
 
 /* ---------- 6) Di dalam tool: TANPA navigasi musik / pemutar mini ---------- */
 html body.tool-full:not(.game-full):not(.rx-music-view) .rx-mini,
