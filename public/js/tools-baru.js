@@ -603,99 +603,10 @@ function coach(cfg) {
 }
 
 /* ---------- 2. Peninggi badan ---------- */
-coach({
-  id: 'latihan-tinggi-badan', name: 'Latihan Peninggi Badan 3D',
-  description: 'Peregangan dan postur untuk tampil lebih tinggi, dengan model 3D yang bisa diputar.',
-  keywords: 'peninggi badan tinggi badan latihan stretching postur tulang belakang 3d tubuh',
-  icon: '<path d="M12 3v18"/><path d="M8 7l4-4 4 4"/><path d="M8 17l4 4 4-4"/>', work: 30,
-  note: 'Catatan jujur: tinggi badan sangat ditentukan genetik dan lempeng pertumbuhan, yang menutup setelah masa remaja. Latihan ini membantu meregangkan tulang belakang, memperbaiki postur, dan memaksimalkan potensi tinggi (bisa terlihat +1–3 cm lebih tegak), bukan menambah panjang tulang pada orang dewasa.',
-  ex: [
-    { n: 'Reach Up', z: ['torso', 'arms'], m: 'Tulang belakang, bahu, sisi tubuh', d: 'Berdiri tegak, angkat kedua tangan lurus ke atas sambil berjinjit dan tarik napas. Rasakan tubuh memanjang, tahan 5 detik, turunkan. Ulangi 10–15 kali.', kf: [{ t: 1.4 }, { ax: 3.1, jump: .05, t: 1.6 }] },
-    { n: 'Cobra Stretch', z: ['torso'], m: 'Punggung bawah, perut, tulang belakang', d: 'Telungkup, telapak tangan di samping dada, dorong dada ke atas dengan pinggul tetap menempel lantai. Bahu rileks. Tahan 15–30 detik.', kf: [{ rx: 1.5, ax: 1.5, t: 1.5 }, { rx: 1.5, tx: -.7, ax: .8, t: 2 }] },
-    { n: 'Dead Hang (Menggantung)', z: ['arms', 'torso'], m: 'Bahu, lengan, dekompresi tulang belakang', d: 'Gantung di palang dengan genggaman selebar bahu, bahu rileks, kaki tidak menyentuh lantai. Tahan 20–40 detik, 3 set.', hold: true, bar: true, kf: [{ ax: 3.1, jump: .2, t: 1.5 }, { ax: 3.1, jump: .2, k: .25, lx: .1, t: 1.5 }] },
-    { n: 'Forward Fold', z: ['legs', 'torso'], m: 'Hamstring, punggung bawah', d: 'Berdiri, tekuk badan dari pinggul, biarkan kepala dan tangan menggantung rileks. Lutut boleh sedikit ditekuk. Tahan 20–30 detik.', kf: [{ t: 2 }, { tx: 1.45, ax: 1.45, k: .1, t: 2.5 }] },
-    { n: 'Cat-Cow', z: ['torso'], m: 'Mobilitas seluruh tulang belakang', d: 'Posisi merangkak. Tarik napas: dada naik dan punggung melengkung ke bawah (cow). Buang napas: punggung membulat ke atas (cat). 10–15 kali pelan.', kf: [{ rx: 1.5, tx: .35, lx: 1.5, k: 1.5, ax: 1.85, t: 1.8 }, { rx: 1.5, tx: -.35, lx: 1.5, k: 1.5, ax: 1.15, t: 1.8 }] },
-    { n: 'Side Bend', z: ['torso'], m: 'Otot samping tubuh (oblique), tulang belakang', d: 'Berdiri, tangan lurus di atas kepala, condongkan badan ke kanan lalu ke kiri. Jaga pinggul tetap di tempat. 10 kali tiap sisi.', kf: [{ ax: 3.1, tz: .5, t: 1.5 }, { ax: 3.1, tz: -.5, t: 1.5 }] },
-    { n: 'Lompat Ringan', z: ['legs'], m: 'Kaki, betis, stimulasi tulang', d: 'Tekuk lutut sedikit lalu melompat naik dengan tangan ke atas. 3 set × 15 lompatan. Mendarat lembut di ujung kaki.', kf: [{ k: .6, lx: .5, tx: .2, ax: .6, t: .4 }, { ax: 3, jump: .25, t: .45 }] }
-  ],
-  calc: {
-    title: 'Estimasi tinggi dewasa (rumus tinggi orang tua)',
-    html: `<div class="tb-grid"><div><label class="tb-lbl">Jenis kelamin anak</label><select id="k-g" class="field"><option value="m">Laki-laki</option><option value="f">Perempuan</option></select></div>
-      <div><label class="tb-lbl">Tinggi ayah (cm)</label><input id="k-f" class="field" type="number" value="170"></div>
-      <div><label class="tb-lbl">Tinggi ibu (cm)</label><input id="k-m" class="field" type="number" value="158"></div></div>`,
-    run(box) {
-      const sx = box.querySelector('#k-g').value, f = rd(box, 'f'), m = rd(box, 'm'); if (!(f > 0 && m > 0)) return '';
-      const est = (f + m + (sx === 'm' ? 13 : -13)) / 2;
-      return stats([['Estimasi tinggi dewasa', num(est, 1) + ' cm'], ['Kisaran wajar', num(est - 8.5, 0) + ' – ' + num(est + 8.5, 0) + ' cm']]) +
-        '<p class="tb-note">Kebiasaan yang membantu mencapai potensi tinggi: tidur 8–10 jam (hormon pertumbuhan dilepas saat tidur), protein dan kalsium cukup, vitamin D (berjemur pagi), olahraga rutin, serta postur tegak saat duduk dan berdiri.</p>';
-    }
-  }
-});
 
 /* ---------- 3. Pembesar otot ---------- */
-coach({
-  id: 'pembesar-otot', name: 'Latihan Pembesar Otot 3D',
-  description: 'Latihan bodyweight untuk membesarkan otot + kalkulator kalori dan protein, dengan model 3D.',
-  keywords: 'pembesar otot bulking massa otot latihan fitness push up squat protein kalori 3d',
-  icon: '<path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/><path d="M3.5 9v6"/><path d="M20.5 9v6"/><path d="M6.5 12h11"/>', work: 40,
-  note: 'Otot tumbuh dari tiga hal: beban/tegangan yang meningkat bertahap, asupan kalori & protein cukup, dan istirahat/tidur. Jadwal contoh: Sen dada+bahu (Push Up, Shoulder Press) • Sel kaki (Squat, Lunge) • Kam lengan+inti (Biceps Curl, Plank) • Jum kaki+bokong (Squat, Glute Bridge). 3–4 set × 8–15 repetisi, naikkan repetisi atau pakai beban tambahan tiap minggu.',
-  ex: [
-    { n: 'Push Up', z: ['torso', 'arms'], m: 'Dada, trisep, bahu depan', d: 'Tangan sedikit lebih lebar dari bahu, badan lurus dari kepala ke tumit. Turunkan dada hingga hampir menyentuh lantai, dorong naik. 3 set × 8–15.', kf: [{ rx: 1.22, ax: 1.22, fo: .9, t: 1.2 }, { rx: 1.43, ax: .23, e: 1.2, fo: .9, t: 1.2 }] },
-    { n: 'Squat', z: ['legs'], m: 'Paha depan, bokong, hamstring', d: 'Kaki selebar bahu, dorong pinggul ke belakang seperti duduk, punggung lurus, lutut searah jari kaki. Dorong lewat tumit. 4 set × 12–20.', kf: [{ t: 1.5 }, { lx: 1.4, k: 1.6, tx: .55, ax: 1.5, t: 1.5 }] },
-    { n: 'Lunge', z: ['legs'], m: 'Paha, bokong, keseimbangan', d: 'Langkah besar ke depan, turunkan lutut belakang hampir menyentuh lantai, lalu dorong kembali. 3 set × 10 tiap kaki.', kf: [{ t: 1.4 }, { lxL: 1.4, kL: 1.45, lxR: -.45, kR: 1.7, foR: 1, t: 1.6 }] },
-    { n: 'Plank', z: ['torso', 'arms'], m: 'Perut, punggung, bahu', hold: true, d: 'Tahan badan lurus dari kepala sampai tumit, perut kencang, pinggul tidak turun atau naik. Tahan 30–60 detik, 3 set.', kf: [{ rx: 1.42, ax: 1.42, fo: 1, t: 1.5 }, { rx: 1.44, ax: 1.44, fo: 1, tx: .02, t: 1.5 }] },
-    { n: 'Glute Bridge', z: ['legs', 'torso'], m: 'Bokong, hamstring, punggung bawah', d: 'Berbaring telentang, lutut ditekuk. Angkat pinggul hingga badan membentuk garis lurus dari bahu ke lutut, remas bokong di atas. 3 set × 15.', kf: [{ rx: -1.5, lx: .86, k: 2.36, t: 1.4 }, { rx: -2.2, lx: -.94, k: 1.26, t: 1.4 }] },
-    { n: 'Shoulder Press', z: ['arms', 'torso'], m: 'Bahu, trisep', d: 'Pegang beban (atau botol air) setinggi bahu, dorong lurus ke atas lalu turunkan terkontrol. 3 set × 10–12.', kf: [{ ax: .35, e: 2.4, t: 1.2 }, { ax: 3, e: .1, t: 1.2 }] },
-    { n: 'Biceps Curl', z: ['arms'], m: 'Bisep', d: 'Siku menempel di samping badan, tekuk lengan mengangkat beban hingga bahu, turunkan pelan 2–3 detik. 3 set × 12.', kf: [{ ax: .05, e: .1, t: 1.2 }, { ax: .15, e: 2.4, t: 1.2 }] }
-  ],
-  calc: {
-    title: 'Kebutuhan kalori & protein untuk menambah otot',
-    html: bodyForm(`<div><label class="tb-lbl">Surplus kalori</label><select id="k-s" class="field"><option value="250">Ringan (+250)</option><option value="400" selected>Sedang (+400)</option><option value="500">Agresif (+500)</option></select></div>`),
-    run(box) {
-      const sx = box.querySelector('#k-g').value, a = rd(box, 'a'), w = rd(box, 'w'), h = rd(box, 'h'), act = rd(box, 'act'), sur = rd(box, 's');
-      if (!(a > 0 && w > 0 && h > 0)) return '';
-      const b = bmrOf(sx, w, h, a), t = b * act, kal = t + sur, pro = w * 1.8, fat = w * .9, carb = Math.max(0, (kal - pro * 4 - fat * 9) / 4);
-      return stats([['BMR', num(b, 0) + ' kkal'], ['TDEE (kebutuhan harian)', num(t, 0) + ' kkal'], ['Target kalori', num(kal, 0) + ' kkal'], ['Protein', num(pro, 0) + ' g'], ['Lemak', num(fat, 0) + ' g'], ['Karbohidrat', num(carb, 0) + ' g']]) +
-        '<p class="tb-note">Kenaikan berat wajar sekitar 0,25–0,5 kg per minggu. Kalau naik lebih cepat, kurangi surplus agar lemak tidak ikut menumpuk.</p>';
-    }
-  }
-});
 
 /* ---------- 4. Pengurus badan ---------- */
-coach({
-  id: 'pengurus-badan', name: 'Latihan Pengurus Badan 3D',
-  description: 'Latihan kardio pembakar lemak + kalkulator defisit kalori dan estimasi waktu, dengan model 3D.',
-  keywords: 'pengurus badan menurunkan berat badan diet kardio hiit bakar lemak defisit kalori bmi 3d',
-  icon: '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>', work: 40,
-  note: 'Penurunan lemak terutama ditentukan defisit kalori; olahraga membantu menambah pembakaran dan menjaga otot. Target aman sekitar 0,25–1 kg per minggu. Jangan turun di bawah 1200 kkal (wanita) / 1500 kkal (pria) per hari tanpa pengawasan tenaga kesehatan. Konsultasikan ke dokter bila punya penyakit jantung, sendi, atau kondisi medis lain.',
-  ex: [
-    { n: 'Jumping Jack', z: ['legs', 'arms'], m: 'Seluruh tubuh, kardio', d: 'Lompat sambil membuka kaki dan mengangkat tangan ke atas kepala, lalu kembali. Irama stabil. Ideal sebagai pemanasan.', kf: [{ az: .12, lz: .06, t: .5 }, { az: 2.9, lz: .42, jump: .1, t: .5 }] },
-    { n: 'High Knees', z: ['legs', 'torso'], m: 'Paha, inti, kardio', d: 'Lari di tempat sambil mengangkat lutut setinggi pinggang, ayunkan lengan berlawanan. Tetap berdiri tegak.', kf: [{ lxL: 1.5, kL: 1.5, axL: .9, axR: -.7, e: 1.4, jump: .05, t: .3 }, { lxR: 1.5, kR: 1.5, axR: .9, axL: -.7, e: 1.4, jump: .05, t: .3 }] },
-    { n: 'Mountain Climber', z: ['torso', 'legs', 'arms'], m: 'Perut, bahu, kaki, kardio', d: 'Posisi plank tangan lurus, bawa lutut bergantian ke arah dada dengan cepat. Pinggul tetap rendah dan stabil.', kf: [{ rx: 1.2, ax: 1.2, fo: 1, lxL: 1.6, kL: 1.3, t: .4 }, { rx: 1.2, ax: 1.2, fo: 1, lxR: 1.6, kR: 1.3, t: .4 }] },
-    { n: 'Burpee', z: ['torso', 'legs', 'arms'], m: 'Seluruh tubuh, pembakar kalori tinggi', d: 'Jongkok, tangan ke lantai, lompatkan kaki ke belakang (plank), tarik kembali, lalu melompat dengan tangan ke atas.', kf: [{ t: .7 }, { lx: 1.5, k: 2, tx: 1.2, ax: 1.2, t: .6 }, { rx: 1.3, ax: 1.3, fo: 1, t: .5 }, { lx: 1.5, k: 2, tx: 1.2, ax: 1.2, t: .5 }, { ax: 3, jump: .25, t: .6 }] },
-    { n: 'Squat Jump', z: ['legs'], m: 'Paha, bokong, kardio', d: 'Turun ke posisi squat lalu meledak melompat setinggi mungkin. Mendarat lembut dengan lutut ditekuk.', kf: [{ lx: 1.4, k: 1.6, tx: .5, ax: 1.2, t: .6 }, { ax: 3, jump: .3, t: .45 }] },
-    { n: 'Butt Kicks', z: ['legs'], m: 'Hamstring, kardio', d: 'Lari di tempat sambil menendang tumit ke arah bokong secara bergantian, lengan mengayun.', kf: [{ kL: 2.4, axL: .8, axR: -.8, e: 1.3, jump: .05, t: .3 }, { kR: 2.4, axR: .8, axL: -.8, e: 1.3, jump: .05, t: .3 }] },
-    { n: 'Standing Twist', z: ['torso'], m: 'Perut samping (oblique), pinggang', d: 'Berdiri, tangan di depan dada, putar badan ke kiri dan kanan dengan terkontrol. Cocok untuk melatih pinggang.', kf: [{ ty: .8, ax: 1.5, e: 1.3, k: .1, t: .7 }, { ty: -.8, ax: 1.5, e: 1.3, k: .1, t: .7 }] }
-  ],
-  calc: {
-    title: 'Kalkulator BMI, kalori, dan target berat',
-    html: bodyForm(`<div><label class="tb-lbl">Target berat (kg)</label><input id="k-x" class="field" type="number" value="58"></div>
-      <div><label class="tb-lbl">Defisit kalori/hari</label><select id="k-s" class="field"><option value="300">Pelan (−300)</option><option value="500" selected>Sedang (−500)</option><option value="700">Cepat (−700)</option></select></div>`),
-    run(box) {
-      const sx = box.querySelector('#k-g').value, a = rd(box, 'a'), w = rd(box, 'w'), h = rd(box, 'h'), act = rd(box, 'act'), tg = rd(box, 'x'), def = rd(box, 's');
-      if (!(a > 0 && w > 0 && h > 0)) return '';
-      const bmi = w / Math.pow(h / 100, 2), cat = bmi < 18.5 ? 'Kurus' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Berlebih' : 'Obesitas';
-      const b = bmrOf(sx, w, h, a), t = b * act, floor = sx === 'm' ? 1500 : 1200, kal = Math.max(t - def, floor), real = t - kal;
-      let eta = '';
-      if (tg > 0 && tg < w && real > 0) {
-        const weeks = (w - tg) * 7700 / (real * 7);
-        eta = stats([['Perkiraan mencapai target', num(weeks, 0) + ' minggu'], ['Turun per minggu', num(real * 7 / 7700, 2) + ' kg']]);
-      } else if (tg >= w) eta = '<p class="tb-note">Target berat sama atau di atas berat sekarang, tidak perlu defisit.</p>';
-      return stats([['BMI', num(bmi, 1) + ' (' + cat + ')'], ['BMR', num(b, 0) + ' kkal'], ['TDEE', num(t, 0) + ' kkal'], ['Target kalori/hari', num(kal, 0) + ' kkal'], ['Protein (jaga otot)', num(w * 1.6, 0) + ' g'], ['Air minum', num(w * .035, 1) + ' liter']]) + eta +
-        (kal === floor ? '<p class="tb-note tb-bad">Kalori dibatasi ke batas minimum aman. Perlambat target atau tambah aktivitas.</p>' : '');
-    }
-  }
-});
 
 /* =====================================================================
    5. PENGHITUNG UNTUNG & RUGI

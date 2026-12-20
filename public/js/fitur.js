@@ -136,8 +136,8 @@ function buildStacks() {
   // Kelompok yang ditentukan manual (tool sejenis dari berbagai aplikasi)
   const FAMILIES = [
     { id: 'downloader', name: 'Downloader', icon: 'fas fa-download', first: true,
-      desc: 'Unduh video, audio & file dari berbagai aplikasi: Apple Music, Facebook, Instagram, MediaFire, Sfile, Snackvideo, Spotify, TikTok, X, YouTube.',
-      ids: ['applemusic-dl', 'fb-video-dl', 'instagram-dl', 'mediafire-dl', 'sfile-dl', 'snackvideo-dl', 'spotify-dl', 'tiktok-dl', 'twitter-x-dl', 'youtube-dl', 'yt-thumbnail', 'audio-downloader', 'universal-url-dl'] },
+      desc: 'Unduh video, audio & file dari berbagai aplikasi: Downloader 18 platform, Apple Music, Facebook, Instagram, MediaFire, Sfile, Snackvideo, Spotify, TikTok, X, YouTube.',
+      ids: ['ryntax-mori', 'applemusic-dl', 'fb-video-dl', 'instagram-dl', 'mediafire-dl', 'sfile-dl', 'snackvideo-dl', 'spotify-dl', 'tiktok-dl', 'twitter-x-dl', 'youtube-dl', 'yt-thumbnail', 'audio-downloader', 'universal-url-dl'] },
     { id: 'upload-link', name: 'Upload ke Link', icon: 'fas fa-cloud-arrow-up',
       desc: 'Ubah foto, file, atau video jadi tautan yang bisa dibagikan.',
       ids: ['foto-ke-link', 'file-ke-link', 'video-ke-url'] },
@@ -4515,9 +4515,6 @@ function fmtTool(id, name, lib, desc) {
       Q('#dl', root).onclick = () => downloadBlob(new Blob([Q('#res', root).textContent], { type: 'text/plain' }), id + '.txt');
     } });
 }
-fmtTool('html-formatter', 'HTML Formatter', 'html_beautify', 'Rapikan dan ratakan struktur HTML.');
-fmtTool('css-formatter', 'CSS Formatter', 'css_beautify', 'Rapikan properti dan aturan CSS.');
-fmtTool('js-formatter', 'JavaScript Formatter', 'js_beautify', 'Rapikan kode JavaScript sesuai indentasi.');
 
 registerTool({ id: 'url-codec', name: 'URL Encoder / Decoder', category: 'Developer', description: 'Encode dan decode komponen URL (query, path, fragment).', keywords: 'url encode decode percent encoding link parameter', icon: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
   mount(root) {
@@ -4586,43 +4583,8 @@ registerTool({ id: 'base64-codec', name: 'Base64 Encoder / Decoder', category: '
   } });
 
 /* ---------- TEXT TOOLS ---------- */
-registerTool({ id: 'text-reverser', name: 'Pembalik Teks', category: 'Text', description: 'Balik urutan karakter atau kata.', keywords: 'balik teks reverse kata karakter terbalik', icon: '<path d="M8 7h13l-3-3M16 17H3l3 3"/>',
-  mount(root) {
-    root.innerHTML = '<textarea id="r-in" class="field" rows="6" placeholder="Ketik teks…"></textarea><div class="flex flex-wrap gap-2 mt-3"><button class="btn btn-primary" data-m="char">Balik Per Karakter</button><button class="btn" data-m="word">Balik Per Kata</button><button class="btn" id="r-cp">Salin</button></div><div id="r-out" class="stat mt-3" style="white-space:pre-wrap"></div>';
-    root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
-      const v = Q('#r-in', root).value;
-      Q('#r-out', root).textContent = b.dataset.m === 'char' ? [...v].reverse().join('') : v.split(/\s+/).reverse().join(' ');
-    });
-    Q('#r-cp', root).onclick = () => Util.copy(Q('#r-out', root).textContent);
-  } });
 
-registerTool({ id: 'text-cleaner', name: 'Pembersih Teks', category: 'Text', description: 'Rapikan spasi ganda, baris kosong, dan karakter berlebih.', keywords: 'bersih teks spasi ganda normalize whitespace rapikan', icon: '<path d="M3 6h18M7 12h10M10 18h4"/>',
-  mount(root) {
-    root.innerHTML = '<textarea id="c-in" class="field" rows="7" placeholder="Tempel teks berantakan…"></textarea>' +
-      '<div class="flex flex-wrap gap-2 mt-2"><label class="chip"><input type="checkbox" id="c-blank" checked> Buang baris kosong</label><label class="chip"><input type="checkbox" id="c-space" checked> Normalkan spasi</label><label class="chip"><input type="checkbox" id="c-trim" checked> Trim tiap baris</label></div>' +
-      '<div class="flex flex-wrap gap-2 mt-3"><button id="c-go" class="btn btn-primary" type="button">Bersihkan</button><button id="c-cp" class="btn" type="button">Salin</button></div><div id="c-out" class="stat mt-3" style="white-space:pre-wrap"></div>';
-    Q('#c-go', root).onclick = () => {
-      let lines = Q('#c-in', root).value.split('\n');
-      if (Q('#c-trim', root).checked) lines = lines.map(x => x.trim());
-      if (Q('#c-blank', root).checked) lines = lines.filter(x => x.length);
-      let out = lines.join('\n');
-      if (Q('#c-space', root).checked) out = out.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n');
-      Q('#c-out', root).textContent = out;
-    };
-    Q('#c-cp', root).onclick = () => Util.copy(Q('#c-out', root).textContent);
-  } });
 
-registerTool({ id: 'dedupe-lines', name: 'Hapus Baris Duplikat', category: 'Text', description: 'Hilangkan baris yang sama berulang.', keywords: 'duplikat baris dedupe unique list daftar unik', icon: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
-  mount(root) {
-    root.innerHTML = '<textarea id="d-in" class="field" rows="8" placeholder="Satu item per baris…"></textarea><label class="chip mt-2"><input type="checkbox" id="d-ci"> Tidak peka huruf besar/kecil</label>' +
-      '<div class="flex flex-wrap gap-2 mt-3"><button id="d-go" class="btn btn-primary" type="button">Hapus Duplikat</button><button id="d-cp" class="btn" type="button">Salin</button></div><div id="d-out" class="stat mt-3" style="white-space:pre-wrap"></div>';
-    Q('#d-go', root).onclick = () => {
-      const lines = Q('#d-in', root).value.split('\n'), seen = new Set(), out = [];
-      lines.forEach(l => { const k = Q('#d-ci', root).checked ? l.trim().toLowerCase() : l.trim(); if (k && !seen.has(k)) { seen.add(k); out.push(l); } });
-      Q('#d-out', root).textContent = out.join('\n') + '\n\n' + lines.length + ' baris masuk → ' + out.length + ' baris unik.';
-    };
-    Q('#d-cp', root).onclick = () => Util.copy(Q('#d-out', root).textContent.split('\n\n')[0]);
-  } });
 
 registerTool({ id: 'text-diff', name: 'Pembanding Teks (Diff)', category: 'Text', description: 'Bandingkan dua teks per baris: tambahan dan penghapusan.', keywords: 'diff banding teks perbedaan baris compare', icon: '<path d="M12 3v18M3 12h18"/>',
   mount(root) {
@@ -4972,22 +4934,6 @@ const Q = (s, r) => Util.$(s, r);
 const downloadBlob = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
 
 /* ---------- Downloader ---------- */
-registerTool({ id: 'yt-thumbnail', name: 'YouTube Thumbnail Downloader', category: 'Downloader', badge: 'BERFUNGSI', description: 'Ambil gambar thumbnail video YouTube dalam beberapa ukuran.', keywords: 'youtube thumbnail sampul cover gambar video download yt', icon: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
-  mount(root) {
-    root.innerHTML = '<label class="text-sm font-semibold block mb-2">URL Video YouTube</label><input id="yt-u" class="field" placeholder="https://youtu.be/xxxxxxxxxxx"><div class="flex flex-wrap gap-2 mt-3"><button id="yt-go" class="btn btn-primary" type="button">Ambil Thumbnail</button></div><p id="yt-st" class="text-sm mt-2 font-semibold"></p><div id="yt-grid" class="grid sm:grid-cols-2 gap-3 mt-3"></div>';
-    Q('#yt-go', root).onclick = () => {
-      const m = Q('#yt-u', root).value.match(/(?:youtu\.be\/|watch\?v=|shorts\/|embed\/)([\w-]{6,15})/);
-      if (!m) { Q('#yt-st', root).style.color = '#b91c1c'; Q('#yt-st', root).textContent = 'URL YouTube tidak dikenali.'; return; }
-      const id = m[1]; Q('#yt-st', root).style.color = '#15803d'; Q('#yt-st', root).textContent = 'ID: ' + id;
-      const sizes = [['maxresdefault', 'HD (1280×720)'], ['hqdefault', '480×360'], ['mqdefault', '320×180'], ['default', '120×90']];
-      Q('#yt-grid', root).innerHTML = sizes.map(([s, label]) => '<div class="stat"><b class="text-xs">' + label + '</b><img src="https://i.ytimg.com/vi/' + id + '/' + s + '.jpg" style="width:100%;border-radius:8px;margin:8px 0;background:#eee" crossorigin="anonymous"><button class="btn" data-s="' + s + '">Unduh</button></div>').join('');
-      Q('#yt-grid', root).querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
-        const img = b.previousElementSibling; const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-        c.getContext('2d').drawImage(img, 0, 0);
-        c.toBlob(bl => { if (bl) downloadBlob(bl, 'yt-' + id + '-' + b.dataset.s + '.jpg'); else Util.toast('Gagal mengunduh (CORS gambar). Buka gambar langsung lalu simpan manual.'); }, 'image/jpeg', .92);
-      });
-    };
-  } });
 
 const dlStatus = (cfg) => registerTool({
   id: cfg.id, name: cfg.name, category: 'Downloader', description: cfg.description, keywords: cfg.keywords, icon: cfg.icon, badge: 'BERFUNGSI',
@@ -5013,106 +4959,12 @@ const dlStatus = (cfg) => registerTool({
     };
   }
 });
-dlStatus({ id: 'fb-video-dl', name: 'Facebook Video Downloader', keywords: 'facebook fb video unduh reels', key: 'fbDl', icon: '<path d="M14 9h3l-.5 3H14v9h-3v-9H8V9h3V7.5C11 5 12.5 4 14.5 4H17v3h-2c-1 0-1 .5-1 1.5V9z"/>',
-  description: 'Unduh video Facebook (butuh backend resmi/kewenangan).', note: 'Pelanggaran ketentuan Facebook dan hak cipta dapat terjadi jika mengunduh konten orang lain tanpa izin. Backend harus mematuhi robots/ToS platform.' });
-dlStatus({ id: 'twitter-x-dl', name: 'Twitter / X Downloader', keywords: 'twitter x tweet video image unduh', key: 'twDl', icon: '<path d="M4 4l16 16M20 4L4 20"/><path d="M4 4h4l12 16h-4z"/>',
-  description: 'Unduh media dari postingan X/Twitter (butuh backend).', note: 'Media X dilindungi ketentuan layanan. Gunakan hanya untuk konten milik Anda atau yang diizinkan pemiliknya.' });
-dlStatus({ id: 'audio-downloader', name: 'Audio Downloader (MP3)', keywords: 'mp3 audio musik unduh sound', key: 'audioDl', icon: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
-  description: 'Ambil audio (MP3) dari tautan video, pilih kualitas lalu unduh.', note: 'Gunakan hanya untuk konten milik Anda atau yang diizinkan pemiliknya.' });
-dlStatus({ id: 'universal-url-dl', name: 'Universal URL Downloader', keywords: 'universal link unduh file media proxy cors', key: 'universalDl', icon: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
-  description: 'Unduh berkas dari URL langsung, dengan cadangan proxy bila diblokir CORS.', note: 'Jika server berkas memblokir CORS, unduhan memakai ENDPOINTS.proxy (bila ada) atau dibuka di tab baru.' });
 
 /* ---------- AI Tools (lokal nyata; mode AI siap dikonfigurasi) ---------- */
-registerTool({ id: 'ai-summarizer', name: 'AI Ringkasan Teks', category: 'AI', badge: 'BERFUNGSI', description: 'Ringkas panjang langsung di browser (ekstraktif) + mode AI bila endpoint ada.', keywords: 'ringkas summary rangkum abstrak inti kalimat ai', icon: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>',
-  mount(root) {
-    root.innerHTML = '<label class="text-sm font-semibold block mb-2">Teks panjang</label><textarea id="sm-in" class="field" rows="9" placeholder="Tempel artikel atau catatan panjang di sini…"></textarea><div class="flex flex-wrap items-center gap-3 mt-2"><label class="text-sm font-semibold">Jumlah kalimat <select id="sm-n" class="field" style="width:auto"><option>3</option><option selected>5</option><option>8</option></select></label><button id="sm-go" class="btn btn-primary">Ringkas (Lokal)</button><button id="sm-ai" class="btn" title="Memakai RyntaxAI">Mode AI</button><button id="sm-cp" class="btn">Salin</button></div><div id="sm-out" class="stat mt-3" style="white-space:pre-wrap"></div>';
-    const stop = new Set('yang untuk dengan pada dalam adalah yaitu yaitu bahwa ini itu dari ke atau dan juga saya kamu dia mereka kita pada dengan akan sudah bisa akan tidak ada ini itu atau oleh seperti lebih yaitu yaitu'.split(' '));
-    Q('#sm-go', root).onclick = () => {
-      const text = Q('#sm-in', root).value.trim(); if (!text) return;
-      const sents = text.match(/[^.!?\n]+[.!?]?/g) || []; const freq = {};
-      text.toLowerCase().replace(/[^a-z\s]/g, '').split(/\s+/).forEach(w => { if (w.length > 2 && !stop.has(w)) freq[w] = (freq[w] || 0) + 1; });
-      const scored = sents.map((s, i) => ({ i, s: s.trim(), score: s.toLowerCase().split(/\s+/).reduce((a, w) => a + (freq[w] || 0), 0) / Math.sqrt(s.split(/\s+/).length || 1) }));
-      const top = scored.slice().sort((a, b) => b.score - a.score).slice(0, +Q('#sm-n', root).value).sort((a, b) => a.i - b.i);
-      Q('#sm-out', root).textContent = top.map(t => t.s).join(' ') + '\n\n(' + top.length + ' dari ' + sents.length + ' kalimat, peringkat frekuensi kata lokal.)';
-    };
-    Q('#sm-ai', root).onclick = async () => {
-      const txt = Q('#sm-in', root).value.trim(), out = Q('#sm-out', root); if (!txt) return;
-      out.textContent = 'RyntaxAI sedang meringkas…';
-      try { out.textContent = (await window.RyntaxAI.ask('Ringkas teks ini dalam ' + Q('#sm-n', root).value + ' kalimat padat:\n' + txt.slice(0, 2500))) + (txt.length > 2500 ? '\n\n(Catatan: hanya 2.500 karakter pertama yang diringkas.)' : ''); }
-      catch (e) { out.textContent = 'Gagal menghubungi RyntaxAI: ' + e.message; }
-    };
-    Q('#sm-cp', root).onclick = () => Util.copy(Q('#sm-out', root).textContent);
-  } });
 
-registerTool({ id: 'caption-generator', name: 'Generator Caption', category: 'AI', badge: 'BERFUNGSI', description: 'Caption Instagram, TikTok, dan YouTube Shorts dengan hashtag.', keywords: 'caption instagram tiktok sosial media hashtag konten', icon: '<path d="M21 12a9 9 0 1 1-9-9M21 4l-9 9"/>',
-  mount(root) {
-    root.innerHTML = '<div class="grid sm:grid-cols-3 gap-3"><label class="text-sm font-semibold">Platform<select id="cp-p" class="field mt-1"><option>Instagram</option><option>TikTok</option><option>YouTube Shorts</option></select></label><label class="text-sm font-semibold">Gaya<select id="cp-t" class="field mt-1"><option>Santai</option><option>Lucu</option><option>Inspiratif</option><option>Promosi</option></select></label><label class="text-sm font-semibold">Topik<select id="cp-k" class="field mt-1"><option>Kuliner</option><option>Traveling</option><option>Olahraga</option><option>Produk</option><option>Keseharian</option></select></label></div><label class="text-sm font-semibold block mb-2 mt-3">Detail tambahan (opsional)</label><input id="cp-d" class="field" placeholder="mis. menu baru, lokasi, acara…"><button id="cp-go" class="btn btn-primary mt-3">Buat 3 Caption</button><div id="cp-out" class="grid gap-3 mt-3"></div>';
-    const openers = { Santai: ['Lagi nih yang lagi viral ✨', 'Cerita dikit yuk.', 'Hari ini mood-nya lagi…'], Lucu: ['Jangan ditiru ya, tapi…', 'Drama hari ini versi hemat kuota.', 'Kalau bosan, baca dulu.'], Inspiratif: ['Setiap langkah kecil berarti.', 'Konsisten lebih kuat dari sesekali hebat.', 'Hari baru, peluang baru.'], Promosi: ['Spesial untuk kamu yang sedang cari.', 'Jangan ketinggalan, stok terbatas.', 'Update terbaru sudah menunggu.'] };
-    const tags = { Kuliner: ['#kulineran','#makanan','#foodies','#resep'], Traveling: ['#travel','#jelajah','#liburan','#explore'], Olahraga: ['#sport','#fitness','#gym','#sehat'], Produk: ['#produk','#rekomendasi','#jualan','#promo'], Keseharian: ['#harian','#viral','#fyp','#story'] };
-    Q('#cp-go', root).onclick = () => {
-      const p = Q('#cp-p', root).value, t = Q('#cp-t', root).value, k = Q('#cp-k', root).value, d = Q('#cp-d', root).value.trim();
-      const ops = openers[t], tag = tags[k].join(' ');
-      Q('#cp-out', root).innerHTML = ops.map((o, i) => '<div class="stat"><b class="text-xs">Caption ' + (i + 1) + ' · ' + p + '</b><p style="margin:8px 0;white-space:pre-wrap">' + o + ' ' + k.toLowerCase() + (d ? ' tentang ' + d : '') + ' — yuk cek sekarang! ' + tag + '</p><button class="btn" data-i="' + i + '">Salin</button></div>').join('');
-      Q('#cp-out', root).querySelectorAll('[data-i]').forEach(b => b.onclick = () => Util.copy(b.parentElement.querySelector('p').textContent));
-    };
-  } });
 
-registerTool({ id: 'story-generator', name: 'Generator Cerita Pendek', category: 'AI', badge: 'BERFUNGSI', description: 'Bangun kerangka cerita dari genre, tokoh, dan latar.', keywords: 'cerita fiksi pendek cerita dongeng narrative karangan tokoh', icon: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
-  mount(root) {
-    root.innerHTML = '<div class="grid sm:grid-cols-2 gap-3"><label class="text-sm font-semibold">Genre<select id="st-g" class="field mt-1"><option>Petualangan</option><option>Komedi</option><option>Misteri</option><option>Fiksi Ilmiah</option><option>Fantasi</option></select></label><label class="text-sm font-semibold">Tokoh utama<input id="st-p" class="field mt-1" value="Kumi si kucing oranye"></label><label class="text-sm font-semibold">Latar<input id="st-l" class="field mt-1" value="Kota pelabuhan tua"></label><label class="text-sm font-semibold">Konflik<input id="st-c" class="field mt-1" value="Peta misterius ditemukan di buku bekas"></label></div><button id="st-go" class="btn btn-primary mt-3">Susun Cerita</button><button id="st-cp" class="btn mt-3">Salin</button><div id="st-out" class="stat mt-3" style="white-space:pre-wrap;line-height:1.7"></div>';
-    const beats = {
-      'Petualangan': ['Awal yang tenang', 'Pemicu petualangan', 'Rintangan pertama', 'Puncak kejutan', 'Penutup yang membekas'],
-      'Komedi': ['Situasi konyol awal', 'Salah paham membesar', 'Kelucuan beruntun', 'Kekacauan puncak', 'Penyesalan ringan'],
-      'Misteri': ['Kejadian aneh', 'Petunjuk pertama', 'Sang tersangka keliru', 'Kebenaran terungkap', 'Penutup menyeramkan'],
-      'Fiksi Ilmiah': ['Dunia teknologi', 'Temuan tak terduga', 'Batas etika diuji', 'Krisis sistem', 'Masa depan baru'],
-      'Fantasi': ['Dunia magis', 'Panggilan takdir', 'Ujian makhluk gaib', 'Kekuatan terbangun', 'Damai yang diraih']
-    };
-    Q('#st-go', root).onclick = () => {
-      const g = Q('#st-g', root).value, p = Q('#st-p', root).value, l = Q('#st-l', root).value, c = Q('#st-c', root).value;
-      Q('#st-out', root).textContent = beats[g].map((b, i) => (i + 1) + '. ' + b + ' — ' + (i === 0 ? 'Di ' + l + ', hidup ' + p + ' dengan rutinitas yang terasa biasa saja hingga suatu hari.' : i === 1 ? 'Muncul persoalan: ' + c + '. ' + p + ' memutuskan untuk tidak diam.' : i === 2 ? 'Jalan menuju penyelesaian penuh hambatan: rekan yang sulit diajak, waktu mepet, dan keputusan kecil yang berisiko.' : i === 3 ? 'Saat semua tampak buntu, ' + p + ' menemukan kunci dari detail yang sebelumnya diabaikan.' : 'Pelajaran: keberanian kecil ' + p + ' mengubah cerita ' + l + ' selamanya.') ).join('\n\n');
-    };
-    Q('#st-cp', root).onclick = () => Util.copy(Q('#st-out', root).textContent);
-    Q('#st-go', root).click();
-  } });
 
-registerTool({ id: 'prompt-generator', name: 'Generator Prompt AI', category: 'AI', badge: 'BERFUNGSI', description: 'Susun prompt terstruktur untuk gambar, teks, atau kode.', keywords: 'prompt ai chatgpt gambar midjourney struktur instruksi', icon: '<path d="M12 2l2.4 7.6H22l-6.2 4.5 2.4 7.4-6.2-4.6-6.2 4.6 2.4-7.4L2 9.6h7.6z"/>',
-  mount(root) {
-    root.innerHTML = '<div class="grid sm:grid-cols-3 gap-3"><label class="text-sm font-semibold">Tujuan<select id="pr-goal" class="field mt-1"><option value="image">Gambar / Ilustrasi</option><option value="text">Teks / Artikel</option><option value="code">Kode Program</option><option value="video">Skenario Video</option></select></label><label class="text-sm font-semibold">Topik<input id="pr-topic" class="field mt-1" placeholder="mis. kota futuristik malam hari"></label><label class="text-sm font-semibold">Gaya<select id="pr-style" class="field mt-1"><option>Realistis detail</option><option>Ilustrasi flat</option><option>Fiksi ilmiah</option><option>Humoris ringan</option></select></label></div><label class="text-sm font-semibold block mb-2 mt-3">Kata kunci pendukung (pisahkan koma)</label><input id="pr-words" class="field" placeholder="neon, hujan, kamera 35mm, cinematic"><button id="pr-go" class="btn btn-primary mt-3">Buat Prompt</button><button id="pr-cp" class="btn mt-3">Salin Prompt</button><div id="pr-out" class="stat mt-3" style="white-space:pre-wrap"></div>';
-    Q('#pr-go', root).onclick = () => {
-      const goal = Q('#pr-goal', root).value, topic = Q('#pr-topic', root).value || '[topik Anda]', style = Q('#pr-style', root).value, words = Q('#pr-words', root).value;
-      const map = {
-        image: 'Buatkan gambar tentang "' + topic + '". Gaya visual: ' + style + '. Detail pendukung: ' + (words || 'komposisi seimbang, pencahayaan natural') + '. Resolusi tinggi, tanpa teks berlebih.',
-        text: 'Tuliskan teks bertema "' + topic + '" dengan nada ' + style.toLowerCase() + '. Struktur: pembuka yang menarik, 3–4 paragraf poin utama, dan penutup yang ajakan. Sertakan kata kunci: ' + (words || 'ringkas dan mudah dibaca') + '.',
-        code: 'Buatkan kode untuk kebutuhan "' + topic + '". Gunakan pendekatan praktis, beri komentar singkat, dan jelaskan cara menjalankannya. Gaya kode: ' + style.toLowerCase() + '. Syarat tambahan: ' + (words || 'fungsi murni dan aman') + '.',
-        video: 'Susun skenario video singkat tentang "' + topic + '". Gaya: ' + style.toLowerCase() + '. Tentukan 3 adegan, durasi masing-masing, dan narasi singkat. Elemen visual: ' + (words || 'transisi halus dan teks pendek') + '.'
-      };
-      Q('#pr-out', root).textContent = map[goal];
-    };
-    Q('#pr-cp', root).onclick = () => Util.copy(Q('#pr-out', root).textContent);
-    Q('#pr-go', root).click();
-  } });
 
-registerTool({ id: 'grammar-checker-id', name: 'Pemeriksa Tata Bahasa', category: 'AI', badge: 'BERFUNGSI', description: 'Cek spasi ganda, pengulangan kata, dan kapitalisasi dasar (Bahasa Indonesia).', keywords: 'grammar tata bahasa eyd typo perbaiki kalimat baku typo', icon: '<path d="M4 20L10 6l6 14M6.5 15h7"/>',
-  mount(root) {
-    root.innerHTML = '<label class="text-sm font-semibold block mb-2">Teks</label><textarea id="gm-in" class="field" rows="8" placeholder="Masukkan kalimat yang ingin dicek…"></textarea><div class="flex flex-wrap gap-2 mt-3"><button id="gm-go" class="btn btn-primary">Periksa</button><button id="gm-fix" class="btn">Perbaiki Otomatis</button><button id="gm-cp" class="btn">Salin Hasil</button></div><div id="gm-out" class="mt-3"></div>';
-    const check = text => {
-      const issues = [];
-      text.split('\n').forEach((line, li) => {
-        if (/ {2,}/.test(line)) issues.push({ li, type: 'Spasi ganda', msg: 'Baris ' + (li + 1) + ': ada spasi berulang.' });
-        const words = line.split(/\s+/);
-        words.forEach((w, i) => { if (i && w.toLowerCase() === words[i - 1].toLowerCase() && w.length > 2) issues.push({ li, type: 'Pengulangan', msg: 'Kata “' + w + '” berulang di baris ' + (li + 1) + '.' }); });
-        if (/[a-z]\s+[.!?]/.test(line)) issues.push({ li, type: 'Tanda baca', msg: 'Baris ' + (li + 1) + ': ada spasi sebelum tanda baca.' });
-      });
-      return issues;
-    };
-    const fix = text => text.replace(/ {2,}/g, ' ').replace(/\s+([.,!?])/g, '$1').replace(/\b(\w+)( \1\b)/gi, '$1');
-    Q('#gm-go', root).onclick = () => {
-      const issues = check(Q('#gm-in', root).value);
-      Q('#gm-out', root).innerHTML = issues.length ? issues.map(i => '<div class="stat" style="margin-bottom:8px"><b class="text-xs" style="color:#b45309">' + i.type + '</b><p style="font-size:.84rem;margin-top:4px">' + i.msg + '</p></div>').join('') : '<div class="stat" style="color:#15803d">Tidak ditemukan pola masalah dasar. Catatan: ini pemeriksaan heuristik ringan, bukan pengganti editor profesional.</div>';
-    };
-    Q('#gm-fix', root).onclick = () => { Q('#gm-in', root).value = fix(Q('#gm-in', root).value); Q('#gm-go', root).click(); };
-    Q('#gm-cp', root).onclick = () => Util.copy(Q('#gm-in', root).value);
-  } });
 
 })();
 } catch (e) { console.error('[fitur blok 5]', e); }
@@ -7023,7 +6875,7 @@ RT.page_admin = function (sec) {
     kreatif: 'brat-generator brat-anime iphone-quotly fake-story fake-lobby-ff fake-lobby-ml sertifikat-tolol komik-generator majalah-cover tts-customizer',
     dokumen: 'image-to-pdf pdf-merge pdf-split pdf-rotate pdf-to-image docx-to-pdf text-to-pdf template-makalah cv-generator',
     teks: 'word-counter case-converter text-reverser text-cleaner dedupe-lines text-diff penerjemah-sederhana lorem-ipsum grammar-checker-id email-generator thesis-topic research-question',
-    developer: 'json-formatter html-formatter css-formatter js-formatter url-codec uuid-gen hash-gen markdown-editor base64-codec get-html ryntax-deploy',
+    developer: 'json-formatter url-codec uuid-gen hash-gen markdown-editor base64-codec',
     kalkulator: 'percentage-calculator calculator-pro scientific-calc unit-converter date-calc timezone-converter random-number fisika-akselerasi',
     keuangan: 'currency-converter catatan-keuangan catatan-hutang qris-generator',
     kesehatan: 'bmi-calculator bmr-tdee jarak-lari jadwal-kontrol turun-berat pengingat-tidur catat-haid asupan-hamil makanan-sehat senam-kebugaran penyakit-manusia',

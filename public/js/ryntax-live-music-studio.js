@@ -1144,14 +1144,4 @@
     window.RXLStudio = { get state() { return S; }, useTrack, root };
   }
 
-  registerTool({
-    id: 'ryntax-live-music-studio',
-    name: 'Foto Live Music',
-    category: 'Media',
-    badge: 'NEW',
-    description: 'Buat poster foto live: kartu musik kaca 3D melayang dengan kilau bintang di atas foto Anda, lalu simpan sebagai video, Motion Photo, atau PNG.',
-    keywords: 'foto live music ryntax kartu musik kaca glassmorphism cari lagu poster musik video motion photo wallpaper kilau editor foto',
-    icon: ICON.music,
-    mount
-  });
 })();
