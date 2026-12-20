@@ -4942,13 +4942,61 @@ const RM = (() => {
   const CATN = (window.RxCat && window.RxCat.CAT_NAMES) || { id: 'Indonesia', en: 'Inggris', phonk: 'Phonk' };
   const catOf = t => { try { return (t && t.cat) || (window.RxCat ? window.RxCat.catOf(t) : ''); } catch (e) { return ''; } };
   const catOn = () => PF.cat !== false;
-  function lockCat() { if (!catOn()) return ''; const c = cur(); if (!c) return ''; return (c.fb && c.lock) ? c.lock : catOf(c); }
+  /* ---- Preferensi awal (kategori/bahasa + suasana) ----
+     Diambil saat pengguna memilih lagu sendiri (hasil pencarian, beranda, daftar) dan dipakai SELAMA rantai lagu berikutnya,
+     jadi lagu santai Indonesia -> seluruh lagu berikutnya tetap santai Indonesia (judul acak, tidak mengulang).
+     Suasana: calm (santai/lofi/akustik), sad (galau/mellow), up (semangat/dance/rock). '' = tidak diketahui. */
+  const MR_SAD = /\b(sedih|galau|patah|air ?mata|tangis|menangis|kehilangan|perih|luka|sepi|kesepian|lara|duka|mantan|putus|kecewa|sad|cry|crying|tears|broken|heartbreak|lonely|melancholy|sorrow|grief|mellow|nangis)\b/;
+  const MR_CALM = /\b(santai|chill|lofi|lo-fi|relax|relaxing|tenang|damai|senja|kopi|coffee|hujan|rain|sleep|tidur|calm|soft|lembut|piano|acoustic|akustik|ambient|bossa|sunset|study|slow|pelan|serenade|instrumental)\b/;
+  const MR_UP = /\b(semangat|bangkit|party|pesta|dance|goyang|joget|edm|rock|metal|hype|energy|power|workout|gym|remix|trap|bass|drop|club|jump|rave|festival|dj|upbeat|dangdut|koplo|energik)\b/;
+  const MG_CALM = /(lo-?fi|ambient|acoustic|akustik|jazz|classical|klasik|folk|soundtrack|bossa)/, MG_UP = /(electro|edm|house|techno|rock|metal|punk|hip|rap|trap|dubstep|dance|latin|dangdut|koplo|phonk)/;
+  const moodOfText = x => { x = String(x || '').toLowerCase(); return MR_SAD.test(x) ? 'sad' : MR_CALM.test(x) ? 'calm' : MR_UP.test(x) ? 'up' : ''; };
+  function moodOf(t) {
+    if (!t) return '';
+    const m = moodOfText((t.title || '') + ' ' + (t.mood || '') + ' ' + (t.genre || '') + ' ' + (t.album || ''));
+    if (m) return m; const g = String(t.genre || '').toLowerCase();
+    return MG_CALM.test(g) ? 'calm' : MG_UP.test(g) ? 'up' : '';
+  }
+  let PREF = { cat: '', mood: '', q: '', artist: '', artistName: '' };
+  const major = (arr, f) => { const m = {}; let best = '', bn = 0; arr.forEach(x => { const v = f(x); if (!v) return; m[v] = (m[v] || 0) + 1; if (m[v] > bn) { bn = m[v]; best = v; } }); return best; };
+  /* col = true bila lagu diputar dari halaman Album/Artis/Radio: putar terus lagu artis itu sampai habis, baru pindah ke lagu serupa */
+  function prefFrom(t, q, list, col) {
+    const qq = String(q || '').toLowerCase(); let cat = catOf(t) || '', mood = moodOf(t), artist = '', artistName = '';
+    if (col && list && list.length) { cat = major(list, catOf) || cat; mood = major(list, moodOf) || mood; const a0 = artistParts(t.artist)[0] || ''; artist = akey(a0); artistName = a0; }
+    if (/\b(phonk)\b/.test(qq)) cat = 'phonk'; else if (/\b(inggris|english|barat|western)\b/.test(qq)) cat = 'en'; else if (/\b(indonesia|indo|lokal)\b/.test(qq)) cat = 'id';
+    PREF = { cat, mood: moodOfText(qq) || mood, q: qq, artist, artistName };
+  }
+  /* Selera pengguna dari riwayat putar & lagu disukai: dipakai sebagai bobot pemilihan acak (sering diputar = lebih besar peluangnya, tapi tetap acak) */
+  function taste() {
+    const pl = L.plays || {}, A = {}, G = {}; let mA = 0, mG = 0;
+    const add = (t, n) => { if (!t) return; const a = akey(artistParts(t.artist)[0]), g = gkey(t.genre); if (a) mA = Math.max(mA, A[a] = (A[a] || 0) + n); if (g) mG = Math.max(mG, G[g] = (G[g] || 0) + n); };
+    Object.keys(pl).forEach(k => { const x = pl[k]; if (x && x.t) add(x.t, x.n || 1); });
+    L.likes.forEach(t => add(t, 2));
+    return { A, G, mA, mG, pl };
+  }
+  function tasteW(t, T) {
+    const a = T.mA ? (T.A[akey(artistParts(t.artist)[0])] || 0) / T.mA : 0, g = T.mG ? (T.G[gkey(t.genre)] || 0) / T.mG : 0, n = T.pl[t.id] ? Math.min(1, (T.pl[t.id].n || 1) / 5) : 0;
+    return 1 + 4 * a + 1.5 * g + (L.liked(t.id) ? 1.5 : 0) + n;
+  }
+  const wShuf = (arr, wf) => arr.map(t => ({ t, k: Math.pow(Math.random(), 1 / Math.max(.05, wf(t))) })).sort((x, y) => y.k - x.k).map(x => x.t); /* acak berbobot */
+  /* Sisa lagu artis yang sedang diputar dari Album/Artis/Radio (belum diputar, belum ada di antrean berikutnya) */
+  async function artistPool(c, off) {
+    if (!(catOn() && PREF.artist)) return [];
+    const key = PREF.artist, has = new Set(S.queue.slice(S.idx).map(t => t.id)), isA = t => artistParts(t.artist).some(a => akey(a) === key);
+    let all = (HM.all || []).filter(isA);
+    if (!all.length && !off) { try { const d = await api({ q: PREF.artistName, type: 'artist' }); all = (d.results || []).filter(t => valid(t) && isA(t)); } catch (e) { all = []; } }
+    return all.filter(t => valid(t) && t.src !== 'itunes' && t.id !== c.id && !has.has(t.id) && !catPlayed.includes(t.id) && (!off || OFF.has(t.id)));
+  }
+  const prefOn = () => catOn() && !!PREF.cat;
+  /* tier 0 = suasana sama, 1 = suasana belum diketahui (boleh bila tier 0 habis), -1 = suasana berlawanan (tidak pernah boleh) */
+  function moodTier(t) { if (!prefOn() || !PREF.mood) return 0; const m = moodOf(t); return !m ? 1 : (m === PREF.mood ? 0 : -1); }
+  function lockCat() { if (!catOn()) return ''; const c = cur(); if (!c) return ''; if (!PREF.cat && c && !c.man) prefFrom(c, ''); if (PREF.cat) return PREF.cat; return (c.fb && c.lock) ? c.lock : catOf(c); }
   /* Phonk hanya boleh diputar bila kunci = Phonk (atau lagu antrean manual). Lagu yang kategorinya belum dikenal tidak boleh membawa pemutar ke Phonk. */
   const phonkNo = (t, lock) => catOn() && lock !== 'phonk' && catOf(t) === 'phonk';
-  const accept = (t, lock) => !t || !!t.man || (!phonkNo(t, lock) && (!lock || (!!t.fb && t.lock === lock) || catOf(t) === lock));
+  const accept = (t, lock) => !t || !!t.man || !!t.col || (!phonkNo(t, lock) && moodTier(t) >= 0 && (!lock || (!!t.fb && t.lock === lock) || catOf(t) === lock));
   let catPlayed = []; /* id lagu yang sudah diputar sejak pilihan manual terakhir: dasar penentu "kategori habis" */
   function catMark(t) { if (!t) return; const i = catPlayed.indexOf(t.id); if (i >= 0) catPlayed.splice(i, 1); catPlayed.push(t.id); if (catPlayed.length > 400) catPlayed.splice(0, catPlayed.length - 400); }
-  const catReset = () => { catPlayed = []; };
+  const catReset = () => { catPlayed = []; PREF = { cat: '', mood: '', q: '', artist: '', artistName: '' }; };
   function nextIdx(offOk) { const lock = lockCat(), off = !!offOk && navigator.onLine === false; for (let i = S.idx + 1; i < S.queue.length; i++) { const q = S.queue[i]; if (off && !OFF.has(q.id)) continue; if (accept(q, lock)) return i; } return -1; }
   /* Lagu beda kategori yang ada di depan dipindah ke belakang antrean: "berikutnya" selalu satu kategori, preload & daftar antrean ikut benar, tombol sebelumnya tidak masuk ke lagu kategori lain. */
   function settleNext() {
@@ -5209,13 +5257,13 @@ const RM = (() => {
      bukan dari hasil pencarian. Backend: /api/ryntax-music?random=1 (server/lib/music-store.mjs -> storeRandom). */
   let fillTok = 0;
   const WIDE = key => key === 'res' || key === 'recent' || key === 'prof-last' || /^rec-/.test(key || '');
-  function driveEx(cat) {
-    if (cat) { const ids = []; S.queue.slice(S.idx).concat(catPlayed.slice().reverse().map(id => ({ id }))).forEach(t => { if (t && /^s3:/.test(t.id) && !ids.includes(t.id)) ids.push(t.id); }); return ids.slice(0, 150); }
+  function driveEx(cat, extra) {
+    if (cat) { const ids = []; (extra || []).concat(S.queue.slice(S.idx).map(t => t.id), catPlayed.slice().reverse()).forEach(id => { if (id && /^s3:/.test(id) && !ids.includes(id)) ids.push(id); }); return ids.slice(0, 220); }
     const s = new Set(); S.queue.slice(-40).concat(L.recent.slice(0, 40)).forEach(t => { if (t && /^s3:/.test(t.id)) s.add(t.id); }); return Array.from(s).slice(0, 80); }
-  async function driveRand(n, cat) {
+  async function driveRand(n, cat, extra) {
     if (!fnOn() || navigator.onLine === false) return [];
     try {
-      const ex = driveEx(cat), r = await fetch(API + '?random=1&limit=' + (n || 40) + (cat ? '&cat=' + encodeURIComponent(cat) : '') + (ex.length ? '&exclude=' + encodeURIComponent(ex.join(',')) : ''), { signal: tmo(15000), cache: 'no-store' });
+      const ex = driveEx(cat, extra), r = await fetch(API + '?random=1&limit=' + (n || 40) + (cat ? '&cat=' + encodeURIComponent(cat) : '') + (ex.length ? '&exclude=' + encodeURIComponent(ex.join(',')) : ''), { signal: tmo(15000), cache: 'no-store' });
       if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return [];
       const d = await r.json(); return (Array.isArray(d.results) ? d.results : []).filter(valid);
     } catch (e) { return []; }
@@ -5235,8 +5283,20 @@ const RM = (() => {
   async function autoFill() {
     const tok = ++fillTok, lock = lockCat();
     /* 1) Utama: acak dari SELURUH lagu di S3 (Koleksi Ryntax), bukan dari hasil pencarian/beranda. Kunci kategori aktif: hanya kategori yang sama; bila habis, boleh kategori lain (lagu serupa). */
-    let dr = (await driveRand(40, lock)).filter(t => !(cur() && cur().id === t.id) && accept(t, lock) && !(lock && catPlayed.includes(t.id))), fb = false;
-    if (!dr.length && lock) { fb = true; dr = (await driveRand(40)).filter(t => !(cur() && cur().id === t.id) && !phonkNo(t, lock)); }
+    if (catOn() && PREF.artist && cur()) {
+      const ac = await artistPool(cur(), navigator.onLine === false); if (tok !== fillTok) return true;
+      if (ac.length) {
+        const add = shuf(ac.slice()).map(x => Object.assign(clean(x), { qid: qid(), col: 1 })), first = S.queue.length;
+        S.queue = S.queue.concat(add); if (S.order) S.order = S.order.concat(add.map(t => t.qid));
+        emit('queue'); load(first); Util.toast('Autoplay: lagu ' + PREF.artistName + ' berikutnya'); return true;
+      }
+    }
+    const okT = t => !(cur() && cur().id === t.id) && accept(t, lock) && !(lock && catPlayed.includes(t.id));
+    const byMood = a => { const x = a.filter(t => moodTier(t) === 0); return x.length ? x : a; };
+    let dr = byMood((await driveRand(60, lock)).filter(okT)), fb = false;
+    if (!dr.length && prefOn()) { const c0 = cur(); catPlayed = c0 ? [c0.id] : []; dr = byMood((await driveRand(60, lock)).filter(okT)); } /* semua lagu kategori ini sudah diputar: ulang acak, tetap satu kategori */
+    if (!dr.length && lock && !prefOn()) { fb = true; dr = (await driveRand(40)).filter(t => !(cur() && cur().id === t.id) && !phonkNo(t, lock)); }
+    { const T = taste(); dr = wShuf(dr.slice(), t => tasteW(t, T)); }
     if (tok !== fillTok) return true; /* pengguna sudah memilih lagu lain saat menunggu */
     if (dr.length) {
       const add = dr.map(x => Object.assign(clean(x), { qid: qid() }, fb ? { fb: 1, lock } : {})), first = S.queue.length;
@@ -5389,10 +5449,11 @@ const RM = (() => {
     }
     const tmo2 = (pr, ms) => Promise.race([Promise.resolve(pr).catch(() => []), new Promise(ok => setTimeout(() => ok([]), ms))]);
     /* lock + strict = hanya kategori itu (lagu yang belum diputar). lock tanpa strict = kategori habis: semua kategori boleh, tapi lagu yang baru diputar tetap tidak diulang. */
-    async function pool(c, p, off, lock, strict) {
+    async function pool(c, p, off, lock, strict, loop) {
       const jobs = [], cq = strict ? { cat: lock } : {};
       if (!off) {
         jobs.push(tmo2(driveRand(60, strict ? lock : ''), 8000));
+        if (strict && prefOn()) jobs.push(tmo2(driveRand(60, lock), 8000)); /* satu putaran acak tambahan: lebih banyak variasi judul */
         if (!strict) {
           const gs = []; if (p.fam && AU_GEN[p.fam]) gs.push(p.fam);
           nearGenres(p).forEach(g => { if (!gs.includes(g)) gs.push(g); });
@@ -5401,12 +5462,19 @@ const RM = (() => {
         if (c.artist && !/^koleksi ryntax$/i.test(c.artist)) jobs.push(tmo2(api(Object.assign({ q: c.artist, type: 'artist' }, cq)).then(d => d.results || []), 8000));
         const q = moodQ(p); if (q) jobs.push(tmo2(api(Object.assign({ q, type: 'all' }, cq)).then(d => d.results || []), 8000));
       }
-      const loc = L.likes.concat(L.recent, L.pls.reduce((a, x) => a.concat(x.tracks.slice(0, 30)), []));
-      const all = [].concat(...(await Promise.all(jobs)), shuf(loc.slice()).slice(0, 40));
-      const have = new Set(S.queue.map(t => t.id)), seen = new Set(), seenT = new Set([norm(c.title) + '|' + norm(c.artist)]);
+      const topPlayed = Object.keys(L.plays || {}).map(k => L.plays[k]).filter(x => x && x.t).sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, 40).map(x => x.t);
+      const loc = L.likes.concat(L.recent, topPlayed, L.pls.reduce((a, x) => a.concat(x.tracks.slice(0, 30)), []));
+      let all = [].concat(...(await Promise.all(jobs)), shuf(loc.slice()).slice(0, 40));
+      const have = new Set((loop ? S.queue.slice(S.idx) : S.queue).map(t => t.id)), seen = new Set(), seenT = new Set([norm(c.title) + '|' + norm(c.artist)]);
+      const good = t => valid(t) && t.src !== 'itunes' && t.id !== c.id && !have.has(t.id) && (!lock || !catPlayed.includes(t.id)) && catOf(t) === lock && moodTier(t) === 0;
+      if (strict && prefOn() && PREF.mood && !off) { /* belum cukup lagu dengan suasana sama: cari lagi (acak) beberapa putaran */
+        let seenIds = all.map(t => t.id);
+        for (let k = 0; k < 3 && all.filter(good).length < 8; k++) { const more = await tmo2(driveRand(80, lock, seenIds), 8000); if (!more.length) break; seenIds = seenIds.concat(more.map(t => t.id)); all = all.concat(more); }
+      }
       return all.filter(t => {
         if (!valid(t) || t.src === 'itunes' || t.id === c.id || have.has(t.id) || seen.has(t.id) || (off && !OFF.has(t.id))) return false;
         if (phonkNo(t, lock) || (lock && (catPlayed.includes(t.id) || (strict && catOf(t) !== lock)))) return false;
+        if (strict && prefOn() && moodTier(t) < 0) return false;
         const k = norm(t.title) + '|' + norm(t.artist); if (seenT.has(k)) return false;
         seen.add(t.id); seenT.add(k); return true;
       });
@@ -5415,7 +5483,21 @@ const RM = (() => {
       const off = navigator.onLine === false, net = canAn();
       const p0 = prof(c);
       const pA = net && !F[c.id] ? analyze(c, fast ? 6000 : 9000) : Promise.resolve(null);
+      if (catOn() && PREF.artist) { /* diputar dari Album/Artis: habiskan dulu lagu artis yang sama (acak) */
+        const ac = await artistPool(c, off); await pA; if (my !== seq) return null;
+        if (ac.length) { const T = taste(); return { t: wShuf(ac.slice(), t => tasteW(t, T))[0], why: PREF.artistName + ' · lagu artis yang sama · acak', cur: '', fb: false, lock: lockCat(), col: true }; }
+      }
       const lock = lockCat(); let cand = await pool(c, p0, off, lock, true), fb = false;
+      if (prefOn()) {
+        /* Mode preferensi: pilih ACAK dalam kategori + suasana yang sama; tidak pernah mencampur kategori lain */
+        if (!cand.length && my === seq) { catPlayed = [c.id]; cand = await pool(c, p0, off, lock, true, true); } /* semua sudah diputar: ulang acak dalam kategori yang sama */
+        await pA; if (my !== seq) return null;
+        if (!cand.length) return null;
+        const exact = cand.filter(t => moodTier(t) === 0), rest = exact.length ? exact : cand;
+        const la = lastArtists(), varied = rest.filter(t => !la.includes(norm(t.artist))), T = taste(), chosen = wShuf((varied.length ? varied : rest).slice(), t => tasteW(t, T))[0];
+        const mn = { calm: 'Santai', sad: 'Mellow', up: 'Semangat' }[PREF.mood] || '';
+        return { t: chosen, why: CATN[lock] + ' · ' + (mn ? mn + ' · ' : '') + 'acak sesuai seleramu', cur: mn, fb: false, lock };
+      }
       if (lock && !cand.length && my === seq) { fb = true; cand = await pool(c, p0, off, lock, false); } /* kategori habis -> lagu serupa dari kategori lain */
       await pA; if (my !== seq) return null;
       if (!cand.length) return null;
@@ -5460,7 +5542,7 @@ const RM = (() => {
           const r = await pick(c, my, fast);
           if (!r || my !== seq) return false;
           if (settleNext() >= 0) return true;
-          put(r.t, r.why, c.id, r.fb ? { fb: 1, lock: r.lock } : null); return true;
+          put(r.t, r.why, c.id, r.fb ? { fb: 1, lock: r.lock } : r.col ? { col: 1 } : null); return true;
         } catch (e) { console.warn('[Ryntax Smart Autoplay]', e); return false; } finally { j.done = true; }
       })();
       job = j; return j.p;
@@ -5530,6 +5612,8 @@ const RM = (() => {
     const t = list[i];
     if (cur() && cur().id === t.id && audio.getAttribute('src') && !S.err) { if (audio.paused) toggle(); return; }
     fillTok++; catReset();
+    const fromCol = !!(ctx && /^Memainkan dari (Album|Artis|Radio)$/.test(ctx[0] || ctx.ctx || ''));
+    prefFrom(t, ctx && ctx[0] === 'Memainkan dari Pencarian' ? V.q : '', list, fromCol);
     if (wide && PF.rand) {
       /* Satu lagu dipilih dari Pencarian/Beranda: putar lagu itu saja, lalu lanjut ke lagu ACAK dari seluruh koleksi S3 (bukan sisa hasil pencarian) */
       const keep = S.queue.slice(S.idx + 1).filter(q => q.man && q.id !== t.id);
@@ -5537,7 +5621,7 @@ const RM = (() => {
       emit('queue'); load(0); if (!smOn()) extendFromDrive(list.filter(x => x.id !== t.id)); return;
     }
     const keep = (rand && PF.rand && !S.shuffle) ? S.queue.slice(S.idx + 1).filter(q => q.man && q.id !== t.id) : [];
-    S.queue = list.map(x => Object.assign(clean(x), { qid: qid() })); S.order = null; S.idx = i; if (ctx) S.ctx = ctx;
+    S.queue = list.map(x => Object.assign(clean(x), { qid: qid() }, fromCol ? { col: 1 } : {})); S.order = null; S.idx = i; if (ctx) S.ctx = ctx;
     if (rand && PF.rand && !S.shuffle) {
       /* lagu berikutnya diacak (tidak berurutan); lagu yang ditambahkan ke antrean tetap diputar lebih dulu sesuai urutannya */
       const ids = new Set(keep.map(q => q.id)), c = S.queue[i];
