@@ -105,7 +105,7 @@
         const iconOf = t => t.svg ? t.svg : `<i class="${t.icon}"></i>`;
         const shortName = t => t.name.replace(/\s*\(.*?\)\s*/g, ' ').trim();
 
-        /* Daftar kartu: tumpukan (stack) + tool tunggal. Diisi oleh buildStacks() di bagian akhir file. */
+        /* Daftar kartu: satu kartu per tool. Diisi oleh buildCards() di fitur.js. */
         let CARDS = [];
 
         /* Render Tools */
@@ -117,14 +117,7 @@
             let total = 0;
 
             source.forEach(c => {
-                if (c.stack) {
-                    const inCat = c.stack.members.filter(t => activeCategory === 'semua' || t.category === activeCategory);
-                    let ms = inCat.filter(t => toolMatches(t, q));
-                    if (q && !ms.length && c.stack.name.toLowerCase().includes(q.toLowerCase())) ms = inCat;
-                    if (!ms.length) return;
-                    total += ms.length;
-                    cards.push(ms.length === 1 ? { tool: ms[0] } : { stack: c.stack, members: ms });
-                } else if ((activeCategory === 'semua' || c.tool.category === activeCategory) && toolMatches(c.tool, q)) {
+                if ((activeCategory === 'semua' || c.tool.category === activeCategory) && toolMatches(c.tool, q)) {
                     total++;
                     cards.push({ tool: c.tool });
                 }
@@ -143,43 +136,27 @@
             const frag = document.createDocumentFragment();
             cards.forEach((c, i) => {
                 const card = document.createElement('div');
-                card.className = 'tool-card-wrapper' + (c.stack ? ' is-stack' : '') + (animate ? '' : ' no-anim');
+                card.className = 'tool-card-wrapper' + (animate ? '' : ' no-anim');
                 card.style.setProperty('--i', Math.min(i, 12));
                 card.onclick = () => openCard(c);
 
-                if (c.stack) {
-                    const s = c.stack, n = c.members.length;
-                    const names = c.members.slice(0, 3).map(shortName).join(' • ') + (n > 3 ? ' • +' + (n - 3) : '');
-                    card.innerHTML = `
-                        <div class="tool-card">
-                            <div class="tool-icon"><i class="${s.icon}"></i></div>
-                            <div class="tool-info">
-                                <div class="tool-title">${s.name} <span class="stack-count"><i class="fas fa-layer-group"></i> ${n} TOOLS</span></div>
-                                <div class="tool-desc">${s.desc}</div>
-                                <div class="stack-names">${names}</div>
-                            </div>
-                            <div class="tool-decor"><i class="fas fa-angles-right"></i></div>
+                const tool = c.tool;
+                const hotBadge = (tool.hot ? `<span class="hot-badge">HOT</span>` : '') +
+                    (tool.badges || []).map(b => `<span class="hot-badge" style="margin-left:4px">${b}</span>`).join('');
+                card.innerHTML = `
+                    <div class="tool-card">
+                        <div class="tool-icon">
+                            ${iconOf(tool)}
                         </div>
-                    `;
-                } else {
-                    const tool = c.tool;
-                    const hotBadge = (tool.hot ? `<span class="hot-badge">HOT</span>` : '') +
-                        (tool.badges || []).map(b => `<span class="hot-badge" style="margin-left:4px">${b}</span>`).join('');
-                    card.innerHTML = `
-                        <div class="tool-card">
-                            <div class="tool-icon">
-                                ${iconOf(tool)}
-                            </div>
-                            <div class="tool-info">
-                                <div class="tool-title">${tool.name} ${hotBadge}</div>
-                                <div class="tool-desc">${tool.desc}</div>
-                            </div>
-                            <div class="tool-decor">
-                                <i class="fas fa-angles-right"></i>
-                            </div>
+                        <div class="tool-info">
+                            <div class="tool-title">${tool.name} ${hotBadge}</div>
+                            <div class="tool-desc">${tool.desc}</div>
                         </div>
-                    `;
-                }
+                        <div class="tool-decor">
+                            <i class="fas fa-angles-right"></i>
+                        </div>
+                    </div>
+                `;
                 frag.appendChild(card);
             });
             container.appendChild(frag);
@@ -199,7 +176,7 @@
         }
 
         /* =========================================
-           DETAIL TOOL, TUMPUKAN, DAN ANIMASI PERGANTIAN
+           DETAIL TOOL DAN ANIMASI PERGANTIAN
            ========================================= */
         const SKELETON_HTML = (window.RxSkel ? RxSkel.html('detail') : '<div class="fx-skel rich" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>');
         /* Skeleton daftar tool: dipakai saat pertama dibuka & saat pindah kategori */
@@ -213,8 +190,7 @@
         let mountToken = 0; // membatalkan proses mount yang tertunda saat pengguna berpindah
 
         function openCard(c) {
-            if (c.stack) Stack.open(c.stack, c.members, searchQuery.trim());
-            else openToolDetail(c.tool);
+            openToolDetail(c.tool);
         }
 
         /* Isi konten tool placeholder lama (markup lama dipertahankan) */
@@ -299,117 +275,10 @@
 
         /* Buka detail untuk satu tool (tunggal) */
         function openToolDetail(tool) {
-            Stack.leave();
             document.getElementById('detail-title').innerText = tool.name;
-            document.getElementById('detail-desc').innerText = tool.desc;
             swapMount(tool, 1, true);
             showPage('tool-detail');
         }
-
-        /* Tumpukan: satu kartu berisi banyak tool sejenis */
-        const Stack = {
-            cur: null, list: [], active: null, q: '',
-            el(id) { return document.getElementById(id); },
-
-            open(stack, members, query) {
-                this.cur = stack; this.list = members.slice(); this.q = query || ''; this.active = null;
-                this.el('detail-title').innerText = stack.name;
-                this.el('detail-desc').innerText = stack.desc;
-                this.el('stack-nav').hidden = false;
-                this.el('stack-q').value = this.q;
-                this.buildStrip();
-                if (this.list.length <= 5 && !this.q) this.select(this.list[0], 1, true);
-                else this.showGrid();
-                showPage('tool-detail');
-            },
-
-            buildStrip() {
-                const strip = this.el('stack-strip'), big = this.list.length > 5;
-                strip.innerHTML =
-                    (big ? `<button type="button" class="grp-chip" data-all="1"><i class="fas fa-border-all"></i><span>Semua</span><b>${this.list.length}</b></button>` : '') +
-                    this.list.map(t => `<button type="button" class="grp-chip" data-id="${t.id}">${iconOf(t)}<span>${shortName(t)}</span></button>`).join('');
-                strip.querySelectorAll('.grp-chip').forEach(b => {
-                    b.onclick = () => {
-                        if (b.dataset.all) { this.showGrid(); return; }
-                        const t = this.list.find(x => x.id === b.dataset.id);
-                        if (t && t !== this.active) this.select(t);
-                    };
-                });
-            },
-
-            updateStrip() {
-                const strip = this.el('stack-strip');
-                let activeChip = null;
-                strip.querySelectorAll('.grp-chip').forEach(b => {
-                    const on = this.active ? b.dataset.id === this.active.id : !!b.dataset.all;
-                    b.classList.toggle('active', on);
-                    if (on) activeChip = b;
-                });
-                if (activeChip) strip.scrollTo({ left: activeChip.offsetLeft - (strip.clientWidth - activeChip.offsetWidth) / 2, behavior: 'smooth' });
-            },
-
-            crumb(text) {
-                const c = this.el('detail-crumb');
-                c.hidden = false;
-                c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
-                c.innerHTML = '<i class="fas fa-layer-group"></i> ' + text;
-            },
-
-            showGrid() {
-                mountToken++; // batalkan mount yang masih tertunda
-                const holder = this.el('tool-dynamic-content');
-                holder.removeAttribute('data-real'); holder.innerHTML = '';
-                holder.classList.remove('swap-out', 'swap-in');
-                document.body.classList.remove('ft-wide');
-                if (window.speechSynthesis) speechSynthesis.cancel();
-                this.active = null;
-                this.el('detail-title').innerText = this.cur.name;
-                this.el('detail-desc').innerText = this.cur.desc;
-                this.crumb(this.list.length + ' tools dalam tumpukan');
-                this.el('stack-search').hidden = false;
-                this.el('stack-strip').hidden = true;
-                this.el('stack-grid').hidden = false;
-                document.querySelector('#tool-detail-page .tool-panel').hidden = true;
-                this.renderGrid();
-            },
-
-            renderGrid() {
-                const grid = this.el('stack-grid'), q = this.q.trim();
-                const items = this.list.filter(t => toolMatches(t, q));
-                grid.innerHTML = items.length
-                    ? items.map((t, i) => `<button type="button" class="grp-card" style="--i:${Math.min(i, 14)}" data-id="${t.id}"><div class="gi">${iconOf(t)}</div><div class="gn">${t.name}</div><div class="gd">${t.desc}</div></button>`).join('')
-                    : '<div class="stack-empty">Tidak ada tool yang cocok di tumpukan ini.</div>';
-                grid.querySelectorAll('.grp-card').forEach(b => {
-                    b.onclick = () => this.select(this.list.find(t => t.id === b.dataset.id), 1, true);
-                });
-            },
-
-            filter(v) { this.q = v; if (!this.el('stack-grid').hidden) this.renderGrid(); },
-
-            select(tool, dir, first) {
-                if (!tool) return;
-                const idx = this.list.indexOf(tool), prev = this.active ? this.list.indexOf(this.active) : -1;
-                this.active = tool;
-                this.el('detail-title').innerText = tool.name;
-                this.el('detail-desc').innerText = tool.desc;
-                this.crumb(this.cur.name);
-                this.el('stack-search').hidden = true;
-                this.el('stack-strip').hidden = false;
-                this.el('stack-grid').hidden = true;
-                document.querySelector('#tool-detail-page .tool-panel').hidden = false;
-                this.updateStrip();
-                swapMount(tool, dir || (idx >= prev ? 1 : -1), !!first || prev === -1);
-            },
-
-            leave() {
-                this.cur = null; this.active = null; this.list = [];
-                this.el('stack-nav').hidden = true;
-                this.el('stack-grid').hidden = true;
-                this.el('detail-crumb').hidden = true;
-                const panel = document.querySelector('#tool-detail-page .tool-panel');
-                if (panel) panel.hidden = false;
-            }
-        };
 
         /* =========================================
            WAKTU, BATERAI, & IP API LOKAL

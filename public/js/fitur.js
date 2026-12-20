@@ -91,8 +91,11 @@ function mountRealTool(tool, holder) {
   const page = document.getElementById('tool-detail-page');
   const holder = document.getElementById('tool-dynamic-content');
   new MutationObserver(() => {
-    if (page.classList.contains('active')) return;
-    mountToken++; Stack.leave();
+    /* Halaman tool terbuka → mode layar penuh (menu atas/bawah/sidebar disembunyikan lewat css/rx-tool-full.css) */
+    const open = page.classList.contains('active');
+    document.body.classList.toggle('tool-full', open);
+    if (open) return;
+    mountToken++;
     holder.classList.remove('swap-out', 'swap-in');
     if (holder.hasAttribute('data-real')) { holder.removeAttribute('data-real'); holder.innerHTML = ''; }
     document.body.classList.remove('ft-wide');
@@ -101,101 +104,26 @@ function mountRealTool(tool, holder) {
 })();
 
 /* =====================================================================
-   TUMPUKAN TOOLS — mengelompokkan tool sejenis ke dalam satu kartu
+   DAFTAR KARTU — satu kartu per tool. Pengelompokan dilakukan oleh tab
+   kategori (dan judul kategori di tab SEMUA), bukan lagi lewat tumpukan.
    ===================================================================== */
-function buildStacks() {
-  const CAT_NAME = {
-    Info: 'Info & Cek', Media: 'Media & Hiburan', Creative: 'Kreatif', Utilities: 'Utilitas', Text: 'Teks',
-    Generators: 'Generator', Calculators: 'Kalkulator', Games: 'Game & Kuis', AI: 'AI', Kesehatan: 'Kesehatan',
-    Pendidikan: 'Pendidikan', Sains: 'Sains', Keuangan: 'Keuangan', Finance: 'Keuangan', Harian: 'Harian & Produktif',
-    Produktif: 'Harian & Produktif', Referensi: 'Referensi', Peta: 'Peta', Fun: 'Fun', Design: 'Desain',
-    Downloader: 'Downloader', Ibadah: 'Ibadah'
-  };
-  const CAT_ICON = {
-    'Info & Cek': 'fas fa-circle-info', 'Media & Hiburan': 'fas fa-photo-film', Kreatif: 'fas fa-palette', Utilitas: 'fas fa-screwdriver-wrench',
-    Teks: 'fas fa-font', Generator: 'fas fa-wand-magic-sparkles', Kalkulator: 'fas fa-calculator', 'Game & Kuis': 'fas fa-gamepad',
-    AI: 'fas fa-robot', Kesehatan: 'fas fa-heart-pulse', Pendidikan: 'fas fa-graduation-cap', Sains: 'fas fa-flask',
-    Keuangan: 'fas fa-wallet', 'Harian & Produktif': 'fas fa-list-check', Referensi: 'fas fa-book', Peta: 'fas fa-map-location-dot',
-    Fun: 'fas fa-face-smile', Desain: 'fas fa-pen-ruler', Downloader: 'fas fa-download', Ibadah: 'fas fa-mosque',
-    'Gambar & Desain': 'fas fa-image', 'Kreatif & Meme': 'fas fa-palette', 'PDF & Dokumen': 'fas fa-file-pdf', Developer: 'fas fa-code',
-    'Edukasi & Sains': 'fas fa-graduation-cap', 'Cek & Info': 'fas fa-circle-info'
-  };
-  const LEGACY_LABEL = { downloader: 'Downloader', image: 'Creative', utility: 'Utilities', tools: 'Utilities' };
-
-  // Placeholder lama yang sudah punya versi asli yang berfungsi → disembunyikan agar tidak dobel di tumpukan
+function buildCards() {
+  // Placeholder lama yang sudah punya versi asli yang berfungsi → disembunyikan agar tidak dobel
   const ALIAS = { 'ig-dl': 'instagram-dl', 'yt-dl': 'youtube-dl', 'brat-gen': 'brat-generator', 'cek-ip': 'ip-check', 'pass-gen': 'password-generator' };
   const realIds = new Set(tools.filter(t => t._tool).map(t => t.id));
   tools.forEach(t => {
     if (!t._tool && (realIds.has(t.id) || (ALIAS[t.id] && realIds.has(ALIAS[t.id])))) t.hidden = true;
   });
-  const live = tools.filter(t => !t.hidden);
-  const byId = {}; live.forEach(t => { byId[t.id] = t; });
   const idx = new Map(); tools.forEach((t, i) => idx.set(t, i));
-  const short = t => t.name.replace(/\s*\(.*?\)\s*/g, ' ').trim();
 
-  // Kelompok yang ditentukan manual (tool sejenis dari berbagai aplikasi)
-  const FAMILIES = [
-    { id: 'downloader', name: 'Downloader', icon: 'fas fa-download', first: true,
-      desc: 'Unduh video, audio & file dari berbagai aplikasi: Downloader 18 platform, Apple Music, Facebook, Instagram, MediaFire, Sfile, Snackvideo, Spotify, TikTok, X, YouTube.',
-      ids: ['ryntax-mori', 'applemusic-dl', 'fb-video-dl', 'instagram-dl', 'mediafire-dl', 'sfile-dl', 'snackvideo-dl', 'spotify-dl', 'tiktok-dl', 'twitter-x-dl', 'youtube-dl', 'yt-thumbnail', 'audio-downloader', 'universal-url-dl'] },
-    { id: 'upload-link', name: 'Upload ke Link', icon: 'fas fa-cloud-arrow-up',
-      desc: 'Ubah foto, file, atau video jadi tautan yang bisa dibagikan.',
-      ids: ['foto-ke-link', 'file-ke-link', 'video-ke-url'] },
-    { id: 'musik', name: 'Musik', icon: 'fas fa-music',
-      desc: 'Putar dan cari lagu dari berbagai sumber.',
-      ids: ['ryntax-music', 'pencari-lagu'] },
-    { id: 'brat', name: 'Brat', icon: 'fas fa-font',
-      desc: 'Buat teks dan gambar bergaya brat.',
-      ids: ['brat-generator', 'brat-anime'] },
-    { id: 'fake-lobby', name: 'Fake Lobby', icon: 'fas fa-gamepad',
-      desc: 'Mockup kartu lobi game: Free Fire & Mobile Legends.',
-      ids: ['fake-lobby-ff', 'fake-lobby-ml'] },
-    { id: 'alight', name: 'Alight Motion', icon: 'fas fa-clapperboard',
-      desc: 'ASSET EDITING & cari preset.',
-      ids: ['am-premium', 'alight-preset'] },
-    { id: 'ibadah', name: 'Ibadah', icon: 'fas fa-mosque',
-      desc: 'Al-Qur\u2019an, jadwal sholat, dan target tilawah.',
-      ids: ['al-quran', 'jadwal-sholat', 'satu-juz-sehari'] }
-  ];
-
-  const stacks = [], used = new Set();
-  FAMILIES.forEach(f => {
-    const ms = f.ids.map(id => byId[id]).filter(Boolean);
-    if (ms.length < 2) return;
-    ms.forEach(t => used.add(t));
-    stacks.push({ id: f.id, name: f.name, icon: f.icon, desc: f.desc, members: ms, first: !!f.first });
-  });
-
-  // Tool mandiri: tampil sebagai kartu sendiri, tidak ikut ditumpuk otomatis
-  const STANDALONE = new Set(['ryntax-resep', 'ryntax-pinterest', 'ryntax-manga', 'ryntax-drama']);
-
-  // Sisanya dikelompokkan otomatis per kategori
-  const auto = {};
-  live.filter(t => !used.has(t) && !STANDALONE.has(t.id)).forEach(t => {
-    const label = t.catLabel || LEGACY_LABEL[t.category] || 'Lainnya';
-    const name = CAT_NAME[label] || label;
-    (auto[name] = auto[name] || []).push(t);
-  });
-  Object.keys(auto).forEach(name => {
-    const ms = auto[name];
-    if (ms.length < 2) return;
-    ms.forEach(t => used.add(t));
-    stacks.push({
-      id: 'auto-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: name, icon: CAT_ICON[name] || 'fas fa-layer-group',
-      desc: ms.slice(0, 4).map(short).join(' · ') + (ms.length > 4 ? ' …' : ''), members: ms, first: false
-    });
-  });
-
-  // Susun kartu: tool DISEMATKAN → tumpukan Downloader → sisanya sesuai urutan asli
-  const entries = [];
-  stacks.forEach(s => entries.push({ stack: s, key: s.first ? -500 : Math.min.apply(null, s.members.map(m => idx.get(m))) }));
-  live.filter(t => !used.has(t)).forEach(t => {
-    entries.push({ tool: t, key: (t.badges || []).includes('DISEMATKAN') ? -1000 + idx.get(t) : idx.get(t) });
-  });
+  // Urutan: tool DISEMATKAN dulu, sisanya sesuai urutan asli
+  const entries = tools.filter(t => !t.hidden).map(t => ({
+    tool: t, key: (t.badges || []).includes('DISEMATKAN') ? -1000 + idx.get(t) : idx.get(t)
+  }));
   entries.sort((a, b) => a.key - b.key);
-  CARDS = entries.map(e => e.stack ? { stack: e.stack } : { tool: e.tool });
+  CARDS = entries.map(e => ({ tool: e.tool }));
 }
-buildStacks();
+buildCards();
 
 /* =====================================================================
    GAME — CATUR ONLINE (sistem kode room) & TIC TAC TOE (sendiri / berdua)
@@ -7109,15 +7037,20 @@ RT.page_admin = function (sec) {
     if (!q) {
       const source = CARDS.length ? CARDS : visibleTools().map(t => ({ tool: t }));
       source.forEach(c => {
-        if (c.stack) {
-          const ms = c.stack.members.filter(t => !t.hidden && (activeCategory === 'semua' || t.category === activeCategory));
-          if (!ms.length) return;
-          total += ms.length;
-          cards.push(ms.length === 1 ? { tool: ms[0] } : { stack: c.stack, members: ms });
-        } else if (!c.tool.hidden && (activeCategory === 'semua' || c.tool.category === activeCategory)) {
+        if (!c.tool.hidden && (activeCategory === 'semua' || c.tool.category === activeCategory)) {
           total++; cards.push({ tool: c.tool });
         }
       });
+      /* Tab SEMUA: tool dikelompokkan per kategori (urutan kategori mengikuti tab), masing-masing diberi judul */
+      if (activeCategory === 'semua') {
+        const rank = {}; CATS.forEach((k, i) => { rank[k.id] = i; });
+        cards.forEach((c, i) => { c._i = i; });
+        cards.sort((a, b) => ((rank[a.tool.category] == null ? 99 : rank[a.tool.category]) - (rank[b.tool.category] == null ? 99 : rank[b.tool.category])) || (a._i - b._i));
+        let prev = null;
+        cards.forEach(c => { if (c.tool.category !== prev) { c.head = c.tool.category; prev = c.tool.category; } });
+        const per = {}; cards.forEach(c => { per[c.tool.category] = (per[c.tool.category] || 0) + 1; });
+        cards.forEach(c => { if (c.head) c.headCount = per[c.head]; });
+      }
     } else {
       const res = run(q);
       const inCat = res.items.filter(o => activeCategory === 'semua' || o.tool.category === activeCategory);
@@ -7146,23 +7079,25 @@ RT.page_admin = function (sec) {
 
     const frag = document.createDocumentFragment();
     cards.forEach((c, i) => {
+      if (c.head) {
+        const cat = CAT_BY_ID[c.head] || {};
+        const hd = document.createElement('button');
+        hd.type = 'button';
+        hd.className = 'rx-catsec';
+        hd.setAttribute('aria-label', 'Buka kategori ' + (cat.name || ''));
+        hd.innerHTML = '<i class="' + esc(cat.icon || 'fas fa-folder') + '"></i><span>' + esc(cat.name || '') + '</span><b>' + c.headCount + '</b><em><i class="fas fa-angles-right"></i></em>';
+        hd.onclick = () => { activeCategory = c.head; renderCategories(); renderTools(true); window.scrollTo({ top: 0 }); };
+        frag.appendChild(hd);
+      }
       const card = document.createElement('div');
-      card.className = 'tool-card-wrapper' + (c.stack ? ' is-stack' : '') + (animate ? '' : ' no-anim');
+      card.className = 'tool-card-wrapper' + (animate ? '' : ' no-anim');
       card.style.setProperty('--i', Math.min(i, 12));
       card.onclick = () => openCard(c);
-      if (c.stack) {
-        const s = c.stack, n = c.members.length;
-        const names = c.members.slice(0, 3).map(shortName).join(' • ') + (n > 3 ? ' • +' + (n - 3) : '');
-        card.innerHTML = '<div class="tool-card"><div class="tool-icon"><i class="' + s.icon + '"></i></div><div class="tool-info"><div class="tool-title">' + esc(s.name) +
-          ' <span class="stack-count"><i class="fas fa-layer-group"></i> ' + n + ' TOOLS</span></div><div class="tool-desc">' + esc(s.desc) + '</div><div class="stack-names">' + esc(names) +
-          '</div></div><div class="tool-decor"><i class="fas fa-angles-right"></i></div></div>';
-      } else {
-        const tool = c.tool;
-        const hotBadge = (tool.hot ? '<span class="hot-badge">HOT</span>' : '') + (tool.badges || []).map(b => '<span class="hot-badge" style="margin-left:4px">' + esc(b) + '</span>').join('');
-        const catTag = c.showCat ? ' <span class="stack-count">' + esc((CAT_BY_ID[tool.category] || {}).name || '') + '</span>' : '';
-        card.innerHTML = '<div class="tool-card"><div class="tool-icon">' + iconOf(tool) + '</div><div class="tool-info"><div class="tool-title">' + esc(tool.name) + ' ' + hotBadge + catTag +
-          '</div><div class="tool-desc">' + esc(tool.desc) + '</div></div><div class="tool-decor"><i class="fas fa-angles-right"></i></div></div>';
-      }
+      const tool = c.tool;
+      const hotBadge = (tool.hot ? '<span class="hot-badge">HOT</span>' : '') + (tool.badges || []).map(b => '<span class="hot-badge" style="margin-left:4px">' + esc(b) + '</span>').join('');
+      const catTag = c.showCat ? ' <span class="stack-count">' + esc((CAT_BY_ID[tool.category] || {}).name || '') + '</span>' : '';
+      card.innerHTML = '<div class="tool-card"><div class="tool-icon">' + iconOf(tool) + '</div><div class="tool-info"><div class="tool-title">' + esc(tool.name) + ' ' + hotBadge + catTag +
+        '</div><div class="tool-desc">' + esc(tool.desc) + '</div></div><div class="tool-decor"><i class="fas fa-angles-right"></i></div></div>';
       frag.appendChild(card);
     });
     container.appendChild(frag);
@@ -7206,13 +7141,13 @@ RT.page_admin = function (sec) {
       if (hide) window.RyntaxAvailability.dead.push(t.id);
       if (!!t.hidden !== hide) { t.hidden = hide; t.unavailable = hide; changed = true; }
     });
-    if (changed) { buildStacks(); if (window.__skDone) { renderCategories(); renderTools(false); } }
+    if (changed) { buildCards(); if (window.__skDone) { renderCategories(); renderTools(false); } }
   }
 
   /* ---------- 5. Render awal ---------- */
   // sembunyikan dulu tool yang butuh backend; ditampilkan lagi hanya jika backend terbukti ada
   tools.forEach(t => { if (NEEDS_BACKEND[t.id]) { t.hidden = true; t.unavailable = true; } });
-  buildStacks();
+  buildCards();
   /* skeleton tetap tampil minimal ~650 ms sejak halaman dibuka, lalu kartu asli muncul dengan animasi */
   window.__skDone = false;
   setTimeout(function () { window.__skDone = true; renderCategories(); renderTools(true); }, Math.max(0, 650 - (performance.now ? performance.now() : 0)));

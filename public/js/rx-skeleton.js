@@ -26,12 +26,12 @@
   var tpl = {
     /* daftar tools (kartu .tool-card asli) */
     tool: function (n) {
-      var L = [4, 1, 2, 3, 3, 2, 3, 2]; /* jumlah baris deskripsi: meniru tinggi kartu tumpukan asli */
+      var L = [4, 1, 2, 3, 3, 2, 3, 2]; /* jumlah baris deskripsi: meniru tinggi kartu tool asli */
       return wrap(rep(function (i) {
         var k = L[i % 8], d = '', j;
         for (j = 0; j < k; j++) d += ln(j === k - 1 && k > 1 ? '58%' : '96%');
-        return '<div class="tool-card-wrapper is-stack no-anim"><div class="tool-card"><div class="tool-icon rx-skel"></div><div class="tool-info">' +
-          '<div class="tool-title">' + t(W1[i % 6], 'max-width:46%') + box('64px', '18px', 'rx-skel-p') + '</div><div class="tool-desc">' + d + '</div><div class="stack-names" style="padding-top:3px">' + ln('72%') + '</div></div>' +
+        return '<div class="tool-card-wrapper no-anim"><div class="tool-card"><div class="tool-icon rx-skel"></div><div class="tool-info">' +
+          '<div class="tool-title">' + t(W1[i % 6], 'max-width:46%') + box('64px', '18px', 'rx-skel-p') + '</div><div class="tool-desc">' + d + '</div></div>' +
           '<div class="tool-decor"><i class="fas fa-angles-right"></i></div></div></div>';
       }, n || 5));
     },
