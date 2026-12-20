@@ -1,4 +1,4 @@
-/* RYNTAX Tools — Supabase Auth (email/password + email OTP) */
+/* RYNTAX Tools — Supabase Auth (Google OAuth + email/password + email OTP) */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const SUPABASE_URL = 'https://wgmblihbgvxyobxtdvxa.supabase.co';
@@ -160,6 +160,56 @@ if (!window.RT?.auth) {
     if (data.user) { await ensureProfile(data.user); auth.users = readProfiles(); dispatchAuth('login'); try { window.RT?.xp?.award?.('login', 15, 'Login harian', 1); } catch {} }
     return currentProfile;
   };
+  // ---- Masuk dengan Google (OAuth asli: pemilih akun Google -> persetujuan -> kembali ke aplikasi) ----
+  // Web  : redirect satu halaman, sesi dibaca otomatis (detectSessionInUrl).
+  // APK  : Google menolak login di WebView, jadi URL dibuka di browser sistem (PKCE) dan hasilnya
+  //        kembali lewat deep link  <appId>://auth-callback  yang diteruskan MainActivity ke __rxAuthDeepLink().
+  const APP_SCHEME = 'id.my.ryntaxtools.app';
+  const OAUTH_KEY = 'rx-oauth-pkce';
+  const isNative = () => { try { const C = window.Capacitor; return !!(C && (C.isNativePlatform ? C.isNativePlatform() : (C.getPlatform && C.getPlatform() !== 'web'))); } catch { return false; } };
+  let sbOauth = null;
+  const oauthClient = () => sbOauth || (sbOauth = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { flowType: 'pkce', storageKey: OAUTH_KEY, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false }
+  }));
+  const clearOauthStore = () => { try { localStorage.removeItem(OAUTH_KEY); localStorage.removeItem(OAUTH_KEY + '-code-verifier'); } catch {} };
+  const oauthDone = (ok, message) => { window.__rxOauthBusy = false; try { window.dispatchEvent(new CustomEvent('rx:oauth-done', { detail: { ok, message } })); } catch {} };
+  const oauthToast = m => { try { window.Util?.toast ? window.Util.toast(m) : window.RT?.notif?.push?.('social', 'Login Google', m); } catch {} };
+  auth.googleSignIn = async () => {
+    try { localStorage.setItem('rx-keep', '1'); localStorage.setItem('rx-oauth-pending', '1'); } catch {}
+    const queryParams = { prompt: 'select_account' };
+    if (isNative()) {
+      const { data, error } = await oauthClient().auth.signInWithOAuth({
+        provider: 'google', options: { redirectTo: APP_SCHEME + '://auth-callback', skipBrowserRedirect: true, queryParams }
+      });
+      if (error || !data?.url) throw new Error(errorText(error || { message: 'Gagal membuka login Google.' }));
+      window.location.href = data.url;   // Capacitor membuka URL luar (bukan allowNavigation) di browser sistem
+      return { native: true };
+    }
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams } });
+    if (error) throw new Error(errorText(error));
+    return { native: false };
+  };
+  window.__rxAuthDeepLink = url => {
+    let u; try { u = new URL(url); } catch { return false; }
+    if (u.protocol !== APP_SCHEME + ':') return false;
+    (async () => {
+      window.__rxOauthBusy = true;
+      try {
+        const q = new URLSearchParams(u.search), h = new URLSearchParams((u.hash || '').replace(/^#/, ''));
+        const err = q.get('error_description') || h.get('error_description') || q.get('error') || h.get('error');
+        if (err) throw new Error(/access_denied/i.test(err) ? 'Login Google dibatalkan.' : err.replace(/\+/g, ' '));
+        const code = q.get('code');
+        if (!code) throw new Error('Respons login Google tidak lengkap. Coba lagi.');
+        const { data, error } = await oauthClient().auth.exchangeCodeForSession(code);
+        if (error || !data?.session) throw new Error(errorText(error || { message: 'Gagal menyelesaikan login Google.' }));
+        const { error: e2 } = await sb.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
+        if (e2) throw new Error(errorText(e2));
+        clearOauthStore();   // jangan signOut klien ini: sesi server yang sama kini dipakai klien utama
+        oauthDone(true);
+      } catch (e) { clearOauthStore(); try { localStorage.removeItem('rx-oauth-pending'); } catch {} oauthToast(e.message || 'Login Google gagal.'); oauthDone(false, e.message); }
+    })();
+    return true;
+  };
   auth.resendSignupOtp = async email => {
     const { error } = await sb.auth.resend({ type: 'signup', email: emailNorm(email) });
     if (error) throw new Error(errorText(error));
@@ -201,7 +251,7 @@ if (!window.RT?.auth) {
 
   // Modal Masuk / Daftar / Lanjutkan dengan Google (kode Gmail) / Lupa sandi.
   const GOOGLE_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
-  const LOGO_SRC = 'img/logo-mark.png?v=20261205-lg1';
+  const LOGO_SRC = 'img/logo-mark.png?v=20261211-lg2';
   /* Kolase fitur di layar sambutan (nama = menu yang benar-benar ada di RyntaxTools) */
   const WELCOME_COLS = [
     [['fa-download', 'Downloader', '#666a70', 150], ['fa-wand-magic-sparkles', 'Ryntax AI', '#7a7e84', 120], ['fa-gamepad', 'Games', '#7f8389', 170], ['fa-music', 'Music', '#a9adb1', 125]],
@@ -495,7 +545,11 @@ if (!window.RT?.auth) {
         } catch (er) { message(errorText(er)); b.disabled = false; }
       }
     });
-    $('#rt-supa-google').onclick = () => go('google', true);
+    $('#rt-supa-google').onclick = async () => {
+      busy(true); message('Membuka Google...', true);
+      try { await auth.googleSignIn(); } catch (err) { message(errorText(err)); busy(false); }
+      setTimeout(() => { if (document.body.contains(submit)) { busy(false); message(''); } }, 4000);
+    };
     $('#rt-supa-close').onclick = () => RT.closeModal();
     fields.addEventListener('click', e => {
       const eye = e.target.closest('[data-eye]'); if (!eye) return;
@@ -542,11 +596,14 @@ if (!window.RT?.auth) {
   sb.auth.onAuthStateChange((event, session) => {
     // Run Supabase queries outside the auth callback to avoid auth-lock deadlocks.
     if (event === 'PASSWORD_RECOVERY') { setTimeout(() => window.RT?.authModal?.('newpassword'), 0); }
+    const fromOauth = event === 'SIGNED_IN' && !!session && (() => { try { return localStorage.getItem('rx-oauth-pending') === '1'; } catch { return false; } })();
+    if (fromOauth) { try { localStorage.removeItem('rx-oauth-pending'); } catch {} }
     Promise.resolve().then(async () => {
       auth.session = session ? { uid: session.user.id, at: Date.now() } : null;
       await ensureProfile(session?.user || null);
       auth.users = readProfiles(); authReady = true;
       dispatchAuth(session ? 'session' : 'signed-out');
+      if (fromOauth) { try { window.RT?.xp?.award?.('login', 15, 'Login harian', 1); } catch {} try { if (document.querySelector('.rx-auth')) window.RT?.closeModal?.(); } catch {} }
     }).catch(err => console.warn('[RYNTAX Auth] Session sync:', err));
   });
   /* "Tetap masuk" tidak dicentang: sesi hanya berlaku selama tab/browser belum ditutup */

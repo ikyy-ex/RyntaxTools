@@ -74,7 +74,8 @@
   window.__rtBack = function () {
     try {
       /* 0. Form Masuk/Daftar: langkah mundur di dalam form; di layar Masuk (wajib login) form TIDAK ditutup
-            dan halaman tools tidak boleh terlihat — cukup "Tekan sekali lagi untuk keluar". */
+            dan halaman tools tidak boleh terlihat — cukup "Tekan sekali lagi untuk keluar".
+            (Layar gerbang "Masuk dengan Google" juga memakai kelas rx-gated; tombol "Lewati" melepasnya.) */
       if (D.querySelector('.rx-auth') && typeof window.__rxAuthBack === 'function' && window.__rxAuthBack() === 'handled') return 'handled';
       if (D.body.classList.contains('rx-gated')) {
         const t = Date.now();

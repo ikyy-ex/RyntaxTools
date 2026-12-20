@@ -7498,19 +7498,91 @@ const isLocked = tool => {
 };
 window.RT_AUTH_LOCKED = isLocked;
 
+const LOCK_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+function lockCss() {
+  if (document.getElementById('rx-lock-css')) return;
+  const st = document.createElement('style'); st.id = 'rx-lock-css';
+  st.textContent =
+    '#rx-lock-sheet{position:fixed;inset:0;z-index:99100;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,0);transition:background .25s;font-family:Outfit,system-ui,sans-serif}' +
+    '#rx-lock-sheet.on{background:rgba(0,0,0,.55)}' +
+    '#rx-lock-sheet .ls-card{position:relative;width:calc(100% - 12px);max-width:520px;box-sizing:border-box;text-align:center;color:#fff;padding:14px 18px 22px;margin-bottom:max(6px,env(safe-area-inset-bottom));' +
+    'border-radius:30px;background:linear-gradient(180deg,#26272b 0%,#1b1c1f 100%);border:1px solid rgba(255,255,255,.08);box-shadow:0 -12px 40px rgba(0,0,0,.45);transform:translateY(calc(100% + 24px));transition:transform .3s cubic-bezier(.2,.8,.2,1)}' +
+    '#rx-lock-sheet.on .ls-card{transform:none}' +
+    '#rx-lock-sheet .ls-grab{display:block;width:44px;height:5px;border-radius:5px;background:rgba(255,255,255,.22);margin:0 auto 18px}' +
+    '#rx-lock-sheet .ls-logo{width:80px;height:80px;margin:0 auto 18px;border-radius:22px;background:#111214;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.4)}' +
+    '#rx-lock-sheet .ls-logo img{width:52px;height:auto;display:block;pointer-events:none}' +
+    '#rx-lock-sheet h3{margin:0;font-weight:800;font-size:1.35rem;letter-spacing:.005em}' +
+    '#rx-lock-sheet p{margin:8px 0 22px;font-size:.95rem;color:#a2a5ab}' +
+    '#rx-lock-sheet button{width:100%;height:52px;border-radius:999px;font:600 .95rem Outfit,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s,opacity .2s}' +
+    '#rx-lock-sheet button:active{transform:scale(.985)}' +
+    '#rx-lock-sheet .ls-g{border:0;background:#fff;color:#1f1f1f;margin-bottom:12px}' +
+    '#rx-lock-sheet .ls-g svg{width:20px;height:20px;flex:none}' +
+    '#rx-lock-sheet .ls-g[disabled]{cursor:default}' +
+    '#rx-lock-sheet .ls-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #c9ccd1;border-top-color:#1f1f1f;animation:rxls .8s linear infinite;display:none}' +
+    '#rx-lock-sheet .ls-g.busy svg{display:none}#rx-lock-sheet .ls-g.busy .ls-spin{display:block}' +
+    '@keyframes rxls{to{transform:rotate(360deg)}}' +
+    '#rx-lock-sheet .ls-x{background:rgba(255,255,255,.03);color:#fff;border:1.5px solid rgba(255,255,255,.14)}';
+  document.head.appendChild(st);
+}
+function closeLockSheet() {
+  const o = document.getElementById('rx-lock-sheet'); if (!o) return;
+  o.classList.remove('on'); setTimeout(() => { try { o.remove(); } catch (e) { } }, 280);
+}
 function showLock(tool) {
   const h = document.getElementById('tool-dynamic-content'); if (!h) return;
   try { mountToken++; } catch (e) { /* abaikan */ }
   h.removeAttribute('data-real'); h.classList.remove('swap-out', 'swap-in');
   document.body.classList.remove('ft-wide');
   h.innerHTML = '<div class="rt-card" style="text-align:center;padding:28px 18px"><div style="font-size:2.2rem" aria-hidden="true">🔒</div>' +
-    '<h3 style="font-weight:800;margin:8px 0 6px">Masuk untuk memakai tool ini</h3>' +
-    '<p style="color:var(--rt-muted);font-size:.88rem;margin-bottom:16px">Buat akun gratis menggunakan Gmail dan verifikasi kode OTP.</p>' +
-    '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="rt-btn primary" id="lk-in" type="button">Masuk</button><button class="rt-btn" id="lk-up" type="button">Daftar</button></div></div>';
-  const ask = mode => { pendingTool = tool; RT.authModal(mode); };
-  $('#lk-in', h).onclick = () => ask('login');
-  $('#lk-up', h).onclick = () => ask('register');
-  ask('login');
+    '<h3 style="font-weight:800;margin:8px 0 0">Tool ini perlu Akun Ryntax</h3></div>';
+  openLockSheet(tool, 'page');
+}
+/* mode 'stay': panel muncul di atas halaman yang sedang dibuka (tanpa pindah halaman); 'page': cadangan bila tool sudah terlanjur dibuka */
+function openLockSheet(tool, mode) {
+  lockCss();
+  const old = document.getElementById('rx-lock-sheet'); if (old) old.remove();
+  const o = document.createElement('div');
+  o.id = 'rx-lock-sheet'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Masuk untuk lanjut');
+  o.innerHTML = '<div class="ls-card"><i class="ls-grab"></i>' +
+    '<div class="ls-logo"><img src="img/logo-mark.png?v=20261211-lg2" alt="" draggable="false"></div>' +
+    '<h3>Masuk untuk lanjut</h3><p>Fitur ini perlu Akun Ryntax.</p>' +
+    '<button type="button" class="ls-g" id="lk-g">' + LOCK_G + '<span class="ls-spin" aria-hidden="true"></span><span class="ls-lbl">Masuk dengan Google</span></button>' +
+    '<button type="button" class="ls-x" id="lk-x" data-close>Batal</button></div>';
+  document.body.appendChild(o);
+  requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('on')));
+  const cancel = () => { closeLockSheet(); pendingTool = null; if (mode === 'page') { try { if (typeof window.showPage === 'function') window.showPage('home'); } catch (e) { } } };
+  o.querySelector('#lk-x').onclick = cancel;
+  o.addEventListener('click', e => { if (e.target === o) cancel(); });
+  const g = o.querySelector('#lk-g'), lbl = g.querySelector('.ls-lbl');
+  g.onclick = async () => {
+    if (g.disabled) return;
+    pendingTool = tool; g.disabled = true; g.classList.add('busy'); lbl.textContent = 'Menunggu Google...';
+    try { await auth.googleSignIn(); }
+    catch (e) { g.disabled = false; g.classList.remove('busy'); lbl.textContent = 'Masuk dengan Google'; try { Util.toast(e.message || 'Gagal membuka login Google.'); } catch (x) { } }
+  };
+  /* setelah login (APK: tanpa muat ulang halaman) tutup panel dan buka tool yang tadi terkunci */
+  window.__lkResumeFn = () => {
+    if (!document.getElementById('rx-lock-sheet') || !auth.me()) return;
+    closeLockSheet();
+    const t = pendingTool; pendingTool = null;
+    if (t) { try { if (mode === 'stay') window.openToolDetail(t); else _swap.call(window, t, 1, true); } catch (e) { /* abaikan */ } }
+  };
+  if (!window.__lkResume) { window.__lkResume = true; window.addEventListener('rt:supabase-auth', () => setTimeout(() => { try { window.__lkResumeFn && window.__lkResumeFn(); } catch (e) { } }, 80)); }
+  /* kembali dari browser tanpa memilih akun: tombol aktif lagi */
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !g.classList.contains('busy')) return;
+    setTimeout(() => { if (!auth.me() && !window.__rxOauthBusy && document.body.contains(g)) { g.disabled = false; g.classList.remove('busy'); lbl.textContent = 'Masuk dengan Google'; } }, 4000);
+  });
+}
+
+/* Tool terkunci: panel "Masuk untuk lanjut" muncul tepat saat tool ditekan, halaman tidak berpindah */
+if (typeof window.openToolDetail === 'function' && !window.openToolDetail._rxLock) {
+  const _open = window.openToolDetail;
+  window.openToolDetail = function (tool) {
+    if (isLocked(tool)) { openLockSheet(tool, 'stay'); return; }
+    return _open.apply(this, arguments);
+  };
+  window.openToolDetail._rxLock = true;
 }
 
 const _swap = window.swapMount;
