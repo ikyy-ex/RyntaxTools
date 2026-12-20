@@ -202,8 +202,7 @@
       '<span class="rx-grow"></span>' +
       '<label class="rx-search-d"><i class="fas fa-magnifying-glass"></i><input id="rx-gsearch" type="search" placeholder="Cari di RYNTAX Tools..." autocomplete="off"></label>' +
       '<button class="rx-ibtn rx-m-only" id="rx-msearch" aria-label="Cari"><i class="fas fa-magnifying-glass"></i></button>' +
-      '<button class="rx-ibtn" id="hdr-bell" aria-label="Notifikasi"><i class="far fa-bell"></i><span class="rx-badge" id="hdr-bell-badge" style="display:none">0</span></button>' +
-      '<button class="rx-avatar" data-rx="profile" aria-label="Profil"><i class="fas fa-user"></i></button>';
+      '<button class="rx-ibtn" id="hdr-bell" aria-label="Notifikasi"><i class="far fa-bell"></i><span class="rx-badge" id="hdr-bell-badge" style="display:none">0</span></button>';
     document.body.insertBefore(h, document.body.firstChild);
     $('#rx-burger').onclick = () => RTX.drawer && RTX.drawer(true);
     if (RTX.theme && RTX.theme.apply) RTX.theme.apply();
@@ -220,7 +219,6 @@
       go(b.dataset.rx);
     });
     RTX.notif.renderBadge();
-    try { const me = RTX.auth && RTX.auth.me && RTX.auth.me(); if (me && me.avatar && /^(https:|data:image)/.test(me.avatar)) $('.rx-avatar', h).innerHTML = '<img alt="" src="' + esc(me.avatar) + '">'; } catch (e) { /* abaikan */ }
   }
 
   /* ---------- Sidebar PC ---------- */
