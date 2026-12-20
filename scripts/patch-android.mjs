@@ -76,6 +76,18 @@ if (!xml.includes('.ShelfPickActivity')) xml = xml.replace(/<\/application>/, `
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>`);
+/* deep link login Google: <appId>://auth-callback (browser sistem -> kembali ke aplikasi, ditangani MainActivity.onNewIntent) */
+if (!xml.includes(`android:scheme="${appId}"`)) {
+  const before = xml;
+  xml = xml.replace(/(<activity\b[^>]*android:name="[^"]*MainActivity"[\s\S]*?)(<\/activity>)/, (m, a, b) => `${a}    <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${appId}" android:host="auth-callback" />
+            </intent-filter>
+        ${b}`);
+  if (xml === before) console.warn('! intent-filter deep link tidak terpasang (MainActivity tidak ditemukan di manifest)');
+}
 if (!xml.includes('<queries>')) xml = xml.replace(/<application/, `<queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
