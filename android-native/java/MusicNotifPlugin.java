@@ -72,6 +72,8 @@ public class MusicNotifPlugin extends Plugin {
     public void islandStatus(PluginCall call) {
         JSObject o = new JSObject();
         o.put("granted", IslandOverlay.canDraw(getContext()));
+        o.put("overlay", IslandOverlay.overlayGranted(getContext()));
+        o.put("accessibility", IslandOverlay.accessibilityOn());
         o.put("enabled", IslandOverlay.enabled(getContext()));
         o.put("seconds", IslandOverlay.seconds(getContext()));
         call.resolve(o);
@@ -160,6 +162,13 @@ public class MusicNotifPlugin extends Plugin {
     @PluginMethod
     public void islandPermission(PluginCall call) {
         if (getActivity() != null) getActivity().runOnUiThread(new Runnable() { @Override public void run() { PermissionAsk.overlay(getActivity(), true); } });
+        call.resolve();
+    }
+
+    /** Buka pengaturan Aksesibilitas supaya pengguna mengaktifkan "Dynamic Island RyntaxTools". */
+    @PluginMethod
+    public void islandAccessibility(PluginCall call) {
+        IslandOverlay.openAccessibility(getContext());
         call.resolve();
     }
 

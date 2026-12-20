@@ -95,6 +95,11 @@ final class PermissionAsk {
             p.edit().putBoolean("overlayNever", false).apply();
             IslandOverlay.openPermission(a);
         } }));
+        box.addView(button(a, "Pakai Aksesibilitas (tanpa izin overlay)", new Runnable() { @Override public void run() {
+            d.dismiss();
+            p.edit().putBoolean("overlayNever", false).apply();
+            IslandOverlay.openAccessibility(a);
+        } }));
         box.addView(button(a, "Nanti saja", new Runnable() { @Override public void run() { d.dismiss(); } }));
         box.addView(button(a, "Jangan izinkan", new Runnable() { @Override public void run() {
             d.dismiss();

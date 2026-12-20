@@ -97,7 +97,18 @@ public class IslandOverlay {
         return inst;
     }
 
-    static boolean canDraw(Context c) { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
+    /** true bila layanan Aksesibilitas Dynamic Island aktif: island digambar lewat jendela aksesibilitas (tanpa izin "Tampil di atas aplikasi lain"). */
+    static boolean accessibilityOn() { return RxIslandService.inst != null; }
+    static boolean overlayGranted(Context c) { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
+    /** Island boleh tampil bila layanan Aksesibilitas aktif ATAU izin overlay diberikan. */
+    static boolean canDraw(Context c) { return accessibilityOn() || overlayGranted(c); }
+    static void openAccessibility(Context c) {
+        try {
+            Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+        } catch (Exception e) { /* abaikan */ }
+    }
     static boolean enabled(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean("enabled", true); }
     static int seconds(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt("seconds", 6); }
     static void save(Context c, boolean en, int sec) {
@@ -159,7 +170,8 @@ public class IslandOverlay {
     private static final String BT_BATT = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED";
 
     private final Context ctx;
-    private final WindowManager wm;
+    private WindowManager wm;
+    private boolean viaA11y; /* true: stage digambar lewat jendela layanan Aksesibilitas (TYPE_ACCESSIBILITY_OVERLAY) */
     private final Handler h = new Handler(Looper.getMainLooper());
     private FrameLayout stage, island, max, mini, toastV, pg0, pg1, pg2, pg3, pg4, pg5;
     private FrameLayout[] pages;
@@ -314,8 +326,27 @@ public class IslandOverlay {
         } catch (Exception e) { /* tanpa popup headset */ }
     }
 
-    /** Dipanggil RxIslandService (layanan aksesibilitas opsional). Island memakai jendela overlay biasa, jadi tidak ada yang perlu dilakukan. */
-    void hostChanged() { }
+    /** Pilih jendela induk: layanan Aksesibilitas bila aktif (di atas status bar, tanpa izin overlay), jika tidak overlay biasa. */
+    private void pickHost() {
+        WindowManager w = null;
+        RxIslandService s = RxIslandService.inst;
+        if (s != null) { try { w = (WindowManager) s.getSystemService(Context.WINDOW_SERVICE); } catch (Exception e) { w = null; } }
+        if (w != null) { wm = w; viaA11y = true; }
+        else { wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE); viaA11y = false; }
+    }
+
+    /** Dipanggil RxIslandService saat layanan aktif / mati: pindahkan island yang sedang tampil ke jendela induk yang sesuai. */
+    void hostChanged() {
+        h.post(new Runnable() { @Override public void run() {
+            if (stage == null || stage.getParent() == null || (RxIslandService.inst != null) == viaA11y) return;
+            WindowManager.LayoutParams old = (WindowManager.LayoutParams) stage.getLayoutParams();
+            int w = old.width, hg = old.height;
+            try { wm.removeViewImmediate(stage); } catch (Exception e) { /* sudah dilepas sistem */ }
+            pickHost();
+            if (mode == OFF || !canDraw(ctx)) { mode = OFF; return; }
+            try { wm.addView(stage, params(w, hg)); } catch (Exception e) { mode = OFF; }
+        } });
+    }
 
     private SharedPreferences sp() { return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE); }
 
@@ -384,6 +415,7 @@ public class IslandOverlay {
                 sw.v = sh.v = sa.v = sm.v = sr.v = stt.v = 0;
                 page = 0; spg.x = spg.to = 0; spg.v = 0; spp.x = spp.to = 1; spp.v = 0;
                 apply();
+                pickHost();
                 wm.addView(stage, params(cardW, u(CARD_H)));
                 wait = 32;
             } else { resize(cardW, u(CARD_H)); wait = 32; }
@@ -523,7 +555,8 @@ public class IslandOverlay {
     }
 
     private WindowManager.LayoutParams params(int w, int hgt) {
-        int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        int type = viaA11y ? WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+                : Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(w, hgt, type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
