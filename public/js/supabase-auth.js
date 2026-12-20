@@ -182,7 +182,13 @@ if (!window.RT?.auth) {
         provider: 'google', options: { redirectTo: APP_SCHEME + '://auth-callback', skipBrowserRedirect: true, queryParams }
       });
       if (error || !data?.url) throw new Error(errorText(error || { message: 'Gagal membuka login Google.' }));
-      window.location.href = data.url;   // Capacitor membuka URL luar (bukan allowNavigation) di browser sistem
+      /* Tab dalam aplikasi (Chrome Custom Tab lewat @capacitor/browser): login Google tampil seperti jendela di atas aplikasi,
+         tidak melempar pengguna ke aplikasi Google/Chrome. Hasilnya tetap kembali lewat deep link. APK lama tanpa plugin -> cara lama. */
+      try {
+        const B = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+        if (B && B.open) { await B.open({ url: data.url }); return { native: true }; }
+      } catch {}
+      window.location.href = data.url;   // cadangan: Capacitor membuka URL luar di browser sistem
       return { native: true };
     }
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams } });
