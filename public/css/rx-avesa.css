@@ -1,0 +1,274 @@
+/* =====================================================================
+   RYNTAX — TAMPILAN BARU (css/rx-avesa.css)
+   Dimuat PALING AKHIR. Meniru gaya katalog gelap dengan aksen oranye:
+   - header: menu, logo kotak oranye, tombol bulat (cari / notifikasi / profil)
+   - halaman Tools & Beranda: bagian per kategori (judul + jumlah + "Semua ... →")
+     berisi kartu 2 kolom dengan gambar sampul berwarna + dua label
+   - navigasi musik / pemutar mini DISEMBUNYIKAN saat sebuah tool dibuka
+   Tidak mengubah isi tool, game, auth, database, maupun API.
+   ===================================================================== */
+
+html.rx-shell {
+  --av-surface: rgba(255, 255, 255, .055);
+  --av-surface-2: rgba(255, 255, 255, .09);
+  --av-line: rgba(255, 255, 255, .13);
+  --av-line-2: rgba(255, 255, 255, .22);
+  --av-text: #f6f6f7;
+  --av-mute: #a8acb1;
+  --av-accent: #ffffff;
+  --av-on-accent: #0b0b0c;
+  --av-r: 18px;
+  --av-font: 'Outfit', 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ---------- 1) Header ---------- */
+html.rx-shell body header.rx-top {
+    gap: 10px; padding-left: 14px; padding-right: 14px;
+}
+html.rx-shell body header.rx-top .rx-ibtn,
+html.rx-shell body header.rx-top .rx-avatar {
+  width: 42px; height: 42px; flex: none; border-radius: 50%;
+  color: var(--av-text) !important;
+  border: 1px solid var(--av-line-2) !important; box-shadow: none !important; font-size: 1.02rem;
+}
+html.rx-shell body header.rx-top .rx-burger {
+  background: transparent !important; border-color: transparent !important; font-size: 1.3rem; margin-left: -6px;
+}
+html.rx-shell body header.rx-top .rx-ibtn:active,
+html.rx-shell body header.rx-top .rx-avatar:active { transform: scale(.93); }
+html.rx-shell body header.rx-top .rx-avatar { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; padding: 0; }
+html.rx-shell body header.rx-top .rx-brand { gap: 10px; flex: 0 1 auto; min-width: 0; }
+html.rx-shell body header.rx-top .rx-brand small { display: none !important; }
+html.rx-shell body header.rx-top .rx-brand > img.rx-logo,
+html.rx-shell body header.rx-top .rx-brand > svg { display: none !important; }
+html.rx-shell body header.rx-top .rx-grow { flex: 1 1 auto; }
+html.rx-shell body header.rx-top .rx-sep { display: none !important; }
+
+.av-logo {
+  flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  background: #f4f4f5; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .12);
+}
+.av-logo img { width: 26px; height: 26px; object-fit: contain; display: block; filter: invert(1); }
+.av-name {
+  font-family: var(--av-font); font-weight: 800; font-size: 1.32rem; line-height: 1; letter-spacing: -.01em;
+  color: var(--av-text); white-space: nowrap;
+}
+.av-name em { font-style: normal; font-weight: 500; color: var(--av-mute); margin-left: .28em; }
+html.rx-shell body header.rx-top .rx-brand b { display: none !important; } /* diganti .av-name oleh JS */
+
+/* HP: muat dalam satu baris (menu + logo + nama + 3 tombol bulat) */
+@media (max-width: 480px) {
+  html.rx-shell body header.rx-top { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  html.rx-shell body header.rx-top .rx-ibtn,
+  html.rx-shell body header.rx-top .rx-avatar { width: 38px; height: 38px; font-size: .95rem; }
+  html.rx-shell body header.rx-top .rx-burger { width: 34px; margin-left: -4px; margin-right: -2px; }
+  html.rx-shell body header.rx-top .rx-brand { gap: 8px; }
+  .av-name { font-size: 1.18rem; }
+  .av-logo { width: 36px; height: 36px; border-radius: 11px; }
+  .av-logo img { width: 23px; height: 23px; }
+}
+@media (max-width: 360px) {
+  .av-name { font-size: 1.04rem; }
+  html.rx-shell body header.rx-top .rx-ibtn,
+  html.rx-shell body header.rx-top .rx-avatar { width: 34px; height: 34px; }
+}
+
+/* ---------- 3) Halaman Tools ---------- */
+html.rx-shell #search-page > .label-badge { display: none !important; }
+html.rx-shell #search-page .search-bar {
+  background: var(--av-surface) !important; border: 1px solid var(--av-line-2) !important; border-radius: 16px !important;
+  box-shadow: none !important; margin: 4px 0 12px !important;
+}
+html.rx-shell #search-page .search-bar input { background: transparent !important; color: var(--av-text) !important; font-family: var(--av-font); }
+html.rx-shell #search-page .search-bar i { color: var(--av-mute) !important; }
+html.rx-shell #search-page > div[style*="text-align: center"] { text-align: left !important; font-size: .82rem !important; color: var(--av-mute); margin: 0 4px 12px !important; font-weight: 600 !important; }
+html.rx-shell #search-page #tool-count {
+  background: var(--av-surface-2) !important; color: var(--av-text) !important; border: 1px solid var(--av-line) !important; box-shadow: none !important;
+}
+
+html.rx-shell #category-tabs { gap: 8px !important; padding-bottom: 6px; }
+html.rx-shell #category-tabs .cat-btn {
+  background: var(--av-surface) !important; color: var(--av-mute) !important; border: 1px solid var(--av-line) !important;
+  border-radius: 999px !important; box-shadow: none !important; font-family: var(--av-font); font-weight: 700; letter-spacing: 0;
+}
+html.rx-shell #category-tabs .cat-btn span { background: var(--av-surface-2) !important; color: var(--av-mute) !important; border: 0 !important; }
+html.rx-shell #category-tabs .cat-btn.active {
+  background: #f4f4f5 !important; color: #0b0b0c !important; border-color: #f4f4f5 !important;
+}
+html.rx-shell #category-tabs .cat-btn.active span { background: rgba(0, 0, 0, .14) !important; color: #0b0b0c !important; }
+
+/* ---------- 4) Bagian per kategori + kartu ---------- */
+.av-sec { margin: 6px 0 26px; }
+.av-sec-hd { display: flex; align-items: center; gap: 10px; margin: 0 2px 14px; min-height: 36px; }
+.av-sec-hd h2 {
+  margin: 0; font-family: var(--av-font); font-weight: 800; font-size: 1.4rem; line-height: 1.15; letter-spacing: -.02em;
+  color: var(--av-text); min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.av-count {
+  flex: none; min-width: 30px; height: 30px; padding: 0 9px; display: inline-grid; place-items: center;
+  background: var(--av-surface-2); border: 1px solid var(--av-line); border-radius: 10px;
+  color: var(--av-mute); font: 700 .82rem var(--av-font);
+}
+.av-all {
+  margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 0 8px 8px;
+  background: none; border: 0; color: var(--av-mute); font: 600 .95rem var(--av-font); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.av-all i { font-size: .8rem; transition: transform .2s ease; }
+.av-all:active { color: var(--av-text); }
+@media (hover: hover) { .av-all:hover { color: var(--av-text); } .av-all:hover i { transform: translateX(3px); } }
+
+.av-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (min-width: 720px)  { .av-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1100px) { .av-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+html.rx-shell .av-card {
+  position: relative; display: flex; flex-direction: column; gap: 12px; text-align: left; width: 100%;
+  padding: 10px 10px 14px; margin: 0; cursor: pointer; color: var(--av-text);
+  background: var(--av-surface) !important; border: 1px solid var(--av-line) !important; border-radius: var(--av-r) !important;
+  box-shadow: none !important; font-family: var(--av-font);
+  transition: border-color .2s ease, transform .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+html.rx-shell .av-card:active { transform: scale(.985); border-color: var(--av-line-2) !important; }
+@media (hover: hover) { html.rx-shell .av-card:hover { border-color: var(--av-line-2) !important; } }
+html.rx-shell .av-card:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.av-thumb {
+  position: relative; aspect-ratio: 1.5 / 1; border-radius: 12px; overflow: hidden; isolation: isolate;
+  background: var(--g, linear-gradient(160deg, #8f9398, #292c30 60%, #0e1113));
+}
+.av-thumb::before { /* lingkaran cahaya besar di belakang ikon */
+  content: ""; position: absolute; left: 50%; top: 52%; width: 78%; aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%); background: rgba(255, 255, 255, .1); z-index: -1;
+}
+.av-thumb::after { /* bayangan bawah agar judul terpisah jelas */
+  content: ""; position: absolute; inset: auto 0 0 0; height: 38%; z-index: -1;
+  background: linear-gradient(to top, rgba(0, 0, 0, .38), transparent);
+}
+.av-chip {
+  position: absolute; top: 7px; max-width: 54%; padding: 3px 8px; border-radius: 8px; z-index: 2;
+  background: rgba(10, 10, 11, .78); color: #fff; font: 700 .68rem/1.25 var(--av-font);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.av-chip.l { left: 7px; }
+.av-chip.r { right: 7px; max-width: 46%; }
+.av-chip.hot { background: #f4f4f5; color: #0b0b0c; }
+
+.av-tile { /* "kertas" putih berisi ikon, miring tipis seperti ilustrasi */
+  position: absolute; left: 50%; top: 54%; width: 34%; aspect-ratio: 1; min-width: 54px; max-width: 84px;
+  display: grid; place-items: center; border-radius: 20%;
+  background: #f1f1f2; color: #202327; font-size: clamp(1.4rem, 7vw, 2.1rem);
+  transform: translate(-50%, -50%) rotate(var(--rot, -5deg));
+  box-shadow: 0 14px 28px rgba(0, 0, 0, .35), 0 2px 0 rgba(255, 255, 255, .6) inset;
+}
+.av-tile svg, .av-tile img { width: 62%; height: 62%; object-fit: contain; }
+.av-tile::after { /* sudut lipat kecil */
+  content: ""; position: absolute; right: 9%; bottom: 9%; width: 16%; aspect-ratio: 1; border-radius: 50%;
+  background: #202327; opacity: .2;
+}
+.av-sub { /* garis teks kecil di bawah ikon */
+  position: absolute; left: 50%; bottom: 11%; width: 36%; height: 5px; border-radius: 3px; transform: translateX(-50%);
+  background: rgba(255, 255, 255, .55); box-shadow: 0 -9px 0 -1px rgba(255, 255, 255, .28);
+}
+
+.av-title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  padding: 0 4px; font-weight: 800; font-size: 1.05rem; line-height: 1.22; letter-spacing: -.015em; color: var(--av-text);
+}
+.av-desc {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  margin-top: -7px; padding: 0 4px; color: var(--av-mute); font-size: .9rem; line-height: 1.4; font-weight: 500;
+}
+
+/* Sampul per kategori: hanya selisih terang-gelap abu-abu (tema monokrom bawaan) */
+.av-g-downloader { --g: linear-gradient(160deg, #a7abaf, #3b3d41 60%, #171b1e); }
+.av-g-media      { --g: linear-gradient(160deg, #71757b, #26292d 60%, #121619); }
+.av-g-gambar     { --g: linear-gradient(160deg, #8f9398, #292c30 60%, #0a0a0d); }
+.av-g-kreatif    { --g: linear-gradient(160deg, #676b71, #1e2225 60%, #111518); }
+.av-g-dokumen    { --g: linear-gradient(160deg, #8b8f94, #2a2d30 60%, #121619); }
+.av-g-teks       { --g: linear-gradient(160deg, #abafb4, #393a3e 60%, #13171a); }
+.av-g-developer  { --g: linear-gradient(160deg, #93979d, #2e3034 60%, #14181b); }
+.av-g-kalkulator { --g: linear-gradient(160deg, #aaaeb2, #36373b 60%, #13171a); }
+.av-g-keuangan   { --g: linear-gradient(160deg, #7c8086, #2b2e32 60%, #101417); }
+.av-g-kesehatan  { --g: linear-gradient(160deg, #9a9ea3, #303337 60%, #121619); }
+.av-g-edukasi    { --g: linear-gradient(160deg, #70747a, #24272b 60%, #0f1316); }
+.av-g-ibadah     { --g: linear-gradient(160deg, #8d9196, #2c2f33 60%, #111518); }
+.av-g-ai         { --g: linear-gradient(160deg, #a0a4a9, #33363a 60%, #0c0f12); }
+.av-g-info       { --g: linear-gradient(160deg, #7a7e84, #282b2f 60%, #101417); }
+.av-g-utilitas   { --g: linear-gradient(160deg, #868a90, #2d3034 60%, #14181b); }
+.av-g-default    { --g: linear-gradient(160deg, #8f9398, #292c30 60%, #0e1113); }
+
+/* Bersihkan sisa gaya kartu lama (kaca, bayangan, kilau) di dalam daftar baru */
+html.rx-shell #tools-container .tool-card-wrapper.av-card,
+html.rx-shell .av-card {
+  background: var(--av-surface) !important;
+  box-shadow: none !important; filter: none !important; overflow: visible;
+}
+html.rx-shell .av-card::before, html.rx-shell .av-card::after { display: none !important; }
+html.rx-shell .av-card .av-thumb::before, html.rx-shell .av-card .av-thumb::after { display: block !important; }
+html.rx-shell .av-card .av-tile::after { display: block !important; }
+
+html.rx-shell #tools-container .tool-card-wrapper.av-card .tool-card,
+html.rx-shell #tools-container .tool-card-wrapper.av-card .tool-decor { display: none !important; }
+html.rx-shell #tools-container .tool-card-wrapper.av-card { animation: none !important; opacity: 1 !important; transform: none; }
+html.rx-shell #tools-container .tool-card-wrapper.av-card:active { transform: scale(.985); }
+
+/* ---------- 5) Beranda: katalog di bawah banner ---------- */
+#av-home-cat { margin-top: 22px; }
+#av-home-cat .av-intro { margin: 0 2px 18px; }
+#av-home-cat .av-intro h1 { margin: 0 0 4px; font: 800 1.7rem/1.1 var(--av-font); letter-spacing: -.02em; color: var(--av-text); }
+#av-home-cat .av-intro p { margin: 0; color: var(--av-mute); font-size: .95rem; }
+
+/* ---------- 6) Di dalam tool: TANPA navigasi musik / pemutar mini ---------- */
+html body.tool-full:not(.game-full):not(.rx-music-view) .rx-mini,
+html body.tool-full:not(.game-full):not(.rx-music-view) #rx-mini,
+html body.tool-full:not(.game-full):not(.rx-music-view) #rx-mnav,
+html body.tool-full:not(.game-full):not(.rx-music-view) .rm-mini,
+html body.tool-full:not(.game-full):not(.rx-music-view) .rm-np,
+html body.tool-full:not(.game-full):not(.rx-music-view) .rm-bnav,
+html body.tool-full:not(.game-full):not(.rx-music-view) .rm-tabs {
+  display: none !important;
+}
+/* halaman detail tool yang bukan Music tidak boleh menyisakan ruang kosong untuk pemutar */
+html body.tool-full:not(.game-full):not(.rx-music-view) { padding-bottom: 0 !important; }
+html body.tool-full:not(.game-full):not(.rx-music-view) #toast { bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important; }
+
+/* bilah judul tool: gelap rata, tombol kembali bulat */
+html.rx-shell body.tool-full:not(.game-full) .tool-detail-header {
+  border-bottom: 1px solid var(--av-line) !important;
+}
+html.rx-shell body.tool-full:not(.game-full) #tool-detail-page > .back-btn {
+  background: var(--av-surface) !important; color: var(--av-text) !important; border: 1px solid var(--av-line-2) !important;
+  border-radius: 50% !important; box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-card, .av-all i { transition: none !important; }
+}
+
+/* ---------- 7) Ryntax Music: menu navigasi bawah tampil kembali (HP) ---------- */
+@media (max-width: 1023.98px) {
+  html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav {
+    display: flex !important; position: fixed; left: 0; right: 0; bottom: 0; z-index: 3010;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(0, 0, 0, .96); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border-top: 1px solid var(--av-line); border-radius: 0; box-shadow: none; transform: none; width: 100%;
+  }
+  html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav a {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 7px 2px 6px; color: var(--av-mute); font-size: .7rem; font-weight: 600; cursor: pointer; background: transparent;
+  }
+  html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav a.active { color: #fff; }
+  html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav a.active svg { stroke: #fff; }
+  /* pemutar mini naik di atas menu, isi halaman diberi ruang */
+  html body.tool-full.rx-music-view:not(.game-full) #rx-mini { bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important; z-index: 3011; }
+  html body.tool-full.rx-music-view:not(.game-full) #tool-detail-page .tool-panel {
+    padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav a,
+html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav a.active {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+}
