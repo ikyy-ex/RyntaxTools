@@ -960,13 +960,17 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
           const url = q ? API + '?type=all&limit=300&q=' + encodeURIComponent(q) : API + '?list=1&limit=60&offset=' + (more ? results.length : 0);
           const r = await fetch(url), d = await r.json();
           if (my !== n) return;
+          if (!r.ok) throw new Error('HTTP ' + r.status);
           const got = (d.results || []).filter(t => /^s3:/.test(t.id));
           results = more ? results.concat(got.filter(t => !results.some(x => x.id === t.id))) : got;
           total = q ? results.length : (+d.total || results.length);
           paint(d);
-        } catch (e) { if (my === n) el.innerHTML = '<p class="empty">Gagal memuat lagu.</p>'; }
+        } catch (e) { if (my === n) { query = null; el.innerHTML = '<p class="empty">Gagal memuat lagu. Ketuk kolom cari lalu coba lagi.</p>'; } }
       };
-      v.querySelector('input').oninput = e => { clearTimeout(timer); timer = setTimeout(() => search(e.target.value.trim()), 350); };
+      /* Pencarian dipicu dari beberapa event sekaligus: sebagian keyboard Android (IME/prediksi teks) tidak selalu mengirim "input" biasa. */
+      const inp = v.querySelector('input');
+      const go = () => { clearTimeout(timer); timer = setTimeout(() => { const q = inp.value.trim(); if (q !== query) search(q); }, 300); };
+      ['input', 'keyup', 'search', 'change', 'compositionend'].forEach(ev => inp.addEventListener(ev, go));
       el.onclick = async e => {
         const mb = e.target.closest('[data-more]');
         if (mb) { mb.disabled = true; mb.textContent = 'Memuat…'; search('', true); return; }
