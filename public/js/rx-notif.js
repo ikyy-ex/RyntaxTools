@@ -265,6 +265,7 @@
     status: function () { return isl('islandStatus'); },
     config: function (enabled, seconds) { return isl('islandConfig', { enabled: !!enabled, seconds: +seconds || 0 }); },
     permission: function () { return isl('islandPermission'); },
+    accessibility: function () { return isl('islandAccessibility'); },
     ask: function () { return isl('askPermissions'); },
     lyrics: function (d) { return isl('islandLyrics', d || {}); },
     /* layar kunci lirik: jam besar + lirik karaoke + kartu pemutar di atas layar kunci (APK terbaru) */
