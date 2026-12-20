@@ -19,6 +19,7 @@
     "@vercel/blob": "^1.1.1",
     "@capacitor/core": "^7.4.3",
     "@capacitor/android": "^7.4.3",
+    "@capacitor/browser": "^7.0.0",
     "@capacitor/local-notifications": "^7.0.0"
   },
   "devDependencies": {
