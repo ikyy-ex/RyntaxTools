@@ -281,3 +281,49 @@ html.rx-shell #home-page .rx-quick ~ :is(h1, h2, h3, p, header, hgroup):not(.rx-
   }
   html body .rx-bnav.nx-on.nx-drag > .nx-ring { scale: 1.05 1.12; }
 }
+
+/* =====================================================================
+   PERBAIKAN 5: GAMBAR KARTU TOOLS BERWARNA
+   Warna per kategori + warna merek untuk tool tertentu (mengikuti logonya).
+   Ikon di "kertas" putih ikut berwarna. Hanya tampilan.
+   ===================================================================== */
+html.rx-shell .av-g-downloader { --g: linear-gradient(160deg, #ff8a65, #e53935 52%, #4a0f12); --ac: #d32f2f; }
+html.rx-shell .av-g-media { --g: linear-gradient(160deg, #c58bff, #7e3ff2 52%, #1d0f4a); --ac: #6d28d9; }
+html.rx-shell .av-g-gambar { --g: linear-gradient(160deg, #5eead4, #0d9488 52%, #06302d); --ac: #0f766e; }
+html.rx-shell .av-g-kreatif { --g: linear-gradient(160deg, #ff8ad0, #d6336c 52%, #44081f); --ac: #be185d; }
+html.rx-shell .av-g-dokumen { --g: linear-gradient(160deg, #ff8a80, #e5252a 52%, #4a0d0d); --ac: #c62828; }
+html.rx-shell .av-g-teks { --g: linear-gradient(160deg, #7cc4ff, #2b7fe0 52%, #0a2147); --ac: #1d63c4; }
+html.rx-shell .av-g-developer { --g: linear-gradient(160deg, #a6e36a, #3f9b2f 52%, #0e2d12); --ac: #2f7d24; }
+html.rx-shell .av-g-kalkulator { --g: linear-gradient(160deg, #ffc266, #f08a00 52%, #4a2800); --ac: #c26a00; }
+html.rx-shell .av-g-keuangan { --g: linear-gradient(160deg, #6ee7a0, #16a34a 52%, #06301a); --ac: #15803d; }
+html.rx-shell .av-g-kesehatan { --g: linear-gradient(160deg, #ff9ab0, #e11d48 52%, #470a1c); --ac: #be123c; }
+html.rx-shell .av-g-edukasi { --g: linear-gradient(160deg, #7ea8ff, #3b5bdb 52%, #0f1a4d); --ac: #2f49b8; }
+html.rx-shell .av-g-ibadah { --g: linear-gradient(160deg, #7ee0c0, #0f9f78 52%, #05302a); --ac: #0b7d5f; }
+html.rx-shell .av-g-ai { --g: linear-gradient(160deg, #b79bff, #6d4aff 52%, #1a0f52); --ac: #5b3be0; }
+html.rx-shell .av-g-info { --g: linear-gradient(160deg, #6fe0f2, #0891b2 52%, #06303d); --ac: #0e7490; }
+html.rx-shell .av-g-utilitas { --g: linear-gradient(160deg, #9fb4d0, #51698f 52%, #131c2c); --ac: #3f5578; }
+html.rx-shell .av-g-default { --g: linear-gradient(160deg, #8f9398, #4d5157 52%, #0e1113); --ac: #3f4348; }
+html.rx-shell .av-card .av-tile { color: var(--ac, #202327) !important; }
+html.rx-shell .av-card .av-tile::after { background: var(--ac, #202327); opacity: .28; }
+html.rx-shell .av-card .av-thumb::before { background: rgba(255,255,255,.16); }
+html.rx-shell .av-card .av-sub { background: rgba(255,255,255,.7); }
+html.rx-shell .av-chip.hot { background: #fff; color: var(--ac, #0b0b0c); }
+html.rx-shell .av-card[aria-label^="Ryntax Tube" i] { --g: linear-gradient(160deg, #ff7a7a, #ff0000 52%, #4a0000); --ac: #e00000; }
+html.rx-shell .av-card[aria-label^="Ryntax Pinterest" i] { --g: linear-gradient(160deg, #ff7d8f, #e60023 52%, #4d0010); --ac: #cc001f; }
+html.rx-shell .av-card[aria-label^="Ryntax Bilibili" i] { --g: linear-gradient(160deg, #ffa6c2, #fb7299 52%, #4a1330); --ac: #e4547f; }
+html.rx-shell .av-card[aria-label^="Ryntax Music" i] { --g: linear-gradient(160deg, #e08bff, #a21caf 52%, #2e0733); --ac: #86198f; }
+html.rx-shell .av-card[aria-label^="Ryntax Donghua" i] { --g: linear-gradient(160deg, #ff9b7a, #d9381e 52%, #44100a); --ac: #bf2f17; }
+html.rx-shell .av-card[aria-label^="Ryntax Komik" i] { --g: linear-gradient(160deg, #ffd166, #f59f00 52%, #4a3000); --ac: #c97f00; }
+html.rx-shell .av-card[aria-label^="Ryntax Clips" i] { --g: linear-gradient(160deg, #9ad0ff, #2563eb 52%, #0b1c4d); --ac: #1d4ed8; }
+html.rx-shell .av-card[aria-label^="Ryntax Resep" i] { --g: linear-gradient(160deg, #ffb97a, #ea580c 52%, #4a1d05); --ac: #c2410c; }
+html.rx-shell .av-card[aria-label^="Ryntax AI" i] { --g: linear-gradient(160deg, #b79bff, #6d4aff 52%, #1a0f52); --ac: #5b3be0; }
+html.rx-shell .av-card[aria-label^="Cek Banned WhatsApp" i] { --g: linear-gradient(160deg, #7ef0a8, #25d366 52%, #063d1b); --ac: #16a34a; }
+html.rx-shell .av-card[aria-label^="Google Maps" i] { --g: linear-gradient(160deg, #8be28f, #34a853 52%, #0c3318); --ac: #1e8e3e; }
+html.rx-shell .av-card[aria-label^="Word (.docx)" i] { --g: linear-gradient(160deg, #8ab8ff, #2b6cd4 52%, #0a2255); --ac: #1e55b3; }
+html.rx-shell .av-card[aria-label^="Remove" i] { --g: linear-gradient(160deg, #ff9be0, #c026d3 52%, #3d0a45); --ac: #a21caf; }
+html.rx-shell .av-card[aria-label^="QR" i] { --g: linear-gradient(160deg, #9be7ff, #0891b2 52%, #06303d); --ac: #0e7490; }
+html.rx-shell .av-card[aria-label^="Password" i] { --g: linear-gradient(160deg, #8fe3a0, #1f9d55 52%, #073a1d); --ac: #157f43; }
+html.rx-shell .av-card[aria-label^="Jadwal Sholat" i] { --g: linear-gradient(160deg, #7ee0c0, #0f9f78 52%, #05302a); --ac: #0b7d5f; }
+html.rx-shell .av-card[aria-label^="Penerjemah" i] { --g: linear-gradient(160deg, #7cc4ff, #2b7fe0 52%, #0a2147); --ac: #1d63c4; }
+html.rx-shell .av-card[aria-label^="Stopwatch" i] { --g: linear-gradient(160deg, #ffc266, #f08a00 52%, #4a2800); --ac: #c26a00; }
+html.rx-shell .av-card[aria-label^="Timer" i] { --g: linear-gradient(160deg, #ffc266, #f08a00 52%, #4a2800); --ac: #c26a00; }
