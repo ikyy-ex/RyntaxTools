@@ -159,3 +159,51 @@ html.rx-shell .rx-mini, html.rx-lg.rx-shell .rx-mini { border: 1px solid var(--n
 @media (prefers-reduced-motion: reduce) {
   html.rx-shell .rx-top .rx-ibtn, html.rx-shell .rx-quick .rx-q { transition: none; }
 }
+
+/* =====================================================================
+   TAMBAHAN: kaca lebih terang (sama dengan dock & pemutar mini Music)
+   + logo header polos (tanpa kotak) + judul katalog Beranda disembunyikan
+   ===================================================================== */
+html.rx-shell {
+  --nm-glass: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.05) 100%), rgba(30, 31, 38, .72);
+  --nm-glass-blur: blur(18px) saturate(1.4);
+}
+html.rx-shell .rx-quick .rx-q,
+html.rx-lg.rx-shell .rx-quick .rx-q,
+html.rx-shell .rx-top .rx-ibtn,
+html.rx-shell .rx-pill,
+html.rx-shell #category-tabs .cat-btn {
+  background: var(--nm-glass) !important;
+  -webkit-backdrop-filter: var(--nm-glass-blur) !important; backdrop-filter: var(--nm-glass-blur) !important;
+  border: 1px solid rgba(255, 255, 255, .16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 6px 18px rgba(0, 0, 0, .35) !important;
+}
+html.rx-shell .rx-quick .rx-q.active, html.rx-shell .rx-quick .rx-q.on,
+html.rx-shell #category-tabs .cat-btn.active {
+  background: linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.10) 55%, rgba(255,255,255,.18) 100%), rgba(40, 41, 48, .8) !important;
+  border-color: rgba(255, 255, 255, .30) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -4px 10px rgba(255, 255, 255, .06), 0 4px 14px rgba(0, 0, 0, .4) !important;
+}
+html.rx-shell .rx-top, html.rx-lg.rx-shell .rx-top, html.rx-shell.dark .rx-top {
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(18, 19, 24, .78) !important;
+  -webkit-backdrop-filter: var(--nm-glass-blur) !important; backdrop-filter: var(--nm-glass-blur) !important;
+}
+html.rx-shell .rx-bnav, html.rx-lg.rx-shell .rx-bnav, html.rx-shell.dark .rx-bnav,
+html.rx-shell .rx-pop, html.rx-shell #rt-sidebar,
+html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav {
+  background: var(--nm-glass) !important;
+  -webkit-backdrop-filter: var(--nm-glass-blur) !important; backdrop-filter: var(--nm-glass-blur) !important;
+  border: 1px solid rgba(255, 255, 255, .16) !important;
+}
+
+/* Logo header polos: tanpa kotak/latar putih, seperti gambar ke-2 */
+html.rx-shell .rx-top .rx-brand img,
+html.rx-shell .rx-top .rx-brand .rx-logo,
+html.rx-shell .rx-top [class*="logo"] img {
+  background: transparent !important; padding: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; border: 0 !important; width: 44px !important; height: 44px !important; object-fit: contain;
+}
+html.rx-shell .rx-top [class*="logo"]:not(img):not(.rx-brand) { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+
+/* elemen yang ditandai JS (js/rx-navfix.js) */
+.rx-navfix-hide { display: none !important; }
