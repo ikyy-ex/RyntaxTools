@@ -1,6 +1,6 @@
 /* RYNTAX Music — Beranda bergaya Spotify (avatar + chip kategori, akses cepat 2 kolom, daftar lagu, rak geser, radio, artis, album).
    Hanya memengaruhi kelas .sp-* dan .rm-home; tampilan halaman Music lain tidak diubah. */
-html:root body .rm{--sp-px:1rem;--sp-bg:#121212;--sp-s:#1f1f1f;--sp-s2:#2a2a2a;--sp-tx:#fff;--sp-mu:#a7a7a7;--sp-gr:#1ed760;--sp-ease:cubic-bezier(.22,1,.36,1)}
+html:root body .rm{--sp-px:1rem;--sp-bg:#121212;--sp-s:#1f1f1f;--sp-s2:#2a2a2a;--sp-tx:#fff;--sp-mu:#a7a7a7;--sp-gr:#f2f2f3;--sp-ink:#0b0b0c;--sp-ease:cubic-bezier(.22,1,.36,1)}
 /* Beranda & halaman koleksi: sembunyikan judul + tab lama (navigasi pindah ke bar bawah) */
 html:root body .rm.rm-home>.rm-brand,html:root body .rm.rm-home>.rm-tabs{display:none!important}
 html:root body .rm.rm-home{padding-inline:var(--sp-px)!important;max-width:760px;margin-inline:auto}
@@ -9,19 +9,18 @@ html:root body .rm.rm-sp>#rm-view>*{min-width:0}
 
 /* reset tombol (gaya global situs memberi border/bayangan pada <button>) */
 html:root body .rm [class^="sp-"],html:root body .rm [class*=" sp-"]{box-sizing:border-box}
-html:root body .rm button.sp-av,html:root body .rm button.sp-chip,html:root body .rm button.sp-tile,html:root body .rm button.sp-rp,html:root body .rm button.sp-mo,
+html:root body .rm button.sp-chip,html:root body .rm button.sp-tile,html:root body .rm button.sp-rp,html:root body .rm button.sp-mo,
 html:root body .rm button.sp-mini,html:root body .rm button.sp-big,html:root body .rm button.sp-art,html:root body .rm button.sp-radio,html:root body .rm button.sp-more,
-html:root body .rm button.sp-back,html:root body .rm button.sp-play,html:root body .rm button.sp-shuf{
+html:root body .rm button.sp-play,html:root body .rm button.sp-shuf{
   -webkit-appearance:none;appearance:none;border:0!important;box-shadow:none!important;margin:0;min-height:0;min-width:0;font:inherit;color:var(--sp-tx);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;text-shadow:none;letter-spacing:0;text-transform:none;transform:none;transition:transform .18s var(--sp-ease),background .2s,opacity .2s}
 html:root body .rm button[class*="sp-"]:active{transform:scale(.97)}
 
 /* ===== header: avatar + chip ===== */
 html:root body .rm .sp-top{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:.7rem;margin:0 calc(var(--sp-px) * -1);padding:.55rem var(--sp-px) .6rem;background:linear-gradient(180deg,#0b0b0c 78%,rgba(11,11,12,0))}
-html:root body .rm button.sp-av{flex:none;width:2.45rem;height:2.45rem;padding:0;border-radius:50%!important;display:grid;place-items:center;background:#b9a0e0!important;color:#1a1326;font-weight:800;font-size:1rem;text-align:center}
 html:root body .rm .sp-chips{display:flex;gap:.5rem;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1;padding:.1rem 0}
 html:root body .rm .sp-chips::-webkit-scrollbar{display:none}
 html:root body .rm button.sp-chip{flex:none;height:2.2rem;padding:0 1rem;border-radius:999px!important;background:var(--sp-s)!important;color:var(--sp-tx);font-size:.86rem;font-weight:600;white-space:nowrap;text-align:center}
-html:root body .rm button.sp-chip.on{background:var(--sp-gr)!important;color:#000}
+html:root body .rm button.sp-chip.on{background:var(--sp-gr)!important;color:var(--sp-ink)}
 
 /* ===== akses cepat 2 kolom ===== */
 html:root body .rm .sp-quick{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
@@ -29,7 +28,7 @@ html:root body .rm button.sp-tile{display:flex;align-items:center;gap:.65rem;hei
 html:root body .rm button.sp-tile:hover{background:var(--sp-s2)!important}
 html:root body .rm .sp-tcv{flex:none;width:3.4rem;height:3.4rem;display:grid;place-items:center;overflow:hidden;background:#333}
 html:root body .rm .sp-tcv img,html:root body .rm .sp-tcv .rm-ph{width:100%;height:100%;object-fit:cover;display:block}
-html:root body .rm .sp-tcv.sp-liked{background:linear-gradient(135deg,#4b36e0,#a9b8f5);color:#fff}
+html:root body .rm .sp-tcv.sp-liked{background:linear-gradient(135deg,#6b6f75,#c4c4c8);color:#fff}
 html:root body .rm button.sp-tile b{font-size:.8rem;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
 
 /* ===== judul bagian ===== */
@@ -48,7 +47,8 @@ html:root body .rm .sp-cv img,html:root body .rm .sp-cv .rm-ph{width:100%;height
 html:root body .rm .sp-tx{display:grid;gap:.1rem;min-width:0}
 html:root body .rm .sp-tx b{font-size:1rem;font-weight:500;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sp-tx)}
 html:root body .rm .sp-tx small{font-size:.86rem;color:var(--sp-mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html:root body .rm .sp-row.is-cur .sp-tx b{color:var(--sp-gr)}
+html:root body .rm .sp-row.is-cur{background:rgba(255,255,255,.08);border-radius:8px}
+html:root body .rm .sp-row.is-cur .sp-tx b{color:#fff;font-weight:700}
 html:root body .rm button.sp-mo{flex:none;width:2.4rem;height:2.4rem;display:grid;place-items:center;background:none!important;color:var(--sp-mu);border-radius:50%!important}
 html:root body .rm button.sp-mo:hover{color:var(--sp-tx)}
 
@@ -100,20 +100,31 @@ html:root body .rm .sp-rcl img,html:root body .rm .sp-rcl .rm-ph{width:100%;heig
 html:root body .rm button.sp-radio>b{position:absolute;left:.6rem;right:.6rem;bottom:.45rem;font-size:clamp(1.15rem,6.4vw,1.7rem);font-weight:900;line-height:1.05;letter-spacing:-.02em;color:#0b0b0c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html:root body .rm .sp-rsub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:.5rem;font-size:.8rem;line-height:1.35;color:var(--sp-mu)}
 
-/* ===== halaman koleksi (artis/album) ===== */
-html:root body .rm button.sp-back{width:2.4rem;height:2.4rem;display:grid;place-items:center;border-radius:50%!important;background:var(--sp-s)!important;margin:.2rem 0 -.6rem}
-html:root body .rm button.sp-back svg{transform:rotate(90deg)}
-html:root body .rm .sp-hero{display:grid;justify-items:center;text-align:center;gap:.9rem}
-html:root body .rm .sp-hcv{display:block;width:min(62vw,15rem);aspect-ratio:1;overflow:hidden;background:#333;border-radius:6px;box-shadow:0 12px 36px rgba(0,0,0,.55)}
+/* ===== halaman koleksi (artis/album) — tata letak ala Spotify, warna Ryntax ===== */
+html:root body .rm .sp-colhead{--sp-tint:#3a3d42;position:relative;margin:-6rem calc(var(--sp-px) * -1) 0;padding:5.2rem var(--sp-px) .2rem;display:grid;gap:1rem;background:linear-gradient(180deg,var(--sp-tint) 0,color-mix(in srgb,var(--sp-tint) 45%,#0b0b0c) 55%,#0b0b0c 100%);transition:background .4s}
+html:root body .rm .sp-hcv{display:block;justify-self:center;width:min(56vw,15rem);aspect-ratio:1;overflow:hidden;background:#333;border-radius:4px;box-shadow:0 14px 38px rgba(0,0,0,.5)}
 html:root body .rm .sp-hcv.round{border-radius:50%}
 html:root body .rm .sp-hcv img,html:root body .rm .sp-hcv .rm-ph{width:100%;height:100%;object-fit:cover;display:block}
-html:root body .rm .sp-hin{display:grid;gap:.25rem;min-width:0;max-width:100%}
-html:root body .rm .sp-hin small{font-size:.7rem;font-weight:800;letter-spacing:.16em;color:var(--sp-mu)}
-html:root body .rm .sp-hin h2{margin:0;font-size:1.9rem;line-height:1.1;font-weight:900;letter-spacing:-.02em;overflow-wrap:anywhere}
-html:root body .rm .sp-hin p{margin:0;color:var(--sp-mu);font-size:.86rem;font-weight:600}
-html:root body .rm .sp-act{display:flex;align-items:center;justify-content:center;gap:1.2rem}
-html:root body .rm button.sp-play{width:3.4rem;height:3.4rem;border-radius:50%!important;background:var(--sp-gr)!important;color:#000;display:grid;place-items:center}
-html:root body .rm button.sp-shuf{width:2.8rem;height:2.8rem;border-radius:50%!important;background:var(--sp-s)!important;display:grid;place-items:center}
+html:root body .rm .sp-hin{display:grid;gap:.45rem;min-width:0;text-align:left}
+html:root body .rm .sp-hin h2{margin:.3rem 0 0;font-size:1.65rem;line-height:1.15;font-weight:800;letter-spacing:-.015em;color:var(--sp-tx);overflow-wrap:anywhere}
+html:root body .rm .sp-hin p{margin:0}
+html:root body .rm .sp-desc{font-size:.9rem;line-height:1.35;color:rgba(255,255,255,.7)}
+html:root body .rm .sp-by2{display:flex;align-items:center;gap:.5rem;min-width:0}
+html:root body .rm .sp-by2cv{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;overflow:hidden;background:#333;display:block}
+html:root body .rm .sp-by2cv img,html:root body .rm .sp-by2cv .rm-ph{width:100%;height:100%;object-fit:cover;display:block}
+html:root body .rm .sp-by2 b{font-size:.9rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:root body .rm .sp-meta{display:flex;align-items:center;gap:.45rem;font-size:.85rem;color:rgba(255,255,255,.62)}
+html:root body .rm .sp-meta svg{flex:none}
+html:root body .rm .sp-act{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:.1rem}
+html:root body .rm .sp-acl,html:root body .rm .sp-acr{display:flex;align-items:center;gap:.9rem}
+html:root body .rm .sp-thumb{flex:none;width:2.1rem;height:2.1rem;border-radius:4px;overflow:hidden;background:#333;display:block;border:1.5px solid rgba(255,255,255,.7)}
+html:root body .rm .sp-thumb img,html:root body .rm .sp-thumb .rm-ph{width:100%;height:100%;object-fit:cover;display:block}
+html:root body .rm button.sp-ic{-webkit-appearance:none;appearance:none;border:0!important;box-shadow:none!important;background:none!important;margin:0;padding:.25rem;min-height:0;min-width:0;display:grid;place-items:center;color:rgba(255,255,255,.78);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s var(--sp-ease),color .2s}
+html:root body .rm button.sp-ic:hover{color:#fff}
+html:root body .rm button.sp-ic:active{transform:scale(.92)}
+html:root body .rm button.sp-play{width:3.5rem;height:3.5rem;border-radius:50%!important;background:var(--sp-gr)!important;color:var(--sp-ink);display:grid;place-items:center;padding:0}
+html:root body .rm button.sp-shuf{width:2.6rem;height:2.6rem;border-radius:50%!important;background:none!important;color:#fff;display:grid;place-items:center;padding:0}
+html:root body .rm .sp-collist{margin-top:.4rem}
 html:root body .rm .sp-load{margin:0;text-align:center;color:var(--sp-mu);font-size:.8rem}
 html:root body .rm .sp-sk{display:block;height:3.5rem;border-radius:7px}
 html:root body .rm .sp-list .sp-sk{margin-bottom:.3rem}
