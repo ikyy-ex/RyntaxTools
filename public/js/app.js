@@ -6099,8 +6099,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
   });
   /* ===================== UI ===================== */
   const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
-  const TABS = [['home', 'Beranda', 'home'], ['results', 'Cari', 'search'], ['library', 'Pustaka', 'list'], ['recent', 'Riwayat', 'clock']];
-  const SUBS = [['liked', 'Disukai'], ['playlists', 'Playlist'], ['offline', 'Offline'], ['queue', 'Antrean'], ['profile', 'Profil'], ['settings', 'Pengaturan']];
+  const TABS = [['home', 'Beranda', 'home'], ['results', 'Cari', 'search'], ['library', 'Koleksi', 'lib'], ['create', 'Buat', 'plus']];
+  const SUBS = [['liked', 'Disukai'], ['playlists', 'Playlist'], ['recent', 'Riwayat'], ['offline', 'Offline'], ['queue', 'Antrean'], ['profile', 'Profil'], ['settings', 'Pengaturan']];
   const inLib = k => V.tab === 'library' && V.lib === k;
   let mini, np, sheet, dlp, built = false;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -6143,37 +6143,155 @@ body.rm-on .rm{padding-bottom:9.5rem}
     return n.length ? '<p class="rm-note">' + n.join(' ') + '</p>' : '';
   }
 
+  /* ===================== Beranda gaya Spotify =====================
+     Semua bagian Beranda dibangun dari LAGU ASLI di koleksi (S3) + riwayat/disukai/playlist milikmu, dikelompokkan per artis.
+     Contoh: lagu Hindia -> kartu "Hindia" (Radio, Artis favoritmu, Album) hanya berisi lagu Hindia. */
+  const HM = { all: null, loading: false, err: '', at: 0, cat: '', idx: null, seed: (Math.random() * 1e9) | 0 };
+  const HM_CATS = [['', 'Semua'], ['id', 'Indonesia'], ['en', 'Inggris'], ['phonk', 'Phonk']];
+  const HM_COL = ['#ffa383', '#8fb6ff', '#7fe3c4', '#c9a8ff', '#ffd679', '#ff93b5'];
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const seeded = (arr, salt) => { const r = rng(HM.seed + (salt || 0)), a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const akey = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const artistParts = a => String(a || '').split(/\s*(?:,|;|&|\/|\bfeat\.?\s|\bft\.?\s|\bfeaturing\b|\bwith\b|\bx\b)\s*/i).map(s => s.trim()).filter(Boolean);
+  const albKey = t => t && t.album && akey(t.album) && akey(t.album) !== akey(t.title) ? akey(t.album) + '|' + akey(artistParts(t.artist)[0]) : '';
+  async function loadAll(force) {
+    if (HM.loading || (!force && HM.all && Date.now() - HM.at < 600000)) return;
+    HM.loading = true; HM.err = '';
+    const acc = [], seen = new Set(); let off = 0, total = Infinity, first = true;
+    try {
+      while (off < total && off < 1500) {
+        const d = await api({ list: 1, offset: off, limit: 100 }), raw = d.results || d.tracks || [];
+        total = +d.total || 0; if (!raw.length) break;
+        raw.filter(valid).filter(t => t.src !== 'itunes').forEach(t => { if (!seen.has(t.id)) { seen.add(t.id); acc.push(t); } });
+        off += 100; HM.all = acc.slice(); HM.at = Date.now(); HM.idx = null;
+        if (first) { first = false; if (V.tab === 'home') render(); }
+      }
+      HM.all = acc; HM.at = Date.now(); HM.idx = null;
+    } catch (e) { HM.err = (e && e.message) || 'Gagal memuat koleksi lagu.'; if (!HM.all) HM.all = []; HM.at = Date.now() - 540000; /* gagal: coba lagi otomatis paling cepat 1 menit lagi, bukan berulang-ulang */ }
+    HM.loading = false; if (V.tab === 'home') render();
+  }
+  /* kumpulan lagu yang dipakai Beranda (koleksi lengkap; bila gagal, jatuh ke lagu yang sudah termuat dari rekomendasi) */
+  function hPool() {
+    let base = HM.all && HM.all.length ? HM.all : [];
+    if (!base.length) base = ((V.rec._ && V.rec._.items) || []).concat((V.rec.indonesia && V.rec.indonesia.items) || []).filter(t => t.src !== 'itunes');
+    return HM.cat ? base.filter(t => catOf(t) === HM.cat) : base;
+  }
+  const hFilt = arr => HM.cat ? arr.filter(t => catOf(t) === HM.cat) : arr;
+  function hIndex() {
+    const pool = hPool(), key = HM.cat + '|' + pool.length + '|' + (pool[0] ? pool[0].id : '') + '|' + Object.keys(L.plays || {}).length + '|' + L.likes.length + '|' + L.recent.length;
+    if (HM.idx && HM.idx.key === key) return HM.idx;
+    const art = new Map(), alb = new Map(), pl = L.plays || {}, lk = new Set(L.likes.map(t => t.id)), rc = {};
+    L.recent.forEach(t => { rc[t.id] = (rc[t.id] || 0) + 1; });
+    pool.forEach(t => {
+      artistParts(t.artist).forEach((nm, j) => {
+        const k = akey(nm); if (!k) return;
+        let a = art.get(k); if (!a) art.set(k, a = { k, name: nm, tracks: [], score: 0 });
+        a.tracks.push(t); a.score += ((pl[t.id] && pl[t.id].n) || 0) * 3 + (lk.has(t.id) ? 4 : 0) + (rc[t.id] || 0) + (j === 0 ? .25 : 0);
+      });
+      const ak = albKey(t); if (ak) { let b = alb.get(ak); if (!b) alb.set(ak, b = { k: ak, name: t.album, artist: artistParts(t.artist)[0] || t.artist, tracks: [], score: 0 }); b.tracks.push(t); b.score += ((pl[t.id] && pl[t.id].n) || 0) * 3 + (lk.has(t.id) ? 4 : 0) + (rc[t.id] || 0); }
+    });
+    art.forEach(a => { a.tracks.sort((x, y) => (((pl[y.id] && pl[y.id].n) || 0) - ((pl[x.id] && pl[x.id].n) || 0)) || String(x.title).localeCompare(String(y.title))); a.score += Math.min(a.tracks.length, 30) * .01; });
+    const arts = Array.from(art.values()).sort((a, b) => b.score - a.score || b.tracks.length - a.tracks.length);
+    return (HM.idx = { key, pool, art, alb, arts, albs: Array.from(alb.values()).sort((a, b) => b.score - a.score || b.tracks.length - a.tracks.length) });
+  }
+  const hArtOf = (ix, t) => { const k = akey(artistParts(t.artist)[0]); return ix.art.get(k) || null; };
+  function spRow(t, i, key) {
+    return '<div class="sp-row' + (isCur(t) ? ' is-cur' : '') + '" data-l="' + key + '" data-i="' + i + '" data-id="' + esc(t.id) + '"><button type="button" class="sp-rp" data-act="play" aria-label="Putar ' + esc(t.title) + '"><span class="sp-cv">' + cov(t, false) + '</span><span class="sp-tx"><b>' + esc(t.title) + '</b><small>' + esc(t.artist) + '</small></span></button><button type="button" class="sp-mo" data-act="more" aria-label="Opsi lainnya">' + I('vmore', 20) + '</button></div>';
+  }
+  const spSec = (title, sub, more, body) => '<section class="sp-sec">' + (sub ? '<p class="sp-sub">' + sub + '</p>' : '') + '<div class="sp-h"><h3>' + title + '</h3>' + (more || '') + '</div>' + body + '</section>';
+  const spSkel = (n, cls) => '<div class="' + cls + '">' + '<i class="rx-skel sp-sk"></i>'.repeat(n) + '</div>';
+  function spPlay(tracks, ctx, shuffle, start) {
+    tracks = tracks.filter(valid); if (!tracks.length) { Util.toast('Belum ada lagu.'); return; }
+    const arr = shuffle ? shuf(tracks.slice()) : tracks;
+    playList(arr, start || 0, ctx, false, false);
+  }
+  function spOpen(col) { V.col = col; V.hmY = window.scrollY; go('collection'); window.scrollTo(0, 0); }
+  function spAction(spec) {
+    const i = spec.indexOf(':'), k = i < 0 ? spec : spec.slice(0, i), v = i < 0 ? '' : spec.slice(i + 1), ix = hIndex();
+    if (k === 'cat') { HM.cat = v; HM.idx = null; render(); }
+    else if (k === 'retry') { loadAll(true); render(); }
+    else if (k === 'me') go('profile');
+    else if (k === 'liked') go('liked');
+    else if (k === 'pl') { V.pl = v; go('playlists'); }
+    else if (k === 'art') { const a = ix.art.get(v); if (a) spOpen({ kind: 'ARTIS', ctx: 'Memainkan dari Artis', title: a.name, tracks: a.tracks.slice() }); }
+    else if (k === 'radio') { const a = ix.art.get(v); if (a) { spPlay(a.tracks, ['Memainkan dari Radio', a.name], true); Util.toast('Radio ' + a.name); } }
+    else if (k === 'alb') { const b = ix.alb.get(v); if (b) spOpen({ kind: 'ALBUM', ctx: 'Memainkan dari Album', title: b.name, sub: b.artist, tracks: b.tracks.slice() }); }
+  }
+
   const VIEWS = {
     home() {
-      const tr = V.rec._, ind = V.rec.indonesia;
-      if (!ind) loadRec('indonesia'); if (!tr) loadRec('');
-      const tiles = [['liked', I('heart', 22), 'Disukai · ' + L.likes.length], ['offline', I('dl', 22), 'Offline · ' + OFF.size]]
-        .map(x => '<button type="button" class="btn rm-tile" data-tab="' + x[0] + '"><span class="rm-tile-cv">' + x[1] + '</span><b>' + x[2] + '</b></button>').join('');
-      const sec = (title, r, key) => '<section><h3 class="rm-h">' + title + (r && r.items && r.items.length ? '<button type="button" class="btn" data-playall="' + key + '">' + I('play', 14) + ' Putar</button>' : '') + '</h3>' +
-        (!r || r.loading ? '<div class="rm-cards">' + '<div class="rm-skel rx-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : r.error ? '<p class="rm-st" style="color:#d93a3a">' + esc(r.error) + ' <button type="button" class="btn" data-retry="' + key + '" style="padding:.2rem .6rem">Coba lagi</button></p>' : r.items.length ? cards(r.items.slice(0, 12), key) : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
-      const top = Object.keys(L.plays || {}).map(k => L.plays[k]).filter(x => x && valid(x.t)).sort((a, b) => b.n - a.n).slice(0, 12).map(x => x.t);
-      const pool = ((ind && ind.items) || []).concat((tr && tr.items) || []);
-      const sig = top.map(x => x.id).join(',') + '|' + pool.length;
-      if (!V.mix || V.mix.sig !== sig) {
-        const seen = new Set(top.map(x => x.id)), fill = pool.filter(x => !seen.has(x.id) && !seen.has((seen.add(x.id), '')));
-        const arr = top.concat(fill).slice(0, 12);
-        for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
-        V.mix = { sig, items: arr };
+      /* data: koleksi lengkap (per artis) + riwayat pemutaranmu */
+      if (!HM.all && !HM.loading) loadAll(); else if (HM.all && Date.now() - HM.at > 600000) loadAll();
+      if (V.acct === undefined) { V.acct = null; acct().then(a => { V.acct = a || false; if (V.tab === 'home') render(); }); }
+      if (HM.err && !(HM.all && HM.all.length) && !V.rec._) loadRec('');
+      const ix = hIndex(), pool = ix.pool, pl = L.plays || {}, loading = !pool.length && (HM.loading || !HM.all);
+      const nm = V.acct && V.acct.name ? V.acct.name : '', ini = (nm || 'T').slice(0, 1).toUpperCase();
+      const top = '<div class="sp-top"><button type="button" class="sp-av" data-sp="me" aria-label="Profil & pengaturan">' + esc(ini) + '</button><div class="sp-chips" role="tablist" aria-label="Kategori lagu">' +
+        HM_CATS.map(c => '<button type="button" class="sp-chip' + (HM.cat === c[0] ? ' on' : '') + '" role="tab" aria-selected="' + (HM.cat === c[0]) + '" data-sp="cat:' + c[0] + '">' + c[1] + '</button>').join('') + '</div></div>';
+      if (!pool.length && !loading) {
+        return top + '<div class="rm-empty">' + I('note', 34) + '<p>' + (HM.err ? esc(HM.err) : HM.cat ? 'Belum ada lagu di kategori ini.' : 'Koleksi lagu masih kosong.') + '</p>' + (HM.err ? '<button type="button" class="sp-chip on" data-sp="retry">Coba lagi</button>' : '') + '</div>';
       }
-      const mixLoading = !top.length && (!ind || ind.loading) && (!tr || tr.loading);
-      const mixSec = '<section><h3 class="rm-h">Sering kamu putar baru-baru ini' + (V.mix.items.length ? '<button type="button" class="btn" data-playall="rec-mix">' + I('play', 14) + ' Putar</button>' : '') + '</h3>' +
-        (mixLoading ? '<div class="rm-cards">' + '<div class="rm-skel rx-skel" style="height:11rem"></div>'.repeat(3) + '</div>' : V.mix.items.length ? cards(V.mix.items, 'rec-mix') : '<p class="muted text-sm">Belum ada lagu.</p>') + '</section>';
-      const mcards = (arr, key, sub) => { V.lists[key] = arr; return '<div class="rm-mc">' + arr.map((t, i) => '<button type="button" class="rm-mc-i" data-l="' + key + '" data-i="' + i + '" data-act="play" data-id="' + esc(t.id) + '"><span class="rm-mc-cv">' + cov(t, false) + '</span><b>' + esc(t.title) + '</b><span>' + esc(sub(t)) + '</span></button>').join('') + '</div>'; };
-      const albCards = '<button type="button" class="rm-mc-i" data-newalb="1"><span class="rm-mc-cv rm-mc-new">' + I('plus', 34) + '</span><b>Buat album</b><span>Album baru</span></button>' +
-        L.pls.map(p => { const c0 = p.tracks[0]; return '<button type="button" class="rm-mc-i" data-openpl="' + esc(p.id) + '"><span class="rm-mc-cv">' + (c0 && !PF.saver ? '<img src="' + esc(coverUrl(c0)) + '" data-t="' + esc(c0.title || '') + '" data-a="' + esc(c0.artist || '') + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : I('list', 34)) + '</span><b>' + esc(p.name) + '</b><span>Album · ' + p.tracks.length + ' lagu</span></button>'; }).join('');
-      const albSec = '<section><h3 class="rm-h"><span>Album lagu</span>' + (L.pls.length ? '<button type="button" class="btn" data-tab="playlists">Tampilkan semua</button>' : '') + '</h3><div class="rm-mc">' + albCards + '</div>' +
-        '</section>';
-      const hist = L.recent.slice(0, 12);
-      const histSec = '<section><h3 class="rm-h"><span>Baru diputar</span>' + (L.recent.length ? '<button type="button" class="btn" data-tab="recent">Tampilkan semua</button>' : '') + '</h3>' +
-        (hist.length ? mcards(hist, 'recent', t => 'Lagu · ' + (t.artist || '')) : empty('clock', 'Belum ada lagu yang kamu dengar.')) + '</section>';
-      return '<section><h3 class="rm-h">' + greet() + '</h3><div class="rm-tiles">' + tiles + '</div></section>' +
-        '<section><div class="rm-genres rm-scroll">' + GEN.map(x => '<button type="button" class="chip' + (x[0] === 'indonesia' ? ' active' : '') + '" data-genre="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></section>' +
-        mixSec + albSec + histSec;
+      if (loading) {
+        return top + '<div class="sp-quick">' + '<i class="rx-skel sp-sk" style="height:3.4rem"></i>'.repeat(8) + '</div>' + spSkel(3, 'sp-list') + spSkel(3, 'sp-list');
+      }
+      /* ---- 1. Akses cepat (2 kolom x 4): Lagu Disukai + artis teratas ---- */
+      const tiles = [];
+      if (L.likes.length && !HM.cat) tiles.push('<button type="button" class="sp-tile" data-sp="liked"><span class="sp-tcv sp-liked">' + I('heart', 20) + '</span><b>Lagu Disukai</b></button>');
+      ix.arts.slice(0, 8 - tiles.length).forEach(a => tiles.push('<button type="button" class="sp-tile" data-sp="art:' + esc(a.k) + '"><span class="sp-tcv">' + cov(a.tracks[0], false) + '</span><b>' + esc(a.name) + '</b></button>'));
+      const quick = '<div class="sp-quick">' + tiles.join('') + '</div>';
+      /* ---- 2. Sering kamu putar baru-baru ini ---- */
+      let often = Object.keys(pl).map(k => pl[k]).filter(x => x && valid(x.t) && x.t.src !== 'itunes').sort((a, b) => b.n - a.n).map(x => x.t);
+      often = hFilt(often); const seenO = new Set(); often = often.filter(t => !seenO.has(t.id) && seenO.add(t.id));
+      if (often.length < 3) hFilt(L.recent).filter(t => t.src !== 'itunes').forEach(t => { if (!seenO.has(t.id)) { seenO.add(t.id); often.push(t); } });
+      if (often.length < 3) seeded(pool, 1).forEach(t => { if (often.length < 3 && !seenO.has(t.id)) { seenO.add(t.id); often.push(t); } });
+      often = often.slice(0, 3); V.lists['hm-often'] = often;
+      const oftenSec = spSec('Sering kamu putar baru-baru ini', '', '', '<div class="sp-list">' + often.map((t, i) => spRow(t, i, 'hm-often')).join('') + '</div>');
+      /* ---- 3. Mulai mendengarkan: sesi berdasarkan seleramu (3 lagu per halaman, geser ke samping) ---- */
+      const used = new Set(often.map(t => t.id)), per = {}, start = [];
+      const favK = new Set(ix.arts.slice(0, 10).map(a => a.k)), shp = seeded(pool, 2), pref = shp.filter(t => { const a = hArtOf(ix, t); return a && favK.has(a.k); }).concat(shp.filter(t => { const a = hArtOf(ix, t); return !(a && favK.has(a.k)); }));
+      pref.forEach(t => {
+        const a = hArtOf(ix, t), k = a ? a.k : t.artist; if (used.has(t.id) || (per[k] || 0) >= 2 || start.length >= 12) return; per[k] = (per[k] || 0) + 1; used.add(t.id); start.push(t);
+      });
+      V.lists['hm-start'] = start;
+      const pages = []; for (let i = 0; i < start.length; i += 3) pages.push(start.slice(i, i + 3).map((t, j) => spRow(t, i + j, 'hm-start')).join(''));
+      const startSec = start.length ? spSec('Mulai mendengarkan', 'Nikmati sesi berdasarkan seleramu', '', '<div class="sp-pages">' + pages.map(p => '<div class="sp-page">' + p + '</div>').join('') + '</div>') : '';
+      /* ---- 4. Baru diputar: artis (lingkaran) & album/single (kotak) dari riwayat ---- */
+      const rcA = new Set(), rcB = new Set(), rec = [];
+      hFilt(L.recent).filter(t => t.src !== 'itunes').forEach(t => {
+        if (rec.length >= 10) return; const a = hArtOf(ix, t), ak = a ? a.k : akey(artistParts(t.artist)[0]);
+        if (a && !rcA.has(ak)) { rcA.add(ak); rec.push('<button type="button" class="sp-mini" data-sp="art:' + esc(ak) + '"><span class="sp-mcv round">' + cov(t, false) + '</span><b>' + esc(a.name) + '</b><small>Artis</small></button>'); }
+        else { const bk = albKey(t) || ('t|' + t.id); if (!rcB.has(bk) && ix.alb.get(bk)) { rcB.add(bk); rec.push('<button type="button" class="sp-mini" data-sp="alb:' + esc(bk) + '"><span class="sp-mcv">' + cov(t, false) + '</span><b>' + esc(t.album) + '</b><small>Album · ' + esc(artistParts(t.artist)[0] || '') + '</small></button>'); } }
+      });
+      const recSec = rec.length ? spSec('Baru diputar', '', '<button type="button" class="sp-more" data-tab="recent">Tampilkan semua</button>', '<div class="sp-hs sp-hs-s">' + rec.join('') + '</div>') : '';
+      /* ---- 5. Baru saja didengar: playlist-mu & album ---- */
+      const cards5 = [];
+      L.pls.filter(p => p.tracks.length).slice(0, 4).forEach(p => cards5.push('<button type="button" class="sp-big" data-sp="pl:' + esc(p.id) + '"><span class="sp-bcv">' + cov(p.tracks[0], true) + '</span><small>Playlist</small><b>' + esc(p.name) + '</b><span class="sp-by">' + p.tracks.length + ' lagu</span></button>'));
+      const alRec = []; hFilt(L.recent).concat(hFilt(L.likes)).forEach(t => { const k = albKey(t); if (k && ix.alb.get(k) && !alRec.includes(k)) alRec.push(k); });
+      alRec.slice(0, 6 - cards5.length).forEach(k => { const b = ix.alb.get(k); cards5.push('<button type="button" class="sp-big" data-sp="alb:' + esc(k) + '"><span class="sp-bcv">' + cov(b.tracks[0], true) + '</span><small>Album</small><b>' + esc(b.name) + '</b><span class="sp-by">' + esc(b.artist) + '</span></button>'); });
+      const heardSec = cards5.length ? spSec('Baru saja didengar', '', '', '<div class="sp-hs sp-hs-l">' + cards5.join('') + '</div>') : '';
+      /* ---- 6. Radio populer: satu radio per artis, isinya HANYA lagu artis itu ---- */
+      const radArts = ix.arts.filter(a => a.tracks.length >= 2).slice(0, 8), radList = radArts.length ? radArts : ix.arts.slice(0, 6);
+      const radio = radList.map((a, n) => {
+        const cs = a.tracks.slice(0, 3), c0 = cs[0], c1 = cs[1] || cs[0], c2 = cs[2] || cs[1] || cs[0], names = a.tracks.slice(0, 5).map(t => cleanTitle(t.title) || t.title).join(', ');
+        return '<div class="sp-rc"><button type="button" class="sp-radio" data-sp="radio:' + esc(a.k) + '" style="--rc:' + HM_COL[n % HM_COL.length] + '" aria-label="Putar radio ' + esc(a.name) + '"><span class="sp-rtop"><i>' + I('note', 12) + '</i><em>RADIO</em></span><span class="sp-rcl"><span class="sp-rs l">' + cov(c1, false) + '</span><span class="sp-rs r">' + cov(c2, false) + '</span><span class="sp-rm">' + cov(c0, true) + '</span></span><b>' + esc(a.name) + '</b></button><small class="sp-rsub">' + esc(names) + '</small></div>';
+      }).join('');
+      const radioSec = radio ? spSec('Radio populer', '', '', '<div class="sp-hs sp-hs-l">' + radio + '</div>') : '';
+      /* ---- 7. Artis favoritmu (lingkaran besar) ---- */
+      const favArts = ix.arts.slice(0, 10);
+      const favSec = favArts.length ? spSec('Artis favoritmu', '', '', '<div class="sp-hs sp-hs-l">' + favArts.map(a => '<button type="button" class="sp-art" data-sp="art:' + esc(a.k) + '"><span class="sp-acv">' + cov(a.tracks[0], true) + '</span><b>' + esc(a.name) + '</b></button>').join('') + '</div>') : '';
+      /* ---- 8. Album dari lagu yang kamu suka ---- */
+      const albs = ix.albs.filter(b => b.tracks.length >= 1).slice(0, 10);
+      const albSec = albs.length ? spSec('Album dari lagu yang kamu suka', '', '', '<div class="sp-hs sp-hs-l">' + albs.map(b => '<button type="button" class="sp-big" data-sp="alb:' + esc(b.k) + '"><span class="sp-bcv">' + cov(b.tracks[0], true) + '</span><small>Album</small><b>' + esc(b.name) + '</b><span class="sp-by">' + esc(b.artist) + '</span></button>').join('') + '</div>') : '';
+      return top + quick + oftenSec + startSec + recSec + heardSec + radioSec + favSec + albSec + (HM.loading ? '<p class="sp-load">Memuat seluruh koleksi…</p>' : '');
+    },
+    collection() {
+      const c = V.col; if (!c) return VIEWS.home();
+      const arr = c.tracks.filter(valid), tot = arr.reduce((a, t) => a + (t.duration || 0), 0), t0 = arr[0];
+      V.lists.col = arr;
+      return '<button type="button" class="sp-back" data-ctl="colback" aria-label="Kembali">' + I('down', 22) + '</button>' +
+        '<div class="sp-hero"><span class="sp-hcv' + (c.kind === 'ARTIS' ? ' round' : '') + '">' + (t0 ? cov(t0, true) : I('note', 48)) + '</span><div class="sp-hin"><small>' + esc(c.kind) + '</small><h2>' + esc(c.title) + '</h2><p>' + (c.sub ? esc(c.sub) + ' · ' : '') + arr.length + ' lagu' + (tot ? ' · ' + fmt(tot) : '') + '</p></div></div>' +
+        '<div class="sp-act"><button type="button" class="sp-play" data-playall="col" aria-label="Putar semua">' + I('play', 24) + '</button><button type="button" class="sp-shuf" data-shufall="col" aria-label="Acak">' + I('shuffle', 22) + '</button></div>' +
+        (arr.length ? list(arr, 'col') : empty('note', 'Belum ada lagu.'));
     },
     results() {
       const r = V.res, form = '<form class="rm-search" data-form="search" role="search"><label class="rm-sf">' + I('search', 18) + '<input class="field" id="rm-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Cari lagu, artis, album, genre" aria-label="Kata kunci" value="' + esc(V.q) + '"></label><button class="btn btn-primary rm-sgo" type="submit" aria-label="Cari">' + I('search', 15) + '<span>Cari</span></button><div class="rm-sopts"><select class="field" id="rm-type" aria-label="Jenis pencarian">' + [['all', 'Semua'], ['track', 'Judul'], ['artist', 'Artis/Band'], ['album', 'Album'], ['genre', 'Genre']].map(o => '<option value="' + o[0] + '"' + (o[0] === V.type ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><button type="button" class="chip' + (V.idOnly ? ' active' : '') + '" data-idonly="1" aria-pressed="' + V.idOnly + '">Hanya lagu Indonesia</button></div></form>';
@@ -6288,13 +6406,14 @@ body.rm-on .rm{padding-bottom:9.5rem}
   function render() {
     const r = V.root; if (!r || !r.isConnected) return;
     V.lists = {};
-    $$('[data-tab]', $('.rm-tabs', r)).forEach(b => { const on = b.dataset.tab === V.tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+    $$('[data-tab]', $('.rm-tabs', r)).forEach(b => { const on = b.dataset.tab === V.tab || (V.tab === 'collection' && b.dataset.tab === 'home') || (V.tab === 'recent' && b.dataset.tab === 'library'); b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+    const rmEl = r.querySelector('.rm'); if (rmEl) { rmEl.classList.toggle('rm-home', V.tab === 'home' || V.tab === 'collection'); rmEl.classList.toggle('rm-sp', V.tab === 'home'); }
     const v = $('#rm-view', r); v.innerHTML = VIEWS[V.tab](); v.className = 'rm-v' + (V.enter ? ' rm-enter' : ''); V.enter = false;
     navPaint();
   }
   function softRefresh() { /* perbarui sorotan lagu aktif tanpa render ulang penuh */
     const c = cur();
-    $$('.rm-row[data-id]').forEach(el => { const on = !!(c && el.dataset.id === c.id); el.classList.toggle('is-cur', on); const ov = $('.rm-ov', el); if (ov) ov.innerHTML = on && S.playing ? eq : I('play', 18); const pb = $('.rm-acts [data-act=play]', el); if (pb) pb.innerHTML = I(on && S.playing ? 'pause' : 'play', 15); });
+    $$('.rm-row[data-id],.sp-row[data-id]').forEach(el => { const on = !!(c && el.dataset.id === c.id); el.classList.toggle('is-cur', on); const ov = $('.rm-ov', el); if (ov) ov.innerHTML = on && S.playing ? eq : I('play', 18); const pb = $('.rm-acts [data-act=play]', el); if (pb) pb.innerHTML = I(on && S.playing ? 'pause' : 'play', 15); });
   }
   function go(tab) {
     if (tab === 'results' && !V.res && V.q) { search(V.q, V.type); return; }
@@ -6609,6 +6728,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     if (key === 'liked') return ['Memainkan dari Koleksi', 'Lagu Disukai'];
     if (key === 'pl') { const p = V.pl && L.pl(V.pl); return ['Memainkan dari Playlist', p ? p.name : 'Playlist']; }
     if (key === 'off') return ['Memainkan dari Koleksi', 'Lagu Offline'];
+    if (key === 'col') return V.col ? [V.col.ctx || 'Memainkan dari', V.col.title] : null;
     if (key === 'recent' || key === 'prof-last') return ['Memainkan dari Riwayat', 'Baru Diputar'];
     if (key === 'res') return ['Memainkan dari Pencarian', '"' + (V.q || 'lagu') + '"'];
     if (key === 'q-up' || key === 'q-now') return null;
@@ -6654,7 +6774,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     go(k); window.scrollTo(0, 0);
     if (k === 'results') setTimeout(() => { const q = V.root && $('#rm-q', V.root); if (q) q.focus(); }, 60);
   }
-  function navPaint() { if (!mini) return; const k = V.tab === 'home' ? 'home' : V.tab === 'results' ? 'results' : V.tab === 'library' ? 'library' : ''; $$('[data-nav]', mini).forEach(b => { b.classList.toggle('on', b.dataset.nav === k); b.setAttribute('aria-current', b.dataset.nav === k ? 'page' : 'false'); }); }
+  function navPaint() { if (!mini) return; const k = (V.tab === 'home' || V.tab === 'collection') ? 'home' : V.tab === 'results' ? 'results' : V.tab === 'library' ? 'library' : ''; $$('[data-nav]', mini).forEach(b => { b.classList.toggle('on', b.dataset.nav === k); b.setAttribute('aria-current', b.dataset.nav === k ? 'page' : 'false'); }); }
   function paintDlNp(t) { const sv = !!(t && OFF.has(t.id)); if (t && t.src === 'itunes') { $$('[data-c=dl]').forEach(b => { b.innerHTML = I(sv ? 'check' : 'up', 18); b.classList.toggle('rm-on', sv); b.setAttribute('aria-disabled', 'false'); b.title = sv ? 'File lagu penuh diimpor (ketuk untuk menghapus)' : 'Impor file lagu penuh dari perangkat'; }); return; } $$('[data-c=dl]').forEach(b => { b.innerHTML = I(sv ? 'check' : 'dl', 18); b.classList.toggle('rm-on', sv); b.setAttribute('aria-disabled', !(t && (t.dl || sv))); b.title = sv ? 'Tersimpan offline (ketuk untuk menghapus)' : t && t.dl ? 'Download & simpan offline' : 'Download tidak tersedia'; }); }
   function paintPlayer(kind) {
     if (kind === 'off') { paintDlNp(cur()); if (!(cur() && cur().src === 'itunes')) return; if (np.classList.contains('open')) loadLyrics(); }
@@ -6736,7 +6856,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
       const sxb = e.target.closest('[data-sx]'); if (sxb) { const k = sxb.dataset.sx, sx = sxb.closest('.rm-sx'); V.sx = V.sx || {}; V.sx[k] = V.sx[k] ? 0 : 1; if (sx) sx.classList.toggle('open', !!V.sx[k]); sxb.setAttribute('aria-expanded', !!V.sx[k]); return; }
       const pf = e.target.closest('[data-pf]'); if (pf) { pfSet(pf.dataset.pf); return; }
       const sl0 = e.target.closest('[data-sl]'); if (sl0) { sleepSet(+sl0.dataset.sl); render(); return; }
-      const tb = e.target.closest('[data-tab]'); if (tb) { go(tb.dataset.tab); return; }
+      const spb = e.target.closest('[data-sp]'); if (spb && spb.dataset.sp) { spAction(spb.dataset.sp); return; }
+      const tb = e.target.closest('[data-tab]'); if (tb) { if (tb.dataset.tab === 'create') navTo('create'); else { go(tb.dataset.tab); window.scrollTo(0, 0); } return; }
       if (e.target.closest('[data-idonly]')) { V.idOnly = !V.idOnly; if (V.q) search(V.q, V.type); else render(); return; }
       const g = e.target.closest('[data-genre]'); if (g) { search(g.dataset.genre, 'genre'); return; }
       const h = e.target.closest('[data-hist]'); if (h) { const x = L.hist[+h.dataset.hist]; if (x) search(x.q, x.type); return; }
@@ -6766,6 +6887,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
         if (c === 'shuffle') setShuffle(!S.shuffle); else if (c === 'repeat') cycleRepeat(); else if (c === 'clearq') clearUpcoming(); else if (c === 'smart') { smartToggle(); render(); }
         else if (c === 'clearrecent') { if (await confirmBox('Hapus seluruh riwayat Baru Diputar?', 'Hapus')) { L.recent = []; L.save('recent'); render(); } }
         else if (c === 'plback') { V.pl = null; render(); }
+        else if (c === 'colback') { go('home'); const y = V.hmY || 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
         else if (c === 'plrename') { const p = L.pl(V.pl); if (p) { const n = await ask('Ubah nama playlist', p.name); if (n) { L.rename(p.id, n); Util.toast('Nama playlist diubah'); } } }
         else if (c === 'pldelete') { const p = L.pl(V.pl); if (p && await confirmBox('Hapus playlist "' + p.name + '"?', 'Hapus')) { L.remove(p.id); V.pl = null; render(); Util.toast('Playlist dihapus'); } }
         if (c === 'repeat' && inLib('queue')) render();
