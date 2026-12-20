@@ -1,0 +1,161 @@
+/* =====================================================================
+   RYNTAX — NAVIGASI SERAGAM (css/rx-navmusic.css)  — dimuat PALING AKHIR
+   1) Foto profil di kanan atas header dihapus (profil tetap lewat menu "Profil").
+   2) Beranda hanya berisi banner, menu cepat, Streak & Coins, Premium/Coins
+      (tata letak daftar tools di Beranda disembunyikan).
+   3) Semua navigasi memakai tema & warna yang sama dengan navigasi Music:
+      kaca gelap, garis tipis, pil, penanda aktif putih-kaca.
+   Hanya tampilan: isi tool, game, auth, database, API tidak disentuh.
+   ===================================================================== */
+
+html.rx-shell {
+  --nm-bg: rgba(21, 22, 28, .90);
+  --nm-bg-solid: #15161c;
+  --nm-line: rgba(255, 255, 255, .14);
+  --nm-line-hi: rgba(255, 255, 255, .22);
+  --nm-hi: inset 0 1px 0 rgba(255, 255, 255, .07);
+  --nm-shadow: 0 10px 26px rgba(0, 0, 0, .5);
+  --nm-mute: #8d909b;
+  --nm-text: #f4f5f7;
+  --nm-glass-active: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.07) 55%, rgba(255,255,255,.12) 100%);
+}
+
+/* ---------- 1) Header: tanpa foto profil ---------- */
+html.rx-shell .rx-top .rx-avatar,
+html.rx-shell .rx-top [data-rx="profile"].rx-avatar { display: none !important; }
+
+/* Header: kaca gelap seperti dock */
+html.rx-shell .rx-top,
+html.rx-lg.rx-shell .rx-top,
+html.rx-shell.dark .rx-top {
+  background: var(--nm-bg) !important;
+  border-bottom: 1px solid var(--nm-line) !important;
+  box-shadow: var(--nm-hi) !important;
+  -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important;
+}
+/* Tombol ikon header (menu, cari, notifikasi): bulat kaca */
+html.rx-shell .rx-top .rx-ibtn {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: rgba(255, 255, 255, .06); border: 1px solid var(--nm-line);
+  box-shadow: var(--nm-hi); color: var(--nm-text);
+  transition: background-color .25s ease, border-color .25s ease, transform .2s ease;
+}
+html.rx-shell .rx-top .rx-ibtn:hover,
+html.rx-shell .rx-top .rx-ibtn:focus-visible { background: rgba(255, 255, 255, .12); border-color: var(--nm-line-hi); }
+html.rx-shell .rx-top .rx-ibtn:active { transform: scale(.92); }
+
+/* Menu atas versi PC: pil kaca, penanda aktif sama dengan dock Music */
+html.rx-shell .rx-nav-d {
+  padding: 4px; gap: 0; border-radius: 999px; border: 1px solid var(--nm-line);
+  background: rgba(255, 255, 255, .04); box-shadow: var(--nm-hi);
+}
+html.rx-shell .rx-nav-d > button {
+  border-radius: 999px; color: var(--nm-mute); font-weight: 700;
+  background: transparent; border: 1px solid transparent; box-shadow: none;
+}
+html.rx-shell .rx-nav-d > button:hover { color: var(--nm-text); }
+html.rx-shell .rx-nav-d > button.on,
+html.rx-shell .rx-nav-d > button.ul,
+html.rx-shell.dark .rx-nav-d.nx-on button.on {
+  color: #fff !important; font-weight: 800;
+  background: var(--nm-glass-active) !important; border: 1px solid rgba(255, 255, 255, .20) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -4px 10px rgba(255, 255, 255, .05), 0 4px 14px rgba(0, 0, 0, .35) !important;
+}
+html.rx-shell .rx-nav-d > button.ul::after { display: none !important; }
+
+/* Kotak pencarian PC */
+html.rx-shell .rx-search-d {
+  border-radius: 999px; border: 1px solid var(--nm-line); background: rgba(255, 255, 255, .05); box-shadow: var(--nm-hi);
+}
+
+/* ---------- 2) Beranda: tanpa tata letak tools ---------- */
+html.rx-shell #home-page .av-sec,
+html.rx-shell #home-page .av-grid,
+html.rx-shell #home-page .av-card,
+html.rx-shell #home-page #tools-container,
+html.rx-shell #home-page .tool-card-wrapper,
+html.rx-shell #home-page .rt-feat-list,
+html.rx-shell #home-page .rt-section-title,
+html.rx-shell #home-page .rt-grid,
+html.rx-shell #home-page .rt-stat-strip { display: none !important; }
+
+/* ---------- 3) Menu cepat di Beranda: pil kaca seperti dock ---------- */
+html.rx-shell .rx-quick .rx-q,
+html.rx-lg.rx-shell .rx-quick .rx-q {
+  background: var(--nm-bg) !important; border: 1px solid var(--nm-line) !important; border-radius: 18px !important;
+  box-shadow: var(--nm-hi), 0 6px 18px rgba(0, 0, 0, .35) !important; color: var(--nm-mute) !important;
+  -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important;
+  transition: color .25s ease, background-color .25s ease, border-color .25s ease, transform .2s ease;
+}
+html.rx-shell .rx-quick .rx-q i, html.rx-shell .rx-quick .rx-q span { color: inherit; }
+html.rx-shell .rx-quick .rx-q:hover { color: var(--nm-text) !important; border-color: var(--nm-line-hi) !important; }
+html.rx-shell .rx-quick .rx-q:active { transform: scale(.96); }
+html.rx-shell .rx-quick .rx-q.active,
+html.rx-shell .rx-quick .rx-q.on {
+  color: #fff !important; background: var(--nm-glass-active), var(--nm-bg) !important; border-color: rgba(255, 255, 255, .24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -4px 10px rgba(255, 255, 255, .05), 0 4px 14px rgba(0, 0, 0, .35) !important;
+}
+
+/* Tombol "Lihat Semua" & aksi kecil di Beranda */
+html.rx-shell .rx-pill {
+  background: rgba(255, 255, 255, .06) !important; color: var(--nm-text) !important;
+  border: 1px solid var(--nm-line) !important; box-shadow: var(--nm-hi) !important; border-radius: 999px !important;
+}
+
+/* ---------- 4) Menu melayang (Lainnya / Tools), sidebar PC, laci menu ---------- */
+html.rx-shell .rx-pop, html.rx-lg.rx-shell .rx-pop {
+  background: var(--nm-bg-solid) !important; border: 1px solid var(--nm-line) !important; border-radius: 20px !important;
+  box-shadow: var(--nm-hi), 0 14px 36px rgba(0, 0, 0, .55) !important; padding: 6px !important;
+}
+html.rx-shell .rx-pop button { border-radius: 999px; color: var(--nm-mute); font-weight: 700; }
+html.rx-shell .rx-pop button:hover, html.rx-shell .rx-pop button:focus-visible { color: #fff; background: rgba(255, 255, 255, .10); }
+
+html.rx-shell #rt-sidebar, html.rx-lg.rx-shell #rt-sidebar {
+  background: var(--nm-bg) !important; border: 1px solid var(--nm-line) !important; box-shadow: var(--nm-hi), var(--nm-shadow) !important;
+}
+html.rx-shell #rt-sidebar .rx-side { border-radius: 999px; color: var(--nm-mute); font-weight: 700; border: 1px solid transparent; background: transparent; }
+html.rx-shell #rt-sidebar .rx-side:hover { color: var(--nm-text); background: rgba(255, 255, 255, .06); }
+html.rx-shell #rt-sidebar .rx-side.active, html.rx-lg.rx-shell #rt-sidebar .rx-side.active {
+  color: #fff; background: var(--nm-glass-active) !important; border: 1px solid rgba(255, 255, 255, .20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -4px 10px rgba(255, 255, 255, .05), 0 4px 14px rgba(0, 0, 0, .35) !important;
+}
+
+/* ---------- 5) Tab kategori Tools & tab Music: pil kaca yang sama ---------- */
+html.rx-shell #category-tabs .cat-btn {
+  background: var(--nm-bg) !important; border: 1px solid var(--nm-line) !important; color: var(--nm-mute) !important;
+  box-shadow: var(--nm-hi) !important;
+}
+html.rx-shell #category-tabs .cat-btn.active {
+  color: #fff !important; background: var(--nm-glass-active), var(--nm-bg) !important; border-color: rgba(255, 255, 255, .24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -4px 10px rgba(255, 255, 255, .05), 0 4px 14px rgba(0, 0, 0, .35) !important;
+}
+html.rx-shell #category-tabs .cat-btn.active span { background: rgba(255, 255, 255, .16) !important; color: #fff !important; }
+
+/* ---------- 6) Dock bawah (semua halaman) & navigasi Music: satu gaya ---------- */
+@media (max-width: 1023.98px) {
+  html.rx-shell .rx-bnav, html.rx-lg.rx-shell .rx-bnav, html.rx-shell.dark .rx-bnav,
+  html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav {
+    background: var(--nm-bg) !important; border: 1px solid var(--nm-line) !important; border-radius: 999px !important;
+    box-shadow: var(--nm-hi), var(--nm-shadow) !important;
+    -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important;
+  }
+  /* nav Music di dalam layar Music: melayang sebagai pil, bukan bilah penuh */
+  html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav {
+    left: max(12px, env(safe-area-inset-left)) !important; right: max(12px, env(safe-area-inset-right)) !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; width: auto !important; padding: 4px !important;
+  }
+  html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav a { border-radius: 999px !important; color: var(--nm-mute); font-weight: 700; }
+  html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav a.active {
+    color: #fff; font-weight: 800;
+    background: var(--nm-glass-active) !important; border: 1px solid rgba(255, 255, 255, .20) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -4px 10px rgba(255, 255, 255, .05), 0 4px 14px rgba(0, 0, 0, .35) !important;
+  }
+  html body.tool-full.rx-music-view:not(.game-full) #rx-mini { bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* Mini player ikut tema yang sama */
+html.rx-shell .rx-mini, html.rx-lg.rx-shell .rx-mini { border: 1px solid var(--nm-line); box-shadow: var(--nm-hi), var(--nm-shadow); }
+
+@media (prefers-reduced-motion: reduce) {
+  html.rx-shell .rx-top .rx-ibtn, html.rx-shell .rx-quick .rx-q { transition: none; }
+}
