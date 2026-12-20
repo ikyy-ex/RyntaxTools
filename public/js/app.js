@@ -50,7 +50,6 @@
         ];
 
         const tools = [
-            { id: 'brat-gen', name: 'Brat Generator', desc: 'Buat teks gaya brat, ukuran otomatis', category: 'image', icon: 'fas fa-font', hot: true },
             { id: 'remove-bg', name: 'Remove BG', desc: 'Hapus latar belakang foto otomatis', category: 'image', icon: 'fas fa-magic' },
             { id: 'pass-gen', name: 'Password Generator', desc: 'Buat password acak yang kuat dan aman', category: 'utility', icon: 'fas fa-key' },
             { id: 'am-premium', name: 'ASSET EDITING', desc: 'Aset editing Alight Motion. Rp10.000 sekali bayar, akses selamanya', category: 'tools', icon: 'fas fa-film', hot: true }
@@ -518,7 +517,7 @@ window.RyntaxNotice = (function () {
    ===================================================================== */
 const TOOLS = [];
 /* Tool yang sudah dihapus dari aplikasi: tidak boleh terdaftar lagi walau ada sisa kode/cache lama. */
-const REMOVED_TOOL_IDS = new Set(["ai-summarizer", "applemusic-dl", "audio-downloader", "calculator-pro", "caption-generator", "cek-npsn", "cek-region", "css-formatter", "dedupe-lines", "email-sementara", "fb-video-dl", "get-html", "grammar-checker-id", "html-formatter", "instagram-dl", "ip-check", "jadwal-bola", "js-formatter", "latihan-tinggi-badan", "mediafire-dl", "pembesar-otot", "pencari-lagu", "pengurus-badan", "prompt-generator", "qris-generator", "ryntax-berita", "ryntax-deploy", "ryntax-live-music-studio", "ryntax-nokos", "sfile-dl", "snackvideo-dl", "spotify-dl", "story-generator", "text-cleaner", "text-reverser", "tiktok-dl", "twitter-x-dl", "universal-url-dl", "youtube-dl", "yt-thumbnail"]);
+const REMOVED_TOOL_IDS = new Set(["brat-generator", "ryntax-ai", "ai-summarizer", "applemusic-dl", "audio-downloader", "calculator-pro", "caption-generator", "cek-npsn", "cek-region", "css-formatter", "dedupe-lines", "email-sementara", "fb-video-dl", "get-html", "grammar-checker-id", "html-formatter", "instagram-dl", "ip-check", "jadwal-bola", "js-formatter", "latihan-tinggi-badan", "mediafire-dl", "pembesar-otot", "pencari-lagu", "pengurus-badan", "prompt-generator", "qris-generator", "ryntax-berita", "ryntax-deploy", "ryntax-live-music-studio", "ryntax-nokos", "sfile-dl", "snackvideo-dl", "spotify-dl", "story-generator", "text-cleaner", "text-reverser", "tiktok-dl", "twitter-x-dl", "universal-url-dl", "youtube-dl", "yt-thumbnail"]);
 function registerTool(tool) {
   if (REMOVED_TOOL_IDS.has(tool.id)) return;
   if (TOOLS.some(t => t.id === tool.id)) { console.warn('Tool dengan id sudah ada: ' + tool.id); return; }
