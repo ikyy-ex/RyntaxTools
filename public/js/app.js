@@ -6148,7 +6148,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
      Contoh: lagu Hindia -> kartu "Hindia" (Radio, Artis favoritmu, Album) hanya berisi lagu Hindia. */
   const HM = { all: null, loading: false, err: '', at: 0, cat: '', idx: null, seed: (Math.random() * 1e9) | 0 };
   const HM_CATS = [['', 'Semua'], ['id', 'Indonesia'], ['en', 'Inggris'], ['phonk', 'Phonk']];
-  const HM_COL = ['#ffa383', '#8fb6ff', '#7fe3c4', '#c9a8ff', '#ffd679', '#ff93b5'];
+  const HM_COL = ['#f2f2f3', '#d4d5d8', '#bcbfc3', '#e4e4e6', '#a8acb1', '#cfd1d4'];
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const seeded = (arr, salt) => { const r = rng(HM.seed + (salt || 0)), a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const akey = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -6205,12 +6205,42 @@ body.rm-on .rm{padding-bottom:9.5rem}
     const arr = shuffle ? shuf(tracks.slice()) : tracks;
     playList(arr, start || 0, ctx, false, false);
   }
+  /* warna latar halaman koleksi diambil dari cover (gagal/diblokir CORS -> abu Ryntax) */
+  function spTint(scope) {
+    const hd = scope.querySelector('.sp-colhead'); if (!hd) return;
+    const set = (r, g, b) => hd.style.setProperty('--sp-tint', 'rgb(' + r + ',' + g + ',' + b + ')');
+    set(58, 61, 66);
+    const im = hd.querySelector('.sp-hcv img'); if (!im || !im.src) return;
+    const probe = new Image(); probe.crossOrigin = 'anonymous'; probe.referrerPolicy = 'no-referrer';
+    probe.onload = () => {
+      try {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 16; const cx = cv.getContext('2d'); cx.drawImage(probe, 0, 0, 16, 16);
+        const d = cx.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+        r /= n; g /= n; b /= n; const k = Math.min(1, 120 / Math.max(r, g, b, 1));
+        if (hd.isConnected) set(Math.round(r * k), Math.round(g * k), Math.round(b * k));
+      } catch (e) { /* tetap abu */ }
+    };
+    probe.src = im.src;
+  }
   function spOpen(col) { V.col = col; V.hmY = window.scrollY; go('collection'); window.scrollTo(0, 0); }
   function spAction(spec) {
     const i = spec.indexOf(':'), k = i < 0 ? spec : spec.slice(0, i), v = i < 0 ? '' : spec.slice(i + 1), ix = hIndex();
     if (k === 'cat') { HM.cat = v; HM.idx = null; render(); }
     else if (k === 'retry') { loadAll(true); render(); }
     else if (k === 'me') go('profile');
+    else if (k === 'colshare') {
+      const c = V.col; if (!c) return;
+      const url = location.origin + location.pathname + '#ryntax-music', text = c.title + (c.sub ? ' - ' + c.sub : '') + ' (Koleksi Ryntax)';
+      (async () => {
+        try { if (navigator.share) { await navigator.share({ title: c.title, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+        try { await navigator.clipboard.writeText(text + '\n' + url); Util.toast('Tautan disalin'); } catch (e) { Util.toast('Gagal membagikan'); }
+      })();
+    }
+    else if (k === 'coladd') {
+      const c = V.col, arr = c ? c.tracks.filter(valid) : []; if (!arr.length) { Util.toast('Belum ada lagu.'); return; }
+      const p = L.create(c.title); p.tracks = arr.map(clean); L.save('pls'); emit('lib'); Util.toast('Disimpan sebagai playlist "' + p.name + '"');
+    }
     else if (k === 'liked') go('liked');
     else if (k === 'pl') { V.pl = v; go('playlists'); }
     else if (k === 'art') { const a = ix.art.get(v); if (a) spOpen({ kind: 'ARTIS', ctx: 'Memainkan dari Artis', title: a.name, tracks: a.tracks.slice() }); }
@@ -6226,7 +6256,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       if (HM.err && !(HM.all && HM.all.length) && !V.rec._) loadRec('');
       const ix = hIndex(), pool = ix.pool, pl = L.plays || {}, loading = !pool.length && (HM.loading || !HM.all);
       const nm = V.acct && V.acct.name ? V.acct.name : '', ini = (nm || 'T').slice(0, 1).toUpperCase();
-      const top = '<div class="sp-top"><button type="button" class="sp-av" data-sp="me" aria-label="Profil & pengaturan">' + esc(ini) + '</button><div class="sp-chips" role="tablist" aria-label="Kategori lagu">' +
+      const top = '<div class="sp-top"><div class="sp-chips" role="tablist" aria-label="Kategori lagu">' +
         HM_CATS.map(c => '<button type="button" class="sp-chip' + (HM.cat === c[0] ? ' on' : '') + '" role="tab" aria-selected="' + (HM.cat === c[0]) + '" data-sp="cat:' + c[0] + '">' + c[1] + '</button>').join('') + '</div></div>';
       if (!pool.length && !loading) {
         return top + '<div class="rm-empty">' + I('note', 34) + '<p>' + (HM.err ? esc(HM.err) : HM.cat ? 'Belum ada lagu di kategori ini.' : 'Koleksi lagu masih kosong.') + '</p>' + (HM.err ? '<button type="button" class="sp-chip on" data-sp="retry">Coba lagi</button>' : '') + '</div>';
@@ -6288,10 +6318,21 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const c = V.col; if (!c) return VIEWS.home();
       const arr = c.tracks.filter(valid), tot = arr.reduce((a, t) => a + (t.duration || 0), 0), t0 = arr[0];
       V.lists.col = arr;
-      return '<button type="button" class="sp-back" data-ctl="colback" aria-label="Kembali">' + I('down', 22) + '</button>' +
-        '<div class="sp-hero"><span class="sp-hcv' + (c.kind === 'ARTIS' ? ' round' : '') + '">' + (t0 ? cov(t0, true) : I('note', 48)) + '</span><div class="sp-hin"><small>' + esc(c.kind) + '</small><h2>' + esc(c.title) + '</h2><p>' + (c.sub ? esc(c.sub) + ' · ' : '') + arr.length + ' lagu' + (tot ? ' · ' + fmt(tot) : '') + '</p></div></div>' +
-        '<div class="sp-act"><button type="button" class="sp-play" data-playall="col" aria-label="Putar semua">' + I('play', 24) + '</button><button type="button" class="sp-shuf" data-shufall="col" aria-label="Acak">' + I('shuffle', 22) + '</button></div>' +
-        (arr.length ? list(arr, 'col') : empty('note', 'Belum ada lagu.'));
+      const isArt = c.kind === 'ARTIS', by = isArt ? 'Ryntax Music' : (c.sub || 'Ryntax Music');
+      const desc = isArt ? 'Artis di Koleksi Ryntax' : 'Album \u00b7 ' + (c.sub || 'Koleksi Ryntax');
+      const globe = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.8 3 4 6 4 9.5s-1.2 6.5-4 9.5c-2.8-3-4-6-4-9.5s1.2-6.5 4-9.5z"/></svg>';
+      const head = '<div class="sp-colhead">' +
+        '<span class="sp-hcv' + (isArt ? ' round' : '') + '">' + (t0 ? cov(t0, true) : I('note', 48)) + '</span>' +
+        '<div class="sp-hin"><h2>' + esc(c.title) + '</h2><p class="sp-desc">' + esc(desc) + '</p>' +
+        '<p class="sp-by2"><span class="sp-by2cv">' + (t0 ? cov(t0, false) : '') + '</span><b>' + esc(by) + '</b></p>' +
+        '<p class="sp-meta">' + globe + '<span>' + arr.length + ' lagu' + (tot ? ' \u2022 ' + fmt(tot) : '') + '</span></p></div>' +
+        '<div class="sp-act">' +
+        '<span class="sp-acl"><span class="sp-thumb">' + (t0 ? cov(t0, false) : '') + '</span>' +
+        '<button type="button" class="sp-ic" data-sp="coladd" aria-label="Simpan sebagai playlist">' + I('plus', 24) + '</button>' +
+        '<button type="button" class="sp-ic" data-sp="colshare" aria-label="Bagikan">' + I('share', 22) + '</button></span>' +
+        '<span class="sp-acr"><button type="button" class="sp-shuf" data-shufall="col" aria-label="Acak">' + I('shuffle', 26) + '</button>' +
+        '<button type="button" class="sp-play" data-playall="col" aria-label="Putar semua">' + I('play', 26) + '</button></span></div></div>';
+      return head + (arr.length ? '<div class="sp-list sp-collist">' + arr.map((t, i) => spRow(t, i, 'col')).join('') + '</div>' : empty('note', 'Belum ada lagu.'));
     },
     results() {
       const r = V.res, form = '<form class="rm-search" data-form="search" role="search"><label class="rm-sf">' + I('search', 18) + '<input class="field" id="rm-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Cari lagu, artis, album, genre" aria-label="Kata kunci" value="' + esc(V.q) + '"></label><button class="btn btn-primary rm-sgo" type="submit" aria-label="Cari">' + I('search', 15) + '<span>Cari</span></button><div class="rm-sopts"><select class="field" id="rm-type" aria-label="Jenis pencarian">' + [['all', 'Semua'], ['track', 'Judul'], ['artist', 'Artis/Band'], ['album', 'Album'], ['genre', 'Genre']].map(o => '<option value="' + o[0] + '"' + (o[0] === V.type ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><button type="button" class="chip' + (V.idOnly ? ' active' : '') + '" data-idonly="1" aria-pressed="' + V.idOnly + '">Hanya lagu Indonesia</button></div></form>';
@@ -6407,8 +6448,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
     const r = V.root; if (!r || !r.isConnected) return;
     V.lists = {};
     $$('[data-tab]', $('.rm-tabs', r)).forEach(b => { const on = b.dataset.tab === V.tab || (V.tab === 'collection' && b.dataset.tab === 'home') || (V.tab === 'recent' && b.dataset.tab === 'library'); b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
-    const rmEl = r.querySelector('.rm'); if (rmEl) { rmEl.classList.toggle('rm-home', V.tab === 'home' || V.tab === 'collection'); rmEl.classList.toggle('rm-sp', V.tab === 'home'); }
-    const v = $('#rm-view', r); v.innerHTML = VIEWS[V.tab](); v.className = 'rm-v' + (V.enter ? ' rm-enter' : ''); V.enter = false;
+    const rmEl = r.querySelector('.rm'); if (rmEl) { rmEl.classList.toggle('rm-home', V.tab === 'home' || V.tab === 'collection'); rmEl.classList.toggle('rm-sp', V.tab === 'home' || V.tab === 'collection'); }
+    const v = $('#rm-view', r); v.innerHTML = VIEWS[V.tab](); v.className = 'rm-v' + (V.enter ? ' rm-enter' : ''); V.enter = false; if (V.tab === 'collection') spTint(v);
     navPaint();
   }
   function softRefresh() { /* perbarui sorotan lagu aktif tanpa render ulang penuh */
@@ -6505,7 +6546,7 @@ body.rm-on .bottom-nav{display:none!important}
 @media (min-width:860px){.rm-mini .rm-wide{display:inline-flex!important}}
 .rm-mprog{position:absolute;left:.55rem;right:.55rem;bottom:.18rem;height:2px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}
 .rm-mprog i{display:block;height:100%;width:0;background:#fff}
-.rm-plus.rm-on{color:#1ed760!important}
+.rm-plus.rm-on{color:#f2f2f3!important}
 .rm-mini .rm-ib[aria-disabled=true]{opacity:.45}
 .rm-bnav{max-width:46rem;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);padding:.35rem 0 .3rem}
 .rm-bnav button{background:none;border:0;color:rgba(255,255,255,.62);display:flex;flex-direction:column;align-items:center;gap:.2rem;font-size:.72rem;font-weight:700;padding:.3rem 0;cursor:pointer}
@@ -6531,7 +6572,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
 .rm-np-meta .rm-t{font-size:1.45rem!important;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rm-np-meta .rm-a{font-size:1rem!important;color:rgba(255,255,255,.72)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rm-np .rm-np-meta .icon-btn.rm-plus{width:2.8rem!important;height:2.8rem!important;color:#fff!important}
-.rm-np .rm-np-meta .icon-btn.rm-plus.rm-on{color:#1ed760!important}
+.rm-np .rm-np-meta .icon-btn.rm-plus.rm-on{color:#f2f2f3!important}
 .rm-seek2 input{width:100%;margin:0;height:1.2rem;accent-color:#fff;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
 .rm-seek2 input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#fff var(--p,0%),rgba(255,255,255,.3) var(--p,0%))}
 .rm-seek2 input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;margin-top:-4.5px;border:0}
@@ -6541,13 +6582,13 @@ body.rm-on .rm{padding-bottom:2rem!important}
 .rm-times{display:flex;justify-content:space-between;font-size:.78rem;color:rgba(255,255,255,.72);margin-top:.15rem}
 .rm-np-ctl{display:flex!important;align-items:center;justify-content:space-between!important;gap:.4rem!important}
 .rm-np .rm-np-ctl .icon-btn.rm-lg{width:3rem!important;height:3rem!important;color:#fff!important}
-.rm-np .rm-np-ctl .icon-btn.rm-lg.rm-on{color:#1ed760!important}
+.rm-np .rm-np-ctl .icon-btn.rm-lg.rm-on{color:#f2f2f3!important}
 .rm-np .rm-pp.icon-btn{width:4.4rem!important;height:4.4rem!important;background:#fff!important;color:#000!important}
 .rm-np-bot{display:flex;align-items:center;gap:.15rem}
-.rm-dev{flex:1;min-width:0;display:flex;align-items:center;gap:.45rem;color:#1ed760;font-size:.8rem;font-weight:700}
+.rm-dev{flex:1;min-width:0;display:flex;align-items:center;gap:.45rem;color:#f2f2f3;font-size:.8rem;font-weight:700}
 .rm-devl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rm-np .rm-np-bot .icon-btn.rm-ib{width:2.5rem!important;height:2.5rem!important;color:rgba(255,255,255,.9)!important}
-.rm-np .rm-np-bot .icon-btn.rm-ib.rm-on,.rm-np .rm-np-bot [data-c=lyrics][aria-pressed=true]{color:#1ed760!important}
+.rm-np .rm-np-bot .icon-btn.rm-ib.rm-on,.rm-np .rm-np-bot [data-c=lyrics][aria-pressed=true]{color:#f2f2f3!important}
 .rm-np .rm-msg{color:rgba(255,255,255,.75);margin:0;min-height:0}
 .rm-np .rm-msg:empty{display:none}
 .rm-lycard{background:var(--rm-dom2);border-radius:12px;padding:1rem 1rem .6rem;box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -6823,6 +6864,13 @@ body.rm-on .rm{padding-bottom:2rem!important}
     if (built) { document.body.classList.toggle('rm-on', on); if (!on) { closeNp(); closeSheet(); /* musik tetap berjalan di beranda (mini-player Ryntax Layout) */ } }
   }
   window.addEventListener('hashchange', sync);
+  /* satu tombol kembali: tombol kembali halaman juga menutup halaman koleksi (tombol ganda dihapus) */
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#tool-detail-page > .back-btn');
+    if (!b || location.hash !== '#ryntax-music' || !built || V.tab !== 'collection') return;
+    e.preventDefault(); e.stopPropagation();
+    go('home'); const y = V.hmY || 0; requestAnimationFrame(() => window.scrollTo(0, y));
+  }, true);
 
   function mount(root) {
     build();
