@@ -207,3 +207,26 @@ html.rx-shell .rx-top [class*="logo"]:not(img):not(.rx-brand) { background: tran
 
 /* elemen yang ditandai JS (js/rx-navfix.js) */
 .rx-navfix-hide { display: none !important; }
+
+/* =====================================================================
+   PERBAIKAN 3 (CSS murni, tidak butuh JS):
+   a) Logo header menjadi PUTIH
+   b) Beranda hanya berisi: banner, menu cepat, Streak & Coins, Premium/Coins.
+      Blok lain di Beranda (judul "Semua alat, satu tempat", kalimat
+      pendamping, "Lihat semua N fitur", katalog tools) disembunyikan.
+   ===================================================================== */
+html.rx-shell header img,
+html.rx-shell .rx-top img,
+html.rx-shell .rx-brand img,
+html.rx-shell .rx-brand svg,
+html.rx-shell .rx-top [class*="logo"] img,
+html.rx-shell .rx-top [class*="logo"] svg {
+  filter: brightness(0) invert(1) !important;
+  -webkit-filter: brightness(0) invert(1) !important;
+  background: transparent !important; box-shadow: none !important; border-radius: 0 !important;
+}
+
+html.rx-shell #home-page > :not(.rx-hero):not(.rx-quick):not(.rxs):not(#rxs-card):not(.rx-promo):not(.rx-feat):not(.rx-aside):not(.rx-card):not(.rx-navfix-keep),
+html.rx-shell #home-page .rx-quick ~ :is(h1, h2, h3, p, header, hgroup):not(.rx-navfix-keep) {
+  display: none !important;
+}
