@@ -1,6 +1,7 @@
 package id.my.ryntaxtools.app;
 
 import android.content.ComponentCallbacks2;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -30,6 +31,8 @@ public class MainActivity extends BridgeActivity {
     private long rendererGoneAt = 0;
     private int rendererGoneCount = 0;
     private static final long IDLE_PAUSE_MS = 25_000L;
+    /* deep link login Google: <appId>://auth-callback?code=... (diteruskan ke window.__rxAuthDeepLink di web) */
+    private String pendingAuthUrl = null;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -39,6 +42,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MusicNotifPlugin.class);
         registerPlugin(RxDevicePlugin.class);
         super.onCreate(savedInstanceState);
+        grabAuthIntent(getIntent());
         hideStatusBar();
         /* animasi masuk RyntaxTools (hanya saat aplikasi dibuka dari awal) */
         if (savedInstanceState == null) RxSplash.show(this);
@@ -71,6 +75,39 @@ public class MainActivity extends BridgeActivity {
                             fallback(self);
                         });
             }
+        });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        setIntent(intent);
+        grabAuthIntent(intent);
+        super.onNewIntent(intent);
+        wakeWebView();
+        deliverAuthUrl(0);
+    }
+
+    private void grabAuthIntent(Intent it) {
+        try {
+            if (it == null || it.getData() == null) return;
+            if (!getPackageName().equals(it.getData().getScheme())) return;
+            pendingAuthUrl = it.getDataString();
+            it.setData(null); /* jangan diproses dua kali saat Activity dibuat ulang */
+        } catch (Exception e) { /* abaikan */ }
+    }
+
+    /* Kirim URL ke web; ulangi sampai halaman siap (mis. aplikasi baru dibuka dari deep link) */
+    private void deliverAuthUrl(final int tries) {
+        final String url = pendingAuthUrl;
+        if (url == null) return;
+        if (tries > 60) { pendingAuthUrl = null; return; }
+        final WebView wv = webView();
+        if (wv == null) { idleH.postDelayed(() -> deliverAuthUrl(tries + 1), 500); return; }
+        final String js = "(function(){try{return window.__rxAuthDeepLink?(window.__rxAuthDeepLink("
+                + org.json.JSONObject.quote(url) + ")?'ok':'no'):'wait'}catch(e){return 'wait'}})()";
+        wv.evaluateJavascript(js, value -> {
+            if (value != null && value.contains("ok")) { pendingAuthUrl = null; return; }
+            idleH.postDelayed(() -> deliverAuthUrl(tries + 1), 500);
         });
     }
 
@@ -203,6 +240,7 @@ public class MainActivity extends BridgeActivity {
         IslandOverlay.get(this).hide(); /* Dynamic Island hanya tampil di luar aplikasi: di dalam aplikasi tidak ada pil sama sekali */
         wakeWebView();
         hideStatusBar();
+        deliverAuthUrl(0);
     }
 
     /*
