@@ -4716,17 +4716,23 @@ const RM = (() => {
 
   /* ===================== Sinkron akun (Supabase tabel music_library, last-write-wins) ===================== */
   const SYNC = (() => {
-    const KM = 'ryntax-music-meta', KS = 'ryntax-music-sync';
+    const KM = 'ryntax-music-meta', KS = 'ryntax-music-sync', KO = 'ryntax-music-owner';   /* KO = id akun pemilik data Pustaka di perangkat ini */
     const sbc = () => window.RYNTAX_SUPABASE || null;
     const o = {
       msg: '', timer: 0, pulled: false,
       enabled: () => store.get(KS, true) !== false,
       touch() { store.set(KM, { updated: Date.now() }); o.sched(); },
+      /* Kosongkan Pustaka lokal (Disukai, Playlist, Riwayat) tanpa menyentuh antrean yang sedang diputar */
+      wipe() {
+        L.likes = []; L.pls = []; L.recent = []; L.hist = []; L.plays = {};
+        store.set(K.likes, []); store.set(K.pls, []); store.set(K.recent, []); store.set(K.hist, []); store.set(K.plays, {}); store.set(KM, { updated: 0 });
+      },
       sched() { if (!o.enabled()) return; clearTimeout(o.timer); o.timer = setTimeout(() => { o.push(); }, 2500); },
       async user() { const sb = sbc(); if (!sb) return null; try { const { data } = await sb.auth.getSession(); return data && data.session ? data.session.user : null; } catch (e) { return null; } },
       snapshot() { const c = S.queue[S.idx] || null; return { likes: L.likes, pls: L.pls, recent: L.recent.slice(0, 30), last: c ? { t: clean(c), pos: Math.floor(audio.currentTime || 0) } : null }; },
       async push() {
         if (!o.enabled()) return; const u = await o.user(); if (!u) return;
+        if (store.get(KO, null) !== u.id) return;   /* data lokal bukan milik akun ini: jangan pernah ditulis ke akunnya */
         const at = Date.now();
         const { error } = await sbc().from('music_library').upsert({ user_id: u.id, data: o.snapshot(), updated_at: new Date(at).toISOString() });
         if (error) { o.msg = 'Sinkron belum aktif: jalankan SQL-MUSIC-LIBRARY.sql di Supabase.'; return; }
@@ -4736,6 +4742,10 @@ const RM = (() => {
       async pull() {
         if (!o.enabled()) { o.msg = 'Sinkron dimatikan.'; return; }
         const u = await o.user(); if (!u) { o.msg = 'Masuk ke akun untuk menyinkronkan Pustaka.'; return; }
+        /* Perangkat ini dipakai akun lain (atau akun berganti lewat pemilih Google): data lokal itu milik akun lain, kosongkan dulu supaya tidak tercampur */
+        const own = store.get(KO, null);
+        if (own && own !== u.id) { o.wipe(); emit('lib'); }
+        store.set(KO, u.id);
         const { data, error } = await sbc().from('music_library').select('data,updated_at').eq('user_id', u.id).maybeSingle();
         if (error) { o.msg = 'Sinkron belum aktif: jalankan SQL-MUSIC-LIBRARY.sql di Supabase.'; return; }
         const lm = (store.get(KM, { updated: 0 }) || {}).updated || 0, cu = data ? Date.parse(data.updated_at) || 0 : 0;
@@ -4750,7 +4760,11 @@ const RM = (() => {
       },
       start() { if (o.pulled) return; o.pulled = true; o.pull().catch(() => { }); }
     };
-    window.addEventListener('rt:supabase-auth', () => { o.pulled = false; o.start(); });
+    window.addEventListener('rt:supabase-auth', e => {
+      /* Keluar akun: bersihkan Pustaka lokal agar akun berikutnya di perangkat ini tidak mewarisinya */
+      if (e && e.detail && e.detail.type === 'logout') { clearTimeout(o.timer); o.wipe(); store.set(KO, null); o.msg = ''; emit('lib'); }
+      o.pulled = false; o.start();
+    });
     return o;
   })();
 
