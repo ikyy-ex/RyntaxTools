@@ -1,9 +1,7 @@
 /* =====================================================================
    RYNTAX — TAMPILAN BARU (js/rx-avesa.js)
    Dimuat PALING AKHIR (setelah ryntax-layout.js). Hanya mengubah TAMPILAN:
-   1) header: logo kotak oranye + nama "Ryntax Tools"
-   2) daftar tool (halaman Tools): bagian per kategori + kartu bergambar 2 kolom
-   3) katalog ringkas di Beranda
+   Daftar tool (halaman Tools): bagian per kategori + kartu bergambar 2 kolom
    Logika tool, game, auth, database, dan API tidak disentuh.
    ===================================================================== */
 (function () {
@@ -179,64 +177,9 @@
   }
   wrapRender();
 
-  /* ---------- Header ---------- */
-  function patchHeader() {
-    var brand = $('header.rx-top .rx-brand'); if (!brand || brand.querySelector('.av-logo')) return;
-    brand.innerHTML = '<span class="av-logo"><img src="img/logo-mark.png?v=20261211-lg2" alt="" draggable="false" decoding="async"></span>' +
-      '<span class="av-name">Ryntax<em>Tools</em></span>';
-    brand.setAttribute('aria-label', 'Ryntax Tools, Beranda');
-  }
-  new MutationObserver(patchHeader).observe(document.documentElement, { childList: true, subtree: false });
-  (function watchBody() {
-    var go = function () { patchHeader(); new MutationObserver(patchHeader).observe(document.body, { childList: true }); };
-    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
-  })();
-
-  /* ---------- Beranda: katalog ringkas ---------- */
-  function openFromHome(t) {
-    try { if (typeof detailReturnPage !== 'undefined') detailReturnPage = 'home'; } catch (e) { /* abaikan */ }
-    if (typeof window.openToolDetail === 'function') window.openToolDetail(t);
-  }
-  function goTools(cat) {
-    try { if (typeof activeCategory !== 'undefined') activeCategory = cat || 'semua'; if (typeof searchQuery !== 'undefined') searchQuery = ''; } catch (e) { /* abaikan */ }
-    var inp = $('#search-input'); if (inp) inp.value = '';
-    if (window.RT && RT.nav && RT.nav.go) RT.nav.go('search'); else if (typeof showPage === 'function') showPage('search');
-    setTimeout(function () { try { if (typeof renderCategories === 'function') renderCategories(); if (typeof renderTools === 'function') renderTools(true); } catch (e) { /* abaikan */ } }, 60);
-  }
-  function mountHomeCatalog() {
-    var page = $('#home-page'); if (!page || page.querySelector('#av-home-cat')) return;
-    var list = allTools(); if (!list.length) return;
-    var wrap = document.createElement('div'); wrap.id = 'av-home-cat';
-    wrap.innerHTML = '<div class="av-intro"><h1>Semua alat, satu tempat</h1><p>Pilih fitur yang kamu butuhkan, langsung pakai.</p></div>';
-    var by = {};
-    list.forEach(function (t) { (by[t.category] = by[t.category] || []).push(t); });
-    ORDER.filter(function (id) { return by[id] && by[id].length >= 2; }).slice(0, 4).forEach(function (id) {
-      var arr = by[id];
-      var s = makeSection(labelOf(id), arr.length, 'Semua', arr.length > PER_HOME ? function () { goTools(id); } : null);
-      arr.slice(0, PER_HOME).forEach(function (t) { s._grid.appendChild(makeCard(t, function () { openFromHome(t); })); });
-      wrap.appendChild(s);
-    });
-    var more = document.createElement('div'); more.style.cssText = 'display:flex;justify-content:center;margin:4px 0 8px';
-    more.innerHTML = '<button type="button" class="av-all" style="font-size:1rem">Lihat semua ' + list.length + ' fitur <i class="fas fa-arrow-right"></i></button>';
-    more.firstChild.addEventListener('click', function () { goTools('semua'); });
-    wrap.appendChild(more);
-    var anchor = page.querySelector('.rx-quick');
-    if (anchor && anchor.parentNode === page) page.insertBefore(wrap, anchor.nextSibling); else page.appendChild(wrap);
-  }
-  function watchHome() {
-    var page = $('#home-page'); if (!page) return false;
-    mountHomeCatalog();
-    new MutationObserver(function () { if (!page.querySelector('#av-home-cat')) mountHomeCatalog(); }).observe(page, { childList: true });
-    return true;
-  }
-
   function boot() {
     wrapRender();
-    patchHeader();
-    var tries = 0, iv = setInterval(function () {
-      tries++; wrapRender(); patchHeader();
-      if (watchHome() || tries > 40) clearInterval(iv);
-    }, 150);
+    var tries = 0, iv = setInterval(function () { tries++; wrapRender(); if (tries > 40) clearInterval(iv); }, 150);
     /* render ulang daftar tool bila sudah tampil sebelum skrip ini terpasang */
     setTimeout(function () { try { if (typeof renderTools === 'function' && $('#tools-container .tool-card-wrapper:not(.av-card)')) renderTools(false); } catch (e) { /* abaikan */ } }, 400);
   }
