@@ -238,3 +238,21 @@ if (fs.existsSync(iconSrc)) {
   copyDir(iconSrc, res);
   console.log('✓ ikon aplikasi (logo R)');
 }
+
+/* 7. Resource layanan Aksesibilitas Dynamic Island (RxIslandService). Ditulis langsung di sini supaya build tidak gagal
+   "resource string/rx_island_a11y_label & xml/rx_island_accessibility not found" walau folder android-native/res belum diunggah. */
+fs.mkdirSync(path.join(res, 'xml'), { recursive: true });
+fs.mkdirSync(path.join(res, 'values'), { recursive: true });
+fs.writeFileSync(path.join(res, 'xml/rx_island_accessibility.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/rx_island_a11y_desc" />
+`);
+fs.writeFileSync(path.join(res, 'values/rx_island_strings.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rx_island_a11y_label">Dynamic Island RyntaxTools</string>
+    <string name="rx_island_a11y_desc">Menampilkan pemutar musik Dynamic Island di sekitar kamera agar bisa diketuk. Tidak membaca isi layar dan tidak mengumpulkan data.</string>
+</resources>
+`);
+console.log('✓ resource Aksesibilitas Dynamic Island');
