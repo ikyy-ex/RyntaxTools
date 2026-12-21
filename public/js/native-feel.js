@@ -95,7 +95,7 @@
         const b = D.querySelector('#tool-detail-page > .back-btn');
         if (b) { b.click(); return 'handled'; }
       }
-      if (id !== 'home-page' && typeof window.showPage === 'function') { window.showPage('home'); return 'handled'; }
+      if (id !== 'home-page' && !D.body.classList.contains('rx-music-view') && typeof window.showPage === 'function') { window.showPage('home'); return 'handled'; }
       /* c. Beranda: harus ditekan dua kali untuk keluar */
       const now = Date.now();
       if (now - lastBack < 2000) return 'exit';

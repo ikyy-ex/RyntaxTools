@@ -26,12 +26,6 @@
     if (t.textContent !== text) t.textContent = text;
     if (top.getAttribute('data-page') !== id) top.setAttribute('data-page', id);
     progress(top, id);
-    var home = document.getElementById('home-page');
-    if (home && !home.querySelector(':scope > .rx-lt')) {
-      var h = document.createElement('div'); h.className = 'rx-lt';
-      h.innerHTML = '<small>' + new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small><h1>Beranda</h1>';
-      home.prepend(h);
-    }
   }
   /* Notifikasi dan Menu dipindah ke daftar di halaman Profil */
   function rows() {

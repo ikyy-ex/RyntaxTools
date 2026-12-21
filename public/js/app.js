@@ -6232,7 +6232,6 @@ body.rm-on .rm{padding-bottom:9.5rem}
      Semua bagian Beranda dibangun dari LAGU ASLI di koleksi (S3) + riwayat/disukai/playlist milikmu, dikelompokkan per artis.
      Contoh: lagu Hindia -> kartu "Hindia" (Radio, Artis favoritmu, Album) hanya berisi lagu Hindia. */
   const HM = { all: null, loading: false, err: '', at: 0, cat: '', idx: null, seed: (Math.random() * 1e9) | 0 };
-  const HM_CATS = [['', 'Semua'], ['id', 'Indonesia'], ['en', 'Inggris'], ['phonk', 'Phonk']];
   const HM_COL = ['#f2f2f3', '#d4d5d8', '#bcbfc3', '#e4e4e6', '#a8acb1', '#cfd1d4'];
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const seeded = (arr, salt) => { const r = rng(HM.seed + (salt || 0)), a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -6341,8 +6340,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
       if (HM.err && !(HM.all && HM.all.length) && !V.rec._) loadRec('');
       const ix = hIndex(), pool = ix.pool, pl = L.plays || {}, loading = !pool.length && (HM.loading || !HM.all);
       const nm = V.acct && V.acct.name ? V.acct.name : '', ini = (nm || 'T').slice(0, 1).toUpperCase();
-      const top = '<div class="sp-top"><div class="sp-chips" role="tablist" aria-label="Kategori lagu">' +
-        HM_CATS.map(c => '<button type="button" class="sp-chip' + (HM.cat === c[0] ? ' on' : '') + '" role="tab" aria-selected="' + (HM.cat === c[0]) + '" data-sp="cat:' + c[0] + '">' + c[1] + '</button>').join('') + '</div></div>';
+      const jam = new Date().getHours(), salam = jam >= 4 && jam < 11 ? 'Selamat pagi' : jam >= 11 && jam < 15 ? 'Selamat siang' : jam >= 15 && jam < 18 ? 'Selamat sore' : 'Selamat malam';
+      const top = '<header class="rm-salam"><small>' + new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small><h1>Beranda</h1><p>' + salam + (nm ? ', ' + esc(nm) : '') + '</p><div class="rm-pintas"><button type="button" data-salam="lib">Pustaka</button><button type="button" data-salam="me">Akun musik</button></div></header>';
       if (!pool.length && !loading) {
         return top + '<div class="rm-empty">' + I('note', 34) + '<p>' + (HM.err ? esc(HM.err) : HM.cat ? 'Belum ada lagu di kategori ini.' : 'Koleksi lagu masih kosong.') + '</p>' + (HM.err ? '<button type="button" class="sp-chip on" data-sp="retry">Coba lagi</button>' : '') + '</div>';
       }

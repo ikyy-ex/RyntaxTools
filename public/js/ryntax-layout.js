@@ -46,6 +46,7 @@
       nav = document.createElement('nav'); nav.id = 'rx-mnav'; nav.className = 'rx-bnav'; nav.setAttribute('aria-label', 'Navigasi Ryntax Music');
       nav.addEventListener('click', e => {
         const a = e.target.closest('[data-mt]'); if (!a) return;
+        if (a.dataset.mt === 'tools') { go('tools'); return; }
         const t = document.querySelector('.rm-tabs [data-tab="' + a.dataset.mt + '"]'); if (t) t.click();
         setTimeout(() => syncMusicNav(true), 60); window.scrollTo(0, 0);
       });
@@ -54,7 +55,7 @@
     const sig = src.map(b => b.dataset.tab).join(',');
     if (nav.dataset.sig !== sig) {
       nav.dataset.sig = sig;
-      nav.innerHTML = src.map(b => '<a role="button" tabindex="0" data-mt="' + b.dataset.tab + '">' + b.innerHTML + '</a>').join('');
+      nav.innerHTML = src.map(b => '<a role="button" tabindex="0" data-mt="' + b.dataset.tab + '">' + b.innerHTML + '</a>').join('') + '<a role="button" tabindex="0" data-mt="tools"><i class="fas fa-toolbox"></i>Tools</a>';
     }
     src.forEach(b => { const a = nav.querySelector('[data-mt="' + b.dataset.tab + '"]'); if (a) a.classList.toggle('active', b.classList.contains('active') || b.getAttribute('aria-selected') === 'true'); });
   }
@@ -109,6 +110,7 @@
     shop: () => openShop()
   };
   function go(key) {
+    if (key === 'home') key = 'music';   /* Beranda = Ryntax Music */
     if (key !== 'music') { leaveMusic(); if (RTX.closeModal) RTX.closeModal(); }
     else if (typeof showMini === 'function') showMini();   /* menekan Music memunculkan lagi pemutar mini yang sempat ditutup (X) */
     /* Tandai menu tujuan SEGERA: pergantian halaman tertunda ±150 ms (animasi memudar), jadi tanpa ini
@@ -141,6 +143,7 @@
   if (typeof window.showPage === 'function') {
     const sp = window.showPage;
     window.showPage = function (id) {
+      if (id === 'home') { openMusic(); setTimeout(syncActive, 0); return; }
       const r = sp.apply(this, arguments);
       // keluar dari halaman Music (selain tool-detail) -> matikan mode Music agar navigasi/pemutar bawaannya tidak menempel
       if (id !== 'tool-detail' && location.hash === MUSIC_HASH) leaveMusic();
@@ -148,6 +151,15 @@
     };
   }
   addEventListener('hashchange', () => setTimeout(syncActive, 0));
+  /* Buka Ryntax Music sebagai Beranda saat aplikasi dimulai (ulangi sampai katalog siap) */
+  addEventListener('load', () => {
+    let n = 0; const buka = () => {
+      if (!document.querySelector('#home-page.active')) return;
+      const siap = (RTX.catalog ? RTX.catalog() : (window.tools || [])).some(t => t.id === 'ryntax-music');
+      if (siap) openMusic(); else if (++n < 40) setTimeout(buka, 250);
+    };
+    buka();
+  });
   /* Begitu halaman benar-benar berganti (class .active pindah), sinkronkan lagi */
   (function () {
     const start = () => { const m = document.querySelector('main') || document.body; new MutationObserver(() => syncActive()).observe(m, { attributes: true, attributeFilter: ['class'], subtree: true }); };
@@ -195,7 +207,6 @@
         '<button data-rx="home"><i class="fas fa-house"></i>Beranda</button>' +
         '<button data-rx="tools" data-menu="tools"><i class="fas fa-table-cells-large"></i>Tools <i class="fas fa-chevron-down"></i></button>' +
         '<button data-rx="games"><i class="fas fa-gamepad"></i>Games</button>' +
-        '<button data-rx="music"><i class="fas fa-music"></i>Music</button>' +
         '<button data-rx="ai"><i class="fas fa-wand-magic-sparkles"></i>AI</button>' +
         '<button data-rx="more" data-menu="more"><i class="fas fa-grip"></i>Lainnya <i class="fas fa-chevron-down"></i></button>' +
       '</nav>' +
@@ -242,7 +253,7 @@
     $$('.rx-bnav, .rx-mini, .rx-foot').forEach(n => n.remove());
     const nav = document.createElement('nav'); nav.className = 'rx-bnav'; nav.setAttribute('aria-label', 'Navigasi bawah');
     const a = (k, ic, lb) => '<a role="button" tabindex="0" data-rx="' + k + '"><i class="' + ic + '"></i><span>' + lb + '</span></a>';
-    nav.innerHTML = a('home', 'fas fa-house', 'Beranda') + a('music', 'fas fa-music', 'Music') + a('leaderboard', 'fas fa-trophy', 'Leaderboard') + a('chat', 'far fa-comment-dots', 'Chat') + a('profile', 'fas fa-user', 'Profil');
+    nav.innerHTML = a('home', 'fas fa-house', 'Beranda') + a('tools', 'fas fa-toolbox', 'Tools') + a('leaderboard', 'fas fa-trophy', 'Leaderboard') + a('chat', 'far fa-comment-dots', 'Chat') + a('profile', 'fas fa-user', 'Profil');
     nav.addEventListener('click', e => { const b = e.target.closest('[data-rx]'); if (b) go(b.dataset.rx); });
     nav.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const b = e.target.closest('[data-rx]'); if (b) { e.preventDefault(); go(b.dataset.rx); } } });
     document.body.appendChild(nav);
@@ -267,106 +278,7 @@
 
   /* ---------- Data tile musik ---------- */
   // sub: 'm' = hanya HP, 'd' = hanya PC, 'b' = keduanya
-  const TILES = [
-    { t: 'Lagu Indonesia', icon: 'fas fa-landmark', g: 'linear-gradient(160deg,#a7abaf,#3b3d41 60%,#171b1e)', tags: 'indonesia', q: 'lagu indonesia', type: 'genre', v: 'b' },
-    { t: 'Top Hits Internasional', icon: 'fas fa-earth-asia', g: 'linear-gradient(160deg,#71757b,#26292d 60%,#121619)', tags: 'internasional', trending: 1, v: 'b' },
-    { t: 'Musik Santai', icon: 'fas fa-headphones', g: 'linear-gradient(160deg,#8f9398,#292c30 60%,#0a0a0d)', tags: 'internasional jazz', trending: 1, genre: 'lo-fi', v: 'b' },
-    { t: 'Rock Indonesia', icon: 'fas fa-guitar', g: 'linear-gradient(160deg,#676b71,#1e2225 60%,#111518)', tags: 'indonesia rock', q: 'rock indonesia', type: 'genre', v: 'b' },
-    { t: 'Pop Indonesia', icon: 'fas fa-microphone-lines', g: 'linear-gradient(160deg,#8b8f94,#2a2d30 60%,#121619)', tags: 'indonesia pop', q: 'pop indonesia', type: 'genre', v: 'd' },
-    { t: 'Dangdut', icon: 'fas fa-drum', g: 'linear-gradient(160deg,#abafb4,#393a3e 60%,#13171a)', sub: 'Dangdut Hits', tags: 'indonesia dangdut', q: 'dangdut', type: 'genre', v: 'd' },
-    { t: 'Indie Indonesia', icon: 'fas fa-compact-disc', g: 'linear-gradient(160deg,#93979d,#2e3034 60%,#14181b)', tags: 'indonesia indie', q: 'indie indonesia', type: 'genre', v: 'x' },
-    { t: 'Jazz Santai', icon: 'fas fa-music', g: 'linear-gradient(160deg,#aaaeb2,#36373b 60%,#13171a)', tags: 'internasional jazz', trending: 1, genre: 'jazz', v: 'x' }
-  ];
-  const CHIPS = [
-    ['semua', 'Semua', '<i class="fas fa-circle-play"></i>', ''],
-    ['indonesia', 'Indonesia', '<span class="rx-flag"></span>', ''],
-    ['internasional', 'Internasional', '<span class="rx-globe"></span>', ''],
-    ['pop', 'Pop', '', 'd-only'], ['rock', 'Rock', '', 'd-only'], ['dangdut', 'Dangdut', '', 'd-only'], ['indie', 'Indie', '', 'd-only'], ['jazz', 'Jazz', '', 'd-only']
-  ];
-
-  async function playTile(tile) {
-    toast('Memuat ' + tile.t + '…');
-    try {
-      const qs = tile.trending ? 'trending=1' + (tile.genre ? '&genre=' + encodeURIComponent(tile.genre) : '') : 'q=' + encodeURIComponent(tile.q) + '&type=' + (tile.type || 'all') + (/indonesia/.test(tile.tags) ? '&lang=id' : '');
-      const res = await fetch('/api/ryntax-music?' + qs, { headers: { Accept: 'application/json' } });
-      const d = await res.json();
-      const list = (d && d.results) || [];
-      if (!list.length) throw new Error('kosong');
-      if (typeof RM !== 'undefined' && RM.ctl) { RM.ctl.playList(list, 0, 'home'); showMini(); }
-      else openMusic(tile.q || tile.t);
-    } catch (e) {
-      toast('Belum ada lagu yang bisa dimuat, membuka Ryntax Music…');
-      openMusic(tile.q || tile.t);
-    }
-  }
-
-  /* ---------- Beranda ---------- */
-  let heroTimer = 0;
-  const SLIDES = [
-    { h: 'RYNTAX Tools', s: 'Satu Platform, Berbagai Fitur Terbaik', p: 'Tools, Games, AI, dan Musik dalam satu tempat!', k: 'tools' },
-    { h: 'Tools AI', s: 'Asisten Cerdas untuk Produktivitas', p: 'Tulis, terjemahkan, dan buat ide lebih cepat.', k: 'ai' },
-    { h: 'Games', s: 'Main Game Online Kapan Saja', p: 'Catur, Ludo, UNO, dan banyak lagi bersama teman.', k: 'games' },
-    { h: 'RYNTAX Music', s: 'Dengarkan Musik Favoritmu', p: 'Putar lagu, simpan offline, dan buat playlist.', k: 'music' }
-  ];
-  function homeHTML() {
-    const coins = (RTX.xp && RTX.xp.data && RTX.xp.data.coins) || 0;
-    const quick = [['home', 'fas fa-house', 'Beranda'], ['ai', 'fas fa-screwdriver-wrench', 'Tools AI'], ['games', 'fas fa-gamepad', 'Games'], ['tools', 'fas fa-toolbox', 'Tools'],
-      ['profile', 'fas fa-user', 'Profil'], ['koin', 'fas fa-trophy', 'Leaderboard'], ['settings', 'fas fa-gear', 'Pengaturan']];
-    const feats = [['ai', 'fas fa-robot', 'Tools AI', 'Asisten cerdas untuk produktivitas'], ['games', 'fas fa-gamepad', 'Games Seru', 'Main game online kapan saja'],
-      ['tools', 'fas fa-cube', '3D Learning', 'Belajar dengan visual 3D'], ['tools', 'fas fa-table-cells-large', 'Dan Banyak Lagi!', 'Temukan fitur menarik lainnya']];
-    return '<div class="rx-hero" id="rx-hero">' + SLIDES.map((s, i) =>
-        '<div class="rx-slide' + (i ? '' : ' on') + '"><span class="rx-mark">' + LOGO + '</span><div><h2>' + esc(s.h) + '</h2><h3>' + esc(s.s) + '</h3><p>' + esc(s.p) + '</p>' +
-        '<button type="button" class="rx-cta" data-rx="' + s.k + '">Mulai Sekarang <i class="fas fa-play"></i></button></div></div>').join('') +
-      '<div class="rx-dots">' + SLIDES.map((s, i) => '<button type="button" aria-label="Slide ' + (i + 1) + '" data-slide="' + i + '"' + (i ? '' : ' class="on"') + '></button>').join('') + '</div></div>' +
-      '<div class="rx-quick">' + quick.map(q => '<button type="button" class="rx-q" data-rx="' + q[0] + '"><i class="' + q[1] + '"></i><span>' + q[2] + '</span></button>').join('') +
-        '<button type="button" class="rx-q rx-more" id="rx-more"><i class="fas fa-grip"></i><span>Lainnya <i class="fas fa-chevron-down" style="font-size:.7rem"></i></span></button></div>' +
-      '<div class="rx-promo"><div class="rx-pc"><h3><i class="fas fa-crown"></i>RYNTAX Premium</h3><p>Nikmati fitur eksklusif dengan lebih banyak manfaat!</p><button type="button" class="rx-cta" data-rx="shop">Upgrade Sekarang <i class="fas fa-play" style="font-size:.7rem"></i></button><i class="fas fa-gem deco"></i></div>' +
-        '<div class="rx-pc"><h3><i class="fas fa-coins"></i>RYNTAX Coins</h3><p>Dapatkan koin gratis dan gunakan untuk berbagai fitur!</p><button type="button" class="rx-cta" data-rx="koin">Klaim Sekarang <i class="fas fa-gift"></i></button><i class="fas fa-coins deco"></i></div></div>' +
-      '<section class="rx-card rx-feat"><div class="rx-mh"><h2><i class="fas fa-star"></i> Fitur Unggulan RYNTAX Tools</h2><button type="button" class="rx-pill" data-rx="tools">Lihat Semua <i class="fas fa-arrow-right"></i></button></div>' +
-        '<div class="rx-fgrid">' + feats.map(f => '<button type="button" class="rx-f" data-rx="' + f[0] + '"><i class="' + f[1] + '"></i><span><b>' + f[2] + '</b><small>' + f[3] + '</small></span></button>').join('') + '</div></section>' +
-      '<aside class="rx-aside"><section class="rx-card rx-player"><div class="rx-ph"><span><i class="fas fa-chart-simple"></i>Pemutar Musik</span><button type="button" id="rx-pcollapse" aria-label="Ciutkan"><i class="fas fa-chevron-up"></i></button></div>' +
-        '<div id="rx-pbody"><div class="rx-np"><div class="cv" id="rx-pcv">' + LOGO + '</div><div><b id="rx-pt">RYNTAX Music</b><small id="rx-pa">Discover Your Sound</small></div></div>' +
-        '<div class="rx-seek"><span id="rx-pc">00:00</span><div class="tr" id="rx-ptr"><i id="rx-pbar"></i></div><span id="rx-pd">00:00</span></div>' +
-        '<div class="rx-ctl"><button class="rx-mc" id="rx-psh" aria-label="Acak"><i class="fas fa-shuffle"></i></button><button class="rx-mc" id="rx-pprev" aria-label="Sebelumnya"><i class="fas fa-backward-step"></i></button>' +
-          '<button class="rx-mc big" id="rx-pplay" aria-label="Putar/jeda"><i class="fas fa-play"></i></button><button class="rx-mc" id="rx-pnext" aria-label="Berikutnya"><i class="fas fa-forward-step"></i></button><button class="rx-mc" id="rx-prp" aria-label="Ulangi"><i class="fas fa-repeat"></i></button></div>' +
-        '<div class="rx-ql" id="rx-ql"></div><button type="button" class="rx-plink" data-rx="music">Lihat Playlist <i class="fas fa-arrow-right"></i></button></div></section>' +
-      '<section class="rx-card rx-coins"><div class="rx-ph"><span><i class="fas fa-coins"></i>RYNTAX Coins</span><button type="button" class="rx-pill" style="width:auto;height:auto;padding:6px 12px;font-size:.78rem" data-rx="koin">Lihat Detail <i class="fas fa-arrow-right"></i></button></div>' +
-        '<div class="rx-cbody"><div class="rx-coin"><i class="fas fa-coins"></i></div><div><b data-rt-coins>' + coins + '</b><small>Saldo Koin Anda</small></div></div>' +
-        '<button type="button" class="rx-cta" data-rx="koin"><i class="fas fa-gift"></i> Dapatkan Koin Gratis</button></section></aside>';
-  }
-
-  function applyFilter(f) {
-    const box = $('#rx-tiles'); if (!box) return;
-    $$('#rx-chips .rx-chip[data-f]').forEach(c => c.classList.toggle('on', c.dataset.f === f));
-    box.classList.toggle('flt', f !== 'semua');
-    $$('.rx-tile', box).forEach(t => { t.hidden = f !== 'semua' && !(' ' + t.dataset.tags + ' ').includes(' ' + f + ' '); });
-  }
-
-  function renderHome() {
-    const page = $('#home-page'); if (!page) return;
-    clearInterval(heroTimer);
-    page.innerHTML = homeHTML();
-    // Carousel banner
-    const slides = $$('#rx-hero .rx-slide'), dots = $$('#rx-hero .rx-dots button'); let cur = 0;
-    const show = i => { cur = (i + slides.length) % slides.length; slides.forEach((s, k) => s.classList.toggle('on', k === cur)); dots.forEach((d, k) => d.classList.toggle('on', k === cur)); };
-    dots.forEach(d => d.addEventListener('click', () => { show(+d.dataset.slide); }));
-    const reduce = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduce) heroTimer = setInterval(() => { if (!document.hidden && $('#home-page.active')) show(cur + 1); }, 5500);
-    // Tombol navigasi (delegasi)
-    page.addEventListener('click', e => {
-      const b = e.target.closest('[data-rx]'); if (b) { go(b.dataset.rx); return; }
-      const c = e.target.closest('.rx-chip[data-f]'); if (c) { applyFilter(c.dataset.f); return; }
-      const t = e.target.closest('.rx-tile'); if (t) { playTile(TILES[+t.dataset.t]); return; }
-    });
-    const mre = $('#rx-more'); if (mre) mre.onclick = e => openPop(e.currentTarget, MORE);
-    const gen = $('#rx-genre'); if (gen) gen.onclick = e => openPop(e.currentTarget, [['pop', 'Pop'], ['rock', 'Rock'], ['dangdut', 'Dangdut'], ['indie', 'Indie'], ['jazz', 'Jazz']].map(g => ({ icon: 'fas fa-music', label: g[1], fn: () => applyFilter(g[0]) })));
-    const ms = $('#rx-msearch-in');
-    if (ms) ms.addEventListener('keydown', e => { if (e.key === 'Enter' && ms.value.trim()) { go('music'); openMusic(ms.value.trim()); } });
-    /* Kartu RYNTAX Streak & Coins Rewards (menggantikan kartu Musik di Beranda) */
-    const rxs = $('#rxs-card'); if (rxs && window.RxStreak) window.RxStreak.mount(rxs);
-    bindPlayer();
-    if (RTX.announcements) { /* no-op: pengumuman tetap ada di halaman Komunitas */ }
-  }
+  function renderHome() { bindPlayer(); }
 
   /* ---------- Pemutar (mini HP + panel PC) ---------- */
   const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
