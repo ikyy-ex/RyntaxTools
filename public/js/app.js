@@ -6125,7 +6125,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     if (diLyOn()) diLyLoadSoon();
   });
   /* ===================== UI ===================== */
-  const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
+  const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
   const TABS = [['home', 'Beranda', 'home'], ['library', 'Koleksi', 'lib'], ['create', 'Buat', 'plus']];
   const SUBS = [['liked', 'Disukai'], ['playlists', 'Playlist'], ['recent', 'Riwayat'], ['offline', 'Offline'], ['queue', 'Antrean'], ['profile', 'Profil']];
   const inLib = k => V.tab === 'library' && V.lib === k;
@@ -6274,7 +6274,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     else if (k === 'alb') { const b = ix.alb.get(v); if (b) spOpen({ kind: 'ALBUM', ctx: 'Memainkan dari Album', title: b.name, sub: b.artist, tracks: b.tracks.slice() }); }
   }
 
-  const searchForm = () => '<form class="rm-search" data-form="search" role="search"><label class="rm-sf">' + I('search', 18) + '<input class="field" id="rm-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Cari lagu, artis, album, genre" aria-label="Kata kunci" value="' + esc(V.q) + '"></label><button class="btn btn-primary rm-sgo" type="submit" aria-label="Cari">' + I('search', 15) + '<span>Cari</span></button><div class="rm-sopts"><select class="field" id="rm-type" aria-label="Jenis pencarian">' + [['all', 'Semua'], ['track', 'Judul'], ['artist', 'Artis/Band'], ['album', 'Album'], ['genre', 'Genre']].map(o => '<option value="' + o[0] + '"' + (o[0] === V.type ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><button type="button" class="chip' + (V.idOnly ? ' active' : '') + '" data-idonly="1" aria-pressed="' + V.idOnly + '">Hanya lagu Indonesia</button></div></form>';
+  const searchForm = () => '<form class="rm-search" data-form="search" role="search"><label class="rm-sf">' + I('search', 18) + '<input class="field" id="rm-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Cari lagu, artis, album, genre" aria-label="Kata kunci" value="' + esc(V.q) + '"></label><button class="btn btn-primary rm-sgo" type="submit" aria-label="Cari">' + I('search', 15) + '<span>Cari</span></button></form>';
 
   const VIEWS = {
     home() {
@@ -6495,7 +6495,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     V.q = q; V.type = type || 'all'; V.res = { loading: true }; go('results');
     L.hist = [{ q, type: V.type }].concat(L.hist.filter(h => h.q !== q)).slice(0, 8); L.save('hist');
     const my = ++V.sseq;
-    try { const d = await api(V.idOnly ? { q, type: V.type, lang: 'id' } : { q, type: V.type }); if (my !== V.sseq) return; V.res = { items: (d.results || []).filter(valid), sources: d.sources, via: d.via }; }
+    try { const d = await api({ q, type: V.type }); if (my !== V.sseq) return; V.res = { items: (d.results || []).filter(valid), sources: d.sources, via: d.via }; }
     catch (e) { if (my !== V.sseq) return; V.res = { error: e.message || 'Terjadi kesalahan.' }; }
     if (V.tab === 'home') render();
   }
@@ -6929,7 +6929,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
   function wire(root) {
     root.addEventListener('submit', async e => {
       const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
-      if (f.dataset.form === 'search') search($('#rm-q', root).value, $('#rm-type', root).value);
+      if (f.dataset.form === 'search') search($('#rm-q', root).value, 'all');
       else if (f.dataset.form === 'newpl') { const n = f.elements.n.value.trim(); if (!n) return; const p = L.create(n); Util.toast('Playlist "' + p.name + '" dibuat'); V.pl = p.id; render(); }
     });
     root.addEventListener('change', async e => {
@@ -6955,7 +6955,6 @@ body.rm-on .rm{padding-bottom:2rem!important}
       const sl0 = e.target.closest('[data-sl]'); if (sl0) { sleepSet(+sl0.dataset.sl); render(); return; }
       const spb = e.target.closest('[data-sp]'); if (spb && spb.dataset.sp) { spAction(spb.dataset.sp); return; }
       const tb = e.target.closest('[data-tab]'); if (tb) { if (tb.dataset.tab === 'create') navTo('create'); else { go(tb.dataset.tab); window.scrollTo(0, 0); } return; }
-      if (e.target.closest('[data-idonly]')) { V.idOnly = !V.idOnly; if (V.q) search(V.q, V.type); else render(); return; }
       const g = e.target.closest('[data-genre]'); if (g) { search(g.dataset.genre, 'genre'); return; }
       const h = e.target.closest('[data-hist]'); if (h) { const x = L.hist[+h.dataset.hist]; if (x) search(x.q, x.type); return; }
       if (e.target.closest('[data-clear]')) { clearSearch(); return; }
