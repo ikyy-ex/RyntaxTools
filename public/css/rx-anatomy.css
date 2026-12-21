@@ -1,5 +1,5 @@
 /* Organ Manusia 3D: dark glass, aksen pink/ungu hanya di UI (bukan di model anatomi) */
-.ax-root{--axp:#ff4fa3;--axv:#a855f7;--axb:rgba(255,255,255,.1);--axg:rgba(22,20,34,.72);color:#eef0f5}
+.ax-root{--axp:#f4f5f7;--axv:#c9ccd4;--axb:rgba(255,255,255,.1);--axg:rgba(22,20,34,.72);color:#eef0f5}
 .ax-root .btn,.ax-root .chip{border-radius:12px;transition:background .2s,transform .15s,border-color .2s}
 .ax-root .btn:active,.ax-root .chip:active{transform:scale(.96)}
 .ax-root #org-sys,.ax-root #org-chips,.ax-root .ax-modes{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 2px 8px;scrollbar-width:none;scroll-snap-type:x proximity}
@@ -14,7 +14,7 @@
 .ax-root #org-pin-tag{background:#f4f5f7!important;color:#0e0f14!important;border:0!important;border-radius:10px!important;box-shadow:0 4px 14px rgba(0,0,0,.45)!important}
 .ax-root #org-panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;display:grid;gap:10px;align-content:start}
 .ax-card{background:var(--axg);border:1px solid var(--axb);border-radius:18px;padding:12px 14px;backdrop-filter:blur(16px);animation:axin .35s ease both}
-.ax-card h4{font-size:.8rem;font-weight:800;margin:0 0 6px;color:#ff9ccb;letter-spacing:.02em}
+.ax-card h4{font-size:.8rem;font-weight:800;margin:0 0 6px;color:#f4f5f7;letter-spacing:.02em}
 .ax-card ul{margin:0;padding-left:1.1rem;font-size:.8rem;display:grid;gap:5px}
 .ax-card p,.ax-card .tx{font-size:.8rem;line-height:1.5;margin:0}
 .ax-head h3{font-size:1.5rem;font-weight:800;line-height:1.1;margin:0}
@@ -35,7 +35,7 @@
 .ax-msg{padding:9px 12px;border-radius:14px;font-size:.82rem;line-height:1.55;max-width:94%;overflow-wrap:anywhere}
 .ax-msg.u{justify-self:end;background:#f4f5f7;color:#0e0f14}
 .ax-msg.a{background:rgba(255,255,255,.07);border:1px solid var(--axb)}
-.ax-msg h5{font-weight:800;margin:6px 0 3px;color:#ff9ccb}.ax-msg ul,.ax-msg ol{margin:4px 0;padding-left:1.1rem}.ax-msg code{background:rgba(0,0,0,.4);padding:1px 5px;border-radius:6px}.ax-msg p{margin:3px 0}
+.ax-msg h5{font-weight:800;margin:6px 0 3px;color:#f4f5f7}.ax-msg ul,.ax-msg ol{margin:4px 0;padding-left:1.1rem}.ax-msg code{background:rgba(0,0,0,.4);padding:1px 5px;border-radius:6px}.ax-msg p{margin:3px 0}
 .ax-dots:after{content:"…";animation:axb 1s infinite}@keyframes axb{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){.ax-card,.ax-dots:after{animation:none}}
 .ax-root #org-panel>.fx-in{background:var(--axg);border:1px solid var(--axb);border-radius:18px;padding:14px}.ax-root #org-panel .badge{background:#f4f5f7;color:#0e0f14;border:0}
@@ -51,3 +51,17 @@
 .ax-root .ax-modes{padding:0 0 4px}
 .ax-root #org-sys{margin-bottom:6px}
 .rx-an .ax-card h4{margin:0}
+
+.ax-card{border-radius:16px;padding:14px 16px}
+.ax-card h4{font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#9a9ca6;margin:0 0 8px}
+.ax-card p,.ax-card .tx,.ax-card li{font-size:.88rem;line-height:1.6;color:#e6e8ee}
+.ax-card ul{list-style:disc;padding-left:1.2rem;gap:6px}
+.ax-card li::marker{color:#9a9ca6}
+.ax-head h3{font-size:1.6rem;letter-spacing:-.01em}
+.ax-head p.muted{color:#9a9ca6;font-size:.82rem}
+.ax-tag{background:#f4f5f7;color:#0e0f14;letter-spacing:.06em}
+.ax-fact h4{color:#fde047}.ax-care h4{color:#6ee7b7}
+.ax-part{font-size:.78rem;padding:5px 11px;color:#e6e8ee}
+.rx-an{grid-template-columns:1fr!important;margin-top:12px}
+.rx-an input[type=range]{accent-color:#f4f5f7}
+.rx-an summary{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;color:#9a9ca6}
