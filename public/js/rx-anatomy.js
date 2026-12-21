@@ -24,12 +24,33 @@ window.RxAnatomy = { attach(x) {
     const L = [[[s * .28, .77, 0], [s * .37, .36, .02], .056], [[s * .37, .36, .02], [s * .43, -.04, .07], .04], [[s * .135, -.28, 0], [s * .155, -.86, .01], .086], [[s * .155, -.86, .01], [s * .165, -1.42, -.01], .055]];
     L.forEach(([a, b, r]) => { ell(a, b, r, lm, G.otot); cyl(a, b, r * .26); });
   });
-  const sk = new T.Mesh(sg, new T.MeshStandardMaterial({ color: 0xe9dfc8, roughness: .5, transparent: true, opacity: .32, depthWrite: false })); sk.position.set(0, 1.45, 0); sk.scale.set(.1, .118, .11); x.skel.add(sk);
+  /* Tengkorak: kranium, rahang, rongga mata & hidung */
+  const sm = new T.MeshStandardMaterial({ color: 0xece4cf, roughness: .5, transparent: true, opacity: .5, depthWrite: false });
+  const dk = new T.MeshBasicMaterial({ color: 0x050914, transparent: true, opacity: .85 });
+  const bone = (m, p, sc, rot = [0, 0, 0]) => { const e = new T.Mesh(sg, m); e.position.set(...p); e.scale.set(...sc); e.rotation.set(...rot); x.skel.add(e); return e; };
+  bone(sm, [0, 1.46, -.005], [.1, .115, .108]); bone(sm, [0, 1.385, .065], [.062, .05, .055]); bone(sm, [0, 1.335, .04], [.066, .028, .07]);
+  [-1, 1].forEach(k => { bone(dk, [k * .04, 1.43, .098], [.021, .021, .012]); bone(sm, [k * .075, 1.4, .02], [.014, .045, .03]); });
+  bone(dk, [0, 1.385, .118], [.01, .016, .008]);
+  /* Tulang rusuk bawah, tulang dada, tulang selangka, panggul */
+  [.3, .34, .38].forEach((ry, i) => [-1, 1].forEach(k => { const c = new T.CatmullRomCurve3([v([0, ry, -.11]), v([k * (.17 - i * .015), ry - .01, -.01]), v([k * (.06 - i * .01), ry - .04, .1])]); x.skel.add(new T.Mesh(new T.TubeGeometry(c, 16, .0065, 6, false), bm)); }));
+  bone(bm, [0, .6, .128], [.026, .13, .012]);
+  [-1, 1].forEach(k => { const c = new T.CatmullRomCurve3([v([k * .02, .77, .11]), v([k * .12, .795, .075]), v([k * .24, .79, .01])]); x.skel.add(new T.Mesh(new T.TubeGeometry(c, 14, .008, 6, false), bm));
+    bone(bm, [k * .125, -.15, -.01], [.105, .085, .04], [.1, k * .4, k * .5]); bone(bm, [k * .035, -.3, .1], [.045, .014, .02], [0, 0, k * .4]); });
+  bone(bm, [0, -.2, -.095], [.04, .08, .02]);
+  /* Otak: lekuk (gyrus) pada permukaan */
+  const ot = x.groups.otak; if (ot) ot.traverse(m => { if (!m.isMesh || m.userData.gy) return; m.userData.gy = 1; m.geometry = m.geometry.clone(); const ps = m.geometry.attributes.position, q = new T.Vector3();
+    for (let i = 0; i < ps.count; i++) { q.fromBufferAttribute(ps, i); const l = q.length() || 1, d = Math.sin(q.x * 85 + q.y * 35) + Math.sin(q.y * 95 - q.z * 45) + Math.sin(q.z * 90 + q.x * 55); q.multiplyScalar(1 + d * .028 / Math.max(l, .05) * .5); ps.setXYZ(i, q.x, q.y, q.z); }
+    m.geometry.computeVertexNormals(); });
   /* Saraf: sumsum tulang belakang dan cabang */
   const nm = new T.MeshBasicMaterial({ color: 0xfacc15 });
   const tube = (pts, r, g, m) => { const c = new T.CatmullRomCurve3(pts.map(v)); g.add(new T.Mesh(new T.TubeGeometry(c, 32, r, 6, false), m)); return c; };
   tube([[0, 1.4, -.02], [0, 1.05, -.06], [0, .5, -.09], [0, 0, -.07]], .012, G.saraf, nm);
   [.92, .72, .55, .38, .2, .04].forEach((y, i) => [-1, 1].forEach(k => tube([[0, y, -.08], [k * .11, y - .04, -.03], [k * (i ? .19 : .33), y - .1, .03]], .004, G.saraf, nm)));
+  /* Saluran napas: trakea dan bronkus bercabang */
+  G.bronkus = new T.Group(); x.scene.add(G.bronkus);
+  const br = new T.MeshStandardMaterial({ color: 0xf1d6d6, roughness: .5 });
+  tube([[0, 1.04, .03], [0, .8, .04]], .011, G.bronkus, br);
+  [-1, 1].forEach(k => { [[[0, .8, .04], [k * .04, .74, .045], [k * .09, .66, .04]], [[k * .09, .66, .04], [k * .13, .6, .035], [k * .16, .5, .03]], [[k * .09, .66, .04], [k * .14, .68, .03], [k * .17, .72, .02]], [[k * .07, .7, .04], [k * .1, .55, .045], [k * .115, .42, .04]]].forEach((pts, i) => tube(pts, i ? .0055 : .008, G.bronkus, br)); });
   /* Peredaran darah: pembuluh + partikel mengalir */
   const flows = [], dot = new T.SphereGeometry(.011, 8, 8);
   [[0xef4444, [[.03, .7, .05], [.02, .82, .02], [-.01, .78, -.05], [-.015, .35, -.06], [-.015, -.12, -.05]]], [0x3b82f6, [[-.04, -.12, -.04], [-.045, .32, -.04], [-.04, .68, .03], [-.04, .85, .02]]],
@@ -51,16 +72,16 @@ window.RxAnatomy = { attach(x) {
       else { cl(); if (r.trim()) h += '<p>' + inl(r) + '</p>'; } }); cl(); return h; };
   /* Pencarian ditaruh di atas daftar organ */
   const sb = document.createElement('div'); sb.style.margin = '0 0 8px';
-  sb.innerHTML = '<input class="field rx-an-f" style="width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;color:#fff;padding:9px 12px;font-size:.85rem" data-q type="search" placeholder="🔍 Cari organ (nama atau Latin)" aria-label="Cari organ"><div class="rr" data-res style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>';
+  sb.innerHTML = '<input class="field rx-an-f" style="width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;color:#fff;padding:9px 12px;font-size:.85rem" data-q type="search" placeholder="Cari organ" aria-label="Cari organ"><div class="rr" data-res style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>';
   const chips = root.querySelector('#org-chips'); chips.parentNode.insertBefore(sb, chips);
   const box = document.createElement('div'); box.className = 'rx-an';
   box.innerHTML =
-    '<div class="ax-card"><h4>Tampilan Tubuh</h4><div class="rr">' + Object.keys(on).map(k => ic('data-l="' + k + '" aria-pressed="' + on[k] + '"', k[0].toUpperCase() + k.slice(1))).join('') + '</div><div class="rr">' + ic('data-c="0"', '⬆ Depan') + ic('data-c="1"', 'Belakang') + ic('data-c="0.5"', 'Samping') + '</div></div>' +
-    '<div class="ax-card"><h4>Belajar</h4><div class="rr">' + ic('data-tur="1"', '▶ Tur Berpemandu') + ic('data-turp="1"', '◀') + ic('data-turn="1"', '▶') + ic('data-kuis="1"', '❓ Kuis') + '</div><div class="tx" data-out aria-live="polite"></div></div>' +
-    '<details class="ax-card wide"><summary>⚙ Pengaturan Lanjutan</summary><div style="display:grid;gap:10px;margin-top:10px"><div class="rr" style="align-items:center;flex-wrap:nowrap"><span class="text-xs" style="flex:none">Potongan Melintang</span><button type="button" class="btn text-xs" data-cs="-5" aria-label="Kurangi">−</button><input type="range" data-cut min="0" max="100" value="0" aria-label="Potongan melintang"><button type="button" class="btn text-xs" data-cs="5" aria-label="Tambah">+</button></div>' +
+    '<div class="ax-card"><h4>Tampilan Tubuh</h4><div class="rr">' + Object.keys(on).map(k => ic('data-l="' + k + '" aria-pressed="' + on[k] + '"', k[0].toUpperCase() + k.slice(1))).join('') + '</div><div class="rr">' + ic('data-c="0"', 'Depan') + ic('data-c="1"', 'Belakang') + ic('data-c="0.5"', 'Samping') + '</div></div>' +
+    '<div class="ax-card"><h4>Belajar</h4><div class="rr">' + ic('data-tur="1"', 'Tur Berpemandu') + ic('data-turp="1"', '◀') + ic('data-turn="1"', '▶') + ic('data-kuis="1"', 'Kuis') + '</div><div class="tx" data-out aria-live="polite"></div></div>' +
+    '<details class="ax-card wide"><summary>Pengaturan Lanjutan</summary><div style="display:grid;gap:10px;margin-top:10px"><div class="rr" style="align-items:center;flex-wrap:nowrap"><span class="text-xs" style="flex:none">Potongan Melintang</span><button type="button" class="btn text-xs" data-cs="-5" aria-label="Kurangi">−</button><input type="range" data-cut min="0" max="100" value="0" aria-label="Potongan melintang"><button type="button" class="btn text-xs" data-cs="5" aria-label="Tambah">+</button></div>' +
     '<label class="text-xs" style="display:grid;gap:4px">Kualitas Grafis<select class="field" data-gq><option value="rendah">Hemat (HP lama)</option><option value="sedang">Sedang</option><option value="tinggi">Tinggi</option></select></label></div></details>' +
-    '<div class="ax-card wide"><h4>🤖 Tanya Tutor AI</h4><div class="ax-chat" data-chat></div><div class="rr">' + ic('data-sg="Jelaskan cara kerjanya"', 'Cara kerja') + ic('data-sg="Apa penyakit yang umum terjadi dan cara pencegahannya?"', 'Penyakit umum') + ic('data-sg="Bandingkan dengan organ lain di sekitarnya"', 'Bandingkan') + '</div><div style="display:flex;gap:8px"><input class="field" data-ask maxlength="300" placeholder="Ketik pertanyaan di sini…" aria-label="Pertanyaan"><button type="button" class="btn text-xs active" data-send aria-label="Kirim">Kirim ➤</button></div></div>';
-  root.appendChild(box);
+    '<div class="ax-card wide"><h4>Tutor AI</h4><div class="ax-chat" data-chat></div><div class="rr">' + ic('data-sg="Jelaskan cara kerjanya"', 'Cara kerja') + ic('data-sg="Apa penyakit yang umum terjadi dan cara pencegahannya?"', 'Penyakit umum') + ic('data-sg="Bandingkan dengan organ lain di sekitarnya"', 'Bandingkan') + '</div><div style="display:flex;gap:8px"><input class="field" data-ask maxlength="300" placeholder="Ketik pertanyaan di sini…" aria-label="Pertanyaan"><button type="button" class="btn text-xs active" data-send aria-label="Kirim">Kirim ➤</button></div></div>';
+  (root.querySelector('#org-stage') || root).parentNode.appendChild(box);
   const modes = root.querySelector('.ax-modes'); if (modes) box.querySelector('.ax-card').insertBefore(modes, box.querySelector('.ax-card .rr'));
   const $ = s => box.querySelector(s), out = $('[data-out]'), chat = $('[data-chat]'), hist = [];
   const q = save('rx-anat-q') || (innerWidth < 700 ? 'sedang' : 'tinggi'); $('[data-gq]').value = q; setQ(q);
@@ -90,7 +111,7 @@ window.RxAnatomy = { attach(x) {
     else if (d.turn) goTur(1); else if (d.turp) goTur(-1);
     else if (d.kuis) { const o = O[Math.random() * O.length | 0]; ans = o.id; const set = [o, ...O.filter(p => p !== o).sort(() => Math.random() - .5).slice(0, 3)].sort(() => Math.random() - .5);
       out.innerHTML = '<b>Skor ' + skor[0] + '/' + skor[1] + '</b><br>Organ apa yang berfungsi: ' + E(o.functions[Math.random() * o.functions.length | 0]) + '<div class="rr" style="margin-top:6px">' + set.map(p => ic('data-j="' + p.id + '"', E(p.name))).join('') + '</div>'; }
-    else if (d.j) { const o = O.find(p => p.id === ans); skor[1]++; if (d.j === ans) skor[0]++; out.innerHTML = (d.j === ans ? '✅ Benar. ' : '❌ Belum tepat, jawabannya <b>' + E(o.name) + '</b>. ') + E(o.fact) + '<br><b>Skor ' + skor[0] + '/' + skor[1] + '</b>'; x.select(ans); }
+    else if (d.j) { const o = O.find(p => p.id === ans); skor[1]++; if (d.j === ans) skor[0]++; out.innerHTML = (d.j === ans ? 'Benar. ' : 'Belum tepat, jawabannya <b>' + E(o.name) + '</b>. ') + E(o.fact) + '<br><b>Skor ' + skor[0] + '/' + skor[1] + '</b>'; x.select(ans); }
     else if (d.cs) { const r = $('[data-cut]'); r.value = Math.max(0, Math.min(100, +r.value + +d.cs)); cut(+r.value); }
     else if (d.sg) tanya(d.sg);
     else if ('send' in d) tanya($('[data-ask]').value.trim());
@@ -106,8 +127,8 @@ window.RxAnatomy = { attach(x) {
     if (x.glb) { x.glb.visible = on.kulit; x.body.visible = false; }
     if (!on.kulit) x.body.visible = false;
     if (!on.rangka) x.skel.visible = false;
-    Object.values(x.groups).forEach(g => g.visible = on.organ);
-    for (const k in G) G[k].visible = on[k];
+    Object.values(x.groups).forEach(g => g.visible = on.organ); G.bronkus.visible = on.organ;
+    for (const k in on) if (G[k]) G[k].visible = on[k];
     if (on.darah) flows.forEach(f => f.d.position.copy(f.c.getPointAt((t * .25 + f.o) % 1)));
   };
 } };

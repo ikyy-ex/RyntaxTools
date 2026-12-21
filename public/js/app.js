@@ -13946,9 +13946,9 @@ T({
             </div>
             <div id="org-tip" class="hidden pointer-events-none absolute px-2.5 py-1 text-xs font-extrabold rounded-md" style="background:#FFE14D;color:#111;border:2px solid #111;box-shadow:2px 2px 0 #111;transform:translate(-50%,-135%);z-index:10;white-space:nowrap"></div>
             <svg id="org-pin-svg" class="pointer-events-none absolute inset-0 w-full h-full hidden" style="z-index:8">
-              <circle id="org-pin-dot" cx="0" cy="0" r="6" fill="#FF4FA3" stroke="#fff" stroke-width="2.5"></circle>
-              <circle id="org-pin-ring" cx="0" cy="0" r="13" fill="none" stroke="#FFE14D" stroke-width="2" stroke-dasharray="4 3"></circle>
-              <line id="org-pin-line" x1="0" y1="0" x2="0" y2="0" stroke="#FFE14D" stroke-width="2"></line>
+              <circle id="org-pin-dot" cx="0" cy="0" r="6" fill="#ffffff" stroke="#9ca3af" stroke-width="2.5"></circle>
+              <circle id="org-pin-ring" cx="0" cy="0" r="13" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 3"></circle>
+              <line id="org-pin-line" x1="0" y1="0" x2="0" y2="0" stroke="#ffffff" stroke-width="2"></line>
             </svg>
             <div id="org-pin-tag" class="hidden pointer-events-none absolute px-2.5 py-1 text-xs font-black rounded" style="background:#FF4FA3;color:#111;border:2px solid #111;box-shadow:3px 3px 0 #111;z-index:9;white-space:nowrap"></div>
 
@@ -14008,12 +14008,12 @@ T({
       }
       const card = (c, h) => '<div class="ax-card ' + c + '">' + h + '</div>';
       panel.innerHTML =
-        card('ax-head', '<div class="flex items-start justify-between gap-2"><div><span class="ax-tag" style="background:' + org.color + '">' + esc(org.system.toUpperCase()) + '</span><h3>' + esc(org.name) + '</h3><p class="muted text-xs italic">' + esc(org.latin) + '</p></div><button type="button" class="btn text-xs shrink-0" data-close-org="1" aria-label="Tutup">✕</button></div><p class="mt-2">' + esc(org.summary) + '</p>') +
-        card('', '<h4>📍 Lokasi Anatomi</h4><p>' + esc(org.location) + '</p>') +
-        card('', '<h4>✅ Fungsi Utama</h4><ul>' + org.functions.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>') +
-        card('', '<h4>🧩 Struktur &amp; Bagian Penting</h4><div>' + org.parts.map(p => '<span class="ax-part">' + esc(p) + '</span>').join('') + '</div>') +
-        card('ax-fact', '<h4>💡 Tahukah Kamu?</h4><p>' + esc(org.fact) + '</p>') +
-        card('ax-care', '<h4>🛡 Menjaga Kesehatan</h4><p>' + esc(org.care) + '</p>');
+        card('ax-head', '<div class="flex items-start justify-between gap-2"><div><span class="ax-tag">' + esc(org.system.toUpperCase()) + '</span><h3>' + esc(org.name) + '</h3><p class="muted text-xs italic">' + esc(org.latin) + '</p></div><button type="button" class="btn text-xs shrink-0" data-close-org="1" aria-label="Tutup">✕</button></div><p class="mt-2">' + esc(org.summary) + '</p>') +
+        card('', '<h4>Lokasi Anatomi</h4><p>' + esc(org.location) + '</p>') +
+        card('', '<h4>Fungsi Utama</h4><ul>' + org.functions.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>') +
+        card('', '<h4>Struktur &amp; Bagian Penting</h4><div>' + org.parts.map(p => '<span class="ax-part">' + esc(p) + '</span>').join('') + '</div>') +
+        card('ax-fact', '<h4>Tahukah Kamu?</h4><p>' + esc(org.fact) + '</p>') +
+        card('ax-care', '<h4>Kesehatan</h4><p>' + esc(org.care) + '</p>');
     }
 
     renderControls();
@@ -14089,6 +14089,7 @@ T({
       );
       disc.rotation.x = -Math.PI / 2;
       baseGroup.add(ring1, ring2, disc);
+      baseGroup.visible = false;
       scene.add(baseGroup);
 
       // Generator tekstur organik prosedural (urat darah, lipatan otak, serat otot)
@@ -14240,37 +14241,45 @@ T({
         regBody(ear);
       });
 
-      // Anggota gerak (Bahu, Lengan Atas, Lengan Bawah, Tangan, Paha, Betis, Kaki)
-      function addLimb(x1, y1, z1, x2, y2, z2, rTop, rBot) {
-        const p1 = new THREE.Vector3(x1, y1, z1), p2 = new THREE.Vector3(x2, y2, z2);
-        const dir = new THREE.Vector3().subVectors(p2, p1);
-        const len = dir.length();
-        const geo = new THREE.CylinderGeometry(rTop, rBot, len, 20);
-        const mesh = new THREE.Mesh(geo, skinMat);
-        mesh.position.copy(p1).addScaledVector(dir, 0.5);
-        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-        regBody(mesh);
-
-        const joint = new THREE.Mesh(new THREE.SphereGeometry(rTop * 1.02, 18, 16), skinMat);
-        joint.position.copy(p1);
-        regBody(joint);
+      // Anggota gerak: satu tabung mulus dengan profil otot (tanpa sendi bola)
+      function limbTube(pts, keys) {
+        const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
+        const TS = 56, RS = 20;
+        const geo = new THREE.TubeGeometry(curve, TS, 1, RS, false);
+        const pos = geo.attributes.position;
+        const rf = t => {
+          for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+            const a = keys[i - 1], b = keys[i]; let u = (t - a[0]) / (b[0] - a[0]); u = u * u * (3 - 2 * u);
+            return a[1] + (b[1] - a[1]) * u;
+          }
+          return keys[keys.length - 1][1];
+        };
+        for (let i = 0; i <= TS; i++) {
+          const c = curve.getPointAt(i / TS), r = rf(i / TS);
+          for (let j = 0; j <= RS; j++) {
+            const k = i * (RS + 1) + j;
+            pos.setXYZ(k, c.x + (pos.getX(k) - c.x) * r, c.y + (pos.getY(k) - c.y) * r, c.z + (pos.getZ(k) - c.z) * r);
+          }
+        }
+        geo.computeVertexNormals();
+        return regBody(new THREE.Mesh(geo, skinMat));
       }
-
+      function part(geo, x, y, z, sx, sy, sz, rx = 0, rz = 0) {
+        const mesh = new THREE.Mesh(geo, skinMat);
+        mesh.position.set(x, y, z); mesh.scale.set(sx, sy, sz); mesh.rotation.set(rx, 0, rz);
+        return regBody(mesh);
+      }
+      const sph = new THREE.SphereGeometry(1, 20, 16);
+      const fing = new THREE.CylinderGeometry(0.0075, 0.0095, 1, 8);
       [-1, 1].forEach(s => {
-        // Lengan atas, bawah, tangan
-        addLimb(s * 0.28, 0.77, 0, s * 0.37, 0.36, 0.02, 0.072, 0.056);
-        addLimb(s * 0.37, 0.36, 0.02, s * 0.43, -0.04, 0.07, 0.054, 0.041);
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 16), skinMat);
-        hand.scale.set(0.65, 1.45, 0.9);
-        hand.position.set(s * 0.44, -0.11, 0.08);
-        regBody(hand);
-
-        // Paha, betis, telapak kaki
-        addLimb(s * 0.135, -0.28, 0, s * 0.155, -0.86, 0.01, 0.105, 0.074);
-        addLimb(s * 0.155, -0.86, 0.01, s * 0.165, -1.42, -0.01, 0.072, 0.048);
-        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.055, 0.19), skinMat);
-        foot.position.set(s * 0.165, -1.47, 0.045);
-        regBody(foot);
+        limbTube([[s * 0.27, 0.80, 0], [s * 0.33, 0.58, 0.01], [s * 0.37, 0.36, 0.02], [s * 0.405, 0.16, 0.05], [s * 0.43, -0.04, 0.07], [s * 0.445, -0.15, 0.085]],
+          [[0, 0.07], [0.08, 0.082], [0.22, 0.07], [0.42, 0.05], [0.52, 0.055], [0.7, 0.045], [0.92, 0.031], [1, 0.03]]);
+        part(sph, s * 0.452, -0.2, 0.09, 0.034, 0.058, 0.017, 0, s * 0.06);
+        [[-0.021, 0.07], [-0.007, 0.08], [0.008, 0.077], [0.022, 0.064]].forEach(([dx, L], n) => part(fing, s * (0.452 + dx), -0.23 - L / 2, 0.092, 1, L, 1, 0, s * (n - 1.5) * -0.04));
+        part(fing, s * 0.418, -0.215, 0.1, 1.1, 0.055, 1.1, 0.2, s * 0.9);
+        limbTube([[s * 0.135, -0.26, 0], [s * 0.148, -0.55, 0.005], [s * 0.155, -0.86, 0.01], [s * 0.16, -1.15, 0.0], [s * 0.165, -1.43, -0.01]],
+          [[0, 0.108], [0.18, 0.112], [0.42, 0.074], [0.5, 0.066], [0.62, 0.074], [0.82, 0.05], [1, 0.036]]);
+        part(sph, s * 0.165, -1.475, 0.045, 0.042, 0.032, 0.115);
       });
 
       // Kerangka tulang rusuk & tulang belakang halus sebagai referensi ruang dada
@@ -14616,7 +14625,7 @@ T({
       }
 
       // ======================== 3. KAMERA, INTERAKSI & ANIMASI ZOOM ========================
-      const DEFAULT_CAM = { theta: 0, phi: 1.48, radius: 3.35, target: new THREE.Vector3(0, 0.12, 0) };
+      const DEFAULT_CAM = { theta: 0, phi: 1.5, radius: 4.75, target: new THREE.Vector3(0, 0.06, 0) };
       const cam = {
         theta: DEFAULT_CAM.theta,
         phi: DEFAULT_CAM.phi,
@@ -14879,13 +14888,13 @@ T({
         const targetSkinOp = viewMode === 'isolate'
           ? 0
           : selectedId
-            ? (viewMode === 'solid' ? 0.14 : 0.07)
-            : (viewMode === 'solid' ? 0.62 : 0.32);
+            ? (viewMode === 'solid' ? 0.12 : 0.05)
+            : (viewMode === 'solid' ? 0.5 : 0.17);
 
         skinMat.opacity += (targetSkinOp - skinMat.opacity) * 0.1;
         bodyGroup.visible = skinMat.opacity > 0.01;
         skelGroup.visible = viewMode !== 'isolate';
-        boneMat.opacity = selectedId ? 0.07 : 0.16;
+        boneMat.opacity = selectedId ? 0.12 : 0.34;
 
         ORGANS.forEach(o => {
           const mat = organMaterials[o.id];
