@@ -174,3 +174,17 @@ html:root body #profile-page .pfw-tools span{font-size:.66rem;overflow-wrap:anyw
 html:root body #profile-page .pfx .pfx-banner.has-cover{position:relative;height:140px;overflow:hidden;border-radius:18px;margin-bottom:10px}
 html:root body #profile-page .pfx-banner .pfx-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 html:root body #profile-page .pfx .pfx-banner .pfx-tools{z-index:1}
+
+/* Header sama dengan profil publik */
+html:root body #profile-page .pfx{background:none!important;padding:0}
+html:root body #profile-page .pfx .pfx-banner,html:root body #profile-page .pfx .pfx-banner.has-cover{position:relative;height:150px;margin:0;overflow:hidden;border-radius:20px 20px 0 0;background:linear-gradient(135deg,#2b2440,#17171d)!important}
+html:root body #profile-page .pfx-banner .pfx-cover{-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+html:root body #profile-page .pfx .pfx-banner:not(.has-cover){background:linear-gradient(180deg,#3b2a55,transparent)!important}
+html:root body #profile-page .pfx .pfx-banner.has-cover{background:none!important}
+html:root body #profile-page .pfx .pfx-head{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:-52px 0 16px;padding:0 14px}
+html:root body #profile-page .pfx .pfx-head .pfx-avwrap,html:root body #profile-page .pfx .pfx-head .pfx-ring{width:84px;height:84px}
+html:root body #profile-page .pfx .pfx-head .pfx-id{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;width:100%;padding:0}
+html:root body #profile-page .pfx .pfx-head .pfx-name{order:1;margin:0;font-size:1.45rem;line-height:1.3}
+html:root body #profile-page .pfx .pfx-head .pfx-tags{order:2;margin:0;zoom:.85}
+html:root body #profile-page .pfx .pfx-head .pfx-user{order:3;flex-basis:100%;margin:2px 0 0;font-size:.9rem}
+html:root body #profile-page .pfx .pfx-head #pf-login{order:4;margin:8px 0 0}
