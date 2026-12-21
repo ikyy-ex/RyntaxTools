@@ -210,3 +210,14 @@ html:root body #profile-page .pfx-tags .rxg{--s:26px!important;flex:none;margin:
   html:root body #profile-page .pfx .pfx-head .pfx-user{grid-column:2;grid-row:2;align-self:start;flex-basis:auto;margin:4px 0 0;font-size:.92rem}
   html:root body #profile-page .pfx .pfx-head :is(.pfx-tags,#pf-login){grid-column:1/-1;grid-row:3;justify-self:start;margin:14px 0 0}
 }
+
+/* HP: sampul lebih besar sampai tepi kotak, nama di bawah sampul, gelar dan emblem diberi jarak dari foto */
+@media (max-width:1023.98px){
+  html:root body #profile-page .pfx .pfx-banner.has-cover{height:clamp(180px,52vw,230px);margin:0 -15px;border-radius:21px 21px 0 0}
+  html:root body #profile-page .pfx .pfx-banner:not(.has-cover){margin:0 -15px;border-radius:21px 21px 0 0}
+  html:root body #profile-page .pfx .pfx-banner.has-cover+.pfx-head{margin-top:-46px;column-gap:20px;align-items:start}
+  html:root body #profile-page .pfx .pfx-banner.has-cover+.pfx-head .pfx-name{margin-top:48px}
+  html:root body #profile-page .pfx .pfx-banner.has-cover+.pfx-head .pfx-avwrap{margin-bottom:6px}
+  html:root body #profile-page .pfx .pfx-head :is(.pfx-tags,#pf-login){margin-top:26px;gap:10px}
+  html:root body #profile-page .pfx .pfx-head .pfx-tags{padding-left:4px}
+}
