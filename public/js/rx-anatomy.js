@@ -2,7 +2,7 @@
 window.RxAnatomy = { attach(x) {
   const T = x.THREE, root = x.root, O = x.ORGANS;
   const v = a => new T.Vector3(...a), save = (k, d) => { try { if (d === undefined) return localStorage.getItem(k); localStorage.setItem(k, d); } catch (e) {} };
-  const on = { kulit: true, rangka: true, organ: true, otot: false, saraf: false, darah: false };
+  const on = { kulit: true, rangka: true, organ: true, otot: false, saraf: true, darah: true };
   const G = { otot: new T.Group(), saraf: new T.Group(), darah: new T.Group() };
   Object.values(G).forEach(g => x.scene.add(g));
   /* Otot: bentuk skematis pada dada, perut, bahu, leher */
@@ -11,6 +11,20 @@ window.RxAnatomy = { attach(x) {
   const otot = (p, s, rz = 0) => [-1, 1].forEach(k => { const m = new T.Mesh(sg, mm); m.position.set(p[0] * k, p[1], p[2]); m.scale.set(...s); m.rotation.z = rz * k; G.otot.add(m); });
   otot([.105, .66, .17], [.11, .075, .035], .2); otot([.25, .77, .02], [.065, .09, .075], .5); otot([.045, 1.02, .065], [.022, .11, .022], -.3);
   [.46, .35, .24, .13].forEach(y => otot([.047, y, .175], [.04, .048, .022])); otot([.14, .28, .12], [.04, .2, .045], -.15);
+  /* Otot anggota gerak (serat) + tulang lengan, tungkai, tengkorak */
+  const fc = document.createElement('canvas'); fc.width = 64; fc.height = 64; const cx = fc.getContext('2d');
+  cx.fillStyle = '#b34a52'; cx.fillRect(0, 0, 64, 64); for (let i = 0; i < 64; i += 2) { cx.fillStyle = 'rgba(' + (i % 4 ? '120,30,40' : '220,120,120') + ',.35)'; cx.fillRect(i, 0, 1, 64); }
+  const ft = new T.CanvasTexture(fc); ft.wrapS = ft.wrapT = T.RepeatWrapping; ft.repeat.set(2, 3);
+  const lm = new T.MeshStandardMaterial({ map: ft, roughness: .5, transparent: true, opacity: .8 });
+  const bm = new T.MeshStandardMaterial({ color: 0xe9dfc8, roughness: .55, transparent: true, opacity: .8 });
+  const ell = (a, b, r, mat, grp, t0 = .08, t1 = .92) => { const p1 = v(a), p2 = v(b), d = p2.clone().sub(p1), s0 = p1.clone().addScaledVector(d, t0), s1 = p1.clone().addScaledVector(d, t1), dd = s1.clone().sub(s0);
+    const m = new T.Mesh(sg, mat); m.position.copy(s0).addScaledVector(dd, .5); m.quaternion.setFromUnitVectors(v([0, 1, 0]), dd.clone().normalize()); m.scale.set(r, dd.length() * .5, r * .85); grp.add(m); };
+  const cyl = (a, b, r) => { const p1 = v(a), p2 = v(b), d = p2.clone().sub(p1), m = new T.Mesh(new T.CylinderGeometry(r, r * 1.15, d.length(), 10), bm); m.position.copy(p1).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(v([0, 1, 0]), d.clone().normalize()); x.skel.add(m); const j = new T.Mesh(new T.SphereGeometry(r * 1.7, 12, 10), bm); j.position.copy(p1); x.skel.add(j); };
+  [-1, 1].forEach(s => {
+    const L = [[[s * .28, .77, 0], [s * .37, .36, .02], .056], [[s * .37, .36, .02], [s * .43, -.04, .07], .04], [[s * .135, -.28, 0], [s * .155, -.86, .01], .086], [[s * .155, -.86, .01], [s * .165, -1.42, -.01], .055]];
+    L.forEach(([a, b, r]) => { ell(a, b, r, lm, G.otot); cyl(a, b, r * .26); });
+  });
+  const sk = new T.Mesh(sg, new T.MeshStandardMaterial({ color: 0xe9dfc8, roughness: .5, transparent: true, opacity: .32, depthWrite: false })); sk.position.set(0, 1.45, 0); sk.scale.set(.1, .118, .11); x.skel.add(sk);
   /* Saraf: sumsum tulang belakang dan cabang */
   const nm = new T.MeshBasicMaterial({ color: 0xfacc15 });
   const tube = (pts, r, g, m) => { const c = new T.CatmullRomCurve3(pts.map(v)); g.add(new T.Mesh(new T.TubeGeometry(c, 32, r, 6, false), m)); return c; };
@@ -42,11 +56,12 @@ window.RxAnatomy = { attach(x) {
   const box = document.createElement('div'); box.className = 'rx-an';
   box.innerHTML =
     '<div class="ax-card"><h4>Tampilan Tubuh</h4><div class="rr">' + Object.keys(on).map(k => ic('data-l="' + k + '" aria-pressed="' + on[k] + '"', k[0].toUpperCase() + k.slice(1))).join('') + '</div><div class="rr">' + ic('data-c="0"', '⬆ Depan') + ic('data-c="1"', 'Belakang') + ic('data-c="0.5"', 'Samping') + '</div></div>' +
-    '<div class="ax-card"><h4>Belajar</h4><div class="rr">' + ic('data-tur="1"', '▶ Tur Berpemandu') + ic('data-turp="1"', '◀') + ic('data-turn="1"', '▶') + ic('data-kuis="1"', '❓ Kuis') + '</div><div class="tx" data-out aria-live="polite">Mulai tur atau kuis untuk belajar organ satu per satu.</div></div>' +
+    '<div class="ax-card"><h4>Belajar</h4><div class="rr">' + ic('data-tur="1"', '▶ Tur Berpemandu') + ic('data-turp="1"', '◀') + ic('data-turn="1"', '▶') + ic('data-kuis="1"', '❓ Kuis') + '</div><div class="tx" data-out aria-live="polite"></div></div>' +
     '<details class="ax-card wide"><summary>⚙ Pengaturan Lanjutan</summary><div style="display:grid;gap:10px;margin-top:10px"><div class="rr" style="align-items:center;flex-wrap:nowrap"><span class="text-xs" style="flex:none">Potongan Melintang</span><button type="button" class="btn text-xs" data-cs="-5" aria-label="Kurangi">−</button><input type="range" data-cut min="0" max="100" value="0" aria-label="Potongan melintang"><button type="button" class="btn text-xs" data-cs="5" aria-label="Tambah">+</button></div>' +
     '<label class="text-xs" style="display:grid;gap:4px">Kualitas Grafis<select class="field" data-gq><option value="rendah">Hemat (HP lama)</option><option value="sedang">Sedang</option><option value="tinggi">Tinggi</option></select></label></div></details>' +
-    '<div class="ax-card wide"><h4>🤖 Tanya Tutor AI</h4><div class="ax-chat" data-chat><div class="ax-msg a">Pilih organ lalu tanyakan apa saja tentang anatomi. Jawaban memakai format rapi.</div></div><div class="rr">' + ic('data-sg="Jelaskan cara kerjanya"', 'Cara kerja') + ic('data-sg="Apa penyakit yang umum terjadi dan cara pencegahannya?"', 'Penyakit umum') + ic('data-sg="Bandingkan dengan organ lain di sekitarnya"', 'Bandingkan') + '</div><div style="display:flex;gap:8px"><input class="field" data-ask maxlength="300" placeholder="Ketik pertanyaan di sini…" aria-label="Pertanyaan"><button type="button" class="btn text-xs active" data-send aria-label="Kirim">Kirim ➤</button></div></div>';
+    '<div class="ax-card wide"><h4>🤖 Tanya Tutor AI</h4><div class="ax-chat" data-chat></div><div class="rr">' + ic('data-sg="Jelaskan cara kerjanya"', 'Cara kerja') + ic('data-sg="Apa penyakit yang umum terjadi dan cara pencegahannya?"', 'Penyakit umum') + ic('data-sg="Bandingkan dengan organ lain di sekitarnya"', 'Bandingkan') + '</div><div style="display:flex;gap:8px"><input class="field" data-ask maxlength="300" placeholder="Ketik pertanyaan di sini…" aria-label="Pertanyaan"><button type="button" class="btn text-xs active" data-send aria-label="Kirim">Kirim ➤</button></div></div>';
   root.appendChild(box);
+  const modes = root.querySelector('.ax-modes'); if (modes) box.querySelector('.ax-card').insertBefore(modes, box.querySelector('.ax-card .rr'));
   const $ = s => box.querySelector(s), out = $('[data-out]'), chat = $('[data-chat]'), hist = [];
   const q = save('rx-anat-q') || (innerWidth < 700 ? 'sedang' : 'tinggi'); $('[data-gq]').value = q; setQ(q);
   const paint = () => box.querySelectorAll('[data-l]').forEach(e => { e.classList.toggle('active', on[e.dataset.l]); e.setAttribute('aria-pressed', on[e.dataset.l]); }); paint();
@@ -59,7 +74,7 @@ window.RxAnatomy = { attach(x) {
     const w = say('a', '<span class="ax-dots">Tutor sedang menjawab</span>'); $('[data-send]').disabled = true;
     const sys = 'Kamu tutor anatomi berbahasa Indonesia. Jawab ringkas dengan format Markdown (judul kecil, daftar, **tebal**). Gunakan pengetahuan anatomi baku, katakan jika tidak yakin, jangan mengarang sumber, jangan mendiagnosis.' + (o ? ' Organ terpilih: ' + o.name + ' (' + o.latin + '). ' + o.summary : '');
     try { const r = await fetch('/api/snifox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'system', content: sys }, ...hist.slice(-6), { role: 'user', content: ask }] }) });
-      const j = await r.json(); if (!r.ok) throw new Error(j.error); hist.push({ role: 'user', content: ask }, { role: 'assistant', content: j.reply }); w.innerHTML = md(j.reply) + '<p style="opacity:.6;font-size:.7rem">Jawaban AI, bukan nasihat medis.</p>'; }
+      const j = await r.json(); if (!r.ok) throw new Error(j.error); hist.push({ role: 'user', content: ask }, { role: 'assistant', content: j.reply }); w.innerHTML = md(j.reply) + '<p style="opacity:.55;font-size:.68rem">Bukan nasihat medis.</p>'; }
     catch (err) { w.textContent = err.message || 'Tutor tidak bisa dihubungi. Periksa koneksi.'; }
     $('[data-send]').disabled = false; chat.scrollTop = chat.scrollHeight;
   };
@@ -80,7 +95,15 @@ window.RxAnatomy = { attach(x) {
     else if (d.sg) tanya(d.sg);
     else if ('send' in d) tanya($('[data-ask]').value.trim());
   });
+  /* Opsional: taruh model tubuh berlisensi di public/models/human.glb sebagai kulit kaca */
+  fetch('models/human.glb', { method: 'HEAD' }).then(r => { if (!r.ok) return;
+    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+    sc.onload = () => new T.GLTFLoader().load('models/human.glb', g => { const o = g.scene, bb = new T.Box3().setFromObject(o), sz = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3());
+      const k = 3.1 / sz.y; o.scale.setScalar(k); o.position.set(-c.x * k, .05 - c.y * k, -c.z * k);
+      o.traverse(m => { if (m.isMesh) { m.material = x.skinMat; m.userData.isBody = true; } }); x.scene.add(o); x.body.visible = false; x.glb = o; });
+    document.head.appendChild(sc); }).catch(() => {});
   return t => {
+    if (x.glb) { x.glb.visible = on.kulit; x.body.visible = false; }
     if (!on.kulit) x.body.visible = false;
     if (!on.rangka) x.skel.visible = false;
     Object.values(x.groups).forEach(g => g.visible = on.organ);

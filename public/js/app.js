@@ -13994,9 +13994,7 @@ T({
       if (!org) {
         panel.innerHTML = `
           <div class="fx-in">
-            <span class="badge" style="margin:0 0 .5rem 0">PANDUAN EKSPLORASI 3D</span>
-            <h3 class="text-xl font-extrabold">Pilih Bagian Tubuh atau Organ</h3>
-            <p class="text-sm mt-2">Klik langsung pada <b>kepala, dada, perut, pinggang, atau panggul</b> karakter 3D di samping (atau pilih tombol organ di atas). Kamera akan melakukan <b>animasi zoom-in</b> dan menampilkan organ secara detail.</p>
+            <h3 class="text-base font-extrabold">Pilih organ</h3>
             <div class="grid grid-cols-2 gap-2 mt-4">
               ${ORGANS.map(o => `
                 <button type="button" class="btn text-left text-xs flex items-center gap-2" data-org="${o.id}" style="padding:.45rem .6rem">
@@ -14005,7 +14003,6 @@ T({
                 </button>
               `).join('')}
             </div>
-            <p class="muted text-xs mt-4">Simulasi visual memperlihatkan detak jantung (72 BPM) dan pergerakan napas paru-paru secara langsung.</p>
           </div>`;
         return;
       }
@@ -14167,6 +14164,15 @@ T({
         depthWrite: false,
         side: THREE.DoubleSide
       });
+      /* Kaca X-ray: tepi tubuh bercahaya biru (Fresnel) */
+      skinMat.onBeforeCompile = sh => {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
+          `float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.4);
+           float k = clamp(opacity * 4.0, 0.0, 1.0);
+           gl_FragColor.rgb += vec3(0.12, 0.55, 1.0) * rim * 1.5 * k;
+           gl_FragColor.a = clamp(gl_FragColor.a + rim * 0.6 * k, 0.0, 1.0);
+           #include <dithering_fragment>`);
+      };
 
       function regBody(mesh) {
         mesh.userData.isBody = true;
@@ -14928,7 +14934,7 @@ T({
         renderer.render(scene, camera);
       }
 
-      const ext = window.RxAnatomy?.attach({ THREE, scene, camera, renderer, root, stage, cam, ORGANS, esc, groups: organGroups, skel: skelGroup, body: bodyGroup, select: selectOrgan, moveCam: animateCameraTo, sel: () => selectedId });
+      const ext = window.RxAnatomy?.attach({ THREE, scene, camera, renderer, root, stage, cam, ORGANS, esc, groups: organGroups, skel: skelGroup, body: bodyGroup, skinMat, select: selectOrgan, moveCam: animateCameraTo, sel: () => selectedId });
       requestAnimationFrame(animate);
     }).catch(err => {
       if (root.isConnected) {
