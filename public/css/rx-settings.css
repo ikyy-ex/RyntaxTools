@@ -52,3 +52,6 @@ html:root body #rx-set .rxset-sw:checked::after{transform:translateX(22px)}
 html:root body .rxset-dlg button{width:100%;min-height:44px;margin-top:8px;border-radius:12px;border:0;font-weight:700;cursor:pointer}
 html:root body .rxset-dlg .rxset-ok{background:#3b82f6!important;color:#fff!important}
 html:root body .rxset-dlg .rxset-no{background:#272930!important;color:#fff!important}
+
+/* Sub-halaman pengaturan lagu */
+html body.rx-music-view.rm-root #tool-detail-page>.back-btn{visibility:hidden!important}
