@@ -616,6 +616,9 @@ if (!window.RT?.auth) {
     }).catch(err => console.warn('[RYNTAX Auth] Session sync:', err));
   });
   /* "Tetap masuk" tidak dicentang: sesi hanya berlaku selama tab/browser belum ditutup */
+  /* Di APK sesi tidak pernah dikeluarkan otomatis saat aplikasi dibuka ulang */
+  const nativeApp = (() => { try { const C = window.Capacitor; return !!(C && (C.isNativePlatform ? C.isNativePlatform() : C.platform && C.platform !== 'web')); } catch { return false; } })();
+  try { if (nativeApp) localStorage.setItem('rx-keep', '1'); } catch {}
   try { if (localStorage.getItem('rx-keep') === '0' && !sessionStorage.getItem('rx-sess')) { await sb.auth.signOut(); localStorage.removeItem('rx-keep'); } } catch {}
   const { data: { session } } = await sb.auth.getSession();
   await ensureProfile(session?.user || null);

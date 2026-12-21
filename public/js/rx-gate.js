@@ -62,6 +62,16 @@
     var A = window.RT && RT.auth; if (!A) return false;
     try { return !!((A.me && A.me()) || A.session); } catch (e) { return false; }
   }
+  /* Ada sesi tersimpan di perangkat? (token Supabase) -> pengguna kemungkinan besar sudah masuk */
+  function hasStoredSession() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (/^sb-.+-auth-token$/.test(k) || k === 'rx-oauth-pkce') { var v = localStorage.getItem(k); if (v && v.length > 20) return true; }
+      }
+    } catch (e) { }
+    return false;
+  }
   function setBusy(on) {
     gate.classList.toggle('busy', !!on); btn.disabled = !!on;
     label.textContent = on ? 'Menunggu Google...' : 'Masuk dengan Google';
@@ -115,8 +125,10 @@
   function sync() {
     if (document.getElementById('rt-loader')) return;           /* tunggu animasi pembuka selesai */
     if (!t0) t0 = Date.now();
-    if (!window.RYNTAX_AUTH_READY) {                            /* sesi belum diketahui: tutup sementara */
-      show(Date.now() - t0 < 7000); document.body.classList.remove('rx-gated'); return;
+    if (!window.RYNTAX_AUTH_READY) {                            /* sesi belum diketahui */
+      /* Sudah ada sesi tersimpan: jangan tampilkan layar masuk selagi sesi dipulihkan.
+         Pengguna baru (tanpa sesi) tetap langsung melihat layar masuk. */
+      show(!hasStoredSession() && !skipped() && Date.now() - t0 < 7000); document.body.classList.remove('rx-gated'); return;
     }
     if (logged()) { document.body.classList.remove('rx-gated'); show(false); setBusy(false); afterLogin(); return; }
     if (skipped()) { document.body.classList.remove('rx-gated'); show(false); return; }
