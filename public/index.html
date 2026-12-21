@@ -473,7 +473,7 @@
 
     <script src="js/rx-device.js?v=20261208-dev1"></script>
     <script src="js/rx-music-cat.js?v=20261220-cat2"></script>
-    <script src="js/app.js?v=20261221-musik2"></script>
+    <script src="js/app.js?v=20261221-chat1"></script>
     <script src="js/ryntax-live-music-studio.js?v=20261210-fotolive4-sk1"></script>
 <script src="js/rx-koki.js?v=20261212-koki1-sk1"></script>
 <script src="js/tools-media.js?v=20261212-koki1-sk1"></script>
@@ -875,7 +875,11 @@ async function renderChat(sec) {
     .gc-prev.rep.on{animation:gcRp .18s ease}@keyframes gcRp{from{opacity:0;transform:translateY(6px)}}
     .gc-name[data-copy-user]{cursor:pointer}
     /* ===== Rapikan tampilan Global Chat & foto profil pas ===== */
-    .gc-wrap{border-radius:22px}
+    .gc-wrap{border-radius:22px;margin-bottom:0!important}
+    /* halaman tidak ikut bergulir, hanya daftar pesan */
+    html:has(.page.active .gc-wrap),body:has(.page.active .gc-wrap){overflow:hidden!important}
+    /* saat mengetik, dock disembunyikan agar kolom pesan tidak tertutup */
+    html body:has(#sb-chat-input:focus) #rx-dock{display:none!important}
     .gc-list{padding:14px 10px 10px;gap:0}
     .gc-row{gap:8px;margin-top:10px}
     .gc-row.cont{margin-top:2px}
@@ -925,28 +929,36 @@ async function renderChat(sec) {
         <small style="display:block;color:var(--rt-muted);margin-top:5px;font-size:.66rem">Foto maks. 8 MB · Video maks. 30 MB</small>
       </div>
     </div>`;
-  /* Kotak chat memanjang sampai dasar layar (seperti WhatsApp) */
+  /* Kotak chat pas dengan layar: berhenti tepat di atas pemutar musik / navigasi */
   const wrap = body.querySelector(".gc-wrap");
   const fit = () => {
-    if (!wrap.isConnected) { window.removeEventListener("resize", fit); window.visualViewport?.removeEventListener("resize", fit); window.__gcMo?.disconnect(); return; }
-    const top = wrap.getBoundingClientRect().top;
-    let limit = window.visualViewport?.height || window.innerHeight;
-    /* Hindari tertimpa navigasi bawah & mini-player musik (yang melayang di atasnya) */
-    document.querySelectorAll(".rx-bnav,.rx-mini,.bottom-nav").forEach(el => {
+    if (!wrap.isConnected) { clearInterval(window.__gcTimer); window.removeEventListener("resize", fit); window.visualViewport?.removeEventListener("resize", fit); return; }
+    if (!wrap.offsetParent) return; /* halaman chat sedang tidak tampil */
+    const top = wrap.getBoundingClientRect().top + window.scrollY;
+    const screenH = window.visualViewport?.height || window.innerHeight;
+    let limit = screenH;
+    document.querySelectorAll("#rx-dock .dk-player,#rx-dock .dk-nav,.rx-bnav,.rx-mini,.rm-mini,.bottom-nav").forEach(el => {
       const cs = getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden") return;
       const r = el.getBoundingClientRect();
-      if (r.height > 0 && r.top > top + 120 && r.top < limit) limit = r.top;
+      if (r.height > 0 && r.top > screenH / 2 && r.top < limit) limit = r.top;
     });
-    wrap.style.height = Math.max(300, Math.round(limit - top - 10)) + "px";
+    const h = Math.max(220, Math.floor(limit - top - 8)) + "px";
+    if (wrap.style.height !== h) {
+      const list = wrap.querySelector(".gc-list");
+      const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+      wrap.style.height = h;
+      if (atEnd) list.scrollTop = list.scrollHeight;
+    }
   };
   if (window.__gcFit) { window.removeEventListener("resize", window.__gcFit); window.visualViewport?.removeEventListener("resize", window.__gcFit); }
-  window.__gcMo?.disconnect();
+  clearInterval(window.__gcTimer);
   window.__gcFit = fit;
   window.addEventListener("resize", fit); window.visualViewport?.addEventListener("resize", fit);
-  /* mini-player muncul/hilang -> tinggi kotak chat ikut menyesuaikan */
-  try { window.__gcMo = new MutationObserver(fit); document.querySelectorAll(".rx-mini,.rx-bnav").forEach(el => window.__gcMo.observe(el, { attributes: true, attributeFilter: ["class", "style"] })); } catch (e) { }
-  fit(); setTimeout(fit, 250); setTimeout(fit, 900);
+  window.__gcTimer = setInterval(fit, 300);
+  /* tombol kirim tidak menutup keyboard */
+  body.querySelector("#sb-chat-send").addEventListener("pointerdown", e => e.preventDefault());
+  window.scrollTo(0, 0); fit();
   /* Pratinjau layar penuh foto/video */
   /* Dialog konfirmasi bergaya RyntaxTools */
   const askConfirm = (title, msg, okText = "Hapus", icon = "fa-trash-can") => new Promise(res => {
