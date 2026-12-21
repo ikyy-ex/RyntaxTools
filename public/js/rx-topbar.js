@@ -19,24 +19,12 @@
     var short = n >= 1e6 ? (Math.floor(n / 1e5) / 10) + 'M' : n >= 1e3 ? (Math.floor(n / 100) / 10) + 'K' : String(n);
     var coin = top.querySelector('#rx-tb-coin'), num = coin.querySelector('b');
     if (num.textContent !== short) { num.textContent = short; coin.setAttribute('aria-label', n + ' Ryntax Coins, buka toko'); }
-    rows();
     var page = document.querySelector('.page.active'), id = page ? page.id.replace(/-page$/, '') : 'home';
     var name = id === 'profile' && document.querySelector('#profile-page .pfx-name [data-rx-name]');
     var text = name ? name.textContent : NAMES[id] || '';
     if (t.textContent !== text) t.textContent = text;
     if (top.getAttribute('data-page') !== id) top.setAttribute('data-page', id);
     progress(top, id);
-  }
-  /* Notifikasi dan Menu dipindah ke daftar di halaman Profil */
-  function rows() {
-    var box = document.querySelector('#profile-page .pfx-acts');
-    if (!box || box.querySelector('.rx-tb-row')) return;
-    [['hdr-bell', 'fa-bell', 'Notifikasi'], ['rx-burger', 'fa-bars', 'Menu']].forEach(function (x) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'pfx-act rx-tb-row';
-      b.innerHTML = '<i class="fas ' + x[1] + '"></i><span>' + x[2] + '</span>';
-      b.onclick = function (e) { e.stopPropagation(); var t = document.getElementById(x[0]); if (t) t.click(); };
-      box.appendChild(b);
-    });
   }
   /* 0..1 mengikuti posisi jari: di Profil judul masuk saat nama tertutup bilah */
   function progress(top, id) {

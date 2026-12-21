@@ -4042,21 +4042,14 @@ RT.profile = {
           card('favorites', '<i class="fas fa-star pfx-ic violet"></i>', favT + favG, 'Favorit') +
           card('history', '<i class="far fa-clock pfx-ic blue"></i>', histT + histG, 'Riwayat') +
         '</div>' +
-          '<div class="pfx-acts">' +
-            act('badge', 'fa-award', 'Badge') + act('koleksi', 'fa-gift', 'Koleksi') + act('statistik', 'fa-chart-column', 'Statistik') + act('sosial', 'fa-link', 'Sosial') +
-          '</div>' +
         '<div class="pfx-tabs" role="tablist">' + tabBtn('main', '<i class="fas fa-house"></i> Main') + tabBtn('activity', '<i class="fas fa-chart-column"></i> Activity') + tabBtn('achievements', '<i class="fas fa-trophy"></i> Achievements') + '</div>' +
         pane('main',
-          '<h4>Tentang</h4><div class="pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">' + (me ? 'Ceritakan dirimu lewat Edit Profil.' : 'Masuk untuk menulis bio.') + '</span>') + '</div>' +
-          '<h4>Catatan pribadi</h4><textarea class="pfx-box" id="pf-note" rows="2" maxlength="500" placeholder="Hanya kamu, tersimpan di perangkat ini"></textarea>' +
-          (window.RxGfx ? '<h4>Mode Performa</h4><div data-rx-gfx></div>' : '')) +
+          '<h4>Tentang</h4><div class="pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">' + (me ? 'Ceritakan dirimu lewat Pengaturan.' : 'Masuk untuk menulis bio.') + '</span>') + '</div>' +
+          '<h4>Catatan pribadi</h4><textarea class="pfx-box" id="pf-note" rows="2" maxlength="500" placeholder="Hanya kamu, tersimpan di perangkat ini"></textarea>') +
         pane('activity', this.activityHtml()) +
         pane('achievements', this.achievementHtml()) +
       '</div>' +
-      '<div class="rt-grid" style="margin-top:14px">' +
-        (RT.auth.isAdmin() ? this.item('fa-shield-halved', 'Admin Control Center', 'Kelola platform', 'admin') : '') +
-        (me ? this.item('fa-right-from-bracket', 'Keluar', 'Keluar dari akun ini', 'pf-out') : '') +
-      '</div>';
+      '';
     try { if (me && window.rxApplyProfileStyle) window.rxApplyProfileStyle(page); } catch (e) { }
     const lg = $('#pf-login', page); if (lg) lg.onclick = () => RT.authModal('login');
     $$('.rt-menu-item-x', page).forEach(it => it.onclick = () => {

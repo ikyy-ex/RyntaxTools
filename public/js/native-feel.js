@@ -83,6 +83,7 @@
         lastBack = t; toast('Tekan sekali lagi untuk keluar'); return 'handled';
       }
       /* a. dialog/lembar yang sedang terbuka -> tutup dulu */
+      if (window.rxAiBack && window.rxAiBack()) return 'handled';
       const sheet = D.querySelector('.rm-sheet.open');
       if (sheet) { (sheet.querySelector('[data-x],[data-m="x"]') || sheet).click(); return 'handled'; }
       const ov = Array.from(D.querySelectorAll(OVERLAYS)).filter(visible).pop();

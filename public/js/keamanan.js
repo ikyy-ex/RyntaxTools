@@ -217,18 +217,8 @@
       try { RT.profile && RT.profile.render(); } catch (x) { /* abaikan */ }
     });
 
-    // 7. Pusat Keamanan di menu Profil
-    var _render = RT.profile.render.bind(RT.profile);
-    RT.profile.render = function () {
-      _render();
-      try {
-        var me = auth.me(); if (!me) return;
-        var page = document.querySelector('#profile-page'); if (!page) return;
-        var host = page.querySelector('.rt-menu-item-x'); host = host && host.parentNode; if (!host) return;
-        host.insertAdjacentHTML('beforeend', RT.profile.item('fa-lock', 'Pusat Keamanan', 'Sandi, sesi & status akun', 'security'));
-        var it = host.lastElementChild, keluar = host.querySelector('[data-page="pf-out"]'); if (keluar) host.appendChild(keluar); it.onclick = function () { securityCenter(RT); };
-      } catch (e) { /* abaikan */ }
-    };
+    // 7. Pusat Keamanan dibuka dari halaman Pengaturan
+    window.rxSecurityCenter = function () { securityCenter(RT); };
     try { RT.profile.render(); } catch (e) { /* abaikan */ }
   }
 
@@ -255,11 +245,10 @@
         '<input id="sc-new2" class="rt-input" type="password" autocomplete="new-password" placeholder="Ulangi sandi baru" style="width:100%;margin-bottom:8px">' +
         '<p id="sc-msg" role="alert" style="font-size:.8rem;min-height:1.1em;margin:4px 0"></p>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="rt-btn primary" id="sc-save" type="button">Simpan sandi</button>' : '<div style="display:flex;gap:8px;flex-wrap:wrap">') +
-      '<button class="rt-btn danger" id="sc-out" type="button"><i class="fas fa-right-from-bracket"></i> Keluar</button><button class="rt-btn" id="sc-close" type="button">Tutup</button></div>'
+      '<button class="rt-btn" id="sc-close" type="button">Tutup</button></div>'
     );
     var $ = function (sel) { return m.querySelector(sel); };
     $('#sc-close').onclick = function () { RT.closeModal(); };
-    $('#sc-out').onclick = function () { RT.closeModal(); (auth.confirmLogout ? auth.confirmLogout() : auth.logout()); };
     if (hasPw) {
       $('#sc-new').addEventListener('input', function () { $('#sc-str').textContent = 'Kekuatan: ' + RTS.strength(this.value); });
       $('#sc-save').onclick = async function () {
