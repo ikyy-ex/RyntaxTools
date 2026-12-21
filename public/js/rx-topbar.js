@@ -25,7 +25,7 @@
     var text = name ? name.textContent : NAMES[id] || '';
     if (t.textContent !== text) t.textContent = text;
     if (top.getAttribute('data-page') !== id) top.setAttribute('data-page', id);
-    top.classList.toggle('rx-scrolled', window.scrollY > (id === 'profile' ? 110 : 40));
+    progress(top, id);
     var home = document.getElementById('home-page');
     if (home && !home.querySelector(':scope > .rx-lt')) {
       var h = document.createElement('div'); h.className = 'rx-lt';
@@ -43,6 +43,12 @@
       b.onclick = function (e) { e.stopPropagation(); var t = document.getElementById(x[0]); if (t) t.click(); };
       box.appendChild(b);
     });
+  }
+  /* 0..1 mengikuti posisi jari: di Profil judul masuk saat nama tertutup bilah */
+  function progress(top, id) {
+    var el = id === 'profile' && document.querySelector('#profile-page .pfx-name');
+    var v = el ? (top.getBoundingClientRect().bottom + 12 - el.getBoundingClientRect().top) / 40 : (window.scrollY - 24) / 48;
+    top.style.setProperty('--p', Math.max(0, Math.min(1, v)).toFixed(3));
   }
   var queued = false;
   function later() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; update(); }); }
