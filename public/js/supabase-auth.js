@@ -36,10 +36,13 @@ async function ensureProfile(user) {
   const saved = readProfiles();
   const old = saved.find(x => x.id === user.id) || {};
   const meta = user.user_metadata || {};
+  /* Nama dan username yang tersimpan di server didahulukan, agar perubahan tidak tertimpa di perangkat lain */
+  let row = null;
+  try { row = (await sb.from('profiles').select('username,display_name').eq('id', user.id).maybeSingle()).data; } catch (e) { }
   const profile = {
     id: user.id,
-    username: old.username || usernameFrom(user),
-    displayName: old.displayName || clean(meta.display_name || meta.full_name || meta.name || user.email?.split('@')[0] || 'Pengguna'),
+    username: row?.username || old.username || usernameFrom(user),
+    displayName: row?.display_name || old.displayName || clean(meta.display_name || meta.full_name || meta.name || user.email?.split('@')[0] || 'Pengguna'),
     email: user.email || '',
     bio: old.bio || '',
     avatar: old.avatar || meta.avatar_url || meta.picture || '',

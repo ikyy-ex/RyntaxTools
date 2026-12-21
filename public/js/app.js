@@ -6956,6 +6956,12 @@ body.rm-on .rm{padding-bottom:2rem!important}
     go('home'); const y = V.hmY || 0; requestAnimationFrame(() => window.scrollTo(0, y));
   }, true);
 
+  /* Dipakai halaman Pengaturan profil: buka satu bagian pengaturan musik */
+  window.rxMusicOpenSettings = key => {
+    V.sx = { [key]: 1 }; go('settings');
+    requestAnimationFrame(() => { const el = V.root && V.root.querySelector('[data-sxs="' + key + '"]'); if (el) el.scrollIntoView({ block: 'start' }); });
+  };
+
   function mount(root) {
     build();
     root.innerHTML = '<div class="rm"><div class="rm-brand"><span class="rm-logo">' + I('note', 24) + '</span><div><span class="rm-title">RYNTAX MUSIC</span><span class="muted text-xs font-bold">Putar lagu, simpan offline</span></div></div>' +

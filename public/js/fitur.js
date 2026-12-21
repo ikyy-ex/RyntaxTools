@@ -4076,54 +4076,9 @@ RT.profile = {
     try { note.value = localStorage.getItem(noteKey) || ''; } catch (e) { }
     note.oninput = () => { try { localStorage.setItem(noteKey, note.value); } catch (e) { } };
     const sk = $('#rxs-card', page); if (sk && window.RxStreak) window.RxStreak.mount(sk);
-    this.paintBg();
     if (me) { this.paintBanner(); this.paintStats(); }
   },
   /* Angka komunitas (teman, kemenangan, dst.) dari server yang sama dengan yang dilihat pengunjung */
-  /* Latar profil pribadi (foto, GIF, atau video pendek), disimpan di perangkat per akun lewat IndexedDB. */
-  bgStore(mode, run) {
-    return new Promise((ok, no) => {
-      const o = indexedDB.open('rx-profile-bg', 1);
-      o.onupgradeneeded = () => o.result.createObjectStore('bg');
-      o.onerror = () => no(o.error);
-      o.onsuccess = () => {
-        const db = o.result, tx = db.transaction('bg', mode), rq = run(tx.objectStore('bg'));
-        tx.oncomplete = () => { db.close(); ok(rq.result); };
-        tx.onerror = tx.onabort = () => { db.close(); no(tx.error); };
-      };
-    });
-  },
-  async paintBg() {
-    const me = RT.auth.me(); let file = null;
-    try { if (me) file = await this.bgStore('readonly', s => s.get(String(me.id))); } catch (e) { }
-    const box = document.querySelector('#profile-page .pfx'); if (!box) return;
-    const old = box.querySelector('.pfw-bg'); if (old) old.remove();
-    if (this.bgUrl) { URL.revokeObjectURL(this.bgUrl); this.bgUrl = ''; }
-    box.classList.toggle('has-bg', !!file);
-    if (!file) return;
-    const video = /^video\//.test(file.type), media = document.createElement(video ? 'video' : 'img');
-    if (video) { media.muted = true; media.loop = true; media.playsInline = true; media.autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches; media.preload = 'auto'; }
-    else media.alt = '';
-    media.src = this.bgUrl = URL.createObjectURL(file);
-    const wrap = document.createElement('div'); wrap.className = 'pfw-bg'; wrap.setAttribute('aria-hidden', 'true');
-    wrap.appendChild(media); box.prepend(wrap);
-  },
-  chooseBg() {
-    const me = RT.auth.me(); if (!me) return;
-    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*,video/mp4,video/webm';
-    input.onchange = async () => {
-      const f = input.files[0]; if (!f) return;
-      if (!/^(image|video)\//.test(f.type)) return toast('Pilih berkas foto atau video.');
-      if (f.size > 20 * 1048576) return toast('Ukuran maksimal 20 MB.');
-      try { await this.bgStore('readwrite', s => s.put(f, String(me.id))); this.paintBg(); toast('Latar profil disimpan di perangkat ini.'); }
-      catch (e) { toast('Latar tidak bisa disimpan. Cek ruang penyimpanan.'); }
-    };
-    input.click();
-  },
-  async removeBg() {
-    const me = RT.auth.me(); if (!me) return;
-    try { await this.bgStore('readwrite', s => s.delete(String(me.id))); this.paintBg(); } catch (e) { toast('Latar belum bisa dihapus.'); }
-  },
   async paintStats() {
     try {
       const rp = window.RxPublicProfile;
@@ -4187,11 +4142,10 @@ RT.profile = {
       if (navigator.share) return navigator.share({ title: 'Profil RyntaxTools', url }).catch(() => { });
       return navigator.clipboard.writeText(url).then(() => toast('Tautan profil disalin.'), () => toast(url));
     }
-    if (key === 'bg') return this.chooseBg();
-    if (key === 'bgoff') return this.removeBg();
     if (key === 'menu') {
+      if (window.RxSettings) return window.RxSettings.open();
       if (!RT.auth.me()) return RT.authModal('login');
-      const m = RT.modal('<h3 style="margin:0 0 12px">Pengaturan profil</h3>' + [['edit', 'Edit profil'], ['privacy', 'Privasi'], ['bg', 'Latar foto atau video'], ['bgoff', 'Hapus latar'], ['banner', 'Ganti banner'], ['share', 'Bagikan profil']]
+      const m = RT.modal('<h3 style="margin:0 0 12px">Pengaturan profil</h3>' + [['edit', 'Edit profil'], ['privacy', 'Privasi'], ['banner', 'Ganti banner'], ['share', 'Bagikan profil']]
         .map(x => '<button type="button" class="rt-btn" data-m="' + x[0] + '" style="width:100%;min-height:44px;margin-bottom:8px">' + x[1] + '</button>').join(''));
       return $$('[data-m]', m).forEach(b => b.onclick = () => { RT.closeModal(); if (b.dataset.m === 'edit') this.editModal(); else this.open(b.dataset.m); });
     }

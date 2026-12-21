@@ -101,7 +101,7 @@
     profile: () => RTX.nav.go('profile'),
     koin: () => RTX.nav.go('rewards'),
     leaderboard: () => RTX.nav.go('rewards'),
-    settings: () => RTX.nav.go('profile'),
+    settings: () => { RTX.nav.go('profile'); setTimeout(() => window.RxSettings && window.RxSettings.open(), 250); },
     help: () => { toast('Butuh bantuan? Tanyakan di Komunitas.'); RTX.nav.go('community'); },
     chat: () => RTX.nav.go('community'),
     cloud: () => RTX.nav.go('cloud'),
@@ -121,6 +121,7 @@
     closePop();
     syncActive(); setTimeout(syncActive, 30);
   }
+  window.rxOpenMusic = () => go('music');
   let want = null, wantT = 0;
   const WANT_KEY = { home: 'home', tools: 'tools', ai: 'ai', games: 'games', music: 'music', profile: 'profile', koin: 'koin', leaderboard: 'koin',
     settings: 'profile', help: 'chat', chat: 'chat', cloud: 'more', fav: 'more', hist: 'more', shop: 'chat' };
