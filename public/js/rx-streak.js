@@ -362,7 +362,7 @@
     }).join('');
     return '<div class="pfw-box"><div class="pfw-top"><button type="button" class="pfw-date" data-rxs="detail">' + now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }) + ' ›</button>' +
       '<button type="button" data-rxs="detail" aria-label="Rincian streak">' + flame(fireTier(n, !!S.uid && n > 0)) + num(n) + ' hari</button></div>' +
-      '<p class="pfw-label">Online</p><p class="pfw-num"><b>' + num(min) + '</b> menit hari ini</p>' +
+      '<p class="pfw-num"><b>' + num(min) + '</b> menit hari ini</p>' +
       '<p class="pfw-note">' + (min ? 'Dihitung selama Ryntax Tools terbuka.' : 'Baru mulai. Angka naik selama aplikasi terbuka.') + '</p>' +
       '<p class="pfw-label">Terakhir digunakan</p>' + (used ? '<div class="pfw-tools">' + used + '</div>' : '<p class="pfw-note">Tools yang kamu buka akan muncul di sini.</p>') +
       (covers ? '<p class="pfw-label">Terakhir diputar</p><div class="pfw-covers">' + covers + '</div>' : '') + '</div>' +
