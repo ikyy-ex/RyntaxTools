@@ -350,6 +350,9 @@
     const now = new Date(Date.now() + 7 * 3600e3), today = (now.getUTCDay() + 6) % 7;
     const min = onlineMin(0);
     const vals = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d, i) => [d, i <= today ? onlineMin(today - i) : 0]);
+    /* merah: hari yang sudah lewat tanpa membuka aplikasi (dihitung sejak pemakaian pertama yang tercatat) */
+    const days = online().d || {}, first = Object.keys(days).sort()[0];
+    const missed = i => i < today && !!first && dayKey(today - i) > first && !(dayKey(today - i) in days);
     const max = Math.max(1, ...vals.map(v => v[1])), sum = vals.reduce((a, v) => a + v[1], 0);
     const covers = (lis ? lis.recent() : []).map(t => '<button type="button" data-rxs="music" aria-label="' + esc(t.title) + '">' + (t.cover ? '<img src="' + esc(t.cover) + '" alt="">' : '<i class="fas fa-music"></i>') + '</button>').join('');
     const all = window.tools || [];
@@ -361,10 +364,10 @@
       '<button type="button" data-rxs="detail" aria-label="Rincian streak">' + flame(fireTier(n, !!S.uid && n > 0)) + num(n) + ' hari</button></div>' +
       '<p class="pfw-label">Online</p><p class="pfw-num"><b>' + num(min) + '</b> menit hari ini</p>' +
       '<p class="pfw-note">' + (min ? 'Dihitung selama Ryntax Tools terbuka.' : 'Baru mulai. Angka naik selama aplikasi terbuka.') + '</p>' +
-      (covers ? '<p class="pfw-label">Terakhir diputar</p><div class="pfw-covers">' + covers + '</div>' : '') +
-      '<p class="pfw-label">Terakhir digunakan</p>' + (used ? '<div class="pfw-tools">' + used + '</div>' : '<p class="pfw-note">Tools yang kamu buka akan muncul di sini.</p>') + '</div>' +
+      '<p class="pfw-label">Terakhir digunakan</p>' + (used ? '<div class="pfw-tools">' + used + '</div>' : '<p class="pfw-note">Tools yang kamu buka akan muncul di sini.</p>') +
+      (covers ? '<p class="pfw-label">Terakhir diputar</p><div class="pfw-covers">' + covers + '</div>' : '') + '</div>' +
       '<div class="pfw-box"><h4>Minggu ini</h4><p class="pfw-note">' + (sum ? num(sum) + ' menit' : 'Grafik terisi selama kamu memakai Ryntax Tools.') + '</p><ol class="pfw-week">' +
-      vals.map((v, i) => '<li class="' + (i === today ? 'now' : '') + '" aria-label="' + v[0] + ', ' + v[1] + ' menit"><span><i style="height:' + Math.round(v[1] / max * 100) + '%"></i></span>' + v[0] + '</li>').join('') + '</ol></div>';
+      vals.map((v, i) => '<li class="' + (i === today ? 'now' : missed(i) ? 'miss' : '') + '" aria-label="' + v[0] + ', ' + (missed(i) ? 'tidak login' : v[1] + ' menit') + '"><span><i style="height:' + Math.round(v[1] / max * 100) + '%"></i></span>' + v[0] + '</li>').join('') + '</ol></div>';
   }
 
   function render() {
