@@ -27,44 +27,58 @@ window.RxAnatomy = { attach(x) {
   const plane = new T.Plane(v([0, 0, -1]), 1);
   const setQ = q => { const r = { rendah: 1, sedang: 1.5, tinggi: 2 }[q] || 1.5; x.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, r)); x.renderer.setSize(x.stage.clientWidth, x.stage.clientHeight); save('rx-anat-q', q); };
 
+  const E = x.esc, ic = (a, t) => '<button type="button" class="chip text-xs" ' + a + '>' + t + '</button>';
+  const md = s => { let h = '', l = null; const cl = () => { if (l) { h += '</' + l + '>'; l = null; } };
+    const inl = t => E(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
+    String(s).split('\n').forEach(r => { let m;
+      if ((m = r.match(/^\s*#{1,4}\s+(.*)/))) { cl(); h += '<h5>' + inl(m[1]) + '</h5>'; }
+      else if ((m = r.match(/^\s*[-*•]\s+(.*)/))) { if (l !== 'ul') { cl(); h += '<ul>'; l = 'ul'; } h += '<li>' + inl(m[1]) + '</li>'; }
+      else if ((m = r.match(/^\s*\d+[.)]\s+(.*)/))) { if (l !== 'ol') { cl(); h += '<ol>'; l = 'ol'; } h += '<li>' + inl(m[1]) + '</li>'; }
+      else { cl(); if (r.trim()) h += '<p>' + inl(r) + '</p>'; } }); cl(); return h; };
+  /* Pencarian ditaruh di atas daftar organ */
+  const sb = document.createElement('div'); sb.style.margin = '0 0 8px';
+  sb.innerHTML = '<input class="field rx-an-f" style="width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;color:#fff;padding:9px 12px;font-size:.85rem" data-q type="search" placeholder="🔍 Cari organ (nama atau Latin)" aria-label="Cari organ"><div class="rr" data-res style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>';
+  const chips = root.querySelector('#org-chips'); chips.parentNode.insertBefore(sb, chips);
   const box = document.createElement('div'); box.className = 'rx-an';
-  const b = (a, t) => '<button type="button" class="chip text-xs" ' + a + '>' + t + '</button>';
-  box.innerHTML = '<style>.rx-an{margin-top:12px;padding:14px;border-radius:18px;background:rgba(24,28,34,.62);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);color:#eef0f3;display:grid;gap:10px}.rx-an div.r{display:flex;flex-wrap:wrap;gap:6px}.rx-an .field{width:100%;min-width:0}.rx-an .out{font-size:.85rem;line-height:1.5;white-space:pre-wrap}.rx-an input[type=range]{width:100%}</style>' +
-    '<input class="field" data-q type="search" placeholder="Cari organ (nama atau Latin)" aria-label="Cari organ"><div class="r" data-res></div>' +
-    '<div class="r">' + Object.keys(on).map(k => b('data-l="' + k + '" aria-pressed="' + on[k] + '"', k[0].toUpperCase() + k.slice(1))).join('') + '</div>' +
-    '<div class="r">' + b('data-c="0"', 'Depan') + b('data-c="1"', 'Belakang') + b('data-c="0.5"', 'Samping') + b('data-tur="1"', 'Tur berpemandu ▶') + b('data-kuis="1"', 'Kuis') + '</div>' +
-    '<label class="text-xs">Potongan melintang<input type="range" data-cut min="0" max="100" value="0"></label>' +
-    '<label class="text-xs">Kualitas grafis <select class="field" data-gq><option value="rendah">Hemat (HP)</option><option value="sedang">Sedang</option><option value="tinggi">Tinggi</option></select></label>' +
-    '<div class="out" data-out aria-live="polite"></div>' +
-    '<input class="field" data-ask maxlength="300" placeholder="Tanya Tutor AI tentang organ terpilih" aria-label="Pertanyaan"><button type="button" class="btn text-xs" data-send>Tanya Tutor AI</button>';
+  box.innerHTML =
+    '<div class="ax-card"><h4>Tampilan Tubuh</h4><div class="rr">' + Object.keys(on).map(k => ic('data-l="' + k + '" aria-pressed="' + on[k] + '"', k[0].toUpperCase() + k.slice(1))).join('') + '</div><div class="rr">' + ic('data-c="0"', '⬆ Depan') + ic('data-c="1"', 'Belakang') + ic('data-c="0.5"', 'Samping') + '</div></div>' +
+    '<div class="ax-card"><h4>Belajar</h4><div class="rr">' + ic('data-tur="1"', '▶ Tur Berpemandu') + ic('data-turp="1"', '◀') + ic('data-turn="1"', '▶') + ic('data-kuis="1"', '❓ Kuis') + '</div><div class="tx" data-out aria-live="polite">Mulai tur atau kuis untuk belajar organ satu per satu.</div></div>' +
+    '<details class="ax-card wide"><summary>⚙ Pengaturan Lanjutan</summary><div style="display:grid;gap:10px;margin-top:10px"><div class="rr" style="align-items:center;flex-wrap:nowrap"><span class="text-xs" style="flex:none">Potongan Melintang</span><button type="button" class="btn text-xs" data-cs="-5" aria-label="Kurangi">−</button><input type="range" data-cut min="0" max="100" value="0" aria-label="Potongan melintang"><button type="button" class="btn text-xs" data-cs="5" aria-label="Tambah">+</button></div>' +
+    '<label class="text-xs" style="display:grid;gap:4px">Kualitas Grafis<select class="field" data-gq><option value="rendah">Hemat (HP lama)</option><option value="sedang">Sedang</option><option value="tinggi">Tinggi</option></select></label></div></details>' +
+    '<div class="ax-card wide"><h4>🤖 Tanya Tutor AI</h4><div class="ax-chat" data-chat><div class="ax-msg a">Pilih organ lalu tanyakan apa saja tentang anatomi. Jawaban memakai format rapi.</div></div><div class="rr">' + ic('data-sg="Jelaskan cara kerjanya"', 'Cara kerja') + ic('data-sg="Apa penyakit yang umum terjadi dan cara pencegahannya?"', 'Penyakit umum') + ic('data-sg="Bandingkan dengan organ lain di sekitarnya"', 'Bandingkan') + '</div><div style="display:flex;gap:8px"><input class="field" data-ask maxlength="300" placeholder="Ketik pertanyaan di sini…" aria-label="Pertanyaan"><button type="button" class="btn text-xs active" data-send aria-label="Kirim">Kirim ➤</button></div></div>';
   root.appendChild(box);
-  const $ = s => box.querySelector(s), out = $('[data-out]');
+  const $ = s => box.querySelector(s), out = $('[data-out]'), chat = $('[data-chat]'), hist = [];
   const q = save('rx-anat-q') || (innerWidth < 700 ? 'sedang' : 'tinggi'); $('[data-gq]').value = q; setQ(q);
-  const paint = () => box.querySelectorAll('[data-l]').forEach(e => e.classList.toggle('active', on[e.dataset.l])); paint();
-  let tur = -1, ans = null;
-  box.addEventListener('input', e => {
-    if (e.target.matches('[data-q]')) { const s = e.target.value.trim().toLowerCase(); $('[data-res]').innerHTML = s ? O.filter(o => (o.name + ' ' + o.latin).toLowerCase().includes(s)).map(o => b('data-o="' + o.id + '"', o.name)).join('') || 'Tidak ditemukan.' : ''; }
-    if (e.target.matches('[data-cut]')) { const n = +e.target.value; plane.constant = .3 - n * .0035; x.renderer.clippingPlanes = n ? [plane] : []; }
-    if (e.target.matches('[data-gq]')) setQ(e.target.value);
-  });
-  box.addEventListener('click', async e => {
+  const paint = () => box.querySelectorAll('[data-l]').forEach(e => { e.classList.toggle('active', on[e.dataset.l]); e.setAttribute('aria-pressed', on[e.dataset.l]); }); paint();
+  let tur = -1, ans = null, skor = [0, 0];
+  const goTur = n => { tur = (tur + n + O.length) % O.length; const o = O[tur]; x.select(o.id); out.innerHTML = '<b>Tur ' + (tur + 1) + '/' + O.length + ': ' + E(o.name) + '</b><br>' + E(o.summary); };
+  const cut = n => { plane.constant = .3 - n * .0035; x.renderer.clippingPlanes = n ? [plane] : []; };
+  const say = (c, h) => { const m = document.createElement('div'); m.className = 'ax-msg ' + c; m.innerHTML = h; chat.appendChild(m); chat.scrollTop = chat.scrollHeight; return m; };
+  const tanya = async ask => {
+    const o = O.find(p => p.id === x.sel()); if (!ask) return; $('[data-ask]').value = ''; say('u', E(ask));
+    const w = say('a', '<span class="ax-dots">Tutor sedang menjawab</span>'); $('[data-send]').disabled = true;
+    const sys = 'Kamu tutor anatomi berbahasa Indonesia. Jawab ringkas dengan format Markdown (judul kecil, daftar, **tebal**). Gunakan pengetahuan anatomi baku, katakan jika tidak yakin, jangan mengarang sumber, jangan mendiagnosis.' + (o ? ' Organ terpilih: ' + o.name + ' (' + o.latin + '). ' + o.summary : '');
+    try { const r = await fetch('/api/snifox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'system', content: sys }, ...hist.slice(-6), { role: 'user', content: ask }] }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error); hist.push({ role: 'user', content: ask }, { role: 'assistant', content: j.reply }); w.innerHTML = md(j.reply) + '<p style="opacity:.6;font-size:.7rem">Jawaban AI, bukan nasihat medis.</p>'; }
+    catch (err) { w.textContent = err.message || 'Tutor tidak bisa dihubungi. Periksa koneksi.'; }
+    $('[data-send]').disabled = false; chat.scrollTop = chat.scrollHeight;
+  };
+  document.querySelector('[data-q]').addEventListener('input', e => { const s = e.target.value.trim().toLowerCase(); sb.querySelector('[data-res]').innerHTML = s ? O.filter(o => (o.name + ' ' + o.latin).toLowerCase().includes(s)).map(o => ic('data-o="' + o.id + '"', E(o.name))).join('') || '<span class="text-xs">Tidak ditemukan.</span>' : ''; });
+  sb.addEventListener('click', e => { const t = e.target.closest('[data-o]'); if (t) x.select(t.dataset.o); });
+  box.addEventListener('input', e => { if (e.target.matches('[data-cut]')) cut(+e.target.value); if (e.target.matches('[data-gq]')) setQ(e.target.value); });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-ask]')) tanya(e.target.value.trim()); });
+  box.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
-    if (d.l) { on[d.l] = !on[d.l]; t.setAttribute('aria-pressed', on[d.l]); paint(); }
-    else if (d.o) x.select(d.o);
+    if (d.l) { on[d.l] = !on[d.l]; paint(); }
     else if (d.c) x.moveCam(+d.c * Math.PI, Math.PI / 2, x.cam.radius, x.cam.target.clone(), 700);
-    else if (d.tur) { tur = (tur + 1) % O.length; const o = O[tur]; x.select(o.id); out.textContent = 'Tur ' + (tur + 1) + '/' + O.length + ': ' + o.name + '\n' + o.summary; t.textContent = 'Tur: berikutnya ▶'; }
+    else if (d.tur) { tur = -1; goTur(1); }
+    else if (d.turn) goTur(1); else if (d.turp) goTur(-1);
     else if (d.kuis) { const o = O[Math.random() * O.length | 0]; ans = o.id; const set = [o, ...O.filter(p => p !== o).sort(() => Math.random() - .5).slice(0, 3)].sort(() => Math.random() - .5);
-      out.innerHTML = 'Organ apa yang berfungsi: ' + x.esc(o.functions[Math.random() * o.functions.length | 0]) + '<div class="r">' + set.map(p => b('data-j="' + p.id + '"', p.name)).join('') + '</div>'; }
-    else if (d.j) { const o = O.find(p => p.id === ans); out.textContent = (d.j === ans ? 'Benar. ' : 'Belum tepat. Jawabannya ' + o.name + '. ') + o.fact; x.select(ans); }
-    else if ('send' in d) {
-      const ask = $('[data-ask]').value.trim(), o = O.find(p => p.id === x.sel()); if (!ask) return;
-      t.disabled = true; out.textContent = 'Tutor sedang menjawab…';
-      const sys = 'Kamu tutor anatomi berbahasa Indonesia. Jawab ringkas, berdasarkan pengetahuan anatomi baku. Katakan jika tidak yakin, jangan mengarang sumber, dan jangan mendiagnosis.' + (o ? ' Organ terpilih: ' + o.name + ' (' + o.latin + '). ' + o.summary : '');
-      try { const r = await fetch('/api/snifox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'system', content: sys }, { role: 'user', content: ask }] }) });
-        const j = await r.json(); if (!r.ok) throw new Error(j.error); out.textContent = j.reply + '\n\nJawaban AI, bukan nasihat medis. Cek ke buku anatomi atau tenaga medis.'; }
-      catch (err) { out.textContent = err.message || 'Tutor tidak bisa dihubungi. Periksa koneksi.'; }
-      t.disabled = false;
-    }
+      out.innerHTML = '<b>Skor ' + skor[0] + '/' + skor[1] + '</b><br>Organ apa yang berfungsi: ' + E(o.functions[Math.random() * o.functions.length | 0]) + '<div class="rr" style="margin-top:6px">' + set.map(p => ic('data-j="' + p.id + '"', E(p.name))).join('') + '</div>'; }
+    else if (d.j) { const o = O.find(p => p.id === ans); skor[1]++; if (d.j === ans) skor[0]++; out.innerHTML = (d.j === ans ? '✅ Benar. ' : '❌ Belum tepat, jawabannya <b>' + E(o.name) + '</b>. ') + E(o.fact) + '<br><b>Skor ' + skor[0] + '/' + skor[1] + '</b>'; x.select(ans); }
+    else if (d.cs) { const r = $('[data-cut]'); r.value = Math.max(0, Math.min(100, +r.value + +d.cs)); cut(+r.value); }
+    else if (d.sg) tanya(d.sg);
+    else if ('send' in d) tanya($('[data-ask]').value.trim());
   });
   return t => {
     if (!on.kulit) x.body.visible = false;

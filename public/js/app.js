@@ -13923,10 +13923,11 @@ T({
 
     const SYSTEMS = ['Semua', ...Array.from(new Set(ORGANS.map(o => o.system)))];
 
+    root.classList.add('ax-root');
     root.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex flex-wrap gap-1.5" id="org-sys" role="tablist" aria-label="Filter sistem tubuh"></div>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="ax-modes">
           <button type="button" class="btn text-xs active" data-view="xray">Mode X-Ray</button>
           <button type="button" class="btn text-xs" data-view="solid">Kulit Halus</button>
           <button type="button" class="btn text-xs" data-view="isolate">Isolasi Organ</button>
@@ -14008,39 +14009,14 @@ T({
           </div>`;
         return;
       }
-      panel.innerHTML = `
-        <div class="fx-in">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="badge" style="margin:0 0 .35rem 0;background:${org.color};color:#111">${esc(org.system.toUpperCase())}</span>
-              <h3 class="text-2xl font-extrabold leading-tight">${esc(org.name)}</h3>
-              <p class="muted text-xs italic">Nama Latin: ${esc(org.latin)}</p>
-            </div>
-            <button type="button" class="btn text-xs shrink-0" data-close-org="1" style="padding:.3rem .65rem">✕ Tutup</button>
-          </div>
-
-          <p class="text-sm mt-3 leading-relaxed">${esc(org.summary)}</p>
-
-          <div class="mt-3 p-2.5 rounded-lg text-xs" style="background:var(--accent-soft);border:2px solid var(--line)">
-            <b>📍 Lokasi Anatomi:</b> ${esc(org.location)}
-          </div>
-
-          <h4 class="font-extrabold text-sm mt-4 mb-1.5">Fungsi Utama</h4>
-          <ul class="text-xs grid gap-1.5 list-disc pl-4">
-            ${org.functions.map(f => '<li>' + esc(f) + '</li>').join('')}
-          </ul>
-
-          <h4 class="font-extrabold text-sm mt-4 mb-1.5">Struktur & Bagian Penting</h4>
-          <div class="flex flex-wrap gap-1.5">
-            ${org.parts.map(p => '<span class="px-2 py-1 text-xs font-bold rounded" style="background:var(--surface);border:1.5px solid var(--line)">' + esc(p) + '</span>').join('')}
-          </div>
-
-          <div class="mt-4 p-2.5 rounded-lg text-xs" style="background:#FFF3A8;color:#111;border:2px solid #111">
-            <b>💡 Tahukah Kamu?</b> ${esc(org.fact)}
-          </div>
-
-          <p class="text-xs mt-3"><b>🩺 Menjaga Kesehatan:</b> ${esc(org.care)}</p>
-        </div>`;
+      const card = (c, h) => '<div class="ax-card ' + c + '">' + h + '</div>';
+      panel.innerHTML =
+        card('ax-head', '<div class="flex items-start justify-between gap-2"><div><span class="ax-tag" style="background:' + org.color + '">' + esc(org.system.toUpperCase()) + '</span><h3>' + esc(org.name) + '</h3><p class="muted text-xs italic">' + esc(org.latin) + '</p></div><button type="button" class="btn text-xs shrink-0" data-close-org="1" aria-label="Tutup">✕</button></div><p class="mt-2">' + esc(org.summary) + '</p>') +
+        card('', '<h4>📍 Lokasi Anatomi</h4><p>' + esc(org.location) + '</p>') +
+        card('', '<h4>✅ Fungsi Utama</h4><ul>' + org.functions.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>') +
+        card('', '<h4>🧩 Struktur &amp; Bagian Penting</h4><div>' + org.parts.map(p => '<span class="ax-part">' + esc(p) + '</span>').join('') + '</div>') +
+        card('ax-fact', '<h4>💡 Tahukah Kamu?</h4><p>' + esc(org.fact) + '</p>') +
+        card('ax-care', '<h4>🛡 Menjaga Kesehatan</h4><p>' + esc(org.care) + '</p>');
     }
 
     renderControls();
@@ -14093,7 +14069,7 @@ T({
       const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.55);
       fillLight.position.set(-3.0, 1.5, 2.0);
       scene.add(fillLight);
-      const rimLight = new THREE.DirectionalLight(0xf472b6, 0.65);
+      const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
       rimLight.position.set(0, 2.2, -3.2);
       scene.add(rimLight);
 
@@ -14107,7 +14083,7 @@ T({
       ring1.rotation.x = -Math.PI / 2;
       const ring2 = new THREE.Mesh(
         new THREE.RingGeometry(0.56, 0.575, 64),
-        new THREE.MeshBasicMaterial({ color: 0xff4fa3, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
       );
       ring2.rotation.x = -Math.PI / 2;
       const disc = new THREE.Mesh(
