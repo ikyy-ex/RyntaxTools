@@ -1,0 +1,53 @@
+/* Organ Manusia 3D: dark glass, aksen pink/ungu hanya di UI (bukan di model anatomi) */
+.ax-root{--axp:#ff4fa3;--axv:#a855f7;--axb:rgba(255,255,255,.1);--axg:rgba(22,20,34,.72);color:#eef0f5}
+.ax-root .btn,.ax-root .chip{border-radius:12px;transition:background .2s,transform .15s,border-color .2s}
+.ax-root .btn:active,.ax-root .chip:active{transform:scale(.96)}
+.ax-root #org-sys,.ax-root #org-chips,.ax-root .ax-modes{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 2px 8px;scrollbar-width:none;scroll-snap-type:x proximity}
+.ax-root #org-sys::-webkit-scrollbar,.ax-root #org-chips::-webkit-scrollbar,.ax-root .ax-modes::-webkit-scrollbar{display:none}
+.ax-root #org-sys>*,.ax-root #org-chips>*,.ax-root .ax-modes>*{flex:none;scroll-snap-align:start;white-space:nowrap}
+.ax-root #org-chips{margin-bottom:10px!important}
+.ax-root #org-stage{height:clamp(440px,74vh,720px)!important;border:1px solid var(--axb)!important;border-radius:22px!important;background:radial-gradient(120% 90% at 50% 30%,#14233a,#080b14 70%)!important;box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.04)!important}
+.ax-root #org-stage>.absolute.top-3{flex-direction:column;flex-wrap:nowrap;gap:8px}
+.ax-root #org-stage>.absolute.top-3 .btn{width:46px;height:46px;padding:0!important;font-size:0!important;display:grid;place-items:center;background:rgba(10,12,22,.6);backdrop-filter:blur(10px)}
+.ax-root #org-reset:before,.ax-root #org-spin:before{font-size:1.15rem}
+.ax-root #org-reset:before{content:"↺"}.ax-root #org-spin:before{content:"⟳"}
+.ax-root #org-pin-tag{background:#f4f5f7!important;color:#0e0f14!important;border:0!important;border-radius:10px!important;box-shadow:0 4px 14px rgba(0,0,0,.45)!important}
+.ax-root #org-panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;display:grid;gap:10px;align-content:start}
+.ax-card{background:var(--axg);border:1px solid var(--axb);border-radius:18px;padding:12px 14px;backdrop-filter:blur(16px);animation:axin .35s ease both}
+.ax-card h4{font-size:.8rem;font-weight:800;margin:0 0 6px;color:#ff9ccb;letter-spacing:.02em}
+.ax-card ul{margin:0;padding-left:1.1rem;font-size:.8rem;display:grid;gap:5px}
+.ax-card p,.ax-card .tx{font-size:.8rem;line-height:1.5;margin:0}
+.ax-head h3{font-size:1.5rem;font-weight:800;line-height:1.1;margin:0}
+.ax-tag{display:inline-block;font-size:.65rem;font-weight:800;padding:2px 9px;border-radius:999px;color:#10131c;margin-bottom:6px}
+.ax-part{display:inline-block;font-size:.72rem;padding:4px 10px;margin:0 6px 6px 0;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--axb)}
+.ax-fact{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.4)}.ax-fact h4{color:#fde047}
+.ax-care{background:rgba(52,211,153,.09);border-color:rgba(52,211,153,.4)}.ax-care h4{color:#6ee7b7}
+@keyframes axin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.rx-an{margin-top:14px;display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:900px){.rx-an{grid-template-columns:1fr 1fr}.rx-an .wide{grid-column:1/-1}}
+.rx-an .ax-card{display:grid;gap:8px;align-content:start}
+.rx-an .rr{display:flex;flex-wrap:wrap;gap:6px}
+.rx-an .field{width:100%;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--axb);border-radius:14px;color:#fff;padding:9px 12px;font-size:.85rem;box-shadow:none}
+.rx-an summary{cursor:pointer;font-weight:800;font-size:.85rem;list-style:none}
+.rx-an summary::after{content:"▾";float:right;transition:transform .2s}.rx-an details[open] summary::after{transform:rotate(180deg)}
+.rx-an input[type=range]{accent-color:var(--axp);flex:1}
+.ax-chat{display:grid;gap:8px;max-height:46vh;overflow-y:auto;scroll-behavior:smooth}
+.ax-msg{padding:9px 12px;border-radius:14px;font-size:.82rem;line-height:1.55;max-width:94%;overflow-wrap:anywhere}
+.ax-msg.u{justify-self:end;background:#f4f5f7;color:#0e0f14}
+.ax-msg.a{background:rgba(255,255,255,.07);border:1px solid var(--axb)}
+.ax-msg h5{font-weight:800;margin:6px 0 3px;color:#ff9ccb}.ax-msg ul,.ax-msg ol{margin:4px 0;padding-left:1.1rem}.ax-msg code{background:rgba(0,0,0,.4);padding:1px 5px;border-radius:6px}.ax-msg p{margin:3px 0}
+.ax-dots:after{content:"…";animation:axb 1s infinite}@keyframes axb{50%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){.ax-card,.ax-dots:after{animation:none}}
+.ax-root #org-panel>.fx-in{background:var(--axg);border:1px solid var(--axb);border-radius:18px;padding:14px}.ax-root #org-panel .badge{background:#f4f5f7;color:#0e0f14;border:0}
+
+/* tombol mengikuti tema Ryntax (monokrom) */
+.ax-root .btn,.ax-root .chip{background:#1d1e24;color:#f4f5f7;-webkit-text-fill-color:#f4f5f7;border:1px solid rgba(255,255,255,.08)}
+.ax-root .btn:hover,.ax-root .chip:hover{background:#272930;border-color:rgba(255,255,255,.16)}
+.ax-root .btn.active,.ax-root .chip.active,.ax-root .btn[aria-pressed=true],.ax-root .chip[aria-pressed=true]{background:#f4f5f7;color:#0e0f14;-webkit-text-fill-color:#0e0f14;border-color:#f4f5f7}
+.ax-root #org-stage>.absolute.top-3 .btn{background:rgba(29,30,36,.85)}
+
+.ax-root #org-stage>.absolute.bottom-3{display:none}
+.ax-root #org-stage{height:clamp(480px,78vh,760px)!important;background:radial-gradient(110% 80% at 50% 35%,#0b1a33,#03060f 75%)!important}
+.ax-root .ax-modes{padding:0 0 4px}
+.ax-root #org-sys{margin-bottom:6px}
+.rx-an .ax-card h4{margin:0}
