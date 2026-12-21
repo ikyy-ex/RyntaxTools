@@ -5205,6 +5205,7 @@ const RM = (() => {
   audio.addEventListener('durationchange', () => emit('time'));
   audio.addEventListener('seeking', () => { if (!gate) goodPos = audio.currentTime || 0; wd.at = 0; emit('time'); });
   audio.addEventListener('seeked', () => { seekT = -1; if (gate) relGate(); goodPos = audio.currentTime || goodPos; emit('time'); });
+  window.RxListen = { recent: () => L.recent.slice(0, 4) };
   audio.addEventListener('timeupdate', () => {
     if (!gate && !audio.seeking && audio.readyState >= 3 && audio.currentTime > 0) goodPos = audio.currentTime;
     emit('time'); if (healN && audio.currentTime - healAt > 30) healN = 0; if (Date.now() - lastSave > 5000) saveState(); posState(); if (PF.fade > 0 || SL.end) applyVol(); sleepTick(); preMaybe(); SM.tick();

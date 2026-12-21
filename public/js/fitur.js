@@ -4016,32 +4016,33 @@ RT.profile = {
     const act = (key, icon, label) => '<button type="button" class="pfx-act" data-pfact="' + key + '"><i class="fas ' + icon + '"></i><span>' + label + '</span></button>';
     page.innerHTML =
       '<div class="rt-card pfx">' +
-        '<div class="pfx-banner" data-pfx-banner>' + (me ? '<div class="pfx-tools"><button type="button" data-pfact="privacy" aria-label="Privasi"><i class="fas fa-lock"></i></button><button type="button" data-pfact="share" aria-label="Bagikan profil"><i class="fas fa-share-nodes"></i></button><button type="button" data-pfact="banner" aria-label="Ganti banner"><i class="fas fa-image"></i></button></div>' : '') + '</div>' +
+        '<div class="pfx-banner" data-pfx-banner>' + '<div class="pfx-tools"><button type="button" data-pfact="menu" aria-label="Pengaturan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3h3.4l.5 2.400 1.6.9 2.3-.8 1.700 3-1.8 1.600v1.800l1.800 1.600-1.700 3-2.300-.8-1.600.9-.5 2.400h-3.4l-.5-2.400-1.600-.9-2.300.8-1.700-3 1.800-1.600v-1.800L4.2 8.500l1.700-3 2.300.8 1.600-.9z"/><circle cx="12" cy="12" r="3"/></svg></button></div>' + '</div>' +
+        '<div class="pfx-head">' +
         '<div class="pfx-avwrap">' +
           '<div class="pfx-ring" data-rx-av="1"><div class="pfx-av">' +
-            (me && me.avatar ? '<img src="' + me.avatar + '" alt="avatar">' : '<i class="fas fa-user-astronaut"></i>') + '</div></div>' +
+            (me && me.avatar ? '<img src="' + me.avatar + '" alt="avatar">' : (me ? esc(String(me.displayName || me.username || '?').charAt(0).toUpperCase()) : '<i class="fas fa-user"></i>')) + '</div></div>' +
           (online ? '<span class="pfx-dot" title="Online"></span>' : '') +
         '</div>' +
+        '<div class="pfx-id">' +
         '<h2 class="pfx-name"><span data-rx-name="1">' + (me ? esc(me.displayName) : 'Guest User') + '</span>' +
           (me && me.role === 'admin' ? '<i class="fas fa-circle-check pfx-verified" title="Admin" aria-label="Admin"></i>' : '') + '</h2>' +
         '<p class="pfx-user">@' + (me ? esc(me.username) : 'guest_ryntax') + '</p>' +
         '<div class="pfx-tags" data-rx-tags></div>' +
-        '<div class="pfx-meta"><span class="pfx-pill' + (online ? ' on' : '') + '"><i class="pfx-led"></i>' + (online ? 'Online' : 'Offline') + '</span></div>' +
-        (me ? '<div class="pfx-btns"><button type="button" class="pfx-edit" id="pf-edit"><i class="fas fa-pen"></i> Edit Profil</button><button type="button" class="pfx-edit ghost" data-pfact="privacy"><i class="fas fa-lock"></i> Privasi</button></div>'
-            : '<button type="button" class="pfx-edit" id="pf-login"><i class="fas fa-right-to-bracket"></i> Masuk / Daftar</button>') +
+        (me ? '' : '<button type="button" class="pfw-link" id="pf-login">Masuk <i class="fas fa-chevron-right"></i></button>') +
+        '</div></div>' +
+        '<section class="rxs pfw-card" id="rxs-card" aria-label="Streak dan Coins"></section>' +
         '<div class="pfx-stats pfx-q3">' +
           card('shop', '<span class="pfx-coin">$</span>', '<span data-rt-coins>' + RT.xp.data.coins + '</span>', 'Koin') +
           card('favorites', '<i class="fas fa-star pfx-ic violet"></i>', favT + favG, 'Favorit') +
           card('history', '<i class="far fa-clock pfx-ic blue"></i>', histT + histG, 'Riwayat') +
-          card('home', '<i class="fas fa-fire pfx-ic fire"></i>', sDays, 'STREAK') +
         '</div>' +
-        '<div class="pfx-tabs" role="tablist">' + tabBtn('main', '<i class="fas fa-house"></i> Main') + tabBtn('activity', '<i class="fas fa-chart-column"></i> Activity') + tabBtn('achievements', '<i class="fas fa-trophy"></i> Achievements') + '</div>' +
-        pane('main',
-          '<h4>About Me</h4><div class="pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">Belum ada bio.</span>') + '</div>' +
-          '<h4>Private Note</h4><textarea class="pfx-box" id="pf-note" rows="2" maxlength="500" placeholder="Hanya kamu, tersimpan di perangkat ini"></textarea>' +
           '<div class="pfx-acts">' +
             act('badge', 'fa-award', 'Badge') + act('koleksi', 'fa-gift', 'Koleksi') + act('statistik', 'fa-chart-column', 'Statistik') + act('sosial', 'fa-link', 'Sosial') +
           '</div>' +
+        '<div class="pfx-tabs" role="tablist">' + tabBtn('main', '<i class="fas fa-house"></i> Main') + tabBtn('activity', '<i class="fas fa-chart-column"></i> Activity') + tabBtn('achievements', '<i class="fas fa-trophy"></i> Achievements') + '</div>' +
+        pane('main',
+          '<h4>Tentang</h4><div class="pfx-about">' + (me && me.bio ? esc(me.bio) : '<span class="pfx-muted">' + (me ? 'Ceritakan dirimu lewat Edit Profil.' : 'Masuk untuk menulis bio.') + '</span>') + '</div>' +
+          '<h4>Catatan pribadi</h4><textarea class="pfx-box" id="pf-note" rows="2" maxlength="500" placeholder="Hanya kamu, tersimpan di perangkat ini"></textarea>' +
           (window.RxGfx ? '<h4>Mode Performa</h4><div data-rx-gfx></div>' : '')) +
         pane('activity', this.activityHtml()) +
         pane('achievements', this.achievementHtml()) +
@@ -4068,9 +4069,55 @@ RT.profile = {
     const note = $('#pf-note', page), noteKey = 'rx-pnote:self:' + (me ? me.id : 'guest');
     try { note.value = localStorage.getItem(noteKey) || ''; } catch (e) { }
     note.oninput = () => { try { localStorage.setItem(noteKey, note.value); } catch (e) { } };
+    const sk = $('#rxs-card', page); if (sk && window.RxStreak) window.RxStreak.mount(sk);
+    this.paintBg();
     if (me) { this.paintBanner(); this.paintStats(); }
   },
   /* Angka komunitas (teman, kemenangan, dst.) dari server yang sama dengan yang dilihat pengunjung */
+  /* Latar profil pribadi (foto, GIF, atau video pendek), disimpan di perangkat per akun lewat IndexedDB. */
+  bgStore(mode, run) {
+    return new Promise((ok, no) => {
+      const o = indexedDB.open('rx-profile-bg', 1);
+      o.onupgradeneeded = () => o.result.createObjectStore('bg');
+      o.onerror = () => no(o.error);
+      o.onsuccess = () => {
+        const db = o.result, tx = db.transaction('bg', mode), rq = run(tx.objectStore('bg'));
+        tx.oncomplete = () => { db.close(); ok(rq.result); };
+        tx.onerror = tx.onabort = () => { db.close(); no(tx.error); };
+      };
+    });
+  },
+  async paintBg() {
+    const me = RT.auth.me(); let file = null;
+    try { if (me) file = await this.bgStore('readonly', s => s.get(String(me.id))); } catch (e) { }
+    const box = document.querySelector('#profile-page .pfx'); if (!box) return;
+    const old = box.querySelector('.pfw-bg'); if (old) old.remove();
+    if (this.bgUrl) { URL.revokeObjectURL(this.bgUrl); this.bgUrl = ''; }
+    box.classList.toggle('has-bg', !!file);
+    if (!file) return;
+    const video = /^video\//.test(file.type), media = document.createElement(video ? 'video' : 'img');
+    if (video) { media.muted = true; media.loop = true; media.playsInline = true; media.autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches; media.preload = 'auto'; }
+    else media.alt = '';
+    media.src = this.bgUrl = URL.createObjectURL(file);
+    const wrap = document.createElement('div'); wrap.className = 'pfw-bg'; wrap.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(media); box.prepend(wrap);
+  },
+  chooseBg() {
+    const me = RT.auth.me(); if (!me) return;
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*,video/mp4,video/webm';
+    input.onchange = async () => {
+      const f = input.files[0]; if (!f) return;
+      if (!/^(image|video)\//.test(f.type)) return toast('Pilih berkas foto atau video.');
+      if (f.size > 20 * 1048576) return toast('Ukuran maksimal 20 MB.');
+      try { await this.bgStore('readwrite', s => s.put(f, String(me.id))); this.paintBg(); toast('Latar profil disimpan di perangkat ini.'); }
+      catch (e) { toast('Latar tidak bisa disimpan. Cek ruang penyimpanan.'); }
+    };
+    input.click();
+  },
+  async removeBg() {
+    const me = RT.auth.me(); if (!me) return;
+    try { await this.bgStore('readwrite', s => s.delete(String(me.id))); this.paintBg(); } catch (e) { toast('Latar belum bisa dihapus.'); }
+  },
   async paintStats() {
     try {
       const rp = window.RxPublicProfile;
@@ -4090,7 +4137,7 @@ RT.profile = {
       }
       const el = document.querySelector('#profile-page [data-pfx-banner]'); if (!el) return;
       const v = this.banner.v;
-      el.style.background = v.cover ? 'url("' + v.cover + '") center/cover' : v.background;
+      el.style.background = v.cover ? 'url("' + v.cover + '") center/cover' : '';
     } catch (e) { }
   },
   activityHtml() {
@@ -4125,6 +4172,14 @@ RT.profile = {
       const url = location.origin + '/?profile=' + encodeURIComponent((RT.auth.me() || {}).username || '');
       if (navigator.share) return navigator.share({ title: 'Profil RyntaxTools', url }).catch(() => { });
       return navigator.clipboard.writeText(url).then(() => toast('Tautan profil disalin.'), () => toast(url));
+    }
+    if (key === 'bg') return this.chooseBg();
+    if (key === 'bgoff') return this.removeBg();
+    if (key === 'menu') {
+      if (!RT.auth.me()) return RT.authModal('login');
+      const m = RT.modal('<h3 style="margin:0 0 12px">Pengaturan profil</h3>' + [['edit', 'Edit profil'], ['privacy', 'Privasi'], ['bg', 'Latar foto atau video'], ['bgoff', 'Hapus latar'], ['banner', 'Ganti banner'], ['share', 'Bagikan profil']]
+        .map(x => '<button type="button" class="rt-btn" data-m="' + x[0] + '" style="width:100%;min-height:44px;margin-bottom:8px">' + x[1] + '</button>').join(''));
+      return $$('[data-m]', m).forEach(b => b.onclick = () => { RT.closeModal(); if (b.dataset.m === 'edit') this.editModal(); else this.open(b.dataset.m); });
     }
     if (key === 'koleksi') return this.community('shop');
     if (key === 'sosial') return this.community('friends');
@@ -5887,7 +5942,7 @@ window.RyntaxAI = window.RyntaxAI || {
   async ask(q, history, opts) {
     opts = opts || {};
     const msgs = (history || []).filter(m => m && m.content).slice(-12).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }));
-    msgs.push({ role: 'user', content: String(q) });
+    msgs.push({ role: 'user', content: String(q), images: Array.isArray(opts.images) ? opts.images : undefined });
     let r, d;
     try { r = await fetch(this.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs, mode: opts.mode }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
     catch (e) { throw new Error('server RyntaxAI tidak terjangkau. Jalankan lewat Vercel atau "npm start".'); }
@@ -6181,7 +6236,8 @@ RT.page_ai = function (sec) {
         '<section class="rxai-chat" id="ai-chat">' +
           '<div id="ai-msgs"></div>' +
           '<div class="rxai-dock"><div class="rxai-chips" id="ai-tpl"></div>' +
-            '<div class="rxai-input"><textarea id="ai-in" rows="1" aria-label="Pesan"></textarea><button type="button" class="rxai-send" id="ai-send" aria-label="Kirim"><i class="fas fa-arrow-up"></i></button></div>' +
+            '<div id="ai-att" class="rxai-att" hidden></div>' +
+            '<div class="rxai-input"><button type="button" class="rxai-send" id="ai-attach" aria-label="Lampirkan gambar" style="background:rgba(255,255,255,.14);color:#fff"><i class="fas fa-image"></i></button><input type="file" id="ai-file" accept="image/png,image/jpeg,image/webp" hidden><textarea id="ai-in" rows="1" aria-label="Pesan"></textarea><button type="button" class="rxai-send" id="ai-send" aria-label="Kirim"><i class="fas fa-arrow-up"></i></button></div>' +
             '<div class="rxai-hint">RyntaxAI dapat keliru — periksa kembali info penting. Riwayat tersimpan di perangkat ini.</div></div>' +
         '</section>' +
       '</div>' +
@@ -6279,7 +6335,7 @@ RT.page_ai = function (sec) {
     sec._aiBusy = true; showTyping();
     let out;
     try {
-      const reply = await SX.ask(userMsg.content, c.msgs.slice(0, -1), { mode: m });
+      const reply = await SX.ask(userMsg.content, c.msgs.slice(0, -1), { mode: m, images: sec._aiImgs[userMsg.at] });
       out = { role: 'assistant', content: reply, at: Date.now() };
       baseStatus = 'on';
     } catch (e) {
@@ -6289,13 +6345,40 @@ RT.page_ai = function (sec) {
     sec._aiBusy = false; hideTyping(); setStatus(baseStatus);
     c.msgs.push(out); RT.ai.save(); render();
   }
+  /* gambar dikecilkan di perangkat (sisi terpanjang 1280 px, JPEG) agar hemat biaya dan muat di batas server */
+  let pendingImg = null;
+  const attEl = $('#ai-att', sec), fileEl = $('#ai-file', sec);
+  function showAtt() {
+    attEl.hidden = !pendingImg;
+    attEl.innerHTML = pendingImg ? '<img alt="Pratinjau gambar" src="' + pendingImg + '" style="height:56px;border-radius:10px;display:block"><button type="button" id="ai-att-x" aria-label="Hapus gambar" style="margin-top:4px;background:none;border:0;color:inherit;font-size:.8rem;cursor:pointer">Hapus gambar</button>' : '';
+  }
+  attEl.addEventListener('click', e => { if (e.target.closest('#ai-att-x')) { pendingImg = null; showAtt(); } });
+  $('#ai-attach', sec).onclick = () => fileEl.click();
+  async function toJpeg(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Gambar tidak bisa dibaca. Pakai PNG, JPG, atau WebP.')); i.src = url; });
+      const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      for (const q of [0.8, 0.65, 0.5]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 1300000) return d; }
+      throw new Error('Gambar terlalu besar. Pilih gambar yang lebih kecil.');
+    } finally { URL.revokeObjectURL(url); }
+  }
+  fileEl.addEventListener('change', async () => {
+    const f = fileEl.files[0]; fileEl.value = ''; if (!f) return;
+    try { pendingImg = await toJpeg(f); showAtt(); }
+    catch (e) { pendingImg = null; showAtt(); RT.toast(e.message); }
+  });
+  sec._aiImgs = sec._aiImgs || {};
   async function send() {
     if (sec._aiBusy) return;
     const q = inEl.value.trim();
-    if (!q) return;
+    if (!q && !pendingImg) return;
     let c = RT.ai.current(); if (!c) c = RT.ai.newConvo();
     c.mode = mode;
-    const um = { role: 'user', content: q, at: Date.now(), mode };
+    const um = { role: 'user', content: (pendingImg ? '[Gambar] ' : '') + (q || 'Jelaskan gambar ini.'), at: Date.now(), mode };
+    if (pendingImg) { sec._aiImgs[um.at] = [pendingImg]; pendingImg = null; showAtt(); }
     c.msgs.push(um);
     if (c.msgs.length === 1) c.title = q.slice(0, 34) + (q.length > 34 ? '…' : '');
     inEl.value = ''; fit(); RT.ai.save(); render();

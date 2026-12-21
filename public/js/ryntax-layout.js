@@ -320,7 +320,6 @@
       '<div class="rx-dots">' + SLIDES.map((s, i) => '<button type="button" aria-label="Slide ' + (i + 1) + '" data-slide="' + i + '"' + (i ? '' : ' class="on"') + '></button>').join('') + '</div></div>' +
       '<div class="rx-quick">' + quick.map(q => '<button type="button" class="rx-q" data-rx="' + q[0] + '"><i class="' + q[1] + '"></i><span>' + q[2] + '</span></button>').join('') +
         '<button type="button" class="rx-q rx-more" id="rx-more"><i class="fas fa-grip"></i><span>Lainnya <i class="fas fa-chevron-down" style="font-size:.7rem"></i></span></button></div>' +
-      '<section class="rx-card rx-music rxs" id="rxs-card" aria-label="RYNTAX Streak dan Coins Rewards"></section>' +
       '<div class="rx-promo"><div class="rx-pc"><h3><i class="fas fa-crown"></i>RYNTAX Premium</h3><p>Nikmati fitur eksklusif dengan lebih banyak manfaat!</p><button type="button" class="rx-cta" data-rx="shop">Upgrade Sekarang <i class="fas fa-play" style="font-size:.7rem"></i></button><i class="fas fa-gem deco"></i></div>' +
         '<div class="rx-pc"><h3><i class="fas fa-coins"></i>RYNTAX Coins</h3><p>Dapatkan koin gratis dan gunakan untuk berbagai fitur!</p><button type="button" class="rx-cta" data-rx="koin">Klaim Sekarang <i class="fas fa-gift"></i></button><i class="fas fa-coins deco"></i></div></div>' +
       '<section class="rx-card rx-feat"><div class="rx-mh"><h2><i class="fas fa-star"></i> Fitur Unggulan RYNTAX Tools</h2><button type="button" class="rx-pill" data-rx="tools">Lihat Semua <i class="fas fa-arrow-right"></i></button></div>' +

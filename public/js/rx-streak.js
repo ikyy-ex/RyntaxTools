@@ -320,17 +320,51 @@
     return '<div class="rxs-quick">' + q('misi', 'fa-list-check', 'Misi', done + '/' + ms.length) + q('ach', 'fa-trophy', 'Achievement', got + '/' + ach.length) + '</div>';
   }
 
+  /* Api digambar langsung (SVG) agar tidak bergantung pada ikon dari internet. */
+  const flame = tier => '<svg class="pfs-fl ' + tier + '" viewBox="0 0 64 80" aria-hidden="true"><path fill="currentColor" d="M31 2c3 14 9 17 13 24 3-2 4-5 4-9 8 10 13 21 12 33-1 17-13 28-28 28S4 67 4 51c0-11 6-19 12-26 1 6 3 9 6 11-2-14 2-25 9-34z"/><path fill="#fff" opacity=".75" d="M32 36c3 10 13 15 13 27 0 8-6 13-13 13s-13-5-13-13c0-7 4-11 7-15 1 3 2 5 4 6-1-7 0-12 2-18z"/></svg>';
+
+  /* Waktu online per hari (WIB): hanya saat aplikasi tampil di layar dan ada internet. Disimpan di perangkat.
+     Cap waktu dipakai bersama antar-tab agar tidak terhitung ganda. */
+  const dayKey = back => new Date(Date.now() + 7 * 3600e3 - back * 864e5).toISOString().slice(0, 10);
+  const online = () => { try { return JSON.parse(localStorage.getItem('rx-online')) || {}; } catch (e) { return {}; } };
+  const onlineMin = back => Math.floor(((online().d || {})[dayKey(back)] || 0) / 60);
+  let tickAt = Date.now(), active = !document.hidden;
+  function tick() {
+    const now = Date.now(), o = online(), d = o.d || {};
+    const sec = (now - Math.max(tickAt, o.at || 0)) / 1000;
+    tickAt = now;
+    if (!active || navigator.onLine === false || sec <= 0) return;
+    const k = dayKey(0), before = Math.floor((d[k] || 0) / 60);
+    d[k] = (d[k] || 0) + Math.min(sec, 20);
+    Object.keys(d).sort().slice(0, -14).forEach(x => delete d[x]);
+    try { localStorage.setItem('rx-online', JSON.stringify({ at: now, d })); } catch (e) { }
+    if (Math.floor(d[k] / 60) !== before && S.el && S.el.offsetParent) render();
+  }
+  setInterval(tick, 10000);
+  document.addEventListener('visibilitychange', () => { tick(); active = !document.hidden; tickAt = Date.now(); });
+  window.addEventListener('pagehide', tick);
+
+  /* Kartu harian di halaman Profil: waktu online, chip streak, lagu terakhir, lalu grafik pekan. */
+  function cardHTML() {
+    const st = S.state, n = st ? st.streak_day || 0 : 0, lis = window.RxListen;
+    const now = new Date(Date.now() + 7 * 3600e3), today = (now.getUTCDay() + 6) % 7;
+    const min = onlineMin(0);
+    const vals = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d, i) => [d, i <= today ? onlineMin(today - i) : 0]);
+    const max = Math.max(1, ...vals.map(v => v[1])), sum = vals.reduce((a, v) => a + v[1], 0);
+    const covers = (lis ? lis.recent() : []).map(t => '<button type="button" data-rxs="music" aria-label="' + esc(t.title) + '">' + (t.cover ? '<img src="' + esc(t.cover) + '" alt="">' : '<i class="fas fa-music"></i>') + '</button>').join('');
+    return '<div class="pfw-box"><div class="pfw-top"><button type="button" class="pfw-date" data-rxs="detail">' + now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }) + ' ›</button>' +
+      '<button type="button" data-rxs="detail" aria-label="Rincian streak">' + flame(fireTier(n, !!S.uid && n > 0)) + num(n) + ' hari</button></div>' +
+      '<p class="pfw-label">Online</p><p class="pfw-num"><b>' + num(min) + '</b> menit hari ini</p>' +
+      '<p class="pfw-note">' + (min ? 'Dihitung selama Ryntax Tools terbuka.' : 'Baru mulai. Angka naik selama aplikasi terbuka.') + '</p>' +
+      (covers ? '<p class="pfw-label">Terakhir diputar</p><div class="pfw-covers">' + covers + '</div>' : '') + '</div>' +
+      '<div class="pfw-box"><h4>Minggu ini</h4><p class="pfw-note">' + (sum ? num(sum) + ' menit' : 'Grafik terisi selama kamu memakai Ryntax Tools.') + '</p><ol class="pfw-week">' +
+      vals.map((v, i) => '<li class="' + (i === today ? 'now' : '') + '" aria-label="' + v[0] + ', ' + v[1] + ' menit"><span><i style="height:' + Math.round(v[1] / max * 100) + '%"></i></span>' + v[0] + '</li>').join('') + '</ol></div>';
+  }
+
   function render() {
     if (!S.el || !S.el.isConnected) { S.el = document.getElementById('rxs-card'); if (!S.el) return; }
     /* Kartu ringkasan dibuat sekali lalu hanya diperbarui, jadi animasi api tidak mengulang saat pindah tab. */
-    let hero = S.el.querySelector('.rxs-hero'), rest = S.el.querySelector('.rxs-rest');
-    if (!hero || !rest) {
-      S.el.innerHTML = headHTML() + heroMarkup() + '<div class="rxs-rest"></div>';
-      hero = S.el.querySelector('.rxs-hero'); rest = S.el.querySelector('.rxs-rest');
-      hero.classList.add('rev'); try { hero._fl = window.RxFlameAnim && window.RxFlameAnim.attach(hero); } catch (e) { } watchHero(hero);
-    }
-    updateHero(hero);
-    rest.innerHTML = restHTML();
+    S.el.innerHTML = cardHTML() + (S.uid && S.err && !S.state ? restHTML() : '');
     if (!S.el._rxs) {
       S.el._rxs = 1;
       S.el.addEventListener('click', e => {
@@ -338,6 +372,7 @@
         e.stopPropagation();
         const a = b.dataset.rxs;
         if (a.indexOf('sheet:') === 0) openDetail(a.slice(6));
+        else if (a === 'music') { try { window.RT.nav.go('music'); } catch (x) { } }
         else if (a === 'detail') openDetail('misi');
         else if (a === 'login') { try { window.RT && RT.authModal && RT.authModal('login'); } catch (x) { } }
         else if (a === 'retry') { S.err = ''; render(); checkin(true); }
@@ -424,7 +459,12 @@
   function renderSheet() {
     const sh = S.sheet; if (!sh || !sh.ov.isConnected) { S.sheet = null; return; }
     const st = S.state || fallbackState(), ov = sh.ov;
-    $('.rxs-sum', ov).innerHTML = '<div><b>' + (st.total_days || 0) + '</b><small>Total hari</small></div><div><b>' + (st.best_day || 0) + '</b><small>Streak terbaik</small></div><div><b>' + (st.streak_day || 0) + '</b><small>Streak saat ini</small></div>';
+    const eff = st.streak_day || 0, next = nextMilestone(eff + 1), ms = st.missions || [];
+    const cell = (v, l) => '<div><b>' + v + '</b><small>' + l + '</small></div>';
+    $('.rxs-sum', ov).innerHTML = '<div class="pfs-hero">' + flame(fireTier(eff, !!S.uid && eff > 0)) + '<p><small>' + (S.uid && eff > 0 ? 'Menyala' : 'Padam') + '</small><b>' + num(eff) + '</b>hari beruntun</p></div>' +
+      '<p class="pfs-msg">' + (!S.uid ? 'Masuk untuk menyalakan api pertamamu.' : st.claimed_today ? 'Api hari ini sudah menyala.' : 'Check-in hari ini belum tercatat.') + '</p>' +
+      '<p class="pfs-msg"><strong>' + (next - eff) + ' hari lagi menuju bonus hari ke-' + next + '</strong></p><progress class="pfs-bar" max="' + next + '" value="' + eff + '"></progress>' +
+      cell(st.best_day || 0, 'Terpanjang') + cell(st.total_days || 0, 'Total hari') + cell(ms.filter(m => m.cur >= m.max).length + '/' + ms.length, 'Misi');
     $('.rxs-tabs', ov).innerHTML = SHEET_TABS.map(t => '<button type="button" class="rxs-tab' + (sh.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '"><i class="fas ' + t[1] + '"></i>' + t[2] + '</button>').join('');
     $('.rxs-pane', ov).innerHTML = (S.uid && S.state ? milestoneBox(st) : '') + sheetBody(sh.tab);
     if (sh.tab === 'riwayat') loadHistory(ov);
