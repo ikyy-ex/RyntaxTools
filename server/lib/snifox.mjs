@@ -29,13 +29,18 @@ const SYSTEM = {
 };
 
 // ---- normalisasi pesan -------------------------------------------------------------
+// Gambar dikirim sebagai data URI (png/jpeg/webp). Batas dijaga agar muat di batas permintaan Vercel.
+export const MAX_IMAGES = 2, MAX_IMAGE_CHARS = 1400000;
+const IMG_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+export const validImage = u => typeof u === 'string' && u.length <= MAX_IMAGE_CHARS && IMG_RE.test(u);
 export function cleanMessages(messages) {
   const out = [];
   for (const m of (messages || []).slice(-MAX_MESSAGES)) {
     const text = String(m && m.content != null ? m.content : '').slice(0, MAX_CHARS).trim();
-    if (!text) continue;
     const role = m.role === 'system' ? 'system' : (m.role === 'assistant' || m.role === 'model') ? 'assistant' : 'user';
-    out.push({ role, text });
+    const images = role === 'user' ? (Array.isArray(m.images) ? m.images : []).filter(validImage).slice(0, MAX_IMAGES) : [];
+    if (!text && !images.length) continue;
+    out.push({ role, text, images });
   }
   return out;
 }
@@ -62,7 +67,9 @@ async function openaiJson(path, body, timeout) {
 function openaiMessages(msgs, system) {
   const out = [{ role: 'system', content: [system, ...msgs.filter(m => m.role === 'system').map(m => m.text)].join('\n\n') }];
   const rest = msgs.filter(m => m.role !== 'system');
-  rest.forEach(m => out.push({ role: m.role, content: m.text }));
+  rest.forEach(m => out.push({ role: m.role, content: m.images && m.images.length
+    ? [{ type: 'text', text: m.text || 'Jelaskan gambar ini.' }, ...m.images.map(url => ({ type: 'image_url', image_url: { url } }))]
+    : m.text }));
   return out;
 }
 
@@ -90,12 +97,18 @@ function googlePayload(msgs, system, cfg) {
   const sys = [system, ...msgs.filter(m => m.role === 'system').map(m => m.text)].join('\n\n'), contents = [];
   for (const m of msgs.filter(x => x.role !== 'system')) {
     const role = m.role === 'assistant' ? 'model' : 'user', last = contents[contents.length - 1];
-    if (last && last.role === role) last.parts.push({ text: m.text }); else contents.push({ role, parts: [{ text: m.text }] });
+    const parts = [...(m.images || []).map(u => { const [, mime, data] = /^data:(image\/[a-z]+);base64,(.*)$/.exec(u); return { inlineData: { mimeType: mime, data } }; }), { text: m.text || 'Jelaskan gambar ini.' }];
+    if (last && last.role === role) last.parts.push(...parts); else contents.push({ role, parts });
   }
   while (contents.length && contents[0].role !== 'user') contents.shift();
   return { contents, systemInstruction: { parts: [{ text: sys }] }, generationConfig: cfg };
 }
 const googleText = d => { const c = d && d.candidates && d.candidates[0]; return c && c.content && Array.isArray(c.content.parts) ? c.content.parts.map(p => p.text || '').join('').trim() : ''; };
+
+// Model penalaran (GPT-5/6) menolak max_tokens & temperature; token berpikir ikut memakai batas keluaran.
+const limits = (model, temperature, max) => /^gpt-[56]/i.test(model)
+  ? { reasoning_effort: 'low', max_completion_tokens: max + 2000 }
+  : { temperature, max_tokens: max };
 
 // ---- API publik ------------------------------------------------------------------------------
 // ask({ messages, mode }) -> teks jawaban
@@ -108,7 +121,7 @@ export async function ask({ messages, mode = 'chat', json = false, temperature, 
 
   let reply = '', why = '';
   if (provider() === 'openai') {
-    const data = await openaiJson('/chat/completions', { model: chatModel(), messages: openaiMessages(msgs, SYSTEM[m]), temperature: temp, max_tokens: maxTokens }, timeout);
+    const data = await openaiJson('/chat/completions', { model: chatModel(), messages: openaiMessages(msgs, SYSTEM[m]), ...limits(chatModel(), temp, maxTokens) }, timeout);
     const c = data && data.choices && data.choices[0], content = c && c.message && c.message.content;
     reply = (Array.isArray(content) ? content.map(p => p.text || '').join('') : String(content || '')).trim(); why = c && c.finish_reason;
   } else {
