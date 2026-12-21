@@ -143,3 +143,13 @@ html:root body #profile-page .pfw-tools{margin-top:8px;align-items:start}
 html:root body #profile-page .pfw-tools button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;color:inherit}
 html:root body #profile-page .pfw-tools i{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:10px;background:rgba(255,255,255,.07);color:var(--a);font-size:1.5rem}
 html:root body #profile-page .pfw-tools span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.72rem;line-height:1.3;text-align:center}
+
+/* Header: sampul, avatar menumpang, nama di bawahnya + hari terlewat */
+html:root body #profile-page .pfx{background:none!important;padding:0}
+html:root body #profile-page .pfx .pfx-banner{height:140px;margin:0;border-radius:20px;background:linear-gradient(135deg,#2b2440,#17171d)}
+html:root body #profile-page .pfx .pfx-head{position:relative;z-index:1;flex-direction:column;align-items:flex-start;gap:10px;margin:-44px 0 18px;padding:0 16px}
+html:root body #profile-page .pfx .pfx-head .pfx-id{width:100%;padding:0}
+html:root body #profile-page .pfx .pfx-name{font-size:1.5rem}
+html:root body #profile-page .pfx .pfx-tags{margin-top:10px}
+html:root body #profile-page .pfw-week .miss span{background:#ef4444}
+html:root body #profile-page .pfw-week .miss{color:#f87171}
