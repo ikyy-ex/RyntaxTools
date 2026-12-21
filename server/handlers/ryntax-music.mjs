@@ -11,7 +11,7 @@
 //   ?cover=s3:<id> | ?cover=gen&title=&artist=  -> gambar sampul (asli dari bucket / tertanam di file / otomatis)
 //   ?ping=1                              -> pemanasan: muat daftar lagu S3 sebelum lagu pertama diminta
 import { json, fail, wrap, getJson, param, rateLimit, tooMany } from '../lib/util.mjs';
-import { storeSearch, storeStream, storeCover, storeRandom, storeWarm, storeList, genCover } from '../lib/music-store.mjs';
+import { storeSearch, storeStream, storeCover, storeRandom, storeWarm, storeList, genCover, storeDirect } from '../lib/music-store.mjs';
 
 const ID = /^s3:([A-Za-z0-9][A-Za-z0-9._-]{0,120})$/;
 
@@ -78,6 +78,9 @@ export default wrap(async req => {
 
   if (stream) {
     const m = ID.exec(stream); if (!m) return fail('ID lagu tidak valid.', 400);
+    if (param(req, 'direct')) {
+      try { const u = await storeDirect(m[1]); if (u) return new Response(null, { status: 302, headers: { Location: u, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } }); } catch (e) { /* lanjut lewat server */ }
+    }
     try { const d = await storeStream(m[1], req); return d ? d.res : fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Audio S3 tidak tersedia: ' + e.message, 502); }
   }
   if (dl) {
