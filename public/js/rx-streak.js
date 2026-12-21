@@ -352,11 +352,17 @@
     const vals = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d, i) => [d, i <= today ? onlineMin(today - i) : 0]);
     const max = Math.max(1, ...vals.map(v => v[1])), sum = vals.reduce((a, v) => a + v[1], 0);
     const covers = (lis ? lis.recent() : []).map(t => '<button type="button" data-rxs="music" aria-label="' + esc(t.title) + '">' + (t.cover ? '<img src="' + esc(t.cover) + '" alt="">' : '<i class="fas fa-music"></i>') + '</button>').join('');
+    const all = window.tools || [];
+    const used = ((window.RT && RT.history && RT.history.tools) || []).map(h => all.find(t => t.id === h.id)).filter(Boolean).slice(0, 4).map(t => {
+      const ic = /^</.test(t.icon || '') ? '<i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t.icon + '</svg></i>' : '<i class="fas ' + (/^fa-[\w-]+$/.test(t.icon || '') ? t.icon : 'fa-toolbox') + '"></i>';
+      return '<button type="button" data-rxs="tool:' + esc(t.id) + '">' + ic + '<span>' + esc(t.name) + '</span></button>';
+    }).join('');
     return '<div class="pfw-box"><div class="pfw-top"><button type="button" class="pfw-date" data-rxs="detail">' + now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }) + ' ›</button>' +
       '<button type="button" data-rxs="detail" aria-label="Rincian streak">' + flame(fireTier(n, !!S.uid && n > 0)) + num(n) + ' hari</button></div>' +
       '<p class="pfw-label">Online</p><p class="pfw-num"><b>' + num(min) + '</b> menit hari ini</p>' +
       '<p class="pfw-note">' + (min ? 'Dihitung selama Ryntax Tools terbuka.' : 'Baru mulai. Angka naik selama aplikasi terbuka.') + '</p>' +
-      (covers ? '<p class="pfw-label">Terakhir diputar</p><div class="pfw-covers">' + covers + '</div>' : '') + '</div>' +
+      (covers ? '<p class="pfw-label">Terakhir diputar</p><div class="pfw-covers">' + covers + '</div>' : '') +
+      '<p class="pfw-label">Terakhir digunakan</p>' + (used ? '<div class="pfw-tools">' + used + '</div>' : '<p class="pfw-note">Tools yang kamu buka akan muncul di sini.</p>') + '</div>' +
       '<div class="pfw-box"><h4>Minggu ini</h4><p class="pfw-note">' + (sum ? num(sum) + ' menit' : 'Grafik terisi selama kamu memakai Ryntax Tools.') + '</p><ol class="pfw-week">' +
       vals.map((v, i) => '<li class="' + (i === today ? 'now' : '') + '" aria-label="' + v[0] + ', ' + v[1] + ' menit"><span><i style="height:' + Math.round(v[1] / max * 100) + '%"></i></span>' + v[0] + '</li>').join('') + '</ol></div>';
   }
@@ -372,6 +378,7 @@
         e.stopPropagation();
         const a = b.dataset.rxs;
         if (a.indexOf('sheet:') === 0) openDetail(a.slice(6));
+        else if (a.indexOf('tool:') === 0) { const t = (window.tools || []).find(x => x.id === a.slice(5)); if (t) window.openToolDetail(t); }
         else if (a === 'music') { try { window.RT.nav.go('music'); } catch (x) { } }
         else if (a === 'detail') openDetail('misi');
         else if (a === 'login') { try { window.RT && RT.authModal && RT.authModal('login'); } catch (x) { } }

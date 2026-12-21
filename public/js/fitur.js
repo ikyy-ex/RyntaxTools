@@ -3670,9 +3670,11 @@ RT.history = {
   games: store.get('rtyn-hist-games', []),
   searches: store.get('rtyn-hist-searches', []),
   push(arr, item) {
+    const kind = arr === this.tools ? 'tools' : arr === this.games ? 'games' : 'searches';
     arr = arr.filter(x => x.id !== item.id);
     arr.unshift(item); arr.length = Math.min(arr.length, 30);
-    store.set(arr === this.tools ? 'rtyn-hist-tools' : arr === this.games ? 'rtyn-hist-games' : 'rtyn-hist-searches', arr);
+    this[kind] = arr;
+    store.set('rtyn-hist-' + kind, arr);
   },
   clear(kind) {
     if (kind === 'tools') { this.tools = []; store.set('rtyn-hist-tools', []); }
