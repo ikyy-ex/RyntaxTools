@@ -110,3 +110,17 @@ export async function s3Bytes(key, n, from = 0, ms = 20000) {
   try { await rd.cancel(); } catch { /* sudah selesai */ }
   return Buffer.concat(chunks).subarray(0, n);
 }
+
+/* URL GET bertanda tangan (berlaku sementara) agar HP mengambil audio langsung dari bucket, tanpa lewat server. */
+export function s3Presign(key, query = {}, sec = 21600) {
+  const c = cfg(), u = new URL(c.endpoint);
+  const path = '/' + enc(c.bucket) + '/' + encPath(key);
+  const amz = new Date().toISOString().replace(/[:-]|\.\d{3}/g, ''), day = amz.slice(0, 8);
+  const scope = `${day}/${c.region}/s3/aws4_request`;
+  const q = { ...query, 'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': c.id + '/' + scope, 'X-Amz-Date': amz, 'X-Amz-Expires': String(sec), 'X-Amz-SignedHeaders': 'host' };
+  const qs = Object.keys(q).sort().map(k => enc(k) + '=' + enc(String(q[k]))).join('&');
+  const canon = ['GET', path, qs, 'host:' + u.host + '\n', 'host', 'UNSIGNED-PAYLOAD'].join('\n');
+  const sts = ['AWS4-HMAC-SHA256', amz, scope, sha256(canon)].join('\n');
+  const kSign = hmac(hmac(hmac(hmac('AWS4' + c.secret, day), c.region), 's3'), 'aws4_request');
+  return u.origin + path + '?' + qs + '&X-Amz-Signature=' + createHmac('sha256', kSign).update(sts).digest('hex');
+}

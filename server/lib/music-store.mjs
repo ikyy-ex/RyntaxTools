@@ -8,7 +8,7 @@
 //   Folder/Judul.mp3                  -> tanpa " - ", artis = nama folder, album = nama folder
 //   Artis - Judul.jpg                 -> sampul lagu (nama sama dengan lagu); cover.jpg di folder/akar = sampul bawaan
 import { createHash } from 'node:crypto';
-import { s3Ready, s3Prefix, s3List, s3Get, s3Bytes } from './s3.mjs';
+import { s3Ready, s3Prefix, s3List, s3Get, s3Bytes, s3Presign } from './s3.mjs';
 import { catOf, catExplicit, catFromLang, catHint, catFromGenreParam, CAT_KEYS } from './music-cat.mjs';
 
 export const storeReady = s3Ready;
@@ -337,4 +337,11 @@ export async function storeStream(id, req) {
   const out = { ...base };
   for (const k of ['content-length', 'content-range']) if (r.headers.get(k)) out[k] = r.headers.get(k);
   return ok(new Response(r.body, { status: r.status, headers: out }));
+}
+
+/* Alamat langsung ke bucket untuk pemutar (null bila lagu tidak ada). */
+export async function storeDirect(id) {
+  if (!(await findTrack(id))) return null;
+  const m = meta.get(id);
+  return m ? s3Presign(m.key, { 'response-content-type': m.mime }) : null;
 }
