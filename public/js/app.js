@@ -4737,7 +4737,7 @@ const RM = (() => {
         const { error } = await sbc().from('music_library').upsert({ user_id: u.id, data: o.snapshot(), updated_at: new Date(at).toISOString() });
         if (error) { o.msg = 'Sinkron belum aktif: jalankan SQL-MUSIC-LIBRARY.sql di Supabase.'; return; }
         store.set(KM, { updated: at }); o.msg = 'Tersinkron ' + new Date(at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        if (V.tab === 'profile' || V.tab === 'settings') render();
+        if (V.ext || V.tab === 'profile') render();
       },
       async pull() {
         if (!o.enabled()) { o.msg = 'Sinkron dimatikan.'; return; }
@@ -4756,7 +4756,7 @@ const RM = (() => {
           if (!S.queue.length && d.last && valid(d.last.t)) { S.queue = [Object.assign(clean(d.last.t), { qid: qid() })]; S.idx = 0; S.resumeAt = +d.last.pos || 0; saveState(); emit('queue'); }
           o.msg = 'Pustaka dimuat dari akun'; emit('lib');
         } else await o.push();
-        if (V.tab === 'profile' || V.tab === 'settings') render();
+        if (V.ext || V.tab === 'profile') render();
       },
       start() { if (o.pulled) return; o.pulled = true; o.pull().catch(() => { }); }
     };
@@ -5679,7 +5679,7 @@ const RM = (() => {
   }
   window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'play') { if (audio.paused) toggle(); } else if (a === 'pause') { if (!audio.paused) toggle(); } else if (a === 'seek') seek(+e.pos || 0); else if (a === 'next') next(false); else if (a === 'prev') prev(); else if (a === 'like') { const t = cur(); if (t) L.like(t); } });
   subs.add(k => { if (k === 'lib') npnSync(); });
-  document.addEventListener('visibilitychange', () => { npnSync(); if (!document.hidden && V.isl !== undefined) { V.isl = undefined; if (typeof inLib === 'function' && inLib('settings')) render(); } });
+  document.addEventListener('visibilitychange', () => { npnSync(); if (!document.hidden && V.isl !== undefined) { V.isl = undefined; if (V.ext) render(); } });
 
   /* ===================== API musik ===================== */
   /* Satu-satunya sumber: penyimpanan S3 lewat backend /api/ryntax-music (tanpa jalur langsung ke layanan lain). */
@@ -6185,7 +6185,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
   /* ===================== UI ===================== */
   const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
   const TABS = [['home', 'Beranda', 'home'], ['results', 'Cari', 'search'], ['library', 'Koleksi', 'lib'], ['create', 'Buat', 'plus']];
-  const SUBS = [['liked', 'Disukai'], ['playlists', 'Playlist'], ['recent', 'Riwayat'], ['offline', 'Offline'], ['queue', 'Antrean'], ['profile', 'Profil'], ['settings', 'Pengaturan']];
+  const SUBS = [['liked', 'Disukai'], ['playlists', 'Playlist'], ['recent', 'Riwayat'], ['offline', 'Offline'], ['queue', 'Antrean'], ['profile', 'Profil']];
   const inLib = k => V.tab === 'library' && V.lib === k;
   let mini, np, sheet, dlp, built = false;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -6341,7 +6341,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const ix = hIndex(), pool = ix.pool, pl = L.plays || {}, loading = !pool.length && (HM.loading || !HM.all);
       const nm = V.acct && V.acct.name ? V.acct.name : '', ini = (nm || 'T').slice(0, 1).toUpperCase();
       const jam = new Date().getHours(), salam = jam >= 4 && jam < 11 ? 'Selamat pagi' : jam >= 11 && jam < 15 ? 'Selamat siang' : jam >= 15 && jam < 18 ? 'Selamat sore' : 'Selamat malam';
-      const top = '<header class="rm-salam"><small>' + new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small><h1>Beranda</h1><p>' + salam + (nm ? ', ' + esc(nm) : '') + '</p><div class="rm-pintas"><button type="button" data-salam="lib">Pustaka</button><button type="button" data-salam="me">Akun musik</button></div></header>';
+      const top = '<header class="rm-salam"><small>' + new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small><h1>Beranda</h1><p>' + salam + (nm ? ', ' + esc(nm) : '') + '</p></header>';
       if (!pool.length && !loading) {
         return top + '<div class="rm-empty">' + I('note', 34) + '<p>' + (HM.err ? esc(HM.err) : HM.cat ? 'Belum ada lagu di kategori ini.' : 'Koleksi lagu masih kosong.') + '</p>' + (HM.err ? '<button type="button" class="sp-chip on" data-sp="retry">Coba lagi</button>' : '') + '</div>';
       }
@@ -6529,6 +6529,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
     try { const { data } = await sb.auth.getSession(); const u = data && data.session && data.session.user; if (!u) return null; const m = u.user_metadata || {}; return { email: u.email || '', name: m.display_name || m.full_name || m.username || (u.email || 'Pengguna').split('@')[0] }; } catch (e) { return null; }
   }
   function render() {
+    if (V.ext) { if (V.ext.box.isConnected) V.ext.draw(); else V.ext = null; }
+    document.body.classList.toggle('rm-root', V.tab === 'home');
     const r = V.root; if (!r || !r.isConnected) return;
     V.lists = {};
     $$('[data-tab]', $('.rm-tabs', r)).forEach(b => { const on = b.dataset.tab === V.tab || (V.tab === 'collection' && b.dataset.tab === 'home') || (V.tab === 'recent' && b.dataset.tab === 'library'); b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
@@ -6541,6 +6543,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     $$('.rm-row[data-id],.sp-row[data-id]').forEach(el => { const on = !!(c && el.dataset.id === c.id); el.classList.toggle('is-cur', on); const ov = $('.rm-ov', el); if (ov) ov.innerHTML = on && S.playing ? eq : I('play', 18); const pb = $('.rm-acts [data-act=play]', el); if (pb) pb.innerHTML = I(on && S.playing ? 'pause' : 'play', 15); });
   }
   function go(tab) {
+    if (tab === 'settings') { if (window.RxSettings) window.RxSettings.open(); return; }
     if (tab === 'results' && !V.res && V.q) { search(V.q, V.type); return; }
     if (['liked', 'playlists', 'offline', 'queue', 'profile', 'settings'].includes(tab)) { V.lib = tab; tab = 'library'; }
     V.tab = tab; if (!(tab === 'library' && V.lib === 'playlists')) V.pl = null; V.enter = true; render();
@@ -6948,27 +6951,39 @@ body.rm-on .rm{padding-bottom:2rem!important}
     if (built) { document.body.classList.toggle('rm-on', on); if (!on) { closeNp(); closeSheet(); /* musik tetap berjalan di beranda (mini-player Ryntax Layout) */ } }
   }
   window.addEventListener('hashchange', sync);
-  /* satu tombol kembali: tombol kembali halaman juga menutup halaman koleksi (tombol ganda dihapus) */
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('#tool-detail-page > .back-btn');
-    if (!b || location.hash !== '#ryntax-music' || !built || V.tab !== 'collection') return;
+    if (!b || location.hash !== '#ryntax-music') return;
     e.preventDefault(); e.stopPropagation();
-    go('home'); const y = V.hmY || 0; requestAnimationFrame(() => window.scrollTo(0, y));
+    window.rxMusicBack();
   }, true);
 
-  /* Dipakai halaman Pengaturan profil: buka satu bagian pengaturan musik */
-  window.rxMusicOpenSettings = key => {
-    V.sx = { [key]: 1 }; go('settings');
-    requestAnimationFrame(() => { const el = V.root && V.root.querySelector('[data-sxs="' + key + '"]'); if (el) el.scrollIntoView({ block: 'start' }); });
+
+  /* Pengaturan musik sebagai sub-halaman Pengaturan profil */
+  function settingsPage(box, key) {
+    build();
+    const sec = key === 'play' || key === 'lib' ? key : key === 'sound' ? 'sound' : 'acct';
+    const match = t => sec !== 'acct' || (/^Sinkron/.test(t) ? 'sync' : /lirik|layar kunci|layar tetap/i.test(t) ? 'lirik' : 'island') === key;
+    const draw = () => {
+      const tpl = document.createElement('template'); tpl.innerHTML = VIEWS.settings();
+      const src = tpl.content.querySelector('[data-sxs="' + sec + '"] .rm-sxc'); if (!src) return;
+      Array.from(src.children).forEach(el => { const b = el.querySelector('.rm-sr-t b'); if (b ? !match(b.textContent) : (sec === 'acct' && key !== 'island')) el.remove(); });
+      box.innerHTML = '<div class="rm"><section class="rm-sx open"><div class="rm-sxw"><div class="rm-sxc">' + src.innerHTML + '</div></div></section></div>';
+    };
+    wire(box); V.ext = { box, draw }; draw();
+  }
+  window.rxMusicSettingsPage = settingsPage;
+  /* Tombol kembali di dalam Music: mundur ke Beranda, bukan ke halaman Tools */
+  window.rxMusicBack = () => {
+    if (!V.root || !V.root.isConnected) return false;
+    if (V.pl) { V.pl = null; render(); return true; }
+    if (V.tab === 'home') return false;
+    const fromCol = V.tab === 'collection'; go('home');
+    if (fromCol) { const y = V.hmY || 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
+    return true;
   };
 
-  function mount(root) {
-    build();
-    root.innerHTML = '<div class="rm"><div class="rm-brand"><span class="rm-logo">' + I('note', 24) + '</span><div><span class="rm-title">RYNTAX MUSIC</span><span class="muted text-xs font-bold">Putar lagu, simpan offline</span></div></div>' +
-      '<div class="rm-tabs" role="tablist">' + TABS.map(x => '<button type="button" class="chip" role="tab" data-tab="' + x[0] + '">' + I(x[2], 14) + x[1] + '</button>').join('') + '</div>' +
-      '<div id="rm-view"></div></div>';
-    V.root = root; warmApi();
-    OFF.loaded.then(() => { if (navigator.onLine === false && OFF.size && V.tab === 'home' && V.root === root && root.isConnected) go('offline'); });
+  function wire(root) {
     root.addEventListener('submit', async e => {
       const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
       if (f.dataset.form === 'search') search($('#rm-q', root).value, $('#rm-type', root).value);
@@ -7045,6 +7060,16 @@ body.rm-on .rm{padding-bottom:2rem!important}
       else if (act === 'unq') unqueue(a.dataset.q);
       else if (act === 'unpl' && V.pl) L.removeFrom(V.pl, a.dataset.tid);
     });
+  }
+
+  function mount(root) {
+    build();
+    root.innerHTML = '<div class="rm"><div class="rm-brand"><span class="rm-logo">' + I('note', 24) + '</span><div><span class="rm-title">RYNTAX MUSIC</span><span class="muted text-xs font-bold">Putar lagu, simpan offline</span></div></div>' +
+      '<div class="rm-tabs" role="tablist">' + TABS.map(x => '<button type="button" class="chip" role="tab" data-tab="' + x[0] + '">' + I(x[2], 14) + x[1] + '</button>').join('') + '</div>' +
+      '<div id="rm-view"></div></div>';
+    V.root = root; warmApi();
+    OFF.loaded.then(() => { if (navigator.onLine === false && OFF.size && V.tab === 'home' && V.root === root && root.isConnected) go('offline'); });
+    wire(root);
     if (!root.__rmImgErr) { root.__rmImgErr = 1; root.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG') imgFail(im); }, true); }
     if (V.unsub) V.unsub();
     const onEmit = kind => {

@@ -34,11 +34,6 @@
     else klik('.rx-bnav:not(#rx-mnav) [data-rx="' + KE[k] + '"]');
     d.classList.remove('kecil'); setTimeout(sync, 60); setTimeout(sync, 300);
   });
-  /* Pustaka & akun musik dibuka dari bagian atas Beranda */
-  document.addEventListener('click', function (e) {
-    var m = e.target.closest('[data-salam]'); if (!m) return;
-    if (m.dataset.salam === 'lib') buka('library', 'liked'); else buka('library', 'profile');
-  });
   function set(el, html) { if (el && el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; } }
   function sync() {
     var musik = document.body.classList.contains('rx-music-view'), hal = q('.page.active');

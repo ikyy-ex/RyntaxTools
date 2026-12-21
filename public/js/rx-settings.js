@@ -22,6 +22,11 @@
     data: svg('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.700 3.600 3 8 3s8-1.300 8-3V5M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3"/>'),
     user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>'),
     stat: svg('<path d="M5 20v-7M10 20V4M15 20v-10M20 20v-5"/>'),
+    badge: svg('<circle cx="12" cy="9" r="6"/><path d="M8.500 14L7 22l5-3 5 3-1.500-8"/>'),
+    gift: svg('<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C9 7 7 3 10 3c2 0 2 4 2 4s0-4 2-4c3 0 1 4-2 4"/>'),
+    link: svg('<path d="M10 14l4-4M9 8l3-3a4 4 0 0 1 6 6l-3 3M15 16l-3 3a4 4 0 0 1-6-6l3-3"/>'),
+    bell: svg('<path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>'),
+    menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
     out: svg('<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>')
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,15 +38,22 @@
     return [
       [['sync', IC.sync, 'Sinkron akun', 'Simpan lagu disukai dan playlist ke akunmu', 'cadangkan pulihkan backup']],
       [['music:play', IC.play, 'Pemutaran', '', 'autoplay crossfade timer tidur antrean musik'],
-       ['music:acct', IC.lyric, 'Lirik', '', 'lirik layar kunci']],
+       ['music:lirik', IC.lyric, 'Lirik', '', 'lirik layar kunci']],
       [
-       ['music:acct', IC.phone, 'Dynamic Island dan notifikasi', '', 'widget pil'],
+       ['music:island', IC.phone, 'Dynamic Island dan notifikasi', '', 'widget pil'],
        window.RxGfx && ['perf', IC.speed, 'Performa', '', 'grafik animasi ringan fps']],
       [['privacy', IC.lock, 'Privasi', '', 'keamanan umum', 1],
        ['share', IC.share, 'Bagikan profil', '', 'tautan umum', 1],
-       ['music:vol', IC.play, 'Suara dan kuota', '', 'kualitas audio equalizer penghemat data umum'],
+       ['music:sound', IC.play, 'Suara dan kuota', '', 'kualitas audio equalizer penghemat data umum'],
        ['music:lib', IC.data, 'Data', '', 'ekspor impor riwayat offline penyimpanan cadangan']],
-      me ? [['logout', IC.out, 'Keluar', '', 'logout akun']] : []
+      [['badge', IC.badge, 'Badge', '', 'lencana'],
+       ['koleksi', IC.gift, 'Koleksi', '', 'toko item'],
+       ['statistik', IC.stat, 'Statistik', '', 'level xp streak'],
+       ['sosial', IC.link, 'Sosial', '', 'teman'],
+       ['notif', IC.bell, 'Notifikasi', '', 'pemberitahuan'],
+       ['menu', IC.menu, 'Menu', '', 'navigasi'],
+       window.rxSecurityCenter && ['security', IC.lock, 'Pusat Keamanan', 'Sandi, sesi, dan status akun', 'password keamanan', 1],
+       me && window.RT.auth.isAdmin() && ['admin', IC.speed, 'Admin Control Center', 'Kelola platform', 'admin']]
     ];
   }
 
@@ -190,25 +202,26 @@
     };
   }
 
-  /* Buka Ryntax Music lalu langsung ke bagian pengaturan yang dipilih */
-  function music(section) {
-    if (!window.rxOpenMusic) return;
-    window.rxOpenMusic();
-    let n = 0;
-    (function wait() {
-      if (window.rxMusicOpenSettings && document.querySelector('#rm-view > *')) window.rxMusicOpenSettings(section);
-      else if (++n < 40) setTimeout(wait, 100);
-    })();
+  /* Setiap bagian pengaturan lagu punya halamannya sendiri */
+  const MUSIC = { sync: 'Sinkron akun', play: 'Pemutaran', lirik: 'Lirik', island: 'Dynamic Island dan notifikasi', sound: 'Suara dan kuota', lib: 'Data' };
+  function music(key) {
+    root.innerHTML = '<div class="rxset-wrap">' + top(MUSIC[key], 'Kembali ke Pengaturan') + '<div data-rx-music></div></div>';
+    root.querySelector('.rxset-back').onclick = up;
+    if (window.rxMusicSettingsPage) window.rxMusicSettingsPage(root.querySelector('[data-rx-music]'), key);
+    else say('Pengaturan musik sedang disiapkan.');
   }
 
   function act(a, needLogin) {
     const RT = window.RT;
     if (a === 'login' || (needLogin && !RT.auth.me())) return close(() => RT.authModal('login'));
     if (a === 'perf') return sub(performance);
-    if (a === 'sync') return close(() => music('acct'));
-    if (a.indexOf('music:') === 0) return close(() => music(a.slice(6)));
+    if (a === 'sync') return sub(() => music('sync'));
+    if (a.indexOf('music:') === 0) return sub(() => music(a.slice(6)));
     if (a === 'profil') return sub(profile);
-    if (a === 'logout') return close(() => RT.auth.confirmLogout());
+    if (a === 'koleksi' || a === 'sosial') return close(() => RT.profile.open(a));
+    if (a === 'notif' || a === 'menu') return close(() => setTimeout(() => { const t = document.getElementById(a === 'notif' ? 'hdr-bell' : 'rx-burger'); if (t) t.click(); }, 0));
+    if (a === 'security') return window.rxSecurityCenter();
+    if (a === 'admin') return close(() => RT.nav.go('admin'));
     RT.profile.open(a);   /* privacy, share: tampil di atas halaman ini */
   }
 

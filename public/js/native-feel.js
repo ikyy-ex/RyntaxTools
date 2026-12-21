@@ -83,15 +83,19 @@
         lastBack = t; toast('Tekan sekali lagi untuk keluar'); return 'handled';
       }
       /* a. dialog/lembar yang sedang terbuka -> tutup dulu */
+      const sheet = D.querySelector('.rm-sheet.open');
+      if (sheet) { (sheet.querySelector('[data-x],[data-m="x"]') || sheet).click(); return 'handled'; }
       const ov = Array.from(D.querySelectorAll(OVERLAYS)).filter(visible).pop();
       if (ov) {
+        if (ov.id === 'rx-set') { history.back(); return 'handled'; }   /* mundur satu halaman pengaturan */
         const x = ov.querySelector('[data-close-modal],[data-close],.modal-close,.close,[aria-label="Tutup"],[aria-label="Close"]');
         if (x) x.click(); else D.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         return 'handled';
       }
       /* b. halaman selain Beranda */
       const act = D.querySelector('.page.active'), id = act ? act.id : 'home-page';
-      if (id === 'tool-detail-page') {
+      if (D.body.classList.contains('rx-music-view')) { if (window.rxMusicBack && window.rxMusicBack()) return 'handled'; }
+      else if (id === 'tool-detail-page') {
         const b = D.querySelector('#tool-detail-page > .back-btn');
         if (b) { b.click(); return 'handled'; }
       }
