@@ -7,7 +7,7 @@
     if (!t) {
       t = document.createElement('span'); t.className = 'rx-tb-title'; top.appendChild(t);
       var g = document.createElement('button'); g.type = 'button'; g.id = 'rx-tb-gear'; g.className = 'rx-ibtn';
-      g.setAttribute('aria-label', 'Pengaturan'); g.innerHTML = '<i class="fas fa-gear rx-g-ic"></i><b>Setelan</b><i class="fas fa-chevron-right rx-g-go"></i>';
+      g.setAttribute('aria-label', 'Pengaturan'); g.innerHTML = '<i class="fas fa-gear"></i>';
       g.onclick = function () { var b = document.querySelector('#profile-page [data-pfact="menu"]'); if (b) b.click(); };
       top.appendChild(g);
       var c = document.createElement('button'); c.type = 'button'; c.id = 'rx-tb-coin';
