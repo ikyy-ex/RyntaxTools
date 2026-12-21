@@ -14948,9 +14948,11 @@ T({
 
         ring1.rotation.z = t * 0.35;
         ring2.rotation.z = -t * 0.25;
+        if (ext) ext(t);
         renderer.render(scene, camera);
       }
 
+      const ext = window.RxAnatomy?.attach({ THREE, scene, camera, renderer, root, stage, cam, ORGANS, esc, groups: organGroups, skel: skelGroup, body: bodyGroup, select: selectOrgan, moveCam: animateCameraTo, sel: () => selectedId });
       requestAnimationFrame(animate);
     }).catch(err => {
       if (root.isConnected) {
