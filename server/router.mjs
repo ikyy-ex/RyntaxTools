@@ -1,10 +1,13 @@
 // Router tunggal untuk semua endpoint backend. Dipakai oleh api/[...path].mjs (Vercel) dan server.mjs (lokal).
+import * as m_ai_image from './handlers/ai-image.mjs';
+import * as m_transcribe from './handlers/transcribe.mjs';
 import * as m_asset from './handlers/asset.mjs';
 import * as m_audio from './handlers/audio.mjs';
 import * as m_berita from './handlers/berita.mjs';
 import * as m_bilibili from './handlers/bilibili.mjs';
 import * as m_bola from './handlers/bola.mjs';
 import * as m_deploy from './handlers/deploy.mjs';
+import * as m_design from './handlers/design.mjs';
 import * as m_facebook from './handlers/facebook.mjs';
 import * as m_health from './handlers/health.mjs';
 import * as m_instagram from './handlers/instagram.mjs';
@@ -30,12 +33,15 @@ import * as m_wacheck from './handlers/wacheck.mjs';
 import * as m_wasticker from './handlers/wasticker.mjs';
 import * as m_youtube from './handlers/youtube.mjs';
 const MODS = {
+  'ai-image': m_ai_image,
+  'transcribe': m_transcribe,
   'asset': m_asset,
   'audio': m_audio,
   'berita': m_berita,
   'bilibili': m_bilibili,
   'bola': m_bola,
   'deploy': m_deploy,
+  'design': m_design,
   'facebook': m_facebook,
   'health': m_health,
   'instagram': m_instagram,
