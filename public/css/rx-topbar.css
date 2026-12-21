@@ -1,7 +1,7 @@
 /* Bilah atas HP: warna menyatu dengan halaman, muncul mengikuti guliran */
 .rx-lt,.rx-tb-title,#rx-tb-gear,#rx-tb-coin,.rx-tb-row{display:none}
 @media (max-width:1023.98px){
-  html body{background:linear-gradient(180deg,#2a2352 0,#2a2352 64px,#262050 110px,#211c45 170px,#1a1733 240px,#14131f 320px,#101014 420px) top/100% 420px no-repeat,#101014!important}
+  html body{--rx-bar:calc(var(--rx-top,64px) + env(safe-area-inset-top,0px));background:linear-gradient(180deg,#2a2352 0,#2a2352 var(--rx-bar),rgba(38,32,80,1) calc(var(--rx-bar) + 40px),#211c45 calc(var(--rx-bar) + 100px),#1a1733 calc(var(--rx-bar) + 180px),#14131f calc(var(--rx-bar) + 260px),#101014 calc(var(--rx-bar) + 360px)) top/100% calc(var(--rx-bar) + 360px) no-repeat,#101014!important}
   html body header.rx-top:not(#_){--p:0;justify-content:flex-end!important;gap:8px!important;background:#2a2352!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   html body header.rx-top:not(#_)::before{content:""!important;display:block!important;position:absolute;inset:0;background:#2a2352;opacity:0;z-index:-1;pointer-events:none}
   html body header.rx-top:not(#_)::after{content:""!important;display:block!important;position:absolute;left:0;right:0;top:100%;height:28px;background:linear-gradient(#2a2352,rgba(42,35,82,.62) 35%,rgba(42,35,82,.22) 70%,rgba(42,35,82,0));opacity:var(--p);pointer-events:none}
@@ -32,3 +32,16 @@
 }
 @keyframes rx-pf-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html body #profile-page.active :is(.pfx-head,.pfx-head~*){animation:none}html body header.rx-top:not(#_),html body header.rx-top:not(#_)::before{transition:none}}
+
+/* Tombol Setelan di Profil: bentuk pil seperti pil koin */
+@media (max-width:1023.98px){
+  html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-gear{display:flex!important;align-items:center;gap:8px;width:auto!important;height:40px!important;padding:0 5px!important;border-radius:999px!important;border:1.5px solid rgba(139,124,246,.75)!important;background:#17171b!important;box-shadow:0 0 12px rgba(139,124,246,.35)!important;color:#fff;font-weight:800;font-size:.95rem;font-family:inherit;cursor:pointer;animation:rx-pill-in .4s cubic-bezier(.22,1,.36,1) both;transition:transform .2s ease,box-shadow .25s ease,border-color .25s ease}
+  html body header.rx-top:not(#_) #rx-tb-gear b{font-weight:800;padding:0 2px;letter-spacing:.1px}
+  html body header.rx-top:not(#_) #rx-tb-gear .rx-g-ic{display:grid;place-items:center;width:30px;height:30px;margin-left:3px;background:none;color:#fff;font-size:1.15rem;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+  html body header.rx-top:not(#_) #rx-tb-gear .rx-g-go{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#a99cff;color:#17171b;font-size:.72rem}
+  html body header.rx-top:not(#_) #rx-tb-gear:active{transform:scale(.95);box-shadow:0 0 6px rgba(139,124,246,.3)}
+  html body header.rx-top:not(#_) #rx-tb-gear:active .rx-g-ic{transform:rotate(60deg)}
+  html body header.rx-top:not(#_) #rx-tb-coin{animation:rx-pill-in .4s cubic-bezier(.22,1,.36,1) both}
+}
+@keyframes rx-pill-in{from{opacity:0;transform:translateX(10px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html body header.rx-top:not(#_) :is(#rx-tb-gear,#rx-tb-coin){animation:none}}
