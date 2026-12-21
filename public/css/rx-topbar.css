@@ -1,19 +1,28 @@
 /* Bilah atas ringkas (HP): tanpa logo, judul muncul saat digulir */
-.rx-lt,.rx-tb-title,#rx-tb-gear{display:none}
+.rx-lt,.rx-tb-title,#rx-tb-gear,#rx-tb-coin,.rx-tb-row{display:none}
+@media (max-width:1023.98px){html body #profile-page .rx-tb-row{display:flex!important}}
 @media (max-width:1023.98px){
-  html body header.rx-top{justify-content:flex-end!important;gap:8px!important;background:linear-gradient(#3b221c,rgba(59,34,28,0))!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-  html body header.rx-top::before,html body header.rx-top::after{display:none!important}
-  html body header.rx-top :is(.rx-brand,.rx-sep,.rx-grow){display:none!important}
-  html body header.rx-top.rx-scrolled{background:rgba(52,31,26,.96)!important}
-  html body header.rx-top .rx-burger{order:3}
-  html body header.rx-top .rx-tb-title{display:block;position:absolute;left:25%;right:25%;bottom:21px;text-align:center;font-size:1.05rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .2s}
-  html body header.rx-top.rx-scrolled .rx-tb-title{opacity:1}
+  html body header.rx-top:not(#_){justify-content:flex-end!important;gap:8px!important;background:linear-gradient(#3b221c,rgba(59,34,28,0))!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html body header.rx-top:not(#_)::before,html body header.rx-top:not(#_)::after{display:none!important}
+  html body header.rx-top:not(#_) :is(.rx-brand,.rx-sep,.rx-grow){display:none!important}
+  html body header.rx-top:not(#_).rx-scrolled{background:rgba(52,31,26,.96)!important}
+  html body header.rx-top:not(#_) .rx-burger{order:3}
+  html body header.rx-top:not(#_) .rx-tb-title{display:block;position:absolute;left:25%;right:25%;bottom:21px;text-align:center;font-size:1.05rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .2s}
+  html body header.rx-top:not(#_).rx-scrolled .rx-tb-title{opacity:1}
   .rx-lt{display:block;padding:0 16px 14px}
   .rx-lt small{display:block;color:#b9aaa6;font-size:.85rem}
   .rx-lt h1{margin:2px 0 0;font-size:2rem;font-weight:800;line-height:1.15;color:#fff}
-  /* Profil: sampul naik ke paling atas; bilah baru muncul saat digulir */
-  html body header.rx-top[data-page="profile"]>.rx-ibtn{display:none!important}
-  html body header.rx-top[data-page="profile"]{margin-bottom:calc(0px - var(--rx-top,64px) - env(safe-area-inset-top,0px))}
-  html body header.rx-top[data-page="profile"]:not(.rx-scrolled){visibility:hidden}
-  html body header.rx-top[data-page="profile"].rx-scrolled #rx-tb-gear{display:grid!important;place-items:center}
+  /* Hanya koin di bilah atas; tombol asli disembunyikan (dipakai lewat menu Profil) */
+  html body header.rx-top:not(#_)>:is(#rx-burger,#rx-msearch,#hdr-bell,.rx-search-d){display:none!important}
+  html body header.rx-top:not(#_){transition:background-color .3s,box-shadow .3s}
+  html body header.rx-top:not(#_) .rx-tb-title{left:32%;right:32%;transform:translateY(8px);transition:opacity .3s,transform .3s}
+  html body header.rx-top:not(#_).rx-scrolled .rx-tb-title{transform:none}
+  html body header.rx-top:not(#_) #rx-tb-coin{display:flex;align-items:center;gap:8px;height:40px;padding:0 5px;border-radius:999px;border:1.5px solid #f5c542;background:#17171b;box-shadow:0 0 10px rgba(245,197,66,.35);color:#fff;font-weight:800;font-size:.95rem}
+  #rx-tb-coin svg{width:28px;height:28px}
+  #rx-tb-coin i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fbd157;color:#1b1b1f;font-size:.8rem}
+  /* Profil: gear tetap di kanan atas, judul muncul halus saat digulir */
+  html body header.rx-top:not(#_)[data-page="profile"]{margin-bottom:calc(0px - var(--rx-top,64px) - env(safe-area-inset-top,0px));background-image:none!important}
+  html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-coin{display:none}
+  html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-gear{display:grid!important;place-items:center}
+  html body #profile-page .pfx .pfx-tools{display:none!important}
 }
