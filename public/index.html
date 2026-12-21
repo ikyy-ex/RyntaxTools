@@ -117,7 +117,7 @@
     <link rel="stylesheet" href="css/rx-gamemenu.css?v=20261212-gm1">
     <link rel="stylesheet" href="css/rx-music-pro.css?v=20261220-sleepchip">
     <link rel="stylesheet" href="css/rx-koki.css?v=20261212-koki1-sk1">
-    <link rel="stylesheet" href="css/rx-profile-clean.css?v=20261221-pf10">
+    <link rel="stylesheet" href="css/rx-profile-clean.css?v=20261221-pf11">
 <link rel="stylesheet" href="css/rx-worm-clean.css?v=20261217">
 <link rel="stylesheet" href="css/rx-skeleton.css?v=20261219-sk2">
 <link rel="stylesheet" href="css/rx-darkglass.css?v=20261219-noir2">
@@ -557,13 +557,13 @@
 <script src="js/worm-arena.js?v=20261218-boost4"></script>
 <script src="js/landscape.js?v=20261208-land2"></script>
 <script src="js/game-uno.js?v=20261208-uno5"></script>
-<script src="js/fitur.js?v=20261221-pf10"></script>
+<script src="js/fitur.js?v=20261221-pf11"></script>
 <script src="js/game-invite.js?v=20261212-inv7-worm-sk1"></script>
 <script src="js/keamanan.js?v=20261215-pfx1"></script>
 <script src="js/native-feel.js?v=20261206-nf5"></script>
 <script src="js/rx-save.js?v=20261206-sv2-cc1"></script>
 <script src="js/rx-flame-shape.js?v=20261215-fl7"></script>
-<script src="js/rx-streak.js?v=20261221-pf10"></script>
+<script src="js/rx-streak.js?v=20261221-pf11"></script>
 <script src="js/ryntax-layout.js?v=20261221-pf10"></script>
 <script src="js/rx-navfx.js?v=20261219-noir2"></script>
 <script src="js/rx-mono.js?v=20261215-pfx2"></script>
@@ -1784,7 +1784,7 @@ function paintProfile(page, st) {
   R.applyDeco(card, st?.deco);
   if (R.isKey(st?.frame)) {
     av.classList.add("framed"); /* bingkai Toko menggantikan cincin bawaan */
-    av.outerHTML = R.frame(av.outerHTML.replace("framed", "framed in-frame"), st.frame, 112, "display:block;width:112px;height:112px");
+    av.outerHTML = R.frame(av.outerHTML.replace("framed", "framed in-frame"), st.frame, 72, "display:block;width:72px;height:72px");
   }
 }
 window.rxApplyProfileStyle = async page => {
