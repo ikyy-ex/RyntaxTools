@@ -12,6 +12,8 @@ export default async () =>
       tts: { configured: hasSnifoxKey() },
       resep: { configured: true, note: hasSnifoxKey() ? 'snifox' : 'themealdb' },
       rembg: { configured: has('REMOVEBG_API_KEY') },
+      'ai-image': { configured: has('FAL_KEY') },
+      transcribe: { configured: has('GROQ_API_KEY') },
       proxy: { configured: true },
       tiktok: { configured: true },
       youtube: { configured: has('COBALT_API_URL') },
