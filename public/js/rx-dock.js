@@ -8,6 +8,7 @@
     me: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 16-5 16 0"/>'), tools: I('<path d="M4 8h16v12H4zM9 8V4h6v4M4 13h16"/>'),
     lead: I('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 3 2 5 4 5M17 6h4c0 3-2 5-4 5M12 14v6M8 20h8"/>'),
     chat: I('<path d="M4 5h16v11H9l-5 4z"/>'),
+    coll: I('<rect width="8" height="18" x="3" y="3" rx="1"/><path d="M7 3v18"/><path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"/>'),
     search: I('<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>'), heart: I('<path d="M12 21C-4 11 6-1 12 7c6-8 16 4 0 14z"/>'),
     next: I('<path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/>')
   };
@@ -15,9 +16,9 @@
   var d = document.createElement('div'); d.id = 'rx-dock';
   d.innerHTML = '<div class="dk-player"><button type="button" data-d="open" aria-label="Buka pemutar"><i class="dk-cv"></i><span><b></b><small></small></span></button>' +
     btn('heart', 'Suka') + '<button type="button" data-d="pp" aria-label="Putar atau jeda"></button>' + btn('next', 'Berikutnya') + '</div>' +
-    '<nav class="dk-nav"><i class="dk-pil"></i>' + btn('home', 'Beranda', 1) + btn('tools', 'Tools', 1) + btn('lead', 'Leaderboard', 1) + btn('chat', 'Chat', 1) + btn('me', 'Profil', 1) + '</nav>' + btn('search', 'Cari');
+    '<nav class="dk-nav"><i class="dk-pil"></i>' + btn('home', 'Beranda', 1) + btn('tools', 'Tools', 1) + btn('lead', 'Leaderboard', 1) + btn('chat', 'Chat', 1) + btn('me', 'Profil', 1) + '</nav>' + btn('coll', 'Collection');
   var KE = { home: 'home', tools: 'tools', lead: 'leaderboard', chat: 'chat', me: 'profile' };
-  var HAL = { search: 'tools', rewards: 'lead', community: 'chat', profile: 'me', home: 'home' };
+  var HAL = { search: 'tools', rewards: 'lead', community: 'chat', profile: 'me', home: 'home', collection: 'coll' };
   var URUT = ['home', 'tools', 'lead', 'chat', 'me'];
   function klik(s) { var e = q(s); if (e) e.click(); }
   function buka(t, sub) { klik('.rm-tabs [data-tab="' + t + '"]'); if (sub) setTimeout(function () { klik('.rm-subs [data-tab="' + sub + '"]'); }, 80); window.scrollTo(0, 0); }
@@ -29,7 +30,7 @@
     else if (k === 'heart') klik('.rm-mini [data-c="like"]');
     else if (k === 'pp') klik('.rm-mini [data-c="pp"]');
     else if (k === 'next') klik('.rm-mini [data-c="next"]');
-    else if (k === 'search') { var c = q('#rx-cari'); if (c) c.click(); }
+    else if (k === 'coll') { if (window.RxCollection) window.RxCollection.open(); }
     else klik('.rx-bnav:not(#rx-mnav) [data-rx="' + KE[k] + '"]');
     d.classList.remove('kecil'); setTimeout(sync, 60); setTimeout(sync, 300);
   });
@@ -54,7 +55,9 @@
       d.querySelector('[data-d="heart"]').classList.toggle('suka', !!l && (l.classList.contains('on') || l.getAttribute('aria-pressed') === 'true'));
     }
     d.querySelectorAll('.dk-nav button').forEach(function (b) { b.classList.toggle('aktif', b.dataset.d === tab); });
-    d.querySelector('.dk-pil').style.transform = 'translateX(' + URUT.indexOf(tab) * 100 + '%)';
+    d.querySelector('.dk-pil').style.transform = 'translateX(' + Math.max(0, URUT.indexOf(tab)) * 100 + '%)';
+    d.querySelector('.dk-pil').style.opacity = URUT.indexOf(tab) < 0 ? '0' : '';
+    var cb = d.querySelector('[data-d="coll"]'); if (cb) cb.classList.toggle('aktif', tab === 'coll');
   }
   var lastY = 0;
   window.addEventListener('scroll', function (e) {
@@ -64,20 +67,14 @@
     if (Math.abs(y - lastY) < 8) return;
     d.classList.toggle('kecil', y > lastY && y > 60); lastY = y;
   }, true);
-  /* Tombol cari di navbar atas: Beranda, Tools, Leaderboard, Chat, Profil */
+  /* Tombol cari atas: hanya di Beranda */
   var c = document.createElement('button'); c.type = 'button'; c.id = 'rx-cari'; c.setAttribute('aria-label', 'Cari'); c.innerHTML = IC.search;
-  c.onclick = function () {
-    if (document.body.classList.contains('rx-music-view')) { buka('results'); return; }
-    window.showPage('search');
-    setTimeout(function () { var i = q('#search-input'); if (i) i.focus(); }, 250);
-  };
+  c.onclick = function () { if (document.body.classList.contains('rx-music-view')) buka('results'); };
+  /* Pencarian hanya ada di Beranda: tombol cari atas disembunyikan di Tools, Leaderboard, Chat, Profil */
   function taruhCari() {
-    var musik = document.body.classList.contains('rx-music-view'), hal = q('.page.active');
-    var id = hal ? hal.id.replace(/-page$/, '') : '', top = q('header.rx-top');
-    var induk = musik || !top ? document.body : top;
-    if (c.parentNode !== induk) induk.appendChild(c);
-    c.hidden = !(musik || ['search', 'rewards', 'community', 'profile'].indexOf(id) > -1);
-    c.className = induk === document.body ? 'melayang' : '';
+    var musik = document.body.classList.contains('rx-music-view');
+    if (c.parentNode !== document.body) document.body.appendChild(c);
+    c.hidden = !musik; c.className = 'melayang';
   }
   taruhCari(); setInterval(taruhCari, 300);
   document.body.appendChild(d); sync(); setInterval(sync, 400);

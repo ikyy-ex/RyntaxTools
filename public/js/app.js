@@ -7053,7 +7053,9 @@ body.rm-on .rm{padding-bottom:2rem!important}
     render(); sync(); SYNC.start();
   }
 
-  return { mount, _S: S, _L: L, _audio: audio, _api: api, _V: V, ctl: { toggle, next, prev, playList, cur, subs, seek, setShuffle, cycleRepeat, load } };
+  return { mount, _S: S, _L: L, _audio: audio, _api: api, _V: V, ctl: { toggle, next, prev, playList, cur, subs, seek, setShuffle, cycleRepeat, load },
+    /* dipakai halaman Collection (rx-collection.js): hanya membaca/memutar data Pustaka yang sudah ada */
+    col: { likes: () => L.likes, pls: () => L.pls, off: () => OFF.list(), offHas: id => OFF.has(id), loaded: OFF.loaded, play: (list, i, ctx) => playList(list, i, ctx || 'Collection'), download: t => download(t), sync: () => SYNC.pull(), sub: f => { subs.add(f); return () => subs.delete(f); } } };
 })();
 
 registerTool({

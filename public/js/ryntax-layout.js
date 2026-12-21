@@ -77,7 +77,7 @@
   })();
   function openMusic(query) {
     musicPendingAt = Date.now(); document.body.classList.add('rx-music-view');
-    const tool = (RTX.catalog ? RTX.catalog() : []).find(t => t.id === 'ryntax-music') || (window.tools || []).find(t => t.id === 'ryntax-music');
+    const tool = (window.tools || []).find(t => t.id === 'ryntax-music');   /* disembunyikan dari katalog Tools, jadi dicari langsung di registri */
     if (!tool || typeof window.openToolDetail !== 'function') { toast('Ryntax Music sedang disiapkan.'); return; }
     window.openToolDetail(tool.raw || tool._tool || tool);
     if (location.hash !== MUSIC_HASH) location.hash = MUSIC_HASH.slice(1);
@@ -124,7 +124,7 @@
   let want = null, wantT = 0;
   const WANT_KEY = { home: 'home', tools: 'tools', ai: 'ai', games: 'games', music: 'music', profile: 'profile', koin: 'koin', leaderboard: 'koin',
     settings: 'profile', help: 'chat', chat: 'chat', cloud: 'more', fav: 'more', hist: 'more', shop: 'chat' };
-  const PAGE_KEY = { home: 'home', search: 'tools', game: 'games', ai: 'ai', profile: 'profile', rewards: 'koin', community: 'chat', cloud: 'more', favorites: 'more', history: 'more' };
+  const PAGE_KEY = { collection: 'collection', home: 'home', search: 'tools', game: 'games', ai: 'ai', profile: 'profile', rewards: 'koin', community: 'chat', cloud: 'more', favorites: 'more', history: 'more' };
   function syncActive() {
     const pg = $('.page.active'); let id = pg ? pg.id.replace(/-page$/, '') : 'home';
     let key = PAGE_KEY[id] || (id === 'tool-detail' ? 'tools' : 'home');
@@ -155,7 +155,7 @@
   addEventListener('load', () => {
     let n = 0; const buka = () => {
       if (!document.querySelector('#home-page.active')) return;
-      const siap = (RTX.catalog ? RTX.catalog() : (window.tools || [])).some(t => t.id === 'ryntax-music');
+      const siap = (window.tools || []).some(t => t.id === 'ryntax-music');
       if (siap) openMusic(); else if (++n < 40) setTimeout(buka, 250);
     };
     buka();

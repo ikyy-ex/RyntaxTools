@@ -356,7 +356,7 @@
     const max = Math.max(1, ...vals.map(v => v[1])), sum = vals.reduce((a, v) => a + v[1], 0);
     const covers = (lis ? lis.recent() : []).map(t => '<button type="button" data-rxs="music" aria-label="' + esc(t.title) + '">' + (t.cover ? '<img src="' + esc(t.cover) + '" alt="">' : '<i class="fas fa-music"></i>') + '</button>').join('');
     const all = window.tools || [];
-    const used = ((window.RT && RT.history && RT.history.tools) || []).map(h => all.find(t => t.id === h.id)).filter(Boolean).slice(0, 4).map(t => {
+    const used = ((window.RT && RT.history && RT.history.tools) || []).map(h => all.find(t => t.id === h.id)).filter(t => t && t.id !== 'ryntax-music').slice(0, 4).map(t => {
       const ic = /^</.test(t.icon || '') ? '<i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t.icon + '</svg></i>' : '<i class="fas ' + (/^fa-[\w-]+$/.test(t.icon || '') ? t.icon : 'fa-toolbox') + '"></i>';
       return '<button type="button" data-rxs="tool:' + esc(t.id) + '">' + ic + '<span>' + esc(t.name) + '</span></button>';
     }).join('');

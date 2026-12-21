@@ -79,7 +79,8 @@ function mountRealTool(tool, holder) {
       svg: Util.icon(t.icon),
       badges: [].concat(t.badge || []),
       keywords: t.keywords || '',
-      _tool: t
+      _tool: t,
+      hidden: t.id === 'ryntax-music'   /* Ryntax Music = Beranda, tidak tampil di daftar Tools */
     });
   });
   window.tools = tools;
@@ -3722,6 +3723,7 @@ const NAV = [
   { id: 'cloud', icon: 'fa-cloud-arrow-up', label: 'Ryntax Cloud' },
   { id: 'rewards', icon: 'fa-trophy', label: 'Leaderboard' },
   { group: 'Pribadi' },
+  { id: 'collection', icon: 'fa-layer-group', label: 'Collection' },
   { id: 'favorites', icon: 'fa-heart', label: 'Favorit' },
   { id: 'history', icon: 'fa-clock-rotate-left', label: 'Riwayat' },
   { id: 'profile', icon: 'fa-user', label: 'Akun Saya' }

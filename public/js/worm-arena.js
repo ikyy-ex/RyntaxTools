@@ -2239,7 +2239,7 @@
       const b = document.createElement('button'); b.type = 'button'; b.className = 'wa-sk' + (i === skin ? ' on' : ''); b.title = s.n; b.setAttribute('aria-label', 'Skin ' + s.n);
       b.innerHTML = '<span class="sw"></span><span class="nm">' + esc(s.n) + '</span>';
       b.firstChild.style.background = 'radial-gradient(circle at 35% 30%,' + shade(s.a, 0.5) + ',' + s.a + ' 50%,' + s.b + ')';
-      b.addEventListener('click', () => { skin = i; LS.set('skin', i); skinsEl.querySelectorAll('.wa-sk').forEach((x, k) => x.classList.toggle('on', k === i)); centerSkin(b, true); });
+      b.addEventListener('click', () => { skin = i; LS.set('skin', i); try { if (window.RxCollection) window.RxCollection.skin('worm', i, s.n, s.a, s.b); } catch (e) { /* abaikan */ } skinsEl.querySelectorAll('.wa-sk').forEach((x, k) => x.classList.toggle('on', k === i)); centerSkin(b, true); });
       skinsEl.appendChild(b);
     });
     function centerSkin(el, smooth) { if (!el || !skinsEl.clientWidth) return; const x = el.offsetLeft - (skinsEl.clientWidth - el.offsetWidth) / 2; if (smooth && skinsEl.scrollTo) skinsEl.scrollTo({ left: x, behavior: 'smooth' }); else skinsEl.scrollLeft = x; }
