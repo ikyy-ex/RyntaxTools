@@ -3732,6 +3732,7 @@ RT.nav = {
   current: 'home',
   go(id) {
     if (id === 'arcade') id = 'game';
+    if (id === 'ai') { if (window.rxAiOpen) window.rxAiOpen(); return; }
     if (id === 'game') { showPage('game'); this.setActive('game'); return; }
     if (id === 'search') { showPage('search'); this.setActive('search'); return; }
     if (id === 'profile') { showPage('profile'); this.setActive('profile'); return; }
@@ -4358,7 +4359,7 @@ RT.pages['history'] = function (sec) {
 };
 
 /* Shell kosong untuk halaman yang diisi chunk berikutnya */
-['ai', 'cloud', 'community', 'admin'].forEach(id => { RT.pages[id] = sec => { if (!sec.dataset.wired) { sec.dataset.wired = '1'; const fn = RT['page_' + id]; if (fn) fn(sec); } }; });
+['cloud', 'community', 'admin'].forEach(id => { RT.pages[id] = sec => { if (!sec.dataset.wired) { sec.dataset.wired = '1'; const fn = RT['page_' + id]; if (fn) fn(sec); } }; });
 
 document.addEventListener('DOMContentLoaded', () => {
   scaffold();
@@ -5969,59 +5970,13 @@ RT.page_ai = function (sec) {
   const SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 3.2c.6 4.6 2.6 7.6 6.3 8.8-3.7 1.2-5.7 4.2-6.3 8.8-.6-4.6-2.6-7.6-6.3-8.8C8.4 10.8 10.4 7.8 11 3.2z"/><path opacity=".7" d="M19.2 2.6l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>';
   if (!document.getElementById('rxai-css')) {
     const st = document.createElement('style'); st.id = 'rxai-css';
-    st.textContent = `
-.rxai{--a-line:rgba(255,255,255,.08);--a-line2:rgba(255,255,255,.17);--a-tx:#f4f4f5;--a-mu:#9b9ba4;--a-fa:#6b6b75;position:relative;max-width:1120px;margin:0 auto;padding:14px;border-radius:26px;overflow:hidden;isolation:isolate;color:var(--a-tx);background:radial-gradient(120% 70% at 50% -12%,#1b1b20 0%,#0d0d0f 52%,#070708 100%);border:1px solid var(--a-line);box-shadow:0 30px 80px rgba(0,0,0,.55)}
-.rxai *{box-sizing:border-box}
-.rxai button,.rxai textarea{font-family:inherit}
-.rxai::before,.rxai::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0}
-.rxai::before{background-image:radial-gradient(1px 1px at 12% 16%,rgba(255,255,255,.95),transparent 60%),radial-gradient(1px 1px at 34% 62%,rgba(255,255,255,.75),transparent 60%),radial-gradient(1.3px 1.3px at 58% 22%,rgba(255,255,255,.9),transparent 60%),radial-gradient(1px 1px at 81% 46%,rgba(255,255,255,.65),transparent 60%),radial-gradient(1px 1px at 93% 11%,rgba(255,255,255,.85),transparent 60%),radial-gradient(1px 1px at 21% 90%,rgba(255,255,255,.6),transparent 60%),radial-gradient(1.3px 1.3px at 71% 86%,rgba(255,255,255,.8),transparent 60%);opacity:.5;animation:rxTw 7s ease-in-out infinite alternate}
-.rxai::after{background-image:radial-gradient(1px 1px at 20px 30px,rgba(255,255,255,.6),transparent 60%),radial-gradient(1px 1px at 90px 140px,rgba(255,255,255,.45),transparent 60%),radial-gradient(1px 1px at 170px 60px,rgba(255,255,255,.55),transparent 60%),radial-gradient(1px 1px at 230px 200px,rgba(255,255,255,.4),transparent 60%),radial-gradient(1px 1px at 130px 230px,rgba(255,255,255,.5),transparent 60%);background-size:260px 260px;opacity:.3;animation:rxTw 11s ease-in-out -4s infinite alternate}
-.rxai>*{position:relative;z-index:1}
-@keyframes rxTw{from{opacity:.22}to{opacity:.62}}
+    st.textContent = `@keyframes rxTw{from{opacity:.22}to{opacity:.62}}
 @keyframes rxIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes rxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes rxPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.5)}70%{box-shadow:0 0 0 8px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
 @keyframes rxBlink{0%,100%{opacity:1}50%{opacity:.25}}
 @keyframes rxDot{0%,60%,100%{transform:translateY(0);opacity:.3}30%{transform:translateY(-5px);opacity:1}}
-.rxai-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 2px 14px}
-.rxai-brand{display:flex;align-items:center;gap:12px;min-width:0}
-.rxai-logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(145deg,#2a2a31,#111114);border:1px solid var(--a-line2);box-shadow:0 10px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)}
-.rxai-logo svg{width:23px;height:23px}
-.rxai-brand h2{margin:0;font-size:1.28rem;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:#fff;display:block}
-.rxai-brand p{margin:4px 0 0;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--a-mu)}
-.rxai-status{flex:none;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--a-line2);font-size:.78rem;font-weight:600;color:#ececef;white-space:nowrap;backdrop-filter:blur(8px)}
-.rxai-status i{width:8px;height:8px;border-radius:50%;background:#fff;animation:rxPulse 2s infinite}
-.rxai-status[data-s=off] i{background:#6b6b75;animation:none}
-.rxai-status[data-s=cfg] i{background:#c4c4ca;opacity:.6;animation:none}
-.rxai-status[data-s=check] i{background:#8d8d96;animation:rxBlink 1s infinite}
-.rxai-status[data-s=busy] i{animation:rxBlink .7s infinite}
-.rxai-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.rxai-seg{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--a-line)}
-.rxai-seg button{border:0;background:transparent;color:var(--a-mu);padding:0 16px;min-height:38px;border-radius:10px;font-size:.84rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .25s,color .25s,box-shadow .25s}
-.rxai-seg button:hover{color:#fff}
-.rxai-seg button.active{background:#fff;color:#0a0a0b;box-shadow:0 4px 16px rgba(255,255,255,.14)}
-.rxai-acts{display:flex;gap:8px}
-.rxai-btn{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--a-line2);background:rgba(255,255,255,.05);color:var(--a-tx);font-size:.82rem;font-weight:600;display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:background .2s,transform .2s}
-.rxai-btn:hover{background:rgba(255,255,255,.11)}
-.rxai-btn:active{transform:scale(.97)}
-.rxai-btn.pri{background:#fff;color:#0a0a0b;border-color:#fff}
-.rxai-btn.pri:hover{background:#e6e6ea}
-.rxai-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.rxai-hist-h{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--a-fa);margin:0 2px 8px;font-weight:700}
-.rxai #ai-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;scroll-snap-type:x proximity}
-.rxai #ai-list::-webkit-scrollbar{display:none}
-.rxai-hc{flex:0 0 76%;max-width:270px;scroll-snap-align:start;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--a-line);cursor:pointer;min-width:0;transition:background .25s,border-color .25s,transform .25s}
-.rxai-hc:hover{background:rgba(255,255,255,.07);border-color:var(--a-line2);transform:translateY(-1px)}
-.rxai-hc.on{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.36);box-shadow:0 10px 26px rgba(0,0,0,.4)}
-.rxai-hc-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#fff;font-size:.82rem;flex:none}
-.rxai-hc-t{min-width:0;flex:1}
-.rxai-hc-t b{display:block;font-size:.84rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f4f4f5}
-.rxai-hc-t small{display:block;font-size:.7rem;color:var(--a-mu);margin-top:2px}
-.rxai-hc-x{border:0;background:transparent;color:var(--a-fa);width:32px;height:32px;border-radius:10px;cursor:pointer;flex:none}
-.rxai-hc-x:hover{background:rgba(255,255,255,.09);color:#fff}
-.rxai-hist-empty{width:100%;font-size:.78rem;color:var(--a-mu);padding:13px 14px;border:1px dashed var(--a-line2);border-radius:14px}
-.rxai-chat{position:relative;display:flex;flex-direction:column;min-height:0;height:clamp(360px,calc(100vh - 400px),760px);height:clamp(360px,calc(100dvh - 400px),760px);border-radius:22px;overflow:hidden;background:linear-gradient(180deg,rgba(20,20,24,.82),rgba(11,11,13,.92));border:1px solid var(--a-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
-.rxai #ai-msgs{flex:1;min-height:0;overflow-y:auto;padding:16px 14px 6px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+#rx-aih #ai-msgs{flex:1;min-height:0;overflow-y:auto;padding:16px 14px 6px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
 .rx-row{display:flex;gap:10px;align-items:flex-end;max-width:100%}
 .rx-row.a{align-items:flex-start}
 .rx-row.u{justify-content:flex-end}
@@ -6035,8 +5990,8 @@ RT.page_ai = function (sec) {
 .rx-bub.a{background:rgba(255,255,255,.055);border:1px solid var(--a-line);color:#ececef;border-radius:20px 20px 20px 6px}
 .rx-meta{font-size:.68rem;color:var(--a-fa);margin:4px 6px 0}
 .rx-act{display:flex;gap:6px;align-items:center;margin:6px 0 0 2px;flex-wrap:wrap}
-.rx-act button,.rxai .sx-code-h button{background:transparent;border:1px solid var(--a-line2);color:var(--a-mu);border-radius:9px;padding:4px 10px;font-size:.72rem;cursor:pointer;display:inline-flex;gap:6px;align-items:center;min-height:28px;transition:background .2s,color .2s}
-.rx-act button:hover,.rxai .sx-code-h button:hover{background:rgba(255,255,255,.1);color:#fff}
+.rx-act button,#rx-aih .sx-code-h button{background:transparent;border:1px solid var(--a-line2);color:var(--a-mu);border-radius:9px;padding:4px 10px;font-size:.72rem;cursor:pointer;display:inline-flex;gap:6px;align-items:center;min-height:28px;transition:background .2s,color .2s}
+.rx-act button:hover,#rx-aih .sx-code-h button:hover{background:rgba(255,255,255,.1);color:#fff}
 .rx-typing{display:inline-flex;gap:5px;align-items:center;padding:15px 17px}
 .rx-typing span{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.3;animation:rxDot 1.2s infinite ease-in-out}
 .rx-typing span:nth-child(2){animation-delay:.15s}
@@ -6060,99 +6015,34 @@ RT.page_ai = function (sec) {
 .rx-tbl th,.rx-tbl td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--a-line);white-space:nowrap}
 .rx-tbl th{background:rgba(255,255,255,.06);font-weight:700;color:#fff}
 .rx-tbl tr:last-child td{border-bottom:0}
-.rxai .sx-code{border:1px solid var(--a-line2);border-radius:14px;overflow:hidden;margin:.7em 0;background:#050506;text-align:left;white-space:normal}
-.rxai .sx-code-h{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 12px;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--a-mu);background:rgba(255,255,255,.04);border-bottom:1px solid var(--a-line)}
-.rxai .sx-code pre{margin:0;padding:12px 14px;overflow:auto;font:.8rem/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e8e8ec;white-space:pre;max-height:440px;tab-size:2}
-.rxai .sx-code code{font:inherit;background:none;padding:0;color:inherit}
-.rxai .sx-ic{background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px;font:.86em ui-monospace,Menlo,Consolas,monospace;color:#fff}
-.rxai-empty-box{margin:auto;width:100%;max-width:560px;text-align:center;padding:8px 2px;animation:rxIn .5s both}
-.rxai-orb{width:70px;height:70px;margin:0 auto 14px;border-radius:23px;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 30% 20%,#35353c,#0f0f12 70%);border:1px solid var(--a-line2);box-shadow:0 0 44px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.18);animation:rxFloat 4.5s ease-in-out infinite}
-.rxai-orb svg{width:32px;height:32px}
-.rxai-empty-box h3{margin:0 0 6px;font-size:1.3rem;font-weight:800;letter-spacing:-.02em;color:#fff}
-.rxai-empty-box p{margin:0 auto 18px;max-width:390px;font-size:.88rem;color:var(--a-mu);line-height:1.55}
-.rxai-sugg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}
-.rxai-sg{display:flex;flex-direction:column;gap:4px;padding:12px 13px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--a-line);color:var(--a-tx);cursor:pointer;min-width:0;text-align:left;transition:background .25s,border-color .25s,transform .25s}
-.rxai-sg:hover{background:rgba(255,255,255,.085);border-color:var(--a-line2);transform:translateY(-2px)}
-.rxai-sg:last-child:nth-child(odd){grid-column:1/-1}
-.rxai-sg i{font-size:.9rem;color:#fff;margin-bottom:2px}
-.rxai-sg b{font-size:.84rem;font-weight:600}
-.rxai-sg small{font-size:.72rem;color:var(--a-mu);line-height:1.35}
-.rxai-dock{position:relative;z-index:2;padding:6px 12px 12px;background:linear-gradient(180deg,transparent,rgba(9,9,11,.88) 40%)}
-.rxai-chips{display:flex;gap:8px;overflow-x:auto;padding:0 2px 8px;scrollbar-width:none}
-.rxai-chips::-webkit-scrollbar{display:none}
-.rxai-chip{flex:0 0 auto;border:1px solid var(--a-line2);background:rgba(255,255,255,.04);color:#dcdce0;border-radius:999px;padding:0 14px;min-height:34px;font-size:.76rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
-.rxai-chip:hover{background:#fff;color:#0a0a0b}
-.rxai-empty .rxai-chips{display:none}
-.rxai-input{display:flex;align-items:flex-end;gap:8px;padding:7px 7px 7px 17px;border-radius:26px;background:rgba(22,22,26,.94);border:1px solid var(--a-line2);box-shadow:0 18px 40px rgba(0,0,0,.55);backdrop-filter:blur(14px);transition:border-color .25s,box-shadow .25s}
-.rxai-input:focus-within{border-color:rgba(255,255,255,.45);box-shadow:0 18px 44px rgba(0,0,0,.6),0 0 0 4px rgba(255,255,255,.06)}
-.rxai-input textarea{flex:1;min-width:0;height:40px;max-height:140px;resize:none;border:0;outline:0;background:transparent;color:#f4f4f5;font-size:1rem;line-height:1.45;padding:9px 0;box-shadow:none}
-.rxai-input textarea::placeholder{color:var(--a-fa)}
-.rxai-send{width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:#0a0a0b;display:grid;place-items:center;cursor:pointer;flex:none;font-size:.95rem;transition:transform .2s,opacity .25s}
-.rxai-send:hover{transform:scale(1.07)}
-.rxai-send:disabled{opacity:.45;cursor:progress;transform:none}
-.rxai-hint{text-align:center;font-size:.66rem;color:var(--a-fa);margin-top:7px}
-@media(min-width:900px){
-  .rxai{padding:18px}
-  .rxai-grid{grid-template-columns:280px minmax(0,1fr)}
-  .rxai #ai-list{flex-direction:column;overflow-x:hidden;overflow-y:auto;max-height:min(72vh,720px);padding-right:2px;scroll-snap-type:none}
-  .rxai-hc{flex:0 0 auto;width:100%;max-width:none}
-  .rxai-chat{height:min(72vh,720px)}
-}
-@media(max-width:480px){
-  .rxai{padding:10px;border-radius:20px}
-  .rxai-head{flex-wrap:nowrap;gap:8px;padding-bottom:10px}
-  .rxai-brand{flex:1 1 auto;gap:10px}
-  .rxai-logo{width:42px;height:42px;border-radius:14px}
-  .rxai-brand p{font-size:.58rem;letter-spacing:.1em;white-space:nowrap}
-  .rxai-status{padding:6px 11px;font-size:.72rem}
-  .rxai-hist-h,.rxai-hint{display:none}
-  .rxai-chat{height:clamp(380px,calc(100vh - 340px),760px);height:clamp(380px,calc(100dvh - 340px),760px)}
-  .rxai-orb{width:56px;height:56px;border-radius:19px;margin-bottom:10px}
-  .rxai-orb svg{width:26px;height:26px}
-  .rxai-empty-box h3{font-size:1.15rem}
-  .rxai-empty-box p{font-size:.82rem;margin-bottom:12px}
-  .rxai-sg{padding:10px 12px}
-  .rxai-sg small{display:none}
-  .rxai-dock{padding:4px 10px 10px}
-  .rxai-btn .lbl{display:none}
-  .rxai-btn{padding:0 13px}
-  .rxai-seg button{padding:0 14px}
-  .rxai-brand h2{font-size:1.15rem}
-  .rxai-bar{flex-wrap:nowrap}
-  .rxai-col{max-width:92%}
-}
-@media(max-width:360px){.rxai-sugg{grid-template-columns:minmax(0,1fr)}.rxai-brand p{letter-spacing:.1em}}
-@media(max-height:520px) and (orientation:landscape){.rxai-chat{height:max(300px,calc(100vh - 120px))}.rxai-brand p{display:none}}
-@media(prefers-reduced-motion:reduce){.rxai::before,.rxai::after,.rxai-orb,.rxai-status i,.rx-typing span,.rx-row.in,.rxai-empty-box{animation:none!important}}`;
+#rx-aih .sx-code{border:1px solid var(--a-line2);border-radius:14px;overflow:hidden;margin:.7em 0;background:#050506;text-align:left;white-space:normal}
+#rx-aih .sx-code-h{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 12px;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--a-mu);background:rgba(255,255,255,.04);border-bottom:1px solid var(--a-line)}
+#rx-aih .sx-code pre{margin:0;padding:12px 14px;overflow:auto;font:.8rem/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e8e8ec;white-space:pre;max-height:440px;tab-size:2}
+#rx-aih .sx-code code{font:inherit;background:none;padding:0;color:inherit}
+#rx-aih .sx-ic{background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px;font:.86em ui-monospace,Menlo,Consolas,monospace;color:#fff}`;
     document.head.appendChild(st);
   }
   const MODES = {
-    chat: { label: 'Chat', icon: 'fa-comments', ph: 'Tulis pesan untuk RyntaxAI…', sub: 'Tanya apa saja — dari ide konten sampai penjelasan yang rumit.', tpl: [['Ringkas teks', 'Bantu saya merangkum teks berikut secara padat:\n', 'fa-align-left', 'Rangkum teks panjang jadi poin inti'], ['Jelaskan sederhana', 'Jelaskan konsep ini dengan bahasa sederhana: ', 'fa-lightbulb', 'Konsep rumit dengan bahasa mudah'], ['Caption', 'Buatkan caption media menarik untuk konten berikut: ', 'fa-hashtag', 'Caption menarik untuk media sosial'], ['Ide konten', 'Beri 5 ide konten tentang: ', 'fa-wand-magic-sparkles', 'Ide segar untuk kontenmu'], ['Prompt generator', 'Bantu saya menyusun prompt yang jelas untuk: ', 'fa-pen-nib', 'Susun prompt yang tajam dan jelas']] },
-    code: { label: 'Coding', icon: 'fa-code', ph: 'Minta kode atau tempel kode…', sub: 'Minta kode, perbaiki bug, atau jelaskan kode baris demi baris.', tpl: [['Buat kode', 'Buatkan kode lengkap untuk: ', 'fa-code', 'Kode lengkap siap jalan'], ['Perbaiki bug', 'Temukan dan perbaiki bug pada kode ini:\n', 'fa-bug', 'Temukan akar masalah dan solusinya'], ['Jelaskan kode', 'Jelaskan kode ini baris demi baris:\n', 'fa-book-open', 'Pahami kode langkah demi langkah'], ['Optimalkan', 'Optimalkan kode ini dan jelaskan perubahannya:\n', 'fa-bolt', 'Lebih cepat dan lebih rapi'], ['Buat web 1 file', 'Buatkan satu file HTML lengkap (CSS dan JS di dalamnya), responsif untuk HP, untuk: ', 'fa-globe', 'Satu file HTML responsif untuk HP']] },
+    chat: { label: 'Chat', icon: 'fa-comments', ph: 'Ketik pesan di sini…', sub: 'Tanya apa saja — dari ide konten sampai penjelasan yang rumit.', tpl: [['Ringkas teks', 'Bantu saya merangkum teks berikut secara padat:\n', 'fa-align-left', 'Rangkum teks panjang jadi poin inti'], ['Jelaskan sederhana', 'Jelaskan konsep ini dengan bahasa sederhana: ', 'fa-lightbulb', 'Konsep rumit dengan bahasa mudah'], ['Caption', 'Buatkan caption media menarik untuk konten berikut: ', 'fa-hashtag', 'Caption menarik untuk media sosial'], ['Ide konten', 'Beri 5 ide konten tentang: ', 'fa-wand-magic-sparkles', 'Ide segar untuk kontenmu'], ['Prompt generator', 'Bantu saya menyusun prompt yang jelas untuk: ', 'fa-pen-nib', 'Susun prompt yang tajam dan jelas'], ['Perbaiki kalimat', 'Perbaiki tata bahasa: '], ['Terjemahkan', 'Terjemahkan ke bahasa Inggris: ']] },
+    code: { label: 'Coding', icon: 'fa-code', ph: 'Tempel kode di sini…', sub: 'Minta kode, perbaiki bug, atau jelaskan kode baris demi baris.', tpl: [['Buat kode', 'Buatkan kode lengkap untuk: ', 'fa-code', 'Kode lengkap siap jalan'], ['Perbaiki bug', 'Temukan dan perbaiki bug pada kode ini:\n', 'fa-bug', 'Temukan akar masalah dan solusinya'], ['Jelaskan kode', 'Jelaskan kode ini baris demi baris:\n', 'fa-book-open', 'Pahami kode langkah demi langkah'], ['Optimalkan', 'Optimalkan kode ini dan jelaskan perubahannya:\n', 'fa-bolt', 'Lebih cepat dan lebih rapi'], ['Buat web 1 file', 'Buatkan satu file HTML lengkap (CSS dan JS di dalamnya), responsif untuk HP, untuk: ', 'fa-globe', 'Satu file HTML responsif untuk HP']] },
+    api: { label: 'API sendiri', icon: 'fa-key', ph: 'Tulis pesan…', tpl: [] },
   };
   let mode = (RT.ai.current() && MODES[RT.ai.current().mode]) ? RT.ai.current().mode : 'chat';
 
+  const svg = p => '<svg viewBox="0 0 24 24">' + p + '</svg>';
   sec.innerHTML =
-    '<div class="rxai">' +
-      '<div class="rxai-head">' +
-        '<div class="rxai-brand"><div class="rxai-logo">' + SPARK + '</div><div><h2>RyntaxAI</h2><p>Premium AI Workspace</p></div></div>' +
-        '<div class="rxai-status" id="ai-status" data-s="check" role="status" aria-live="polite"><i></i><span>Memeriksa…</span></div>' +
-      '</div>' +
-      '<div class="rxai-bar">' +
-        '<div class="rxai-seg" id="ai-modes" role="tablist">' + Object.keys(MODES).map(k => '<button type="button" role="tab" data-mode="' + k + '"><i class="fas ' + MODES[k].icon + '"></i> ' + MODES[k].label + '</button>').join('') + '</div>' +
-        '<div class="rxai-acts"><button type="button" class="rxai-btn pri" id="ai-new" aria-label="Percakapan Baru"><i class="fas fa-plus"></i><span class="lbl">Percakapan Baru</span></button><button type="button" class="rxai-btn" id="ai-clear" aria-label="Bersihkan semua"><i class="fas fa-eraser"></i><span class="lbl">Bersihkan</span></button></div>' +
-      '</div>' +
-      '<div class="rxai-grid ai-wrap">' +
-        '<aside class="rxai-hist"><div class="rxai-hist-h">Riwayat</div><div id="ai-list"></div></aside>' +
-        '<section class="rxai-chat" id="ai-chat">' +
-          '<div id="ai-msgs"></div>' +
-          '<div class="rxai-dock"><div class="rxai-chips" id="ai-tpl"></div>' +
-            '<div id="ai-att" class="rxai-att" hidden></div>' +
-            '<div class="rxai-input"><button type="button" class="rxai-send" id="ai-attach" aria-label="Lampirkan gambar" style="background:rgba(255,255,255,.14);color:#fff"><i class="fas fa-image"></i></button><input type="file" id="ai-file" accept="image/png,image/jpeg,image/webp" hidden><textarea id="ai-in" rows="1" aria-label="Pesan"></textarea><button type="button" class="rxai-send" id="ai-send" aria-label="Kirim"><i class="fas fa-arrow-up"></i></button></div>' +
-            '<div class="rxai-hint">RyntaxAI dapat keliru — periksa kembali info penting. Riwayat tersimpan di perangkat ini.</div></div>' +
-        '</section>' +
-      '</div>' +
-    '</div>';
+    '<div class="bar"><button type="button" data-a="close" aria-label="Kembali">' + svg('<path d="M15 5l-7 7 7 7"/>') + '</button>' +
+      '<div><b>Ryntax AI</b><small>Asisten AI Anda</small></div>' +
+      '<em id="ai-status" data-s="check" role="status" aria-live="polite"><span>Memeriksa…</span></em>' +
+      '<button type="button" id="ai-new" aria-label="Percakapan Baru">' + svg('<path d="M12 5v14M5 12h14"/>') + '</button>' +
+      '<button type="button" id="ai-clear" aria-label="Bersihkan semua">' + svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>') + '</button></div>' +
+    '<div id="ai-modes" role="tablist">' + Object.keys(MODES).map(k => '<button type="button" role="tab" data-mode="' + k + '">' + MODES[k].label + '</button>').join('') + '</div>' +
+    '<div id="ai-api" hidden><input id="ai-url" aria-label="Endpoint" value="https://api.openai.com/v1/chat/completions"><input id="ai-key" type="password" autocomplete="off" aria-label="API key" placeholder="API key"><input id="ai-model" aria-label="Model" value="gpt-4o-mini"></div>' +
+    '<main id="ai-chat"><div id="ai-list" hidden></div><div id="ai-msgs"></div></main>' +
+    '<div class="dock"><div id="ai-tpl"></div><div id="ai-att" hidden></div>' +
+      '<footer><button type="button" id="ai-attach" aria-label="Lampirkan gambar">' + svg('<path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>') + '</button>' +
+      '<input type="file" id="ai-file" accept="image/png,image/jpeg,image/webp" hidden><textarea id="ai-in" rows="1" enterkeyhint="send" aria-label="Pesan"></textarea>' +
+      '<button type="button" id="ai-send" aria-label="Kirim">' + svg('<path d="M4 12l16-8-6 16-3-6z"/>') + '</button></footer></div>';
 
   const listEl = $('#ai-list', sec), msgsEl = $('#ai-msgs', sec), inEl = $('#ai-in', sec), chatEl = $('#ai-chat', sec), stEl = $('#ai-status', sec);
   const ICON = { chat: 'fa-comments', text: 'fa-comments', code: 'fa-code' };
@@ -6175,8 +6065,8 @@ RT.page_ai = function (sec) {
 
   function applyMode() {
     $$('#ai-modes [data-mode]', sec).forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
-    inEl.placeholder = MODES[mode].ph;
-    $('#ai-tpl', sec).innerHTML = MODES[mode].tpl.map(([t, p]) => '<button type="button" class="rxai-chip" data-tpl="' + esc(p) + '">' + t + '</button>').join('');
+    inEl.placeholder = MODES[mode].ph; $('#ai-api', sec).hidden = mode !== 'api';
+    $('#ai-tpl', sec).innerHTML = MODES[mode].tpl.map(([t, p]) => '<button type="button" class="chip" data-tpl="' + esc(p) + '">' + t + '</button>').join('');
     $$('#ai-tpl [data-tpl]', sec).forEach(b => b.onclick = () => { inEl.value = b.dataset.tpl; fit(); inEl.focus(); });
   }
   $$('#ai-modes [data-mode]', sec).forEach(b => b.onclick = () => { mode = b.dataset.mode; applyMode(); const c = RT.ai.current(); if (!c || !c.msgs.length) render(); });
@@ -6186,7 +6076,7 @@ RT.page_ai = function (sec) {
   function renderList() {
     const riwayat = RT.ai.convos.filter(c => c.msgs.length).sort((a, b) => lastAt(b) - lastAt(a));
     listEl.innerHTML = riwayat.length ? riwayat.map(c => '<div class="rxai-hc' + (c.id === RT.ai.activeId ? ' on' : '') + '" data-c="' + c.id + '" role="button" tabindex="0"><span class="rxai-hc-ic"><i class="fas ' + (ICON[c.mode] || ICON.chat) + '"></i></span><div class="rxai-hc-t"><b>' + esc(c.title) + '</b><small>' + c.msgs.length + ' pesan · ' + ago(lastAt(c)) + '</small></div><button type="button" class="rxai-hc-x" data-del="' + c.id + '" aria-label="Hapus percakapan"><i class="fas fa-trash"></i></button></div>').join('') : '<div class="rxai-hist-empty">Belum ada riwayat.</div>';
-    const open = row => { RT.ai.activeId = row.dataset.c; const cc = RT.ai.current(); if (cc && MODES[cc.mode]) { mode = cc.mode; applyMode(); } render(); };
+    const open = row => { listEl.hidden = true; RT.ai.activeId = row.dataset.c; const cc = RT.ai.current(); if (cc && MODES[cc.mode]) { mode = cc.mode; applyMode(); } render(); };
     $$('[data-c]', listEl).forEach(row => { row.onclick = e => { if (e.target.closest('[data-del]')) return; open(row); }; row.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('[data-del]')) { e.preventDefault(); open(row); } }; });
     $$('[data-del]', listEl).forEach(b => b.onclick = e => { e.stopPropagation(); RT.ai.remove(b.dataset.del); render(); });
   }
@@ -6197,18 +6087,13 @@ RT.page_ai = function (sec) {
     return '<div class="rx-row a' + cls + '" data-i="' + i + '"><div class="rx-av">' + SPARK + '</div><div class="rx-col"><div class="rx-bub a rx-md">' + SX.format(m.content) + '</div>' +
       '<div class="rx-act"><button type="button" data-copy><i class="fas fa-copy"></i> Salin</button>' + (isLast ? '<button type="button" data-regen><i class="fas fa-rotate"></i> Ulangi</button>' : '') + '<span class="rx-meta" style="margin:0 0 0 4px">' + t + '</span></div></div></div>';
   }
-  function emptyHtml(noConvo) {
-    const m = MODES[mode];
-    return '<div class="rxai-empty-box"><div class="rxai-orb">' + SPARK + '</div><h3>' + (noConvo ? 'Mulai percakapan baru' : 'Halo, saya RyntaxAI') + '</h3><p>' + (noConvo ? 'Buat percakapan baru untuk mulai bertanya dan melihat riwayat di sini.' : m.sub) + '</p>' +
-      (noConvo ? '<button type="button" class="rxai-btn pri" data-newc style="margin:0 auto"><i class="fas fa-plus"></i> Percakapan Baru</button>'
-        : '<div class="rxai-sugg">' + m.tpl.map(([t, p, ic, d]) => '<button type="button" class="rxai-sg" data-tpl="' + esc(p) + '"><i class="fas ' + ic + '"></i><b>' + t + '</b><small>' + d + '</small></button>').join('') + '</div>') + '</div>';
-  }
+  function emptyHtml() { return sec._welcome(); }
   let renderedId = null, renderedCount = 0;
   function render() {
     renderList();
     const c = RT.ai.current();
-    chatEl.classList.toggle('rxai-empty', !c || !c.msgs.length);
-    if (!c || !c.msgs.length) { msgsEl.innerHTML = emptyHtml(!c); renderedId = c ? c.id : null; renderedCount = 0; msgsEl.style.scrollBehavior = 'auto'; msgsEl.scrollTop = 0; return; }
+    sec.classList.toggle('kosong', !c || !c.msgs.length);
+    if (!c || !c.msgs.length) { msgsEl.innerHTML = emptyHtml(); renderedId = c ? c.id : null; renderedCount = 0; msgsEl.style.scrollBehavior = 'auto'; msgsEl.scrollTop = 0; return; }
     const lastA = c.msgs.map(m => m.role).lastIndexOf('assistant');
     const from = (renderedId === c.id && c.msgs.length > renderedCount) ? renderedCount : c.msgs.length;
     msgsEl.innerHTML = c.msgs.map((m, i) => msgHtml(m, i, i === lastA && i === c.msgs.length - 1, i >= from)).join('');
@@ -6246,7 +6131,13 @@ RT.page_ai = function (sec) {
     sec._aiBusy = true; showTyping();
     let out;
     try {
-      const reply = await SX.ask(userMsg.content, c.msgs.slice(0, -1), { mode: m, images: sec._aiImgs[userMsg.at] });
+      let reply;
+      if (m !== 'api') reply = await SX.ask(userMsg.content, c.msgs.slice(0, -1), { mode: m, images: sec._aiImgs[userMsg.at] });
+      else {
+        const r = await fetch($('#ai-url', sec).value.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + $('#ai-key', sec).value.trim() }, body: JSON.stringify({ model: $('#ai-model', sec).value.trim(), messages: c.msgs.map(x => ({ role: x.role, content: x.content })) }) });
+        const d = await r.json(); if (!r.ok) throw new Error((d.error && d.error.message) || 'HTTP ' + r.status);
+        reply = d.choices[0].message.content;
+      }
       out = { role: 'assistant', content: reply, at: Date.now() };
       baseStatus = 'on';
     } catch (e) {
@@ -6312,6 +6203,8 @@ RT.page_ai = function (sec) {
   RT.ai.convos = RT.ai.convos.filter(c => c.msgs.length || c.id === RT.ai.activeId); RT.ai.save();
   if (!RT.ai.current()) RT.ai.newConvo(mode);
   applyMode(); render(); checkHealth();
+  sec._refresh = () => { listEl.hidden = true; render(); checkHealth(); };
+  sec._send = send;
 };
 
 /* ================= RYNTAX CLOUD (IndexedDB lokal) ================= */

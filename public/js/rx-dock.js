@@ -62,15 +62,5 @@
     if (Math.abs(y - lastY) < 8) return;
     d.classList.toggle('kecil', y > lastY && y > 60); lastY = y;
   }, true);
-  /* Tombol cari atas: hanya di Beranda */
-  var c = document.createElement('button'); c.type = 'button'; c.id = 'rx-cari'; c.setAttribute('aria-label', 'Cari'); c.innerHTML = IC.search;
-  c.onclick = function () { if (document.body.classList.contains('rx-music-view')) buka('results'); };
-  /* Pencarian hanya ada di Beranda: tombol cari atas disembunyikan di Tools, Leaderboard, Chat, Profil */
-  function taruhCari() {
-    var musik = document.body.classList.contains('rx-music-view');
-    if (c.parentNode !== document.body) document.body.appendChild(c);
-    c.hidden = !musik; c.className = 'melayang';
-  }
-  taruhCari(); setInterval(taruhCari, 300);
   document.body.appendChild(d); sync(); setInterval(sync, 400);
 })();

@@ -1393,73 +1393,7 @@ registerTool({
   description: 'Tanya apa saja atau minta kode. Ditenagai RyntaxAI.', keywords: 'ai snifox ryntaxai coding kode program chat asisten gpt caption ringkas ide konten ryntax tanya jawab pertanyaan',
   icon: '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>',
   mount(root) {
-    if (!document.getElementById('rxq-css')) {
-      const st = document.createElement('style'); st.id = 'rxq-css';
-      st.textContent = `.rxq{display:grid;gap:14px}
-.rxq-head{display:flex;align-items:center;gap:14px}
-.rxq-ico{width:56px;height:56px;border-radius:14px;background:rgba(224,98,59,.14);color:#e0623b;display:flex;align-items:center;justify-content:center;flex:none}
-.rxq-ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.rxq-head h3{margin:0;font-size:1.45rem;font-weight:800;line-height:1.15}
-.rxq-head p{margin:2px 0 0;opacity:.65;font-size:1rem}
-.rxq-lbl{font-size:.92rem;font-weight:600;opacity:.7;margin-bottom:6px;display:block}
-.rxq-in{width:100%;border-radius:12px;padding:14px;font-size:1rem;min-height:52px;resize:vertical}
-.rxq-go{width:100%;border:0;border-radius:12px;padding:16px;font-size:1.05rem;font-weight:700;background:#33312c;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
-.rxq-go:disabled{opacity:.9;cursor:progress}
-.rxq-spin{width:18px;height:18px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:rxqs .8s linear infinite}
-@keyframes rxqs{to{transform:rotate(360deg)}}
-.rxq-sk{height:170px;border-radius:14px;background:linear-gradient(90deg,rgba(127,127,127,.18),rgba(127,127,127,.08),rgba(127,127,127,.18));background-size:200% 100%;animation:rxqk 1.3s linear infinite}
-@keyframes rxqk{to{background-position:-200% 0}}
-.rxq-out{border:1px solid rgba(127,127,127,.3);border-radius:14px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;max-height:60vh;overflow:auto}
-.rxq-err{border:1px solid rgba(217,58,58,.4);color:#d93a3a;border-radius:14px;padding:14px}
-.rxq-row{display:flex;gap:8px;flex-wrap:wrap}
-.rxq-chips{display:flex;gap:6px;flex-wrap:wrap}
-.rxq details{border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:10px 12px}
-.rxq summary{cursor:pointer;font-weight:600;font-size:.92rem}`;
-      document.head.appendChild(st);
-    }
-    const TPL = [['Buat kode', 'Buatkan kode lengkap untuk: '], ['Perbaiki bug', 'Temukan dan perbaiki bug pada kode ini:\n'], ['Caption', 'Buatkan 3 caption singkat untuk: '], ['Ringkas', 'Ringkas teks berikut: '], ['Ide konten', 'Beri 5 ide konten tentang: '], ['Perbaiki kalimat', 'Perbaiki tata bahasa: '], ['Terjemahkan', 'Terjemahkan ke bahasa Inggris: ']];
-    root.innerHTML = '<section class="rxq">' +
-      '<div class="rxq-head"><div class="rxq-ico"><svg viewBox="0 0 24 24">' + '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>' + '</svg></div><div><h3>Ryntax AI</h3><p>Ditenagai RyntaxAI</p></div></div>' +
-      '<div><label class="rxq-lbl" for="ai-in">Pertanyaan</label><textarea id="ai-in" class="field rxq-in" rows="2" placeholder="Tulis pertanyaan, mis. apa itu API key"></textarea></div>' +
-      '<div class="rxq-chips" id="ai-tpl">' + TPL.map((t, i) => '<button type="button" class="chip" data-i="' + i + '">' + t[0] + '</button>').join('') + '</div>' +
-      '<button id="ai-send" class="rxq-go" type="button">Kirim</button>' +
-      '<div id="ai-res" aria-live="polite"></div>' +
-      '<div class="rxq-row hidden" id="ai-act"><button id="ai-copy" class="btn" type="button">Salin</button><button id="ai-clear" class="btn" type="button">Bersihkan</button></div>' +
-      '<details><summary>Pengaturan (opsional)</summary><div style="display:grid;gap:8px;margin-top:10px">' + ctl({ id: 'mode', label: 'Mode', opts: [['snifox', 'RyntaxAI Chat'], ['code', 'RyntaxAI Coding'], ['api', 'API sendiri']] }, 'ai-') +
-      '<div class="api-box hidden"><div class="grid sm:grid-cols-3 gap-2">' + ctl({ id: 'url', label: 'Endpoint', attr: 'value="https://api.openai.com/v1/chat/completions"' }, 'ai-') + ctl({ id: 'key', label: 'API key', attr: 'type="password" autocomplete="off"' }, 'ai-') + ctl({ id: 'model', label: 'Model', attr: 'value="gpt-4o-mini"' }, 'ai-') + '</div><p class="text-xs muted mt-2">Untuk situs publik, gunakan backend/proxy agar API key tidak terekspos.</p></div></div></details></section>';
-    const $ = s => Util.$(s, root); let last = '', busy = false;
-    const res = $('#ai-res'), btn = $('#ai-send');
-    function setBusy(b) {
-      busy = b; btn.disabled = b;
-      btn.innerHTML = b ? '<span class="rxq-spin"></span>Memproses...' : 'Kirim';
-      if (b) { res.innerHTML = '<div class="rxq-sk"></div>'; $('#ai-act').classList.add('hidden'); }
-    }
-    async function send() {
-      if (busy) return; const text = $('#ai-in').value.trim();
-      if (!text) { Util.toast('Tulis pertanyaan dulu'); $('#ai-in').focus(); return; }
-      setBusy(true); let reply = '';
-      try {
-        const msgs = [{ role: 'user', content: text }];
-        if ($('#ai-mode').value !== 'api') reply = await Snifox.ask(msgs, { mode: $('#ai-mode').value === 'code' ? 'code' : 'chat' });
-        else {
-          const r = await fetch($('#ai-url').value.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + $('#ai-key').value.trim() }, body: JSON.stringify({ model: $('#ai-model').value.trim(), messages: msgs }) });
-          const d = await r.json(); if (!r.ok) throw new Error((d.error && d.error.message) || 'HTTP ' + r.status);
-          reply = d.choices[0].message.content;
-        }
-        reply = String(reply || '').trim(); if (!reply) throw new Error('Jawaban kosong, coba lagi.');
-        last = reply; res.innerHTML = '<div class="rxq-out"></div>';
-        const o = res.firstChild; if (window.AIFormat && AIFormat.format) { o.style.whiteSpace = 'normal'; o.innerHTML = AIFormat.format(reply); } else o.textContent = reply;
-        $('#ai-act').classList.remove('hidden');
-      } catch (e) {
-        res.innerHTML = '<div class="rxq-err"></div>'; res.firstChild.textContent = ($('#ai-mode').value !== 'api' ? 'RyntaxAI: ' : 'API: ') + (e.message || 'Gagal menghubungi layanan.');
-      } finally { setBusy(false); if (!last || res.querySelector('.rxq-err')) $('#ai-act').classList.add('hidden'); }
-    }
-    $('#ai-mode').addEventListener('input', () => Util.$('.api-box', root).classList.toggle('hidden', $('#ai-mode').value !== 'api'));
-    Util.$$('#ai-tpl .chip', root).forEach(b => b.addEventListener('click', () => { $('#ai-in').value = TPL[+b.dataset.i][1]; $('#ai-in').focus(); }));
-    btn.addEventListener('click', send);
-    $('#ai-in').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send(); });
-    $('#ai-copy').addEventListener('click', () => { if (last) Util.copy(last); });
-    $('#ai-clear').addEventListener('click', () => { last = ''; res.innerHTML = ''; $('#ai-in').value = ''; $('#ai-act').classList.add('hidden'); });
+    root.innerHTML = ''; setTimeout(() => window.rxAiOpen && window.rxAiOpen(), 0);
   }
 });
 
@@ -4838,7 +4772,7 @@ const RM = (() => {
   const fnOn = () => S.fnOk !== false || (location.protocol !== 'file:' && Date.now() - (S.fnAt || 0) > 120000);
   const fnGone = r => r.status === 404 || r.status === 405 || (r.ok && !/json/i.test(r.headers.get('content-type') || ''));
   const fnDown = () => { S.fnOk = false; S.fnAt = Date.now(); };
-  let wantPlay = false, hiddenAt = 0, corsTried = false, noCors = false, autoBusy = false, failN = 0;
+  let directOff = false, wantPlay = false, hiddenAt = 0, corsTried = false, noCors = false, autoBusy = false, failN = 0;
   /* Equalizer 5 pita (Web Audio). Disambung hanya setelah lagu berhasil dimuat dengan CORS, supaya suara tidak hilang. */
   const EQ = { ctx: null, src: null, nodes: [], bad: false };
   function eqApply() { EQ.nodes.forEach((n, i) => { try { n.gain.value = PF.eq ? (PF.gains[i] || 0) : 0; } catch (e) { /* abaikan */ } }); }
@@ -5142,7 +5076,11 @@ const RM = (() => {
   }
   function streamUrls(t) {
     const out = [];
-    if (fnOn() || (t.src === 's3' && location.protocol !== 'file:')) out.push(API + '?stream=' + encodeURIComponent(t.id) + ''); /* lagu S3 hanya bisa lewat backend, jadi selalu dicoba */
+    if (fnOn() || (t.src === 's3' && location.protocol !== 'file:')) {
+      const u = API + '?stream=' + encodeURIComponent(t.id);
+      if (!directOff && !PF.eq && !EQ.ctx) out.push(u + '&direct=1'); /* jalur cepat: langsung dari bucket */
+      out.push(u); /* cadangan: lewat server */
+    }
     return out;
   }
   /* Semua sumber gagal: tanyakan ke backend KENAPA (S3 belum dikonfigurasi, bucket tidak bisa dihubungi, lagu dihapus, dst.) dan tampilkan pesannya */
@@ -5214,6 +5152,10 @@ const RM = (() => {
   audio.addEventListener('error', () => {
     if (!hasSrc()) return;
     if (rl.t) return; /* pemulihan sudah terjadwal: jangan memuat ulang lagi */
+    if (/&direct=1$/.test(audio.getAttribute('src') || '') && navigator.onLine !== false) {
+      if (audio.crossOrigin !== 'anonymous') directOff = true; /* bucket tidak bisa diakses langsung: pakai server */
+      S.resumeAt = goodPos || S.resumeAt; tryNext(seq); return;
+    }
     if (heal('error')) return;
     if (sameRetry()) return; /* ulangi alamat yang sama (2x, jeda bertahap) sebelum pindah sumber / lewati lagu */
     if (audio.crossOrigin === 'anonymous' && PF.eq && !EQ.ctx && !corsTried) { corsTried = true; noCors = true; ui = Math.max(0, ui - 1); Util.toast('Equalizer belum bisa dipakai di lagu ini'); }
@@ -6184,7 +6126,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
   });
   /* ===================== UI ===================== */
   const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, idOnly: false, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
-  const TABS = [['home', 'Beranda', 'home'], ['results', 'Cari', 'search'], ['library', 'Koleksi', 'lib'], ['create', 'Buat', 'plus']];
+  const TABS = [['home', 'Beranda', 'home'], ['library', 'Koleksi', 'lib'], ['create', 'Buat', 'plus']];
   const SUBS = [['liked', 'Disukai'], ['playlists', 'Playlist'], ['recent', 'Riwayat'], ['offline', 'Offline'], ['queue', 'Antrean'], ['profile', 'Profil']];
   const inLib = k => V.tab === 'library' && V.lib === k;
   let mini, np, sheet, dlp, built = false;
@@ -6332,6 +6274,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
     else if (k === 'alb') { const b = ix.alb.get(v); if (b) spOpen({ kind: 'ALBUM', ctx: 'Memainkan dari Album', title: b.name, sub: b.artist, tracks: b.tracks.slice() }); }
   }
 
+  const searchForm = () => '<form class="rm-search" data-form="search" role="search"><label class="rm-sf">' + I('search', 18) + '<input class="field" id="rm-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Cari lagu, artis, album, genre" aria-label="Kata kunci" value="' + esc(V.q) + '"></label><button class="btn btn-primary rm-sgo" type="submit" aria-label="Cari">' + I('search', 15) + '<span>Cari</span></button><div class="rm-sopts"><select class="field" id="rm-type" aria-label="Jenis pencarian">' + [['all', 'Semua'], ['track', 'Judul'], ['artist', 'Artis/Band'], ['album', 'Album'], ['genre', 'Genre']].map(o => '<option value="' + o[0] + '"' + (o[0] === V.type ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><button type="button" class="chip' + (V.idOnly ? ' active' : '') + '" data-idonly="1" aria-pressed="' + V.idOnly + '">Hanya lagu Indonesia</button></div></form>';
+
   const VIEWS = {
     home() {
       /* data: koleksi lengkap (per artis) + riwayat pemutaranmu */
@@ -6341,7 +6285,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const ix = hIndex(), pool = ix.pool, pl = L.plays || {}, loading = !pool.length && (HM.loading || !HM.all);
       const nm = V.acct && V.acct.name ? V.acct.name : '', ini = (nm || 'T').slice(0, 1).toUpperCase();
       const jam = new Date().getHours(), salam = jam >= 4 && jam < 11 ? 'Selamat pagi' : jam >= 11 && jam < 15 ? 'Selamat siang' : jam >= 15 && jam < 18 ? 'Selamat sore' : 'Selamat malam';
-      const top = '<header class="rm-salam"><small>' + new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small><h1>Beranda</h1><p>' + salam + (nm ? ', ' + esc(nm) : '') + '</p></header>';
+      const top = '<header class="rm-salam"><small>' + new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small><h1>Beranda</h1><p>' + salam + (nm ? ', ' + esc(nm) : '') + '</p></header>' + searchForm();
+      if (V.res) return top + '<button type="button" class="chip" data-clear="1">Tutup pencarian</button>' + VIEWS.resultsBody(V.res);
       if (!pool.length && !loading) {
         return top + '<div class="rm-empty">' + I('note', 34) + '<p>' + (HM.err ? esc(HM.err) : HM.cat ? 'Belum ada lagu di kategori ini.' : 'Koleksi lagu masih kosong.') + '</p>' + (HM.err ? '<button type="button" class="sp-chip on" data-sp="retry">Coba lagi</button>' : '') + '</div>';
       }
@@ -6418,12 +6363,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
         '<button type="button" class="sp-play" data-playall="col" aria-label="Putar semua">' + I('play', 26) + '</button></span></div></div>';
       return head + (arr.length ? '<div class="sp-list sp-collist">' + arr.map((t, i) => spRow(t, i, 'col')).join('') + '</div>' : empty('note', 'Belum ada lagu.'));
     },
-    results() {
-      const r = V.res, form = '<form class="rm-search" data-form="search" role="search"><label class="rm-sf">' + I('search', 18) + '<input class="field" id="rm-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Cari lagu, artis, album, genre" aria-label="Kata kunci" value="' + esc(V.q) + '"></label><button class="btn btn-primary rm-sgo" type="submit" aria-label="Cari">' + I('search', 15) + '<span>Cari</span></button><div class="rm-sopts"><select class="field" id="rm-type" aria-label="Jenis pencarian">' + [['all', 'Semua'], ['track', 'Judul'], ['artist', 'Artis/Band'], ['album', 'Album'], ['genre', 'Genre']].map(o => '<option value="' + o[0] + '"' + (o[0] === V.type ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><button type="button" class="chip' + (V.idOnly ? ' active' : '') + '" data-idonly="1" aria-pressed="' + V.idOnly + '">Hanya lagu Indonesia</button></div></form>';
-      return form + VIEWS.resultsBody(r);
-    },
     resultsBody(r) {
-      if (!r) return (L.hist.length ? '<h3 class="rm-h">Pencarian terakhir</h3><div class="rm-genres">' + L.hist.map((h, i) => '<button type="button" class="chip" data-hist="' + i + '">' + esc(h.q) + '</button>').join('') + '</div>' : '') + empty('search', 'Cari lagu berdasarkan judul, artis, band, album, atau genre.');
       if (r.loading) return '<p class="rm-st" aria-live="polite"><span class="is-busy">Mencari "' + esc(V.q) + '"</span></p>' + skel(6);
       if (r.error) return '<p class="rm-st" style="color:#d93a3a" aria-live="polite">' + esc(r.error) + '</p><button type="button" class="btn" data-research="1">Coba lagi</button>';
       if (!r.items.length) return srcNote(r) + empty('search', 'Lagu untuk "' + esc(V.q) + '" tidak ditemukan. Coba kata kunci atau jenis pencarian lain.');
@@ -6535,7 +6475,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
     V.lists = {};
     $$('[data-tab]', $('.rm-tabs', r)).forEach(b => { const on = b.dataset.tab === V.tab || (V.tab === 'collection' && b.dataset.tab === 'home') || (V.tab === 'recent' && b.dataset.tab === 'library'); b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
     const rmEl = r.querySelector('.rm'); if (rmEl) { rmEl.classList.toggle('rm-home', V.tab === 'home' || V.tab === 'collection'); rmEl.classList.toggle('rm-sp', V.tab === 'home' || V.tab === 'collection'); }
-    const v = $('#rm-view', r); v.innerHTML = VIEWS[V.tab](); v.className = 'rm-v' + (V.enter ? ' rm-enter' : ''); V.enter = false; if (V.tab === 'collection') spTint(v);
+    const v = $('#rm-view', r), old = $('#rm-q', v), typed = old ? old.value : null, focused = old && document.activeElement === old; v.innerHTML = VIEWS[V.tab]();
+    const nq = $('#rm-q', v); if (nq && typed !== null) { nq.value = typed; if (focused) nq.focus(); } v.className = 'rm-v' + (V.enter ? ' rm-enter' : ''); V.enter = false; if (V.tab === 'collection') spTint(v);
     navPaint();
   }
   function softRefresh() { /* perbarui sorotan lagu aktif tanpa render ulang penuh */
@@ -6544,10 +6485,11 @@ body.rm-on .rm{padding-bottom:9.5rem}
   }
   function go(tab) {
     if (tab === 'settings') { if (window.RxSettings) window.RxSettings.open(); return; }
-    if (tab === 'results' && !V.res && V.q) { search(V.q, V.type); return; }
+    if (tab === 'results') tab = 'home';
     if (['liked', 'playlists', 'offline', 'queue', 'profile', 'settings'].includes(tab)) { V.lib = tab; tab = 'library'; }
     V.tab = tab; if (!(tab === 'library' && V.lib === 'playlists')) V.pl = null; V.enter = true; render();
   }
+  function clearSearch() { V.sseq++; V.res = null; V.q = ''; const i = V.root && $('#rm-q', V.root); if (i) i.value = ''; render(); }
   async function search(q, type) {
     q = String(q || '').trim(); if (!q) { Util.toast('Masukkan kata kunci'); return; }
     V.q = q; V.type = type || 'all'; V.res = { loading: true }; go('results');
@@ -6555,7 +6497,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     const my = ++V.sseq;
     try { const d = await api(V.idOnly ? { q, type: V.type, lang: 'id' } : { q, type: V.type }); if (my !== V.sseq) return; V.res = { items: (d.results || []).filter(valid), sources: d.sources, via: d.via }; }
     catch (e) { if (my !== V.sseq) return; V.res = { error: e.message || 'Terjadi kesalahan.' }; }
-    if (V.tab === 'results') render();
+    if (V.tab === 'home') render();
   }
   const trackOf = el => { const h = el.closest('[data-l]'); if (!h) return null; const arr = V.lists[h.dataset.l]; return arr ? { list: arr, i: +h.dataset.i, t: arr[+h.dataset.i], key: h.dataset.l } : null; };
 
@@ -6635,7 +6577,7 @@ body.rm-on .bottom-nav{display:none!important}
 .rm-mprog i{display:block;height:100%;width:0;background:#fff}
 .rm-plus.rm-on{color:#f2f2f3!important}
 .rm-mini .rm-ib[aria-disabled=true]{opacity:.45}
-.rm-bnav{max-width:46rem;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);padding:.35rem 0 .3rem}
+.rm-bnav{max-width:46rem;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);padding:.35rem 0 .3rem}
 .rm-bnav button{background:none;border:0;color:rgba(255,255,255,.62);display:flex;flex-direction:column;align-items:center;gap:.2rem;font-size:.72rem;font-weight:700;padding:.3rem 0;cursor:pointer}
 .rm-bnav button.on{color:#fff}
 body.rm-on{padding-bottom:calc(9.6rem + env(safe-area-inset-bottom))!important}
@@ -6710,7 +6652,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     mini.innerHTML = '<div class="rm-mcard"><button type="button" class="rm-mnow" data-c="np" aria-label="Buka layar Sedang Diputar"><span class="rm-mcv"></span><span class="rm-info"><span class="rm-t"></span><span class="rm-a"></span></span></button>' +
       '<div class="rm-mctl"><button type="button" class="icon-btn rm-ib rm-wide" data-c="prev" aria-label="Sebelumnya">' + I('prev', 18) + '</button><button type="button" class="icon-btn rm-ib" data-c="dl" aria-label="Download">' + I('dl', 20) + '</button><button type="button" class="icon-btn rm-ib rm-plus" data-c="like" data-s="24" aria-label="Simpan ke Lagu Disukai">' + I('pcirc', 24) + '</button><button type="button" class="icon-btn rm-mpp" data-c="pp" aria-label="Putar atau jeda"></button><button type="button" class="icon-btn rm-ib rm-wide" data-c="next" aria-label="Berikutnya">' + I('next', 18) + '</button></div>' +
       '<div class="rm-mprog" aria-hidden="true"><i></i></div></div>' +
-      '<nav class="rm-bnav" aria-label="Navigasi Ryntax Music">' + [['home', 'home', 'Beranda'], ['results', 'search', 'Cari'], ['library', 'lib', 'Koleksi Kamu'], ['create', 'plus', 'Buat']].map(x => '<button type="button" data-nav="' + x[0] + '">' + I(x[1], 22) + '<span>' + x[2] + '</span></button>').join('') + '</nav>';
+      '<nav class="rm-bnav" aria-label="Navigasi Ryntax Music">' + [['home', 'home', 'Beranda'], ['library', 'lib', 'Koleksi Kamu'], ['create', 'plus', 'Buat']].map(x => '<button type="button" data-nav="' + x[0] + '">' + I(x[1], 22) + '<span>' + x[2] + '</span></button>').join('') + '</nav>';
     np = document.createElement('div'); np.className = 'rm-np'; np.setAttribute('role', 'dialog'); np.setAttribute('aria-modal', 'true'); np.setAttribute('aria-label', 'Sedang diputar');
     np.innerHTML = '<div class="rm-np-in"><div class="rm-np-hero"><div class="rm-np-top"><button type="button" class="icon-btn rm-ib" data-c="close" aria-label="Tutup">' + I('down', 24) + '</button><div class="rm-ctx"><small class="rm-ctx1">Memainkan dari</small><b class="rm-ctx2">Ryntax Music</b></div><button type="button" class="icon-btn rm-ib" data-c="more" aria-label="Opsi lainnya">' + I('vmore', 22) + '</button></div>' +
       '<div class="rm-np-main"><div class="rm-big"></div><div class="rm-lyf" hidden></div></div>' +
@@ -6977,7 +6919,8 @@ body.rm-on .rm{padding-bottom:2rem!important}
   window.rxMusicBack = () => {
     if (!V.root || !V.root.isConnected) return false;
     if (V.pl) { V.pl = null; render(); return true; }
-    if (V.tab === 'home') return false;
+    if (V.tab === 'home' && !V.res) return false;
+    if (V.tab === 'home') { clearSearch(); return true; }
     const fromCol = V.tab === 'collection'; go('home');
     if (fromCol) { const y = V.hmY || 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
     return true;
@@ -7000,6 +6943,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       e.target.value = '';
     });
     root.addEventListener('input', e => {
+      if (e.target.id === 'rm-q' && !e.target.value && V.res) { clearSearch(); return; }
       const sl = e.target.closest('[data-eqb]'); if (!sl) return;
       PF.gains[+sl.dataset.eqb] = +sl.value; PF.preset = 'custom'; eqApply(); pfSave();
       const b = sl.parentNode && sl.parentNode.querySelector('b'); if (b) b.textContent = (+sl.value > 0 ? '+' : '') + sl.value;
@@ -7014,6 +6958,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       if (e.target.closest('[data-idonly]')) { V.idOnly = !V.idOnly; if (V.q) search(V.q, V.type); else render(); return; }
       const g = e.target.closest('[data-genre]'); if (g) { search(g.dataset.genre, 'genre'); return; }
       const h = e.target.closest('[data-hist]'); if (h) { const x = L.hist[+h.dataset.hist]; if (x) search(x.q, x.type); return; }
+      if (e.target.closest('[data-clear]')) { clearSearch(); return; }
       if (e.target.closest('[data-research]')) { search(V.q, V.type); return; }
       const rt = e.target.closest('[data-retry]'); if (rt) { delete V.rec[rt.dataset.retry.slice(4)]; render(); return; }
       if (e.target.closest('[data-newalb]')) { navTo('create'); return; }
