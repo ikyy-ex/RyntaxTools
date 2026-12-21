@@ -8,6 +8,8 @@
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var SAFE_IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/, SAFE_URL = /^https:\/\/[^\s"'<>`\\]+$/, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var isVid = function (u) { return /^https:.*\.(mp4|webm)(\?|$)/i.test(u || ''); };
+  var coverMedia = function (u) { return isVid(u) ? '<video src="' + esc(u) + '" muted loop playsinline' + (matchMedia('(prefers-reduced-motion: reduce)').matches ? ' controls' : ' autoplay') + '></video>' : '<img src="' + esc(u) + '" alt="">'; };
   var safeImg = function (a) { a = a || ''; return (SAFE_IMG.test(a) || SAFE_URL.test(a)) ? a : ''; };
   var safeUrl = function (a) { a = a || ''; return SAFE_URL.test(a) ? a : ''; };
   var CTX = {}, ME = null, el = null, stack = [], cur = null, pollT = 0, chat = null, dmCh = null, dmWatchCh = null, watchUid = '', ext = null, listen = { on: false, key: '', t: 0 };
@@ -37,7 +39,7 @@
       '.pp-top button{pointer-events:auto;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(10,11,13,.55);color:#fff;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .15s,background .15s}',
       '.pp-top button:hover{background:rgba(10,11,13,.8)}.pp-top button:active{transform:scale(.92)}.pp-top button[hidden]{visibility:hidden;display:grid}',
       '.pp-cover{position:relative;height:150px;overflow:hidden;background:#1c1e23}',
-      '.pp-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:ppZoom 1.2s ease both}',
+      '.pp-cover img,.pp-cover video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:ppZoom 1.2s ease both}',
       '.pp-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(17,18,21,.0) 40%,rgba(17,18,21,.85))}',
       '.pp-head{position:relative;padding:0 20px;margin-top:-52px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}',
       '.pp-av{display:block;position:relative;width:104px;height:104px;border-radius:50%;padding:4px;background:linear-gradient(145deg,rgba(255,255,255,.35),rgba(255,255,255,.06));box-shadow:0 10px 30px rgba(0,0,0,.5);animation:ppAv .5s cubic-bezier(.2,.9,.3,1.2) both}',
@@ -107,7 +109,7 @@
       '.pp-tg{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07)}.pp-tg:last-child{border-bottom:0}.pp-tg div{flex:1;min-width:0}.pp-tg b{display:block;font-size:.88rem}.pp-tg small{display:block;font-size:.74rem;color:#8d9197;margin-top:2px;line-height:1.4}',
       '.pp-sw{position:relative;width:46px;height:28px;flex:none}.pp-sw input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;z-index:2}.pp-sw span{position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.14);transition:background .2s}.pp-sw span:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}.pp-sw input:checked+span{background:#22c55e}.pp-sw input:checked+span:after{transform:translateX(18px)}',
       '.pp-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pp-ps{height:38px;border-radius:12px;border:2px solid transparent;cursor:pointer;padding:0}.pp-ps.on{border-color:#fff}',
-      '.pp-cprev{height:96px;border-radius:16px;overflow:hidden;position:relative;margin-bottom:10px;border:1px solid rgba(255,255,255,.12)}.pp-cprev img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}',
+      '.pp-cprev{height:96px;border-radius:16px;overflow:hidden;position:relative;margin-bottom:10px;border:1px solid rgba(255,255,255,.12)}.pp-cprev img,.pp-cprev video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}',
       '.pp-sci{display:grid;grid-template-columns:92px 1fr;gap:8px;margin-bottom:10px;padding:10px;border-radius:16px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035)}.pp-sci .full{grid-column:1/-1}',
       '.pp-rs{display:grid;gap:8px}.pp-ro{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);cursor:pointer;font-size:.88rem}.pp-ro input{accent-color:#f2f3f4}',
       '.pp-cf{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(6,7,9,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:ppFade .15s ease}',
@@ -324,7 +326,7 @@
     var online = CTX.isOnline ? CTX.isOnline(d.id) : false, showOn = d.show_online !== false && !self ? true : self;
     var xp = d.xp; if (self) { try { xp = Number(RT.xp.data.xp || 0); } catch (e) { } }
     var lvObj = xp != null ? levelOf(xp) : null, lv = lvObj ? lvObj.level : 0;
-    var cover = safeImg(d.cover), coverHtml = cover ? '<img src="' + esc(cover) + '" alt="">' : '<div style="position:absolute;inset:0;background:' + PRESETS[(d.cover_preset | 0) % 8] + '"></div>';
+    var cover = safeImg(d.cover), coverHtml = cover ? coverMedia(cover) : '<div style="position:absolute;inset:0;background:' + PRESETS[(d.cover_preset | 0) % 8] + '"></div>';
     var av = avatarHtml(d._avatar, name, 96);
     var avBox = '<span class="pp-avin">' + av + '</span>';
     var frameKey = s.frame && RX && RX.isKey(s.frame) ? s.frame : '';
@@ -653,7 +655,7 @@
     var body;
     if (edit) {
       body = '<div class="pp-form"><div class="pp-f"><span class="l">Cover profil</span><div class="pp-cprev" id="pp-cp"></div>' +
-        '<div style="display:flex;gap:8px;margin-bottom:12px"><label class="pp-btn grow" for="pp-cfile" style="cursor:pointer"><i class="fas fa-image"></i>Unggah Cover</label><input type="file" id="pp-cfile" accept="image/*" hidden><button type="button" class="pp-btn" id="pp-cdel"><i class="fas fa-trash"></i>Hapus</button></div>' +
+        '<div style="display:flex;gap:8px;margin-bottom:12px"><label class="pp-btn grow" for="pp-cfile" style="cursor:pointer"><i class="fas fa-image"></i>Unggah foto/video</label><input type="file" id="pp-cfile" accept="image/*,video/mp4,video/webm" hidden><button type="button" class="pp-btn" id="pp-cdel"><i class="fas fa-trash"></i>Hapus</button></div>' +
         '<div class="pp-presets">' + PRESETS.map(function (g, i) { return '<button type="button" class="pp-ps' + (i === preset ? ' on' : '') + '" data-ps="' + i + '" style="background:' + g + '" aria-label="Warna cover ' + (i + 1) + '"></button>'; }).join('') + '</div></div>' +
         '<div class="pp-f"><span class="l">Profile Showcase (maks. 4)</span>' + [0, 1, 2, 3].map(function (i) {
           var x = sh[i] || { title: '', sub: '', url: '', icon: 'star' };
@@ -679,10 +681,15 @@
     var p = panel('set', edit ? 'Edit Tampilan Profil' : 'Privasi Profil', body);
     var save = p.querySelector('#pp-save');
     if (edit) {
-      var cp = p.querySelector('#pp-cp'), paintC = function () { cp.innerHTML = cover ? '<img src="' + esc(cover) + '" alt="">' : '<div style="position:absolute;inset:0;background:' + PRESETS[preset % 8] + '"></div>'; }; paintC();
+      var cp = p.querySelector('#pp-cp'), paintC = function () { cp.innerHTML = cover ? coverMedia(cover) : '<div style="position:absolute;inset:0;background:' + PRESETS[preset % 8] + '"></div>'; }; paintC();
       p.querySelector('#pp-cfile').onchange = function () {
         var f = this.files[0]; this.value = ''; if (!f) return;
-        if (!/^image\//.test(f.type)) return toast('File harus berupa gambar.');
+        if (/^video\//.test(f.type)) {
+          save.disabled = true; toast('Mengunggah video…');
+          uploadCover(f).then(function (u) { cover = u; paintC(); toast('Video siap. Tekan Simpan Tampilan.'); }, function (e) { toast(e.message); }).then(function () { save.disabled = false; });
+          return;
+        }
+        if (!/^image\//.test(f.type)) return toast('Pilih foto atau video.');
         shrink(f, function (d) { if (!d) return toast('Gambar tidak bisa diproses atau terlalu besar.'); cover = d; paintC(); });
       };
       p.querySelector('#pp-cdel').onclick = function () { cover = ''; paintC(); };
@@ -709,6 +716,23 @@
       try { window.dispatchEvent(new CustomEvent('rt:profile-updated')); } catch (e) { } /* sinkronkan bio & banner */
       if (cur) { var t = cur.t; await reload(t); }
     });
+  }
+  /* Video sampul: maksimal 15 detik dan 15 MB, disimpan di Storage (database hanya menyimpan tautannya). */
+  async function uploadCover(f) {
+    var ext = f.type === 'video/mp4' ? 'mp4' : f.type === 'video/webm' ? 'webm' : '';
+    if (!ext) throw new Error('Pakai video MP4 atau WebM.');
+    if (f.size > 15 * 1048576) throw new Error('Video maksimal 15 MB.');
+    var dur = await new Promise(function (ok) {
+      var v = document.createElement('video'), u = URL.createObjectURL(f), done = function (d) { URL.revokeObjectURL(u); ok(d); };
+      v.preload = 'metadata'; v.onloadedmetadata = function () { done(v.duration); }; v.onerror = function () { done(-1); }; v.src = u;
+    });
+    if (dur < 0) throw new Error('Video tidak bisa dibaca.');
+    if (dur > 15.5) throw new Error('Durasi video maksimal 15 detik.');
+    var id = await meId(); if (!id) throw new Error('Masuk dulu untuk mengunggah.');
+    var path = id + '/cover-' + Date.now() + '.' + ext, st = sb().storage.from('community-media');
+    var r = await st.upload(path, f, { contentType: f.type, upsert: false });
+    if (r.error) throw new Error('Unggah gagal: ' + r.error.message);
+    return st.getPublicUrl(path).data.publicUrl;
   }
   function shrink(file, cb) {
     var rd = new FileReader(); rd.onerror = function () { cb(''); };

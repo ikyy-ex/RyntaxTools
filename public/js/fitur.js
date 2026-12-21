@@ -3665,6 +3665,8 @@ RT.fav = {
   },
   has(kind, id) { return (kind === 'game' ? this.games : this.tools).includes(id); }
 };
+window.addEventListener('rt:profile-updated', () => { if (RT.profile) { RT.profile.banner = null; RT.profile.paintBanner(); } });
+
 RT.history = {
   tools: store.get('rtyn-hist-tools', []),
   games: store.get('rtyn-hist-games', []),
@@ -4139,7 +4141,15 @@ RT.profile = {
       }
       const el = document.querySelector('#profile-page [data-pfx-banner]'); if (!el) return;
       const v = this.banner.v;
-      el.style.background = v.cover ? 'url("' + v.cover + '") center/cover' : '';
+      const old = el.querySelector('.pfx-cover');
+      el.classList.toggle('has-cover', !!v.cover);
+      if (old && old.getAttribute('src') === v.cover) return;
+      if (old) old.remove();
+      if (!v.cover) return;
+      const video = /^https:.*\.(mp4|webm)(\?|$)/i.test(v.cover), m = document.createElement(video ? 'video' : 'img');
+      m.className = 'pfx-cover';
+      if (video) { m.muted = true; m.loop = true; m.playsInline = true; m.autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches; m.controls = !m.autoplay; } else m.alt = '';
+      m.setAttribute('src', v.cover); el.prepend(m);
     } catch (e) { }
   },
   activityHtml() {
