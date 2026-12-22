@@ -46,10 +46,15 @@
   const THEMES = { zaitun: ['Zaitun', '#29291a'], biru: ['Biru', '#152c55'], ungu: ['Ungu', '#261c3a'], hitam: ['Hitam', '#101113'], hijau: ['Hijau', '#12352b'], merah: ['Merah', '#3a1620'] };
   const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } applyPrefs(); };
+  /* warna tema bebas digelapkan seperlunya agar teks putih tetap terbaca */
+  const themeColor = () => { const v = pref('rx-set-theme', 'biru'); if (!/^#[0-9a-f]{6}$/i.test(v)) return (THEMES[v] || THEMES.biru)[1];
+    const c = [1, 3, 5].map(i => parseInt(v.substr(i, 2), 16)), k = Math.min(1, 96 / Math.max(1, ...c)); return 'rgb(' + c.map(x => Math.round(x * k)).join(',') + ')'; };
+  const custom = (key, cur, def) => '<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px">Warna sendiri<input type="color" data-custom="' + key + '" value="' + (/^#[0-9a-f]{6}$/i.test(cur) ? cur : def) + '" style="width:56px;height:36px;padding:0;border:0;background:none"></label>';
   function applyPrefs() {
     const h = document.documentElement, al = pref('rx-ly-align', ''), sz = pref('rx-ly-size', '');
-    h.style.setProperty('--rxset-top', (THEMES[pref('rx-set-theme', 'biru')] || THEMES.biru)[1]);
+    h.style.setProperty('--rxset-top', themeColor());
     [['rx-ly-style', 'lystyle', 'baris'], ['rx-ly-duet', 'duet', '0'], ['rx-cover', 'cover', ''], ['rx-spin', 'spin', '0'], ['rx-mini', 'mini', 'kaca'], ['rx-miniprog', 'miniprog', '1'], ['rx-minidl', 'minidl', '1']].forEach(x => { h.dataset[x[1]] = pref(x[0], x[2]); });
+    h.style.setProperty('--rx-theme', themeColor());
     h.style.setProperty('--rxs-accent', pref('rx-set-accent', '#34c759'));
     const font = pref('rx-font', '');
     if (!font) delete h.dataset.rxfont;
@@ -143,13 +148,15 @@
         head('Di luar aplikasi (APK Android)') + card(tg(IC.lyric, 'Lirik di Dynamic Island', 'lyIsland', P.lyIsland !== false) + tg(IC.lock, 'Lirik saat ponsel terkunci', 'lyLock', P.lyLock !== false) +
           (P.lyLock !== false ? tg(IC.phone, 'Layar tetap menyala', 'lyLockAwake', P.lyLockAwake) + btn('data-set="locktest"', IC.play, 'Tes layar kunci') : '')); }],
     island: ['Dynamic Island', s => { const P = s.PF, cur = P.islStyle || 'hitam';
-      const C = { hitam: '#000', putih: '#f4f5f7', otomatis: 'linear-gradient(90deg,#000 50%,#fff 50%)', buram: 'linear-gradient(#3a3b41,#17181c)', bening: 'linear-gradient(90deg,#0a2a3a,#4a3a22,#12303a)', sampul: 'linear-gradient(#062f2f,#0a1a2c)', gradasi: 'linear-gradient(#033352,#0a121c)', senja: 'linear-gradient(#05302d,#0a1a2c);box-shadow:0 0 0 2px #b8894a' };
+      const C = { hitam: '#000', putih: '#f4f5f7', otomatis: 'linear-gradient(90deg,#000 50%,#fff 50%)', buram: 'linear-gradient(#3a3b41,#17181c)', bening: 'linear-gradient(90deg,#1f6aa8,#05579a 45%,#b07c1e 55%,#b88a3c 80%,#05579a 94%)', sampul: 'linear-gradient(#062f2f,#0a1a2c)', gradasi: 'linear-gradient(#033352,#0a121c)', senja: 'linear-gradient(#05302d,#0a1a2c);box-shadow:0 0 0 2px #b8894a' };
       const set = (key, list) => tiles(key, cur, list.map(o => [o[0], o[1], '<s style="background:' + C[o[0]] + '"></s>']));
-      return '<div class="rxs-island"><span style="background:' + C[cur] + '"></span></div>' +
+      const bar = P.islBar || 'sampul';
+      const BC = { sampul: cur === 'bening' ? '#fff' : '#ffb84d', biru: '#3b82f6', hijau: '#2fc55a', ungu: '#8b5cf6', jingga: '#f97316', pink: '#ec4899', pelangi: '#f44' };
+      const wave = '<em class="' + (bar === 'pelangi' ? 'rainbow' : '') + '" style="color:' + (BC[bar] || bar) + '">' + [10, 15, 21, 17, 13, 9].map((h, i) => '<u style="height:' + h + 'px;animation-delay:-' + (i * .23) + 's;animation-duration:' + (.45 + (i % 3) * .15) + 's"></u>').join('') + '</em>';
+      return '<div class="rxs-island"><span style="background:' + (C[cur] || cur) + '"><i style="border-radius:' + (P.islRound ? '50%' : '8px') + '"></i>' + wave + '</span></div>' +
         card(tg(IC.phone, 'Dynamic Island', 'island', P.island !== false, 'Butuh APK Android') + btn('data-perm', IC.lock, 'Izin Android', 'Izinkan tampil di atas aplikasi lain')) +
-        head('Gaya') + card('<div class="rxset-pad"><small>Polos</small>' + set('islStyle', [['hitam', 'Hitam'], ['putih', 'Putih'], ['otomatis', 'Otomatis']]) + '<small>Kaca</small>' + set('islStyle', [['buram', 'Buram'], ['bening', 'Bening']]) + '<small>Warna</small>' + set('islStyle', [['sampul', 'Sampul'], ['gradasi', 'Gradasi']]) + '</div>') +
-        head('Warna gelombang') + card('<div class="rxset-pad">' + tiles('islBar', P.islBar || 'sampul', [['sampul', 'Sampul', '#888'], ['biru', 'Biru', '#3b82f6'], ['hijau', 'Hijau', '#2fc55a'], ['ungu', 'Ungu', '#8b5cf6'], ['jingga', 'Jingga', '#f97316'], ['pink', 'Pink', '#ec4899'], ['pelangi', 'Pelangi', 'linear-gradient(90deg,#f44,#fc0,#2c6,#38f,#a5f)']].map(o => [o[0], o[1], '<s style="background:' + o[2] + '"></s>'])) + '</div>') +
-        head('Siap pakai') + card('<div class="rxset-pad">' + set('islPreset', [['hitam', 'Malam'], ['putih', 'Siang'], ['buram', 'Embun'], ['bening', 'Kristal'], ['senja', 'Senja']]) + '</div>') +
+        head('Gaya') + card('<div class="rxset-pad">' + set('islPreset', [['hitam', 'Malam'], ['putih', 'Siang'], ['buram', 'Embun'], ['bening', 'Kristal'], ['senja', 'Senja']]) + custom('islStyle', cur, '#1f6aa8') + '</div>') +
+        head('Warna gelombang') + card('<div class="rxset-pad">' + tiles('islBar', P.islBar || 'sampul', [['sampul', 'Sampul', '#888'], ['biru', 'Biru', '#3b82f6'], ['hijau', 'Hijau', '#2fc55a'], ['ungu', 'Ungu', '#8b5cf6'], ['jingga', 'Jingga', '#f97316'], ['pink', 'Pink', '#ec4899'], ['pelangi', 'Pelangi', 'linear-gradient(90deg,#f44,#fc0,#2c6,#38f,#a5f)']].map(o => [o[0], o[1], '<s style="background:' + o[2] + '"></s>'])) + custom('islBar', P.islBar, '#38bdf8') + '</div>') +
         head('Atur') + card(line(IC.image, 'Sampul bulat', '', sw('Sampul bulat', P.islRound, 'data-pf="islRound:toggle"')) +
           line(IC.phone, 'Letak pil', '', pick('islOffset', 'Letak pil', [[0, 'Pas kamera'], [4, 'Agak turun'], [8, 'Lebih turun']], P.islOffset || 0)) +
           line(IC.play, 'Sentuhan', '', pick('islTap', 'Sentuhan', [['card', 'Buka kartu'], ['app', 'Buka aplikasi']], P.islTap || 'card')) +
@@ -171,6 +178,7 @@
     if (!api) { box.textContent = 'Pemutar belum siap. Muat ulang halaman.'; return; }
     const chosen = (k, v) => { if (k === 'sleep') { sleepMin = +v; api.sleep(+v); draw(); } else if (k === 'rx-off-max') { setPref(k, v); draw(); } else api.pf(k + ':' + v); };
     box.addEventListener('input', e => { if (e.target.type === 'range') setPref('rx-ly-size', e.target.value); });
+    box.addEventListener('change', e => { const k = e.target.dataset.custom; if (k) { api.pf(k + ':' + e.target.value); draw(); } });
     box.addEventListener('click', async e => {
       const mb = e.target.closest('[data-menu]'); if (mb) return menu(mb, chosen);
       const p = e.target.closest('[data-pref]');
@@ -200,8 +208,8 @@
     const toggle = (icon, title, k, d) => line(icon, title, '', sw(title, on(k, d), 'data-pref="' + k + '" data-v="' + (on(k, d) ? 0 : 1) + '"'));
     const dot = c => '<s style="background:' + c + '"></s>';
     const theme = pref('rx-set-theme', 'biru'), cover = pref('rx-cover', ''), box = h => card('<div class="rxset-pad">' + h + '</div>');
-    page('Tampilan', head('Tema') + box(tiles('rx-set-theme', theme, Object.keys(THEMES).map(k => [k, THEMES[k][0], dot(THEMES[k][1])]))) +
-      head('Warna saklar') + box(tiles('rx-set-accent', pref('rx-set-accent', '#34c759'), [['#34c759', 'Hijau'], ['#3b82f6', 'Biru'], ['#8b5cf6', 'Ungu'], ['#f97316', 'Jingga'], ['#ec4899', 'Pink']].map(x => [x[0], x[1], dot(x[0])]))) + colorCard() +
+    page('Tampilan', head('Tema') + box(tiles('rx-set-theme', theme, Object.keys(THEMES).map(k => [k, THEMES[k][0], dot(THEMES[k][1])])) + custom('rx-set-theme', theme, '#152c55')) +
+      head('Warna saklar') + box(tiles('rx-set-accent', pref('rx-set-accent', '#34c759'), [['#34c759', 'Hijau'], ['#3b82f6', 'Biru'], ['#8b5cf6', 'Ungu'], ['#f97316', 'Jingga'], ['#ec4899', 'Pink']].map(x => [x[0], x[1], dot(x[0])])) + custom('rx-set-accent', pref('rx-set-accent', '#34c759'), '#34c759')) + colorCard() +
       head('Huruf') + card(line(IC.edit, 'Jenis huruf', 'Berlaku di seluruh aplikasi', pick('rx-font', 'Jenis huruf', [['', 'Bawaan'], ['system-ui', 'Huruf ponsel'], ['Inter', 'Inter'], ['Poppins', 'Poppins'], ['Nunito', 'Nunito'], ['Lora', 'Lora']], pref('rx-font', '')))) +
       head('Sampul pemutar') + box(tiles('rx-cover', cover, [['', 'Bawaan', '<s class="rxs-cv" style="border-radius:8px"></s>'], ['kotak', 'Kotak', '<s class="rxs-cv" style="border-radius:0"></s>'], ['lembut', 'Lembut', '<s class="rxs-cv" style="border-radius:13px"></s>'], ['bulat', 'Bulat', '<s class="rxs-cv" style="border-radius:50%"></s>']])) +
       card(toggle(IC.sync, 'Sampul berputar', 'rx-spin', '0')) +
@@ -211,7 +219,8 @@
     root.querySelector('[data-menu]').onclick = e => menu(e.currentTarget, (k, v) => { setPref(k, v); look(); });
     const paint = c => { setActColor(c); look(); };
     root.querySelectorAll('[data-color]').forEach(b => b.onclick = () => paint(b.dataset.color));
-    root.querySelector('input[type=color]').onchange = e => paint(e.target.value);
+    root.querySelector('input[aria-label="Warna lain"]').onchange = e => paint(e.target.value);
+    root.querySelectorAll('[data-custom]').forEach(i => i.onchange = () => { setPref(i.dataset.custom, i.value); look(); });
   }
   function performance() {
     page('Performa', '<div class="rxset-card rxset-pad rxs-chart"></div>' + card('<div class="rxset-pad" data-rx-gfx></div>'));
