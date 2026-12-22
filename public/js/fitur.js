@@ -7427,7 +7427,7 @@ function openLockSheet(tool, mode) {
   o.innerHTML = '<div class="ls-card"><i class="ls-grab"></i>' +
     '<div class="ls-logo"><img src="img/logo-mark.png?v=20261211-lg2" alt="" draggable="false"></div>' +
     '<h3>Masuk untuk lanjut</h3><p>Fitur ini perlu Akun Ryntax.</p>' +
-    '<button type="button" class="ls-g" id="lk-g">' + LOCK_G + '<span class="ls-spin" aria-hidden="true"></span><span class="ls-lbl">Masuk dengan Google</span></button>' +
+    '<button type="button" class="ls-g" id="lk-g">' + '<span class="ls-spin" aria-hidden="true"></span><span class="ls-lbl">Masuk dengan kode OTP</span></button>' +
     '<button type="button" class="ls-x" id="lk-x" data-close>Batal</button></div>';
   document.body.appendChild(o);
   requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('on')));
@@ -7435,11 +7435,9 @@ function openLockSheet(tool, mode) {
   o.querySelector('#lk-x').onclick = cancel;
   o.addEventListener('click', e => { if (e.target === o) cancel(); });
   const g = o.querySelector('#lk-g'), lbl = g.querySelector('.ls-lbl');
-  g.onclick = async () => {
-    if (g.disabled) return;
-    pendingTool = tool; g.disabled = true; g.classList.add('busy'); lbl.textContent = 'Menunggu Google...';
-    try { await auth.googleSignIn(); }
-    catch (e) { g.disabled = false; g.classList.remove('busy'); lbl.textContent = 'Masuk dengan Google'; try { Util.toast(e.message || 'Gagal membuka login Google.'); } catch (x) { } }
+  g.onclick = () => {
+    pendingTool = tool; closeLockSheet();
+    try { window.RT.authModal('google'); } catch (e) { try { Util.toast('Layanan masuk belum siap.'); } catch (x) { } }
   };
   /* setelah login (APK: tanpa muat ulang halaman) tutup panel dan buka tool yang tadi terkunci */
   window.__lkResumeFn = () => {

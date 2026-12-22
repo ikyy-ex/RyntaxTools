@@ -368,7 +368,7 @@ if (!window.RT?.auth) {
             '<button class="rt-supa-submit" id="rt-supa-submit" type="submit"><span class="rt-supa-spin" aria-hidden="true"></span><span id="rt-supa-label"></span></button>' +
             '<p id="rt-supa-msg" role="status" aria-live="polite"></p></form>' +
           '<div class="rt-supa-or" id="rt-supa-or"><span>atau lanjutkan dengan</span></div>' +
-          '<button type="button" class="rt-supa-google" id="rt-supa-google">' + GOOGLE_SVG + '<span>Lanjutkan dengan Google</span></button>' +
+          '<button type="button" class="rt-supa-google" id="rt-supa-google">' + '<i class="fas fa-envelope"></i><span>Masuk dengan kode OTP</span></button>' +
           '<div class="rt-supa-foot" id="rt-supa-foot"></div>' +
         '</div>' +
       '</div>');
@@ -414,7 +414,7 @@ if (!window.RT?.auth) {
     const TITLES = {
       login: ['Selamat datang kembali.', 'Lanjutkan dari tempat terakhirmu — tools favoritmu sudah menunggu.'],
       register: ['Buat akunmu.', 'Gabung sekarang dan buka semua tools, game, dan AI.'],
-      google: ['Lanjutkan dengan Google', 'Kami kirim kode verifikasi ke Gmail kamu'],
+      google: ['Masuk dengan kode OTP', 'Kami kirim kode verifikasi ke Gmail kamu'],
       reset: ['Atur ulang sandi.', 'Kami kirim tautan reset ke email akunmu'],
       otp: ['Verifikasi email.', 'Masukkan kode yang kami kirim ke Gmail'],
       newpassword: ['Buat sandi baru.', 'Sandi baru harus tepat 8 karakter']
@@ -554,11 +554,7 @@ if (!window.RT?.auth) {
         } catch (er) { message(errorText(er)); b.disabled = false; }
       }
     });
-    $('#rt-supa-google').onclick = async () => {
-      busy(true); message('Membuka Google...', true);
-      try { await auth.googleSignIn(); } catch (err) { message(errorText(err)); busy(false); }
-      setTimeout(() => { if (document.body.contains(submit)) { busy(false); message(''); } }, 4000);
-    };
+    $('#rt-supa-google').onclick = () => { message(''); RT.authModal('google'); };
     $('#rt-supa-close').onclick = () => RT.closeModal();
     fields.addEventListener('click', e => {
       const eye = e.target.closest('[data-eye]'); if (!eye) return;
@@ -602,65 +598,9 @@ if (!window.RT?.auth) {
     render(); startLightning($('.rx-auth')); return modal;
   };
 
-  /* ---- Verifikasi OTP setelah Google: sesi Google dilepas, sesi baru dibuat hanya bila kode email benar ---- */
-  const OTP_KEY = 'rx-otp-wait';
-  const readWait = () => { try { const w = JSON.parse(localStorage.getItem(OTP_KEY)); return w && Date.now() - w.at < 600000 ? w : null; } catch { return null; } };
-  const needsOtp = session => {
-    try {
-      if (!session || localStorage.getItem('rx-oauth-pending') !== '1') return false;
-      const c = JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-      return (c.amr || []).some(a => a.method === 'oauth');
-    } catch { return false; }
-  };
-  const sendOtp = async email => {
-    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-    if (error) throw new Error(errorText(error));
-  };
-  let holding = null;
-  const holdForOtp = session => holding || (holding = (async () => {
-    const email = session.user.email;
-    try { localStorage.removeItem('rx-oauth-pending'); localStorage.setItem(OTP_KEY, JSON.stringify({ email, at: Date.now() })); } catch {}
-    await sb.auth.signOut({ scope: 'local' });
-    try { if (document.querySelector('.rx-auth')) window.RT?.closeModal?.(); } catch {}
-    showOtp(email, true);
-    holding = null;
-  })());
-  function showOtp(email, send) {
-    document.getElementById('rx-otp')?.remove();
-    const el = document.createElement('div'); el.id = 'rx-otp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Verifikasi kode OTP');
-    el.style.cssText = 'position:fixed;inset:0;z-index:100100;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.94);color:#fff;font-family:Outfit,system-ui,sans-serif';
-    const btn = 'width:100%;height:50px;border-radius:999px;font:700 15px inherit;cursor:pointer;margin-top:12px;';
-    el.innerHTML = '<form style="width:100%;max-width:360px;text-align:center"><h2 style="margin:0 0 8px;font-size:22px">Masukkan kode OTP</h2><p style="margin:0 0 18px;color:#b9bcc1;font-size:14px">Kode dikirim ke <b>' + escapeHtml(email) + '</b>. Cek Inbox dan Spam.</p>' +
-      '<input inputmode="numeric" autocomplete="one-time-code" maxlength="8" aria-label="Kode OTP" style="box-sizing:border-box;width:100%;height:56px;border-radius:14px;border:1px solid #4a4d52;background:#141516;color:#fff;text-align:center;font-size:26px;letter-spacing:.3em">' +
-      '<p data-msg aria-live="polite" style="min-height:20px;margin:10px 0 0;font-size:13px;color:#ffb4b4"></p>' +
-      '<button type="submit" style="' + btn + 'border:0;background:#fff;color:#111">Verifikasi</button><button type="button" data-re style="' + btn + 'border:1px solid #4a4d52;background:none;color:#fff">Kirim ulang kode</button><button type="button" data-no style="' + btn + 'border:0;background:none;color:#b9bcc1">Batal</button></form>';
-    document.body.appendChild(el);
-    const q = x => el.querySelector(x), input = q('input'), re = q('[data-re]'), ok = q('[type=submit]'), msg = t => { q('[data-msg]').textContent = t || ''; };
-    let timer = 0;
-    const close = () => { clearInterval(timer); try { localStorage.removeItem(OTP_KEY); } catch {} el.remove(); };
-    const cooldown = () => {
-      let n = 60; re.disabled = true; clearInterval(timer); re.textContent = 'Kirim ulang (60)';
-      timer = setInterval(() => { re.textContent = --n > 0 ? 'Kirim ulang (' + n + ')' : 'Kirim ulang kode'; if (n <= 0) { re.disabled = false; clearInterval(timer); } }, 1000);
-    };
-    const request = async () => { msg(''); re.disabled = true; try { await sendOtp(email); cooldown(); } catch (e) { msg(e.message); re.disabled = false; } };
-    input.oninput = () => { input.value = input.value.replace(/\D/g, ''); };
-    re.onclick = request;
-    q('[data-no]').onclick = close;
-    q('form').onsubmit = async e => {
-      e.preventDefault();
-      if (input.value.length < 6) { msg('Kode terdiri dari 6 sampai 8 angka.'); return; }
-      ok.disabled = true; ok.textContent = 'Memeriksa…';
-      try { await auth.verifyGmailCode(email, input.value); close(); }
-      catch (err) { msg(err.message); ok.disabled = false; ok.textContent = 'Verifikasi'; }
-    };
-    if (send) request(); else cooldown();
-    input.focus();
-  }
-
   sb.auth.onAuthStateChange((event, session) => {
     // Run Supabase queries outside the auth callback to avoid auth-lock deadlocks.
     if (event === 'PASSWORD_RECOVERY') { setTimeout(() => window.RT?.authModal?.('newpassword'), 0); }
-    if (needsOtp(session)) { setTimeout(() => holdForOtp(session), 0); return; }
     const fromOauth = event === 'SIGNED_IN' && !!session && (() => { try { return localStorage.getItem('rx-oauth-pending') === '1'; } catch { return false; } })();
     if (fromOauth) { try { localStorage.removeItem('rx-oauth-pending'); } catch {} }
     Promise.resolve().then(async () => {
@@ -676,9 +616,7 @@ if (!window.RT?.auth) {
   const nativeApp = (() => { try { const C = window.Capacitor; return !!(C && (C.isNativePlatform ? C.isNativePlatform() : C.platform && C.platform !== 'web')); } catch { return false; } })();
   try { if (nativeApp) localStorage.setItem('rx-keep', '1'); } catch {}
   try { if (localStorage.getItem('rx-keep') === '0' && !sessionStorage.getItem('rx-sess')) { await sb.auth.signOut(); localStorage.removeItem('rx-keep'); } } catch {}
-  let { data: { session } } = await sb.auth.getSession();
-  if (needsOtp(session)) { await holdForOtp(session); session = null; }
-  else if (!session && readWait()) showOtp(readWait().email, false);
+  const { data: { session } } = await sb.auth.getSession();
   await ensureProfile(session?.user || null);
   auth.session = session ? { uid: session.user.id, at: Date.now() } : null;
   auth.users = readProfiles(); authReady = true;

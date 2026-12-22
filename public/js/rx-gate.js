@@ -47,7 +47,7 @@
     '<div class="gt-hero"><img src="img/logo-mark.png?v=20261211-lg2" alt="" draggable="false">' +
     '<div class="gt-name">RYNTAX<i>Tools</i></div><div class="gt-sub">Explore • Create • Play</div></div>' +
     '<div class="gt-actions">' +
-      '<button type="button" class="gt-google" id="rx-gate-google">' + G_SVG + '<span class="gt-spin" aria-hidden="true"></span><span class="gt-label">Masuk dengan Google</span></button>' +
+      '<button type="button" class="gt-google" id="rx-gate-google">' + '<span class="gt-spin" aria-hidden="true"></span><span class="gt-label">Masuk dengan kode OTP</span></button>' +
       '<button type="button" class="gt-skip" id="rx-gate-skip">Lewati</button>' +
     '</div>';
   (document.body || document.documentElement).appendChild(gate);
@@ -81,16 +81,9 @@
   }
 
   btn.addEventListener('click', function () {
-    if (btn.disabled) return;
-    var A = window.RT && RT.auth;
-    if (!A || typeof A.googleSignIn !== 'function') {            /* layanan auth belum siap: pakai form lama */
-      if (window.RT && typeof RT.authModal === 'function') RT.authModal('login'); else toast('Layanan masuk belum siap, coba lagi sebentar.');
-      return;
-    }
-    setBusy(true);
-    Promise.resolve().then(function () { return A.googleSignIn(); }).catch(function (e) {
-      setBusy(false); toast((e && e.message) || 'Gagal membuka login Google.');
-    });
+    if (!window.RT || typeof RT.authModal !== 'function') { toast('Layanan masuk belum siap, coba lagi sebentar.'); return; }
+    skipBtn.click();                 /* tutup layar pembuka agar form tidak tertutup */
+    RT.authModal('google');          /* email + kode OTP, tanpa halaman Google */
   });
   skipBtn.addEventListener('click', function () {
     try { sessionStorage.setItem(SKIP_KEY, '1'); } catch (e) { }
