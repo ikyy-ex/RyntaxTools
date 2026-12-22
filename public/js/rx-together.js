@@ -456,12 +456,12 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       liked: !!(typeof RM !== 'undefined' && RM._L && RM._L.liked(t.id)), canNext: amHost() };
   }
   function act(k) {
-    if (k === 'open') open();
+    if (k === 'open') openNowPlaying();
     else if (k === 'pp') toggle();
     else if (k === 'next') advance(true);
     else if (k === 'heart') onClick({ target: { closest: () => ({ dataset: { a: 'like' } }) } });
   }
-  function reset(keep) { const h = keep && room && room.track && !audio.paused ? { t: room.track, pos: audio.currentTime } : null; clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(true); render(); paintPill(); if (h) resumeInMusic(h); }
+  function reset(keep) { const h = keep && room && room.track && !audio.paused ? { t: room.track, pos: audio.currentTime } : null; clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); hideNp(); closeSheet(true); render(); paintPill(); if (h) resumeInMusic(h); }
   function exitToPage() { if (emb && emb.el.isConnected && isOpen && !ghost) close(); }
   function dropped() { if (!room) return; reset(true); exitToPage(); toastOut('Kamu sudah keluar dari ruangan.'); loadRooms(); }
   function confirmBox(title, msg, okText, icon) {
@@ -797,6 +797,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     else box.innerHTML = L.length ? [i, i + 1, i + 2].map((n, x) => L[n] || (n < 0 && x === 0) ? '<p class="' + (x === 0 && i >= 0 ? 'on' : '') + '">' + esc((L[n] && L[n].x) || '♪') + '</p>' : '').join('') : '<p>' + esc(ly.st || 'Lirik belum tersedia') + '</p>';
   }
   function paintTime() {
+    paintNp();
     if (!room) { paintMini(); return; }
     const d = duration(), p = room.track ? Math.min(d || Infinity, expected()) : 0, pc = d ? Math.min(100, p / d * 100) : 0;
     if (miniOwned) { const mb = document.getElementById('rx-mbar'); if (mb) mb.style.width = pc + '%'; paintMini(); }
@@ -833,12 +834,161 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     im.src = coverUrl(id);
   }
   function paintPill() {
+    paintNp();
     if (!pill) return;
     const show = !!room && !isOpen && (!room.track || togHidden);
     paintMini();
     pill.hidden = !show;
     if (show) pill.innerHTML = svg('live', 18) + '<span>' + esc(room.track ? room.track.title : room.name) + ' · ' + members.length + (unread ? ' · ' + unread + ' pesan' : '') + '</span>';
   }
+  /* ---------------- layar "Sedang diputar" bergaya Ryntax Music (dibuka dari bar musik) ---------------- */
+  let np = null, npDrag = false, npPrevOv = '';
+  const NP_CSS = `
+.np{position:fixed;left:0;right:0;top:0;height:100%;height:100dvh;z-index:98001;overflow-y:auto;overscroll-behavior:contain;color:#fff;background:linear-gradient(180deg,var(--dom,#2b2f34) 0,#121212 92vh);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;scrollbar-width:none;animation:npup .3s cubic-bezier(.22,1,.36,1)}
+.np[hidden],.np [hidden]{display:none!important}
+@keyframes npup{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.np{animation:none}}
+.np *{box-sizing:border-box}
+.np button{appearance:none;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;display:grid;place-items:center}
+.np button:disabled{opacity:.3;cursor:default}
+.np svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.np .in{max-width:520px;margin:0 auto;padding:0 20px calc(24px + env(safe-area-inset-bottom))}
+.np .hero{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:calc(10px + env(safe-area-inset-top)) 0 18px}
+.np .tp{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center}
+.np .tp button{height:42px}
+.np .tp small{display:block;font-size:12px;font-weight:600;opacity:.85}
+.np .tp b{display:block;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np .art{flex:1;display:grid;place-items:center;min-height:200px}
+.np .art .cv{width:min(100%,46vh,400px);height:auto;aspect-ratio:1;border-radius:8px;overflow:hidden;position:relative;display:grid;place-items:center;background:#282828;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.np .art .cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.np .mt{display:flex;align-items:center;gap:12px}
+.np .mt div{flex:1;min-width:0}
+.np .mt b,.np .mt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np .mt b{font-size:22px;font-weight:800}
+.np .mt span{font-size:15px;color:rgba(255,255,255,.7)}
+.np .mt button[aria-pressed=true]{color:#ff5d73}
+.np .mt button[aria-pressed=true] svg{fill:currentColor}
+.np input{width:100%;height:18px;margin:0;appearance:none;background:none}
+.np input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#fff var(--p,0%),rgba(255,255,255,.25) var(--p,0%))}
+.np input::-webkit-slider-thumb{appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:#fff}
+.np input:disabled::-webkit-slider-thumb{opacity:0}
+.np .tm{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.65);font-variant-numeric:tabular-nums}
+.np .ct{display:flex;align-items:center;justify-content:space-between}
+.np .ct button{width:48px;height:48px}
+.np .ct .pv svg,.np .ct .nx svg{width:34px;height:34px;fill:currentColor}
+.np .ct .pp{width:68px;height:68px;border-radius:50%;background:#fff;color:#121212}
+.np .ct .pp svg{width:30px;height:30px;fill:currentColor;stroke:none}
+.np .bt{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.np .bt span{font-size:13px;font-weight:700;color:rgba(255,255,255,.75)}
+.np .bt button{display:flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:99px;background:#fff;color:#121212;font-size:14px;font-weight:800}
+.np .bt svg{width:18px;height:18px}
+.np .msg-np{margin:0;min-height:18px;text-align:center;font-size:13px;color:#ffd0d0}
+.np .ly{border-radius:14px;padding:16px;background:rgba(255,255,255,.09)}
+.np .ly h3{margin:0 0 10px;font-size:15px;font-weight:800}
+.np .ly div{max-height:300px;overflow-y:auto;position:relative;scrollbar-width:none}
+.np .ly p{margin:0 0 10px;font-size:20px;line-height:1.35;font-weight:800;color:rgba(255,255,255,.45);white-space:pre-line}
+.np .ly p.on{color:#fff}
+`;
+  const NP_I = { down: '<path d="M6 9l6 6 6-6"/>', heart: '<path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0112 7a4.500 4.500 0 018 2.500C20 15.300 12 20 12 20z"/>', prev: '<path d="M6 5v14M19 5l-10 7 10 7z"/>', next: '<path d="M18 5v14M5 5l10 7-10 7z"/>',
+    play: '<path d="M7 4.500l13 7.500-13 7.500z"/>', pause: '<path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', plus: '<path d="M12 5v14M5 12h14"/>', room: '<path d="M16 20v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M9.500 10a3.500 3.500 0 100-7 3.500 3.500 0 000 7M21 20v-2a4 4 0 00-3-3.850M16 3.150a3.500 3.500 0 010 6.700"/>' };
+  const npSvg = n => '<svg viewBox="0 0 24 24" aria-hidden="true">' + NP_I[n] + '</svg>';
+  const npBtn = (k, ic, label, cls) => '<button type="button" data-n="' + k + '" class="' + (cls || '') + '" aria-label="' + label + '">' + npSvg(ic) + '</button>';
+  const npOpen = () => !!np && !np.hidden;
+  function buildNp() {
+    if (np) return;
+    const st = document.createElement('style'); st.textContent = NP_CSS; root.appendChild(st);
+    np = document.createElement('div'); np.className = 'np'; np.hidden = true; np.setAttribute('role', 'dialog'); np.setAttribute('aria-modal', 'true'); np.setAttribute('aria-label', 'Sedang diputar');
+    np.innerHTML = '<div class="in"><div class="hero"><div class="tp">' + npBtn('close', 'down', 'Tutup') + '<div><small>Dengar Bersama</small><b class="rn"></b></div>' + npBtn('room', 'room', 'Buka ruang') + '</div>' +
+      '<div class="art"></div><div class="mt"><div><b></b><span></span></div>' + npBtn('like', 'heart', 'Suka', 'lk') + '</div>' +
+      '<div><input type="range" min="0" max="1000" value="0" aria-label="Posisi lagu"><div class="tm"><span class="cu">0:00</span><span class="du">0:00</span></div></div>' +
+      '<div class="ct">' + npBtn('queue', 'list', 'Antrean') + npBtn('restart', 'prev', 'Ulang dari awal', 'pv') + '<button type="button" data-n="pp" class="pp"></button>' + npBtn('next', 'next', 'Berikutnya', 'nx') + npBtn('request', 'plus', 'Minta lagu') + '</div>' +
+      '<div class="bt"><span class="ct2"></span><button type="button" data-n="room">' + npSvg('room') + 'Buka ruang</button></div><p class="msg-np" aria-live="polite"></p></div>' +
+      '<section class="ly" aria-label="Lirik"><h3>Lirik</h3><div></div></section></div>';
+    root.appendChild(np);
+    np.addEventListener('click', e => {
+      const b = e.target.closest('[data-n]'); if (!b || !room) return; const k = b.dataset.n;
+      if (k === 'close') closeNowPlaying();
+      else if (k === 'room') npToRoom();
+      else if (k === 'queue' || k === 'request') npToRoom(k);
+      else if (k === 'like') { act('heart'); paintNp(); }
+      else if (k === 'pp') { toggle(); paintNp(); }
+      else if (k === 'next') advance(true);
+      else if (k === 'restart') control(room.playing, 0);
+    });
+    const sk = np.querySelector('input');
+    sk.addEventListener('input', () => { npDrag = true; sk.style.setProperty('--p', sk.value / 10 + '%'); np.querySelector('.cu').textContent = fmt(sk.value / 1000 * duration()); });
+    sk.addEventListener('change', () => { npDrag = false; if (room) control(room.playing, sk.value / 1000 * duration()); });
+  }
+  function openNowPlaying() {
+    if (!room || !room.track) { open(); return; }
+    build(); buildNp();
+    if (!npOpen()) {
+      np.hidden = false; np.scrollTop = 0; togHidden = false;
+      npPrevOv = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
+      try { history.pushState({ rxtnp: 1 }, ''); } catch (e) { /* abaikan */ }
+    }
+    paintNp();
+  }
+  function hideNp() { if (!npOpen()) return; np.hidden = true; document.documentElement.style.overflow = npPrevOv; }
+  function closeNowPlaying() { if (history.state && history.state.rxtnp) history.back(); else hideNp(); }
+  /* pindah ke ruangan hanya atas permintaan pengguna; entri riwayat layar ini dipakai ulang oleh ruangan */
+  async function npToRoom(then) {
+    hideNp();
+    try { history.replaceState({ rxt: 1 }, ''); } catch (e) { /* abaikan */ }
+    show(true); await open();
+    const b = then && app.querySelector('.acts [data-a="' + then + '"]'); if (b) b.click();
+  }
+  window.addEventListener('popstate', hideNp);
+  function paintNp() {
+    if (!npOpen()) return;
+    if (!room || !room.track) { closeNowPlaying(); return; }
+    const t = room.track, q = s => np.querySelector(s), host_ = amHost(), on = room.playing && !localPause && !blocked;
+    const d = duration(), p = Math.min(d || Infinity, expected()), pc = d ? Math.min(100, p / d * 100) : 0;
+    if (np.dataset.id !== t.id) {
+      np.dataset.id = t.id; q('.art').innerHTML = cover(t.id); q('.mt b').textContent = t.title; q('.mt span').textContent = t.artist;
+      npDrag = false; npLyric(t); npTint(t.id);
+    }
+    q('.rn').textContent = room.name; q('.ct2').textContent = members.length + ' mendengarkan'; q('.msg-np').textContent = audioErr || (blocked ? 'Ketuk putar untuk mendengarkan' : '');
+    q('.lk').setAttribute('aria-pressed', !!(typeof RM !== 'undefined' && RM._L && RM._L.liked(t.id)));
+    const pp = q('.pp'); if (pp.dataset.on !== String(on)) { pp.dataset.on = String(on); pp.innerHTML = npSvg(on ? 'pause' : 'play'); pp.setAttribute('aria-label', on ? 'Jeda' : 'Putar'); }
+    q('.pv').disabled = q('.nx').disabled = !host_;
+    const sk = q('input'); sk.disabled = !host_ || !d;
+    if (!npDrag) { sk.value = pc * 10; sk.style.setProperty('--p', pc + '%'); q('.cu').textContent = fmt(p); }
+    q('.du').textContent = fmt(d);
+    npLine(p);
+  }
+  let npLy = null;
+  function npLyric(t) {
+    const box = np.querySelector('.ly div'), say = x => { box.innerHTML = '<p>' + esc(x) + '</p>'; };
+    npLy = null; say('Memuat lirik…');
+    Promise.resolve().then(() => RM.ctl.lyricsFor(t.title, t.artist)).then(d => {
+      if (np.dataset.id !== t.id) return;
+      const L = (d && d.lines) || [];
+      if (L.length) { npLy = L; box.innerHTML = L.map(l => '<p>' + esc(l.x || '♪') + '</p>').join(''); box.dataset.i = ''; }
+      else say((d && d.plain) || 'Lirik belum tersedia');
+    }).catch(() => { if (np.dataset.id === t.id) say('Lirik gagal dimuat'); });
+  }
+  function npLine(pos) {
+    if (!npLy) return;
+    const box = np.querySelector('.ly div'); let i = -1; while (i + 1 < npLy.length && npLy[i + 1].t <= pos + .25) i++;
+    if (box.dataset.i === String(i)) return; box.dataset.i = String(i);
+    [...box.children].forEach((el, n) => el.classList.toggle('on', n === i));
+    const el = box.children[i]; if (el) box.scrollTop = el.offsetTop - box.clientHeight / 3;
+  }
+  function npTint(id) {
+    np.style.removeProperty('--dom');
+    if (!coverUrl(id)) return;
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 1, 1);
+        const v = x.getImageData(0, 0, 1, 1).data;
+        if (np.dataset.id === id) np.style.setProperty('--dom', 'rgb(' + [v[0], v[1], v[2]].map(n => Math.round(n * .55)).join(',') + ')');
+      } catch (e) { /* sampul tidak bisa dibaca */ }
+    };
+    im.src = coverUrl(id);
+  }
+
   /* Lagu Together tampil di bar musik bawah milik Ryntax Music (#rx-mini), bukan bar baru */
   function paintMini() {
     const mini = document.getElementById('rx-mini'); if (!mini) return;
@@ -864,7 +1014,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (!miniOwned) return;
     const b = e.target.closest('#rx-mcv,#rx-mt,#rx-mplay,#rx-mnext,#rx-mprev,#rx-mx'); if (!b) return;
     e.stopImmediatePropagation(); e.preventDefault();
-    if (b.id === 'rx-mcv' || b.id === 'rx-mt') open();
+    if (b.id === 'rx-mcv' || b.id === 'rx-mt') openNowPlaying();
     else if (b.id === 'rx-mplay') toggle();
     else if (b.id === 'rx-mnext') advance(true);
     else if (b.id === 'rx-mx') { togHidden = true; localPause = true; sync(); paint(); paintPill(); }
