@@ -221,3 +221,18 @@ html:root body #profile-page .pfx-tags .rxg{--s:26px!important;flex:none;margin:
   html:root body #profile-page .pfx .pfx-head :is(.pfx-tags,#pf-login){margin-top:26px;gap:10px}
   html:root body #profile-page .pfx .pfx-head .pfx-tags{padding-left:4px}
 }
+
+/* Kartu Aktivitas */
+html:root body #profile-page .rx-act .ra-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+html:root body #profile-page .rx-act button{background:none;border:0;box-shadow:none;padding:0;min-height:0;cursor:pointer;color:#a3a3ab}
+html:root body #profile-page .rx-act .ra-hd button{font-size:1.2rem}
+html:root body #profile-page .rx-act .ra-in,html:root body #profile-page .rx-act .ra-two>div{background:rgba(255,255,255,.045);border-radius:16px;padding:14px}
+html:root body #profile-page .rx-act p{margin:0 0 6px;font-size:.85rem;color:#a3a3ab}
+html:root body #profile-page .rx-act .ra-big{display:block;font-size:1.9rem;line-height:1.2;color:#fff}
+html:root body #profile-page .rx-act .ra-link{margin:8px 0 14px;font-size:.82rem;color:var(--rx-act,#a78bfa)}
+html:root body #profile-page .rx-act .pfw-week{gap:8px}
+html:root body #profile-page .rx-act .pfw-week span{height:112px;border-radius:12px;margin-bottom:8px}
+html:root body #profile-page .rx-act .pfw-week span i{border-radius:12px 12px 0 0;background:var(--rx-act,#a78bfa);background:color-mix(in srgb,var(--rx-act,#a78bfa) 72%,#000)}
+html:root body #profile-page .rx-act .pfw-week .now span i{background:var(--rx-act,#a78bfa)}
+html:root body #profile-page .rx-act .ra-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+html:root body #profile-page .rx-act .ra-two b{font-size:1.5rem;color:#fff}
