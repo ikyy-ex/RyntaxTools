@@ -131,7 +131,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 .empty{color:#8b9096;font-size:14px;text-align:center;padding:26px 10px;line-height:1.5}
 .top{padding-bottom:10px;border-bottom:1px solid #22262b;transition:background .5s;max-height:62%;overflow-y:auto;flex:none}
 .now{display:flex;gap:14px;padding:6px 16px 0;align-items:center}
-.now .cv{width:84px;height:84px}
+.now .cv{width:84px;height:84px}.now>.tx{flex:1;min-width:0}.hl{display:flex;gap:10px}.hl .inf{flex:1 1 0;min-width:0}.hl .inf b,.hl .inf small{white-space:normal!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.rly{flex:.85 1 0;min-width:0;height:74px;overflow:hidden;font-size:12px;line-height:1.35;text-align:right}.rly p{opacity:.45;margin-bottom:3px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.rly p.on{opacity:1;font-weight:700;font-size:13.5px}.rly.plain{overflow-y:auto;white-space:pre-line;opacity:.8}
 .now .tx b{font-size:18px}.now .tx small{font-size:14px}
 .by{font-size:12px;color:#c3c7cc;margin-top:6px}
 .sk{width:100%;height:16px;appearance:none;background:transparent;margin-top:6px;--p:0%}
@@ -455,69 +455,13 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     return { title: t.title, artist: t.artist, count: members.length, pct: duration() ? Math.min(100, audio.currentTime / duration() * 100) : 0, cover: coverUrl(t.id), playing: room.playing && !localPause && !blocked,
       liked: !!(typeof RM !== 'undefined' && RM._L && RM._L.liked(t.id)), canNext: amHost() };
   }
-  /* layar pemutar penuh Together (membesar dari bar, seperti Ryntax Music) */
-  let np = null, npT = 0;
-  const npOpen = () => !!(np && np.classList.contains('open'));
-  function npBuild() {
-    if (np) return;
-    const css = document.createElement('style');
-    css.textContent = '.rx-tnp{position:fixed;inset:0;z-index:100040;display:none;justify-content:center;color:#fff;font-family:Outfit,Inter,system-ui,sans-serif}.rx-tnp.open{display:flex}' +
-      '.rx-tnp [data-mbox]{width:100%;max-width:520px;height:100%;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;background:linear-gradient(#34383d,#121619 75%);padding:calc(env(safe-area-inset-top,0px) + 16px) 22px calc(env(safe-area-inset-bottom,0px) + 22px)}' +
-      '.rx-tnp button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;display:grid;place-items:center;min-width:44px;min-height:44px}.rx-tnp button:disabled{opacity:.35}' +
-      '.rx-tnp .r{display:flex;align-items:center;gap:12px}.rx-tnp .g{flex:1;min-width:0}.rx-tnp small{display:block;opacity:.7}.rx-tnp b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-      '.rx-tnp [data-mcv]{flex:none;width:100%;max-width:min(100%,52vh);aspect-ratio:1;margin:auto;border-radius:16px;background:#2a2e33 center/cover}' +
-      '.rx-tnp input{width:100%;accent-color:#fff}.rx-tnp [data-n=pp]{width:66px;height:66px;border-radius:50%;background:#fff;color:#111}.rx-tnp .room{border-radius:99px;background:rgba(255,255,255,.1)}';
-    document.head.appendChild(css);
-    np = document.createElement('div'); np.className = 'rx-tnp'; np.setAttribute('role', 'dialog'); np.setAttribute('aria-label', 'Dengar Bersama');
-    np.innerHTML = '<div data-mbox><div class="r"><button type="button" data-c="close" aria-label="Tutup">' + svg('down', 26) + '</button><div class="g"><small>Lagu sekarang</small><b>Dengar Bersama</b></div></div>' +
-      '<div data-mcv></div><div class="r"><div class="g"><b data-n="t" style="font-size:22px"></b><small data-n="a"></small></div><button type="button" data-n="heart" aria-label="Suka">' + svg('heart', 26) + '</button></div>' +
-      '<div><input type="range" min="0" max="1000" data-n="sk" aria-label="Posisi lagu"><div class="r"><small class="g" data-n="cu"></small><small data-n="du"></small></div></div>' +
-      '<div class="r" style="justify-content:center;gap:26px"><button type="button" data-n="pp" aria-label="Putar atau jeda"></button><button type="button" data-n="next" aria-label="Berikutnya">' + svg('next', 30) + '</button></div>' +
-      '<button type="button" class="room" data-n="room"></button></div>';
-    document.body.appendChild(np);
-    np.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.c === 'close') npClose();
-      else if (b.dataset.n === 'room') npRoom();
-      else { act(b.dataset.n); npPaint(); }
-    });
-    np.querySelector('input').addEventListener('change', e => { if (room && amHost()) control(room.playing, e.target.value / 1000 * duration()); });
-  }
-  function npPaint() {
-    if (!npOpen()) return;
-    const t = room && room.track; if (!t) return npClose();
-    const q = n => np.querySelector('[data-n="' + n + '"]'), d = duration(), pos = audio.readyState ? audio.currentTime : expected();
-    const on = room.playing && !localPause && !blocked;
-    q('t').textContent = t.title; q('a').textContent = audioErr || t.artist;
-    np.querySelector('[data-mcv]').style.backgroundImage = coverUrl(t.id) ? 'url("' + coverUrl(t.id) + '")' : '';
-    const pp = q('pp'); if (pp.dataset.on !== String(on)) { pp.dataset.on = String(on); pp.innerHTML = svg(on ? 'pause' : 'play', 30); }
-    const liked = !!(typeof RM !== 'undefined' && RM._L && RM._L.liked(t.id)); q('heart').style.color = liked ? '#ff5d73' : '';
-    q('next').disabled = !amHost(); q('sk').disabled = !amHost();
-    if (document.activeElement !== q('sk')) q('sk').value = d ? Math.min(1000, pos / d * 1000) : 0;
-    q('cu').textContent = fmt(pos); q('du').textContent = fmt(d);
-    q('room').textContent = 'Buka ruang obrolan · ' + members.length + ' orang';
-  }
-  function npShow() {
-    if (!room || !room.track) return open();
-    npBuild(); if (npOpen()) return;
-    np.classList.add('open'); npPaint(); npT = setInterval(npPaint, 500);
-    try { history.pushState({ rxtnp: 1 }, ''); } catch (e) { /* abaikan */ }
-  }
-  function npHide() { if (!npOpen()) return false; np.classList.remove('open'); clearInterval(npT); return true; }
-  function npClose() { if (history.state && history.state.rxtnp) history.back(); else npHide(); }
-  function npRoom() {
-    if (isOpen) return npClose();
-    npHide(); show(true);
-    try { history.replaceState({ rxt: 1 }, ''); } catch (e) { /* abaikan */ }
-    open();
-  }
   function act(k) {
-    if (k === 'open') npShow();
+    if (k === 'open') open();
     else if (k === 'pp') toggle();
     else if (k === 'next') advance(true);
     else if (k === 'heart') onClick({ target: { closest: () => ({ dataset: { a: 'like' } }) } });
   }
-  function reset(keep) { if (np && npOpen()) npClose(); const h = keep && room && room.track && !audio.paused ? { t: room.track, pos: audio.currentTime } : null; clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(true); render(); paintPill(); if (h) resumeInMusic(h); }
+  function reset(keep) { const h = keep && room && room.track && !audio.paused ? { t: room.track, pos: audio.currentTime } : null; clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(true); render(); paintPill(); if (h) resumeInMusic(h); }
   function exitToPage() { if (emb && emb.el.isConnected && isOpen && !ghost) close(); }
   function dropped() { if (!room) return; reset(true); exitToPage(); toastOut('Kamu sudah keluar dari ruangan.'); loadRooms(); }
   function confirmBox(title, msg, okText, icon) {
@@ -771,7 +715,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
         '<div class="scroll"><button type="button" class="big w" data-a="create">' + svg('plus') + 'Buka ruang</button><button type="button" class="big" data-a="code">' + svg('qr') + 'Gabung dengan kode</button><div class="lbl">Ruang aktif</div><div id="rooms"></div></div>';
     } else {
       h = header(room.name, true) +
-        '<div class="top"><div class="now"><div id="ncv"></div><div class="tx"><b id="nt"></b><small id="na"></small><div class="by" id="nb"></div><input type="range" class="sk" min="0" max="1000" value="0" aria-label="Posisi lagu"><div class="times"><span id="cu">0:00</span><span id="du">0:00</span></div></div></div>' +
+        '<div class="top"><div class="now"><div id="ncv"></div><div class="tx"><div class="hl"><div class="inf"><b id="nt"></b><small id="na"></small><div class="by" id="nb"></div></div><div class="rly" id="rly" aria-label="Lirik"></div></div><input type="range" class="sk" min="0" max="1000" value="0" aria-label="Posisi lagu"><div class="times"><span id="cu">0:00</span><span id="du">0:00</span></div></div></div>' +
         '<button type="button" class="tap" data-a="tap" hidden>Ketuk untuk mendengarkan</button><div class="people" id="people"></div>' +
         '<div class="acts"><button type="button" class="act" data-a="queue"><i>' + svg('list') + '</i>Berikutnya</button><button type="button" class="act" data-a="request"><i>' + svg('plus') + '</i>Minta lagu</button><button type="button" class="act" data-a="invite"><i>' + svg('share') + '</i>Undang</button></div></div>' +
         '<div class="panel"><button type="button" class="chh" data-a="fold" aria-expanded="true">Obrolan ruang' + svg('down', 20) + '</button><div class="onl" id="onl"></div><div class="chat"></div>' + chatBar() + '</div>';
@@ -835,12 +779,30 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     paintTime();
   }
   let dragging = false;
+  const ly = { id: '', d: null, st: '' };
+  function paintLyric(pos) {
+    const box = app.querySelector('#rly'), t = room.track; if (!box) return;
+    if (!t) { box.textContent = ''; box.dataset.k = ''; return; }
+    if (ly.id !== t.id) {
+      ly.id = t.id; ly.d = null; ly.st = 'Memuat lirik…';
+      Promise.resolve().then(() => RM.ctl.lyricsFor(t.title, t.artist))
+        .then(d => { if (ly.id === t.id) { ly.d = d; ly.st = d ? '' : 'Lirik belum tersedia'; } })
+        .catch(() => { if (ly.id === t.id) ly.st = 'Lirik gagal dimuat'; });
+    }
+    const L = (ly.d && ly.d.lines) || [], plain = !L.length && ly.d ? ly.d.plain : '';
+    let i = -1; while (i + 1 < L.length && L[i + 1].t <= pos + .25) i++;
+    const k = [t.id, ly.st, i, !!ly.d].join('|'); if (box.dataset.k === k) return; box.dataset.k = k;
+    box.classList.toggle('plain', !!plain);
+    if (plain) box.textContent = plain;
+    else box.innerHTML = L.length ? [i, i + 1, i + 2].map((n, x) => L[n] || (n < 0 && x === 0) ? '<p class="' + (x === 0 && i >= 0 ? 'on' : '') + '">' + esc((L[n] && L[n].x) || '♪') + '</p>' : '').join('') : '<p>' + esc(ly.st || 'Lirik belum tersedia') + '</p>';
+  }
   function paintTime() {
     if (!room) { paintMini(); return; }
     const d = duration(), p = room.track ? Math.min(d || Infinity, expected()) : 0, pc = d ? Math.min(100, p / d * 100) : 0;
     if (miniOwned) { const mb = document.getElementById('rx-mbar'); if (mb) mb.style.width = pc + '%'; paintMini(); }
     if (!app || !isOpen) return;
     const sk = app.querySelector('.sk'); if (sk) { sk.disabled = !amHost() || !d; if (!dragging) { sk.value = pc * 10; sk.style.setProperty('--p', pc + '%'); app.querySelector('#cu').textContent = fmt(p); } app.querySelector('#du').textContent = fmt(d); }
+    paintLyric(p);
     const i = app.querySelector('.pg i'); if (i) i.style.width = pc + '%';
   }
   function paintChat(force) {
@@ -902,7 +864,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (!miniOwned) return;
     const b = e.target.closest('#rx-mcv,#rx-mt,#rx-mplay,#rx-mnext,#rx-mprev,#rx-mx'); if (!b) return;
     e.stopImmediatePropagation(); e.preventDefault();
-    if (b.id === 'rx-mcv' || b.id === 'rx-mt') npShow();
+    if (b.id === 'rx-mcv' || b.id === 'rx-mt') open();
     else if (b.id === 'rx-mplay') toggle();
     else if (b.id === 'rx-mnext') advance(true);
     else if (b.id === 'rx-mx') { togHidden = true; localPause = true; sync(); paint(); paintPill(); }
@@ -1060,7 +1022,6 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
 
   /* ---------------- aksi ---------------- */
   async function onClick(e) {
-    if (room && e.target.closest('#mini .cv, #mini .tx') && !e.target.closest('[data-a]')) return npShow();
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, v = b.dataset.v;
     try {
@@ -1199,7 +1160,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (!isOpen) return;
     if (history.state && history.state.rxt) history.back(); else { show(false); paintPill(); }
   }
-  window.addEventListener('popstate', () => { if (npHide()) return; if (isOpen) { show(false); paintPill(); } });
+  window.addEventListener('popstate', () => { if (isOpen) { show(false); paintPill(); } });
 
   /* ---------------- tautan undangan & sesi ---------------- */
   build();
