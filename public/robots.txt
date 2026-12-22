@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /api/
 
-Sitemap: https://ryntaxtools.my.id/sitemap.xml
+Sitemap: https://www.ryntaxtools.my.id/sitemap.xml
