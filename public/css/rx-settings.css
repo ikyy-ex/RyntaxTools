@@ -199,10 +199,19 @@ html[data-duet="1"][data-duet][data-duet] body :is(.rm-lyr,.rm-lyf) .rm-ly.v2{te
 
 /* ---------- Tema Pengaturan berlaku di semua halaman (mode gelap) ---------- */
 html.dark, html.rx-shell.dark{--bg-base:#101113!important;--rx-bg:#101113!important;
-  --rx-card:color-mix(in srgb,var(--rx-theme,#152c55) 30%,#1c1d21)!important;
-  --rx-card2:color-mix(in srgb,var(--rx-theme,#152c55) 40%,#2a2c31)!important;
+  --rx-card:#1c1d21!important;
+  --rx-card2:#2a2c31!important;
   background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,color-mix(in srgb,var(--rx-theme,#152c55) 45%,#101113) 260px,#101113 600px) fixed,#101113!important}
 html.dark body{background:transparent!important}
 html.dark::before{background:none!important}
 html.rx-shell.dark .rx-top{background:color-mix(in srgb,var(--rx-theme,#152c55) 92%,transparent)!important}
 html.rx-shell.dark .rx-bnav{background:color-mix(in srgb,var(--rx-theme,#152c55) 30%,#101113)!important}
+
+/* Halaman yang warnanya dulu dikunci: Beranda Music dan Ryntax AI ikut tema */
+html.dark:has(.rm-salam){background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,color-mix(in srgb,var(--rx-theme,#152c55) 45%,#101113) 260px,#101113 600px) fixed,#101113!important}
+html.dark:root body .rm .sp-top{background:linear-gradient(180deg,color-mix(in srgb,var(--rx-theme,#152c55) 70%,#101113) 78%,transparent)!important}
+html.dark body #rx-aih{background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,#101113 420px),#101113!important}
+html.dark body #rx-aih :is(nav button,.list button,.rxai-hc,footer button,textarea,#ai-api input){background-color:#1c1d21!important}
+
+/* Bilah Music menyatu dengan latar halaman */
+html.dark:root body .rm .sp-top{background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,color-mix(in srgb,var(--rx-theme,#152c55) 45%,#101113) 260px,#101113 600px)!important;border:0!important;box-shadow:none!important}

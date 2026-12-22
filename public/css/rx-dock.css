@@ -50,7 +50,7 @@ html body .rm .rm-salam p{margin:6px 0 0;font-size:1rem;opacity:.8}
 /* Tanpa bilah ungu di Beranda */
 html body.rx-music-view:has(.rm-salam) header.rx-top,html body.rx-music-view:has(.rm-salam) #tool-detail-page>:has(.back-btn){display:none!important}
 html body.rx-music-view:has(.rm-salam),html body.rx-music-view:has(.rm-salam) :is(main,#tool-detail-page){background:transparent!important}
-html:has(.rm-salam){background:linear-gradient(#2a2352,#211c45 120px,#1a1733 220px,#14131f 320px,#101014 420px) fixed #101014!important}
+html:has(.rm-salam){background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,#101113 420px) fixed #101113!important}
 /* judul Beranda sedikit lebih ke atas */
 html body.rx-music-view:has(.rm-salam) #tool-detail-page{padding-top:24px!important}
 html body.rx-music-view .rm header.rm-salam{display:block!important;visibility:visible!important}
