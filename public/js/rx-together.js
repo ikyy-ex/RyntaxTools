@@ -886,7 +886,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
 .np .ly{border-radius:14px;padding:16px;background:rgba(255,255,255,.09)}
 .np .ly h3{margin:0 0 10px;font-size:15px;font-weight:800}
 .np .ly div{max-height:300px;overflow-y:auto;position:relative;scrollbar-width:none}
-.np .ly p{margin:0 0 10px;font-size:20px;line-height:1.35;font-weight:800;color:rgba(255,255,255,.45);white-space:pre-line}
+.np .ly p{margin:0 0 10px;text-align:var(--rx-ly-align,left);font-size:var(--rx-ly-size,20px);line-height:1.35;font-weight:800;color:rgba(255,255,255,.45);white-space:pre-line}
 .np .ly p.on{color:#fff}
 `;
   const NP_I = { down: '<path d="M6 9l6 6 6-6"/>', heart: '<path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0112 7a4.500 4.500 0 018 2.500C20 15.300 12 20 12 20z"/>', prev: '<path d="M6 5v14M19 5l-10 7 10 7z"/>', next: '<path d="M18 5v14M5 5l10 7-10 7z"/>',

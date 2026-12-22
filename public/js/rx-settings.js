@@ -33,13 +33,22 @@
 
   let root = null, pending = null, opener = null, depth = 0;
 
+  /* Warna kartu Aktivitas di Profil (disimpan di perangkat ini) */
+  const ACT_COLORS = ['#a78bfa', '#38bdf8', '#34d399', '#fbbf24', '#fb7185', '#e5e7eb'];
+  const actColor = () => { try { const c = localStorage.getItem('rx-act-color'); if (/^#[0-9a-f]{6}$/i.test(c)) return c; } catch (e) { } return ACT_COLORS[0]; };
+  const setActColor = c => { try { localStorage.setItem('rx-act-color', c); } catch (e) { } document.documentElement.style.setProperty('--rx-act', c); };
+  document.documentElement.style.setProperty('--rx-act', actColor());
+  const colorCard = () => '<div class="rxset-card rxset-pad"><b>Warna aktivitas</b><div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:center">' +
+    ACT_COLORS.map(c => '<button type="button" data-color="' + c + '" aria-label="Warna ' + c + '" aria-pressed="' + (c === actColor()) + '" style="width:36px;height:36px;padding:0;border-radius:50%;background:' + c + ';border:3px solid ' + (c === actColor() ? '#fff' : 'transparent') + '"></button>').join('') +
+    '<input type="color" aria-label="Warna lain" value="' + actColor() + '" style="width:44px;height:36px;padding:0;border:0;background:none"></div></div>';
+
   /* [aksi, ikon, judul, keterangan, kata kunci pencarian, perlu login] */
   function groups(me) {
     return [
       [['sync', IC.sync, 'Sinkron akun', 'Simpan lagu disukai dan playlist ke akunmu', 'cadangkan pulihkan backup']],
       [['music:play', IC.play, 'Pemutaran', '', 'autoplay crossfade timer tidur antrean musik'],
        ['music:lirik', IC.lyric, 'Lirik', '', 'lirik layar kunci']],
-      [
+      [['tampilan', IC.image, 'Tampilan', '', 'tema warna latar'],
        ['music:island', IC.phone, 'Dynamic Island dan notifikasi', '', 'widget pil'],
        window.RxGfx && ['perf', IC.speed, 'Performa', '', 'grafik animasi ringan fps']],
       [['privacy', IC.lock, 'Privasi', '', 'keamanan umum', 1],
@@ -60,7 +69,49 @@
   const row = r => '<button type="button" class="rxset-row' + (r[0] === 'logout' ? ' danger' : '') + '" data-a="' + r[0] + '" data-login="' + (r[5] || '') + '" data-q="' + esc((r[2] + ' ' + r[4]).toLowerCase()) + '">' +
     '<span class="rxset-ic">' + r[1] + '</span><span class="rxset-tx"><b>' + r[2] + '</b>' + (r[3] ? '<small>' + r[3] + '</small>' : '') + '</span>' + IC.next + '</button>';
 
+  /* Tampilan & lirik (disimpan di perangkat) */
+  const THEMES = { zaitun: ['Zaitun', '#2a2a14'], biru: ['Biru', '#14284a'], ungu: ['Ungu', '#2a1b45'], hitam: ['Hitam', '#0e0f10'] };
+  const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } applyPrefs(); };
+  function applyPrefs() {
+    const s = document.documentElement.style;
+    s.setProperty('--rxset-top', (THEMES[pref('rx-set-theme', 'zaitun')] || THEMES.zaitun)[1]);
+    s.setProperty('--rx-ly-align', pref('rx-ly-align', 'left'));
+    s.setProperty('--rx-ly-size', pref('rx-ly-size', '22') + 'px');
+  }
+  applyPrefs();
+  const choice = (key, cur, list) => '<div class="rxset-card rxset-choice" data-key="' + key + '">' + list.map(o => '<button type="button" data-v="' + o[0] + '" role="radio" aria-checked="' + (o[0] === cur) + '"><i style="' + (o[2] || '') + '"></i><span>' + o[1] + '</span></button>').join('') + '</div>';
+  function wireChoice() {
+    root.querySelectorAll('.rxset-choice button').forEach(b => b.onclick = () => {
+      setPref(b.parentNode.dataset.key, b.dataset.v);
+      b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', x === b));
+    });
+  }
+  function appearance() {
+    root.innerHTML = '<div class="rxset-wrap">' + top('Tampilan', 'Kembali ke Pengaturan') + '<h2>Warna latar pengaturan</h2>' +
+      choice('rx-set-theme', pref('rx-set-theme', 'zaitun'), Object.keys(THEMES).map(k => [k, THEMES[k][0], 'background:linear-gradient(' + THEMES[k][1] + ',#0e0f10)'])) + '</div>';
+    root.querySelector('.rxset-back').onclick = up; wireChoice(); root.scrollTop = 0;
+  }
+  function lyricStyle(host) {
+    const size = pref('rx-ly-size', '22');
+    host.insertAdjacentHTML('beforebegin', '<div class="rxset-card rxset-pad rxset-lyprev"><p>Contoh baris lirik</p><p class="on">Baris yang sedang dinyanyikan</p><p>Baris berikutnya</p></div><h2>Susunan baris</h2>' +
+      choice('rx-ly-align', pref('rx-ly-align', 'left'), [['left', 'Rata kiri'], ['center', 'Di tengah'], ['right', 'Rata kanan']]) +
+      '<div class="rxset-card rxset-pad rxset-size"><span>A</span><input type="range" min="16" max="30" value="' + size + '" aria-label="Ukuran lirik"><b>A</b></div><h2>Saat lagu berjalan</h2>');
+    wireChoice(); root.querySelector('.rxset-size input').oninput = e => setPref('rx-ly-size', e.target.value);
+  }
+  async function storageCard() {
+    const wrap = root.querySelector('.rxset-wrap');
+    wrap.insertAdjacentHTML('beforeend', '<h2>Kosongkan</h2><div class="rxset-card"><button type="button" class="rxset-row danger" data-clearcache><span class="rxset-ic">' + IC.data + '</span><span class="rxset-tx"><b>Kosongkan cache aplikasi</b><small>Lagu offline dan akun tidak ikut terhapus</small></span></button></div>');
+    const b = wrap.querySelector('[data-clearcache]'), note = b.querySelector('small');
+    b.onclick = async () => {
+      if (!navigator.onLine) return say('Sambungkan internet dulu.');
+      try { for (const k of await caches.keys()) if (k.startsWith('ryntax-shell-')) await caches.delete(k); say('Cache aplikasi dikosongkan.'); } catch (e) { say('Cache tidak bisa dikosongkan di perangkat ini.'); }
+    };
+    try { const e = await navigator.storage.estimate(); note.textContent = 'Terpakai ' + (e.usage / 1048576).toFixed(1) + ' MB. Lagu offline dan akun tidak ikut terhapus'; } catch (e) { }
+  }
+
   function top(title, label) {
+    if (title !== 'Pengaturan') return '<div class="rxset-bar"><button type="button" class="rxset-back" aria-label="' + label + '">' + IC.back + '</button><h1>' + title + '</h1></div>';
     return '<button type="button" class="rxset-back" aria-label="' + label + '">' + IC.back + '</button><h1>' + title + '</h1>';
   }
 
@@ -120,7 +171,11 @@
       '<div class="rxset-card">' + item('name', IC.edit, 'Ubah nama') + item('username', IC.user, 'Ubah username') + item('bio', IC.lyric, 'Ubah bio') + item('banner', IC.image, 'Ubah banner') + '</div>' +
       '<div class="rxset-card"><label class="rxset-row"><span class="rxset-ic">' + IC.stat + '</span><span class="rxset-tx"><b>Tampilkan statistik di profil</b></span><input type="checkbox" class="rxset-sw" role="switch" disabled></label>' +
         item('public', IC.share, 'Lihat profil publik') + '</div>' +
+      colorCard() +
       '<div class="rxset-card">' + item('logout', IC.out, 'Keluar', true) + '</div></div>';
+    const paintColor = c => { setActColor(c); root.querySelectorAll('[data-color]').forEach(x => { const on = x.dataset.color === c; x.style.borderColor = on ? '#fff' : 'transparent'; x.setAttribute('aria-pressed', on); }); };
+    root.querySelectorAll('[data-color]').forEach(x => x.onclick = () => paintColor(x.dataset.color));
+    root.querySelector('input[type=color]').oninput = e => paintColor(e.target.value);
     root.querySelector('.rxset-back').onclick = up;
     const file = root.querySelector('input[type=file]');
     file.onchange = () => photo(file.files[0]);
@@ -209,12 +264,15 @@
     root.querySelector('.rxset-back').onclick = up;
     if (window.rxMusicSettingsPage) window.rxMusicSettingsPage(root.querySelector('[data-rx-music]'), key);
     else say('Pengaturan musik sedang disiapkan.');
+    if (key === 'lirik') lyricStyle(root.querySelector('[data-rx-music]'));
+    if (key === 'lib') storageCard();
   }
 
   function act(a, needLogin) {
     const RT = window.RT;
     if (a === 'login' || (needLogin && !RT.auth.me())) return close(() => RT.authModal('login'));
     if (a === 'perf') return sub(performance);
+    if (a === 'tampilan') return sub(appearance);
     if (a === 'sync') return sub(() => music('sync'));
     if (a.indexOf('music:') === 0) return sub(() => music(a.slice(6)));
     if (a === 'profil') return sub(profile);
