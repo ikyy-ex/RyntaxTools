@@ -6286,12 +6286,13 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const nm = V.acct && V.acct.name ? V.acct.name : '', ini = (nm || 'T').slice(0, 1).toUpperCase();
       const jam = new Date().getHours(), salam = jam >= 4 && jam < 11 ? 'Selamat pagi' : jam >= 11 && jam < 15 ? 'Selamat siang' : jam >= 15 && jam < 18 ? 'Selamat sore' : 'Selamat malam';
       const top = '<header class="rm-salam"><small>' + new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small><h1>Beranda</h1><p>' + salam + (nm ? ', ' + esc(nm) : '') + '</p></header>' + searchForm();
+      const hub = window.RxHub ? window.RxHub.card() : '';
       if (V.res) return top + '<button type="button" class="chip" data-clear="1">Tutup pencarian</button>' + VIEWS.resultsBody(V.res);
       if (!pool.length && !loading) {
-        return top + '<div class="rm-empty">' + I('note', 34) + '<p>' + (HM.err ? esc(HM.err) : HM.cat ? 'Belum ada lagu di kategori ini.' : 'Koleksi lagu masih kosong.') + '</p>' + (HM.err ? '<button type="button" class="sp-chip on" data-sp="retry">Coba lagi</button>' : '') + '</div>';
+        return top + hub + '<div class="rm-empty">' + I('note', 34) + '<p>' + (HM.err ? esc(HM.err) : HM.cat ? 'Belum ada lagu di kategori ini.' : 'Koleksi lagu masih kosong.') + '</p>' + (HM.err ? '<button type="button" class="sp-chip on" data-sp="retry">Coba lagi</button>' : '') + '</div>';
       }
       if (loading) {
-        return top + '<div class="sp-quick">' + '<i class="rx-skel sp-sk" style="height:3.4rem"></i>'.repeat(8) + '</div>' + spSkel(3, 'sp-list') + spSkel(3, 'sp-list');
+        return top + hub + '<div class="sp-quick">' + '<i class="rx-skel sp-sk" style="height:3.4rem"></i>'.repeat(8) + '</div>' + spSkel(3, 'sp-list') + spSkel(3, 'sp-list');
       }
       /* ---- 1. Akses cepat (2 kolom x 4): Lagu Disukai + artis teratas ---- */
       const tiles = [];
@@ -6341,7 +6342,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       /* ---- 8. Album dari lagu yang kamu suka ---- */
       const albs = ix.albs.filter(b => b.tracks.length >= 1).slice(0, 10);
       const albSec = albs.length ? spSec('Album dari lagu yang kamu suka', '', '', '<div class="sp-hs sp-hs-l">' + albs.map(b => '<button type="button" class="sp-big" data-sp="alb:' + esc(b.k) + '"><span class="sp-bcv">' + cov(b.tracks[0], true) + '</span><small>Album</small><b>' + esc(b.name) + '</b><span class="sp-by">' + esc(b.artist) + '</span></button>').join('') + '</div>') : '';
-      return top + quick + oftenSec + startSec + recSec + heardSec + radioSec + favSec + albSec + (HM.loading ? '<p class="sp-load">Memuat seluruh koleksi…</p>' : '');
+      return top + hub + quick + oftenSec + startSec + recSec + heardSec + radioSec + favSec + albSec + (HM.loading ? '<p class="sp-load">Memuat seluruh koleksi…</p>' : '');
     },
     collection() {
       const c = V.col; if (!c) return VIEWS.home();

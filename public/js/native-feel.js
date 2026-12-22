@@ -93,6 +93,7 @@
         if (x) x.click(); else D.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         return 'handled';
       }
+      if (window.RxHub && window.RxHub.back()) return 'handled';   /* Game, Together, Global Chat, Toko */
       /* b. halaman selain Beranda */
       const act = D.querySelector('.page.active'), id = act ? act.id : 'home-page';
       if (D.body.classList.contains('rx-music-view')) { if (window.rxMusicBack && window.rxMusicBack()) return 'handled'; }

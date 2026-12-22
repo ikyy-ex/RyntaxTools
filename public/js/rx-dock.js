@@ -16,10 +16,10 @@
   var d = document.createElement('div'); d.id = 'rx-dock';
   d.innerHTML = '<div class="dk-player"><button type="button" data-d="open" aria-label="Buka pemutar"><i class="dk-cv"></i><span><b></b><small></small></span></button>' +
     btn('heart', 'Suka') + '<button type="button" data-d="pp" aria-label="Putar atau jeda"></button>' + btn('next', 'Berikutnya') + '</div>' +
-    '<nav class="dk-nav"><i class="dk-pil"></i>' + btn('home', 'Beranda', 1) + btn('tools', 'Tools', 1) + btn('lead', 'Leaderboard', 1) + btn('chat', 'Chat', 1) + btn('me', 'Profil', 1) + '</nav>' + btn('coll', 'Collection');
-  var KE = { home: 'home', tools: 'tools', lead: 'leaderboard', chat: 'chat', me: 'profile' };
-  var HAL = { search: 'tools', rewards: 'lead', community: 'chat', profile: 'me', home: 'home', collection: 'coll' };
-  var URUT = ['home', 'tools', 'lead', 'chat', 'me'];
+    '<nav class="dk-nav"><i class="dk-pil"></i>' + btn('home', 'Beranda', 1) + btn('tools', 'Tools', 1) + btn('lead', 'Leaderboard', 1) + btn('me', 'Profil', 1) + '</nav>' + btn('coll', 'Collection');
+  var KE = { home: 'home', tools: 'tools', lead: 'leaderboard', me: 'profile' };
+  var HAL = { search: 'tools', rewards: 'lead', profile: 'me', home: 'home', collection: 'coll' };
+  var URUT = ['home', 'tools', 'lead', 'me'];
   function klik(s) { var e = q(s); if (e) e.click(); }
   function buka(t, sub) { klik('.rm-tabs [data-tab="' + t + '"]'); if (sub) setTimeout(function () { klik('.rm-subs [data-tab="' + sub + '"]'); }, 80); window.scrollTo(0, 0); }
   d.addEventListener('click', function (e) {

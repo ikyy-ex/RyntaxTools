@@ -655,7 +655,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, v = b.dataset.v;
     try {
-      if (a === 'login') { if (window.RT && RT.authModal) { RT._authReturn = 'community'; RT.authModal('login'); } }
+      if (a === 'login') { if (window.RT && RT.authModal) { RT._authReturn = 'together'; RT.authModal('login'); } }
       else if (a === 'create') { openGhost(); createSheet(); }
       else if (a === 'code') { openGhost(); codeSheet(); }
       else if (a === 'join') { b.disabled = true; try { await join({ p_room: v }); } finally { b.disabled = false; } }
@@ -1166,5 +1166,5 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (!ok) { if (!wasOpen && !room) close(); return; }
     await open(); await join({ p_code: c });
   }
-  window.RyntaxTogether = { open, close, mount, joinCode };
+  window.RyntaxTogether = { open, close, mount, joinCode, code: () => (room ? room.code : '') };
 })();

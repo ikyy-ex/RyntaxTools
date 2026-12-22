@@ -3716,8 +3716,6 @@ const NAV = [
   { group: 'Utama' },
   { id: 'home', icon: 'fa-house', label: 'Beranda' },
   { id: 'search', icon: 'fa-toolbox', label: 'Tools Center' },
-  { id: 'game', icon: 'fa-gamepad', label: 'Game' },
-  { id: 'community', icon: 'fa-comments', label: 'Komunitas' },
   { group: 'Layanan' },
   { id: 'ai', icon: 'fa-robot', label: 'Ryntax AI' },
   { id: 'cloud', icon: 'fa-cloud-arrow-up', label: 'Ryntax Cloud' },
@@ -4114,16 +4112,11 @@ RT.profile = {
     return '<h4>Misi Harian</h4><div class="pfx-box">' + RT.xp.missionProgress().map(m => row(m.cur >= m.max ? 'fa-circle-check' : 'fa-trophy', m.title, '+' + m.reward + ' XP', m.cur + '/' + m.max)).join('') + '</div>' +
       '<h4>Lencana</h4><div class="pfx-box">' + RT.badges.map(b => { const got = d.badges.includes(b.id) || b.test(d); return row(b.icon, b.name, b.desc, got ? 'Didapat' : 'Terkunci', !got); }).join('') + '</div>';
   },
-  /* Buka tab tertentu di Komunitas (Toko / Teman). Tab baru ada setelah halaman selesai dipasang, jadi ditunggu sebentar. */
+  /* Buka halaman Toko Koin atau daftar Teman (di menu Chat) */
   community(tab) {
-    if (tab === 'shop') { const s = document.getElementById('community-page'); window.__rtOpenShop = !(s && s.dataset.wired); }
+    if (tab === 'shop') { RT.nav.go('shop'); return; }
     RT.nav.go('community');
-    let n = 0;
-    const tick = () => {
-      const chip = document.querySelector('#community-page [data-sb-tab="' + tab + '"]');
-      if (chip && chip.onclick) chip.click(); else if (++n < 30) setTimeout(tick, 150);
-    };
-    setTimeout(tick, 200);
+    if (window.rxSocial) window.rxSocial.view(tab);
   },
   open(key) {
     if (key === 'privacy' || key === 'banner') {

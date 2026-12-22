@@ -86,12 +86,7 @@
       if (inp) { inp.value = query; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true })); }
     }, 450);
   }
-  function openShop() {
-    const sec = document.getElementById('community-page'), ready = !!(sec && sec.dataset.wired);
-    window.__rtOpenShop = !ready;
-    RTX.nav.go('community');
-    const chip = ready && sec.querySelector('[data-sb-tab="shop"]'); if (chip) chip.click();
-  }
+  function openShop() { RTX.nav.go('shop'); }
   const GO = {
     home: () => RTX.nav.go('home'),
     tools: () => RTX.nav.go('search'),
@@ -124,8 +119,8 @@
   window.rxOpenMusic = () => go('music');
   let want = null, wantT = 0;
   const WANT_KEY = { home: 'home', tools: 'tools', ai: 'ai', games: 'games', music: 'music', profile: 'profile', koin: 'koin', leaderboard: 'koin',
-    settings: 'profile', help: 'chat', chat: 'chat', cloud: 'more', fav: 'more', hist: 'more', shop: 'chat' };
-  const PAGE_KEY = { collection: 'collection', home: 'home', search: 'tools', game: 'games', ai: 'ai', profile: 'profile', rewards: 'koin', community: 'chat', cloud: 'more', favorites: 'more', history: 'more' };
+    settings: 'profile', help: 'chat', chat: 'chat', cloud: 'more', fav: 'more', hist: 'more', shop: 'home' };
+  const PAGE_KEY = { collection: 'collection', home: 'home', search: 'tools', game: 'home', together: 'home', shop: 'home', ai: 'ai', profile: 'profile', rewards: 'koin', community: 'chat', cloud: 'more', favorites: 'more', history: 'more' };
   function syncActive() {
     const pg = $('.page.active'); let id = pg ? pg.id.replace(/-page$/, '') : 'home';
     let key = PAGE_KEY[id] || (id === 'tool-detail' ? 'tools' : 'home');
@@ -185,10 +180,8 @@
   document.addEventListener('click', e => { if (pop && !e.target.closest('.rx-pop') && e.target !== pop._a && !pop._a.contains(e.target)) closePop(); }, true);
   const MORE = [
     { icon: 'fas fa-cloud-arrow-up', label: 'Ryntax Cloud', fn: () => go('cloud') },
-    { icon: 'fas fa-comments', label: 'Komunitas', fn: () => go('chat') },
     { icon: 'fas fa-heart', label: 'Favorit', fn: () => go('fav') },
-    { icon: 'fas fa-clock-rotate-left', label: 'Riwayat', fn: () => go('hist') },
-    { icon: 'fas fa-store', label: 'Toko Koin', fn: () => go('shop') }
+    { icon: 'fas fa-clock-rotate-left', label: 'Riwayat', fn: () => go('hist') }
   ];
   const TOOLS_MENU = [
     { icon: 'fas fa-toolbox', label: 'Tools Center', fn: () => go('tools') },
@@ -207,7 +200,6 @@
       '<nav class="rx-nav-d" aria-label="Menu utama">' +
         '<button data-rx="home"><i class="fas fa-house"></i>Beranda</button>' +
         '<button data-rx="tools" data-menu="tools"><i class="fas fa-table-cells-large"></i>Tools <i class="fas fa-chevron-down"></i></button>' +
-        '<button data-rx="games"><i class="fas fa-gamepad"></i>Games</button>' +
         '<button data-rx="ai"><i class="fas fa-wand-magic-sparkles"></i>AI</button>' +
         '<button data-rx="more" data-menu="more"><i class="fas fa-grip"></i>Lainnya <i class="fas fa-chevron-down"></i></button>' +
       '</nav>' +
@@ -239,8 +231,8 @@
     const it = (k, ic, lb) => '<button type="button" class="rx-side" data-rx="' + k + '"><i class="' + ic + '"></i><span>' + lb + '</span></button>';
     side.innerHTML =
       '<div class="rx-sb-brand">' + LOGO + '<b>RYNTAX Tools</b><small>Explore • Create • Play</small></div>' +
-      it('home', 'fas fa-house', 'Beranda') + it('ai', 'fas fa-wand-magic-sparkles', 'Tools AI') + it('games', 'fas fa-gamepad', 'Games') +
-      it('music', 'fas fa-music', 'RYNTAX Music') + it('chat', 'fas fa-comments', 'Chat') + it('koin', 'fas fa-trophy', 'Leaderboard') +
+      it('home', 'fas fa-house', 'Beranda') + it('ai', 'fas fa-wand-magic-sparkles', 'Tools AI') + 
+      it('music', 'fas fa-music', 'RYNTAX Music') + it('koin', 'fas fa-trophy', 'Leaderboard') +
       it('settings', 'fas fa-gear', 'Pengaturan') + it('help', 'fas fa-circle-question', 'Bantuan') +
       '<div class="rx-sb-sp"></div>' +
       '<div class="rx-sb-prem"><i class="fas fa-crown"></i><b>RYNTAX Premium</b><p>Dapatkan fitur eksklusif dan pengalaman terbaik!</p><button type="button" class="rx-cta" data-rx="shop">Upgrade Sekarang</button></div>';
@@ -254,7 +246,7 @@
     $$('.rx-bnav, .rx-mini, .rx-foot').forEach(n => n.remove());
     const nav = document.createElement('nav'); nav.className = 'rx-bnav'; nav.setAttribute('aria-label', 'Navigasi bawah');
     const a = (k, ic, lb) => '<a role="button" tabindex="0" data-rx="' + k + '"><i class="' + ic + '"></i><span>' + lb + '</span></a>';
-    nav.innerHTML = a('home', 'fas fa-house', 'Beranda') + a('tools', 'fas fa-toolbox', 'Tools') + a('leaderboard', 'fas fa-trophy', 'Leaderboard') + a('chat', 'far fa-comment-dots', 'Chat') + a('profile', 'fas fa-user', 'Profil');
+    nav.innerHTML = a('home', 'fas fa-house', 'Beranda') + a('tools', 'fas fa-toolbox', 'Tools') + a('leaderboard', 'fas fa-trophy', 'Leaderboard') + a('profile', 'fas fa-user', 'Profil');
     nav.addEventListener('click', e => { const b = e.target.closest('[data-rx]'); if (b) go(b.dataset.rx); });
     nav.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const b = e.target.closest('[data-rx]'); if (b) { e.preventDefault(); go(b.dataset.rx); } } });
     document.body.appendChild(nav);
