@@ -5,6 +5,9 @@
 #rx-nav{position:fixed;left:0;right:0;top:0;z-index:2147483000;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,color-mix(in srgb,var(--rx-theme,#152c55) 45%,#101113) 260px,#101113 600px),#101113;color:#fff;text-align:center;font-weight:700;font-size:1.02rem;opacity:0;pointer-events:none;transition:opacity .25s ease}
 #rx-nav b{display:block;height:52px;line-height:52px}
 #rx-nav.on{opacity:1}
+/* Music: di bawah tombol cari (1000) dan pemutar penuh, tab lengket turun di bawah bilah */
+body.rx-music-view #rx-nav{z-index:990}
+html:root body.rx-music-view .rm .sp-top{top:calc(52px + env(safe-area-inset-top,0px))}
 #rx-set .rxset-bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--rx-theme,#152c55) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #rx-cp{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
 #rx-cp .s{width:100%;max-width:460px;box-sizing:border-box;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;background:#1c1d21;color:#fff;animation:rx-up .25s ease}
@@ -51,11 +54,11 @@
   document.addEventListener('click', e => { const t = e.target; if (t.matches && t.matches('input[type=color]')) { e.preventDefault(); picker(t); } }, true);
 
   /* ---------- Bilah atas ---------- */
-  const NAMES = { search: 'Tools', rewards: 'Leaderboard', profile: 'Profil' }; /* bilah hanya untuk ini dan Ryntax Music */
+  const NAMES = { search: 'Tools', rewards: 'Leaderboard', profile: 'Profil' }; /* bilah untuk ini dan Ryntax Music */
   const nav = document.createElement('div'); nav.id = 'rx-nav'; nav.innerHTML = '<b></b>'; nav.setAttribute('aria-hidden', 'true');
   document.body.appendChild(nav);
   const name = () => {
-    if (document.body.classList.contains('rx-music-view')) return ''; /* Music memakai bilahnya sendiri */
+    if (document.body.classList.contains('rx-music-view')) return document.querySelector('.rm-salam') ? 'Beranda' : 'Ryntax Music';
     const p = document.querySelector('.page.active'); if (!p) return '';
     const id = p.id.replace(/-page$/, '');
     if (id === 'profile') return (p.querySelector('.pfx-name,.pfx h2') || {}).textContent || 'Profil';
@@ -65,10 +68,10 @@
   document.addEventListener('scroll', e => {
     const t = e.target === document ? document.scrollingElement : e.target;
     /* hanya gulir halaman utama; daftar kecil dan Pengaturan punya bilah sendiri */
-    if (!t || t.id === 'rx-set' || t.clientHeight < innerHeight * .6 || t.closest('#rx-set,#rx-cp,.rt-modal')) return;
-    const n = name(); nav.firstChild.textContent = n;
+    if (!t || t.id === 'rx-set' || t.clientHeight < innerHeight * .6 || t.closest('#rx-set,#rx-cp,.rt-modal,.rm-np,.rm-sheet,#rx-dock')) return;
+    const n = name(); if (nav.firstChild.textContent !== n) nav.firstChild.textContent = n;
     nav.classList.toggle('on', !!n && t.scrollTop > 70);
-  }, true);
+  }, { capture: true, passive: true });
   addEventListener('hashchange', hide);
   document.addEventListener('click', e => { if (e.target.closest('[data-rx],.back-btn,[data-a]')) hide(); }, true);
 })();
