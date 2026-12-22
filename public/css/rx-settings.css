@@ -190,12 +190,6 @@ html[data-lystyle=chat][data-lystyle] body :is(.rm-lyr,.rm-lyf) .rm-ly.on{backgr
 html[data-duet="1"][data-duet][data-duet] body :is(.rm-lyr,.rm-lyf) .rm-ly.v2{text-align:right!important;margin-left:auto!important}
 #rx-set .rxs-tiles s.rxs-cv{width:36px;height:36px;margin:auto;background:#8e9097}
 #rx-set .rxs-tiles em.chat u{height:8px;width:60%}#rx-set .rxs-tiles em.chat u:nth-child(2){justify-self:end}
-#rx-set .rxs-chead{display:flex;justify-content:space-between;align-items:center}
-#rx-set .rxs-chead b{font-size:1.8rem}#rx-set .rxs-chead small{font-size:.8rem;color:#8e9097}
-#rx-set .rxs-bars{display:flex;gap:8px;margin:14px 0 10px}
-#rx-set .rxs-bars span{flex:1;min-width:0;text-align:center;font-size:.65rem;color:#a9b4c8}
-#rx-set .rxs-bars i{display:flex;align-items:flex-end;height:90px;margin-bottom:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
-#rx-set .rxs-bars u{width:100%;border-radius:99px;background:linear-gradient(#5b8cff,#a9d1ff);transition:height .3s}
 
 /* ---------- Tema Pengaturan berlaku di semua halaman (mode gelap) ---------- */
 html.dark, html.rx-shell.dark{--bg-base:#101113!important;--rx-bg:#101113!important;
@@ -215,3 +209,6 @@ html.dark body #rx-aih :is(nav button,.list button,.rxai-hc,footer button,textar
 
 /* Bilah Music menyatu dengan latar halaman */
 html.dark:root body .rm .sp-top{background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,color-mix(in srgb,var(--rx-theme,#152c55) 45%,#101113) 260px,#101113 600px)!important;border:0!important;box-shadow:none!important}
+
+/* footer tertutup dock/pemutar mini di desktop; tombol koin di Ryntax Music disembunyikan (toko lewat ubin Toko) */
+.rx-foot,.rx-hubcoin{display:none!important}
