@@ -118,8 +118,14 @@ html:root body #rx-set .rxs-tiles button{display:grid;gap:6px;min-width:0;margin
 #rx-set .rxs-tiles em{display:grid;gap:5px;width:100%;justify-items:start}
 #rx-set .rxs-tiles em.center{justify-items:center}#rx-set .rxs-tiles em.right{justify-items:end}
 #rx-set .rxs-tiles em u{height:4px;width:90%}#rx-set .rxs-tiles em u+u{width:55%}#rx-set .rxs-tiles em u+u+u{width:75%}
-#rx-set .rxs-island{display:flex;justify-content:center;padding:14px;margin-bottom:14px;border-radius:18px;background:#1c2733}
-#rx-set .rxs-island span{width:130px;height:30px;border-radius:99px;background:#000}
+#rx-set .rxs-island{display:flex;justify-content:center;padding:14px;margin-bottom:14px;border-radius:18px;background:#1e2a30}
+#rx-set .rxs-island span{display:flex;align-items:center;justify-content:space-between;width:min(274px,100%);height:56px;padding:0 22px 0 10px;box-sizing:border-box;border-radius:99px;border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 2px 6px rgba(255,255,255,.2)}
+#rx-set .rxs-island i{width:36px;height:36px;background:radial-gradient(circle at 68% 50%,#ffb84d 0 7px,transparent 8px),linear-gradient(#1b3f7a 45%,#0c6b8a 55%,#06503c 56%)}
+#rx-set .rxs-island em{display:flex;align-items:center;gap:3px;height:22px}
+#rx-set .rxs-island u{width:3px;border-radius:3px;background:currentColor;animation:rxs-wave .6s ease-in-out infinite alternate}
+#rx-set .rxs-island em.rainbow{animation:rxs-hue 4s linear infinite}
+@keyframes rxs-wave{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@keyframes rxs-hue{to{filter:hue-rotate(360deg)}}
 #rx-set .rxs-meter{height:8px;border-radius:9px;background:#45474d;overflow:hidden}
 #rx-set .rxs-meter i{display:block;height:100%;width:0;background:#3b9ddd}
 html[data-lyal] body :is(.rm-lyr,.rm-lyf) .rm-ly{text-align:var(--rx-ly-align)!important}
@@ -190,3 +196,13 @@ html[data-duet="1"][data-duet][data-duet] body :is(.rm-lyr,.rm-lyf) .rm-ly.v2{te
 #rx-set .rxs-bars span{flex:1;min-width:0;text-align:center;font-size:.65rem;color:#a9b4c8}
 #rx-set .rxs-bars i{display:flex;align-items:flex-end;height:90px;margin-bottom:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
 #rx-set .rxs-bars u{width:100%;border-radius:99px;background:linear-gradient(#5b8cff,#a9d1ff);transition:height .3s}
+
+/* ---------- Tema Pengaturan berlaku di semua halaman (mode gelap) ---------- */
+html.dark, html.rx-shell.dark{--bg-base:#101113!important;--rx-bg:#101113!important;
+  --rx-card:color-mix(in srgb,var(--rx-theme,#152c55) 30%,#1c1d21)!important;
+  --rx-card2:color-mix(in srgb,var(--rx-theme,#152c55) 40%,#2a2c31)!important;
+  background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,color-mix(in srgb,var(--rx-theme,#152c55) 45%,#101113) 260px,#101113 600px) fixed,#101113!important}
+html.dark body{background:transparent!important}
+html.dark::before{background:none!important}
+html.rx-shell.dark .rx-top{background:color-mix(in srgb,var(--rx-theme,#152c55) 92%,transparent)!important}
+html.rx-shell.dark .rx-bnav{background:color-mix(in srgb,var(--rx-theme,#152c55) 30%,#101113)!important}

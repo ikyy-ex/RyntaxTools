@@ -236,3 +236,13 @@ html:root body #profile-page .rx-act .pfw-week span i{border-radius:12px 12px 0 
 html:root body #profile-page .rx-act .pfw-week .now span i{background:var(--rx-act,#a78bfa)}
 html:root body #profile-page .rx-act .ra-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 html:root body #profile-page .rx-act .ra-two b{font-size:1.5rem;color:#fff}
+
+/* Kartu Aktivitas: susun ke bawah (kelas .rx-act juga dipakai tombol di Ryntax AI) */
+html:root body #profile-page .pfw-box.rx-act{display:block;margin-left:0;margin-right:0}
+html:root body #profile-page .rx-act .ra-in{width:100%;box-sizing:border-box}
+html:root body #profile-page .rx-act .pfw-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+/* kotak kosong yang bisa diketuk */
+html:root body #profile-page button.pfw-empty{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:14px;text-align:left;border:1px dashed rgba(255,255,255,.2);border-radius:14px;background:rgba(255,255,255,.045);color:#fff;cursor:pointer}
+html:root body #profile-page button.pfw-empty span{flex:1;min-width:0}
+html:root body #profile-page button.pfw-empty b,html:root body #profile-page button.pfw-empty small{display:block}
+html:root body #profile-page button.pfw-empty small{color:#a3a3ab;font-size:.78rem}
