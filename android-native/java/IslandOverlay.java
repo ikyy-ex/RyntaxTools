@@ -147,13 +147,21 @@ public class IslandOverlay {
         else if (s.equals("bening")) {
             o = GradientDrawable.Orientation.LEFT_RIGHT;
             int al = pill ? 0xCC000000 : 0xFF000000;
-            col = new int[] { al | 0x0A2A3A, al | 0x4A3A22, al | 0x12303A };
+            col = new int[] { al | 0x1F6AA8, al | 0x05579A, al | 0x05579A, al | 0xB07C1E, al | 0xB88A3C, al | 0x05579A };
         }
         else if (s.equals("sampul") || s.equals("senja")) {
             int c = s.equals("senja") ? 0xFF0A5F5A : artColor;
             col = new int[] { shade(c, .5f), shade(c, .36f), 0xFF0A1A2C };
         }
         else if (s.equals("gradasi")) col = new int[] { 0xFF033352, 0xFF07223A, 0xFF0A121C };
+        if (s.startsWith("#")) { /* warna pilihan sendiri */
+            try {
+                int c = Color.parseColor(s);
+                light = pill && (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000 > 150;
+                if (!pill) c = shade(c, .35f);
+                col = new int[] { c, c, c };
+            } catch (Exception e) { /* tetap hitam */ }
+        }
         shape.setOrientation(o);
         shape.setColors(col);
         if (s.equals("senja") && pill) shape.setStroke(dp(2), 0xFFB8894A);
@@ -372,6 +380,17 @@ public class IslandOverlay {
             f.addAction(BluetoothDevice.ACTION_ACL_CONNECTED); f.addAction(BT_BATT); f.addAction(Intent.ACTION_HEADSET_PLUG);
             if (Build.VERSION.SDK_INT >= 33) c.registerReceiver(devRx, f, Context.RECEIVER_EXPORTED); else c.registerReceiver(devRx, f);
         } catch (Exception e) { /* tanpa popup headset */ }
+        try { /* island disembunyikan di layar kunci supaya tidak menimpa lirik */
+            IntentFilter k = new IntentFilter();
+            k.addAction(Intent.ACTION_SCREEN_OFF); k.addAction(Intent.ACTION_SCREEN_ON); k.addAction(Intent.ACTION_USER_PRESENT);
+            BroadcastReceiver keyRx = new BroadcastReceiver() {
+                @Override public void onReceive(Context x, Intent i) {
+                    if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) hide();
+                    else if (!locked() && keepPill()) show(false);
+                }
+            };
+            if (Build.VERSION.SDK_INT >= 33) c.registerReceiver(keyRx, k, Context.RECEIVER_EXPORTED); else c.registerReceiver(keyRx, k);
+        } catch (Exception e) { /* abaikan */ }
     }
 
     /** Pilih jendela induk: layanan Aksesibilitas bila aktif (di atas status bar, tanpa izin overlay), jika tidak overlay biasa. */
@@ -450,7 +469,15 @@ public class IslandOverlay {
         h.post(new Runnable() { @Override public void run() { if (mode != OFF) setMode(OFF); } });
     }
 
+    private boolean locked() {
+        try {
+            android.app.KeyguardManager km = (android.app.KeyguardManager) ctx.getSystemService(Context.KEYGUARD_SERVICE);
+            return km != null && km.isKeyguardLocked();
+        } catch (Exception e) { return false; }
+    }
+
     private void setMode(int m) {
+        if (m != OFF && locked()) { if (mode == OFF) return; m = OFF; }
         h.removeCallbacks(collapse); h.removeCallbacks(tick); h.removeCallbacks(idleHide); h.removeCallbacks(toastEnd);
         if (m != CARD) endInput();
         mode = m;
@@ -716,7 +743,9 @@ public class IslandOverlay {
                         : (hsv[0] + (fixed >= 0 ? 24f : 50f) * (move - .5f) + 360f) % 360f;
                 out[1] = Math.max(.55f, hsv[1]);
                 out[2] = lightPill ? .55f : .78f + .22f * move;
-                p.setColor(whiteBars && pick.equals("sampul") ? Color.WHITE : Color.HSVToColor(out));
+                if (pick.startsWith("#")) {
+                    try { p.setColor(Color.parseColor(pick)); } catch (Exception e) { p.setColor(Color.WHITE); }
+                } else p.setColor(whiteBars && pick.equals("sampul") ? Color.WHITE : Color.HSVToColor(out));
                 float x = i * u(7.6f), half = u(38) * level / 2f, mid = getHeight() / 2f;
                 c.drawRoundRect(new RectF(x, mid - half, x + u(4), mid + half), u(2), u(2), p);
             }
