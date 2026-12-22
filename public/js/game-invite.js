@@ -121,9 +121,22 @@
     try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (e) { }
     try { var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
   }
+  /* undang lewat Global Chat (tabel community_messages) */
+  var gcAt = 0;
+  function gcBtn() { return '<button type="button" class="gi-b b" data-gc style="width:100%;margin:8px 0"><i class="fas fa-earth-asia"></i> Kirim ke Global Chat</button>'; }
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest && e.target.closest('[data-gc]'); if (!b) return;
+    var r = mroom || room; if (!r) return;
+    if (!sb || !me) { say('Masuk ke akun dulu untuk mengirim ke Global Chat.'); return; }
+    if (Date.now() - gcAt < 30000) { say('Tunggu sebentar sebelum mengirim lagi.'); return; }
+    gcAt = Date.now(); b.disabled = true;
+    var g = GAMES[r.game] || 'game';
+    var res = await sb.from('community_messages').insert({ user_id: me, content: '🎮 Ayo mabar ' + g + '! Kode room: ' + r.code + '. Buka menu Game → ' + g + (r.game === 'worm' ? ' → Private Room' : '') + ' → Gabung dengan Kode.' });
+    if (res.error) { gcAt = 0; b.disabled = false; say('Gagal mengirim: ' + res.error.message); } else b.textContent = 'Terkirim ke Global Chat ✓';
+  }, true);
   function head() {
     var gName = room ? GAMES[room.game] || 'game ini' : '';
-    return '<h4>Ajak teman main ' + esc(gName) + '</h4><div class="gi-tabs"><button type="button" data-t="friends"' + (tab === 'friends' ? ' class="on"' : '') + '><i class="fas fa-user-group"></i> Undang Teman</button><button type="button" data-t="code"' + (tab === 'code' ? ' class="on"' : '') + '><i class="fas fa-key"></i> Pakai Kode</button></div>';
+    return gcBtn() + '<h4>Ajak teman main ' + esc(gName) + '</h4><div class="gi-tabs"><button type="button" data-t="friends"' + (tab === 'friends' ? ' class="on"' : '') + '><i class="fas fa-user-group"></i> Undang Teman</button><button type="button" data-t="code"' + (tab === 'code' ? ' class="on"' : '') + '><i class="fas fa-key"></i> Pakai Kode</button></div>';
   }
   function bindTabs() { ui.panel.querySelectorAll('.gi-tabs button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; renderPanel(); }; }); }
 
@@ -175,7 +188,7 @@
     if (!mroom) return;
     var g = GAMES[mroom.game] || 'game ini';
     var top = '<div class="gh"><h3>Undang Teman</h3><button class="gx" type="button" data-x aria-label="Tutup"><i class="fas fa-xmark"></i></button></div>' +
-      '<div>Main <b>' + esc(g) + '</b> &middot; kode <span class="gc">' + esc(mroom.code) + '</span></div>';
+      '<div>Main <b>' + esc(g) + '</b> &middot; kode <span class="gc">' + esc(mroom.code) + '</span></div>' + gcBtn();
     var draw = function (inner) { ui.modal.innerHTML = '<div class="gm">' + top + inner + '</div>'; ui.modal.querySelector('[data-x]').onclick = closeModal; };
     if (!sb || !me) { draw('<div class="ge">Masuk ke akun komunitas dulu untuk mengundang teman langsung.<br>Sementara itu, bagikan <b>kode room</b> ke temanmu.</div>'); return; }
     if (!cache) draw(window.RxSkel ? RxSkel.html('rows', 3, { h: 44 }) : '<div class="ge">Memuat teman…</div>');

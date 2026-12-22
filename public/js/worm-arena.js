@@ -463,7 +463,7 @@
       cam: { x: 0, y: 0, z: 0.9, lx: 0, ly: 0, k: 0 }, shake: 0,
       stats: newStats(),
       sid: '', host: false, hostSid: '', roster: new Map(),
-      dropN: 0, botN: 0, kfN: 0, mk: { t: 0, n: 0 }, room: '', roomBots: true, seenR: null,
+      dropN: 0, botN: 0, kfN: 0, mk: { t: 0, n: 0 }, room: '', roomBots: 0, roomMax: 0, seenR: null,
       ev: null, evLast: 0                       /* Arena Event aktif & id event terakhir (cegah event yang sudah selesai muncul lagi) */
     };
     /* statistik satu "nyawa": skor terbaik, panjang maks, eliminasi, durasi main (detik, hanya saat hidup) */
@@ -1136,7 +1136,7 @@
     function botManage(now) {
       if (G.online && !G.host) return;
       for (const s of G.list.slice()) if (s.isBot && s.local && !s.alive && s.respawnAt && now >= s.respawnAt) delSnake(s.id);
-      const want = G.online ? (G.room ? (G.roomBots ? Math.max(0, CFG.ROOM_SLOTS - humanCount()) : 0) : Math.max(0, CFG.SLOTS - humanCount())) : G.bm.count;
+      const want = G.online ? (G.room ? G.roomBots : 0) : G.bm.count;
       const alive = [];
       for (const s of G.list) if (s.isBot && s.local) alive.push(s);
       const cur = alive.length;
@@ -1506,7 +1506,7 @@
       for (const s of G.list) if (!s.isBot && !s.isMe && !G.roster.has(s.id)) { s.alive = false; delSnake(s.id); }
       if (G.room) {
         const nm = m => String((m && m.name) || 'Pemain').slice(0, 16), cur = new Map();
-        for (const [sid, m] of G.roster) { cur.set(sid, nm(m)); if (m.cr) G.roomBots = m.rb !== false; }
+        for (const [sid, m] of G.roster) { cur.set(sid, nm(m)); if (m.cr) { G.roomBots = Math.min(20, +m.rb || 0); G.roomMax = +m.mp || 0; } }
         if (G.seenR) {
           for (const [sid, n] of cur) if (!G.seenR.has(sid) && sid !== G.sid) { feedMsg('<b>' + esc(n) + '</b> bergabung ke room'); sfx('pow'); }
           G.seenR.forEach((n, sid) => { if (!cur.has(sid)) feedMsg('<b>' + esc(n) + '</b> keluar dari room'); });
@@ -1623,21 +1623,22 @@
       joinedAt = Date.now();
       await ch.track(Object.assign({ sid: G.sid, name: H.profile.name.slice(0, 16), skin: H.skin, t: joinedAt }, meta || {}));
       await sleep(900); onPresence();
-      if (G.roster.size > CFG.MAX_HUMANS) {
+      const cap = (G.room && G.roomMax) || CFG.MAX_HUMANS;
+      if (G.roster.size > cap) {
         const arr = Array.from(G.roster.entries()).sort((a, b) => (a[1].t - b[1].t) || (a[0] < b[0] ? -1 : 1)), idx = arr.findIndex(x => x[0] === G.sid);
-        if (idx >= CFG.MAX_HUMANS) { try { await ch.untrack(); client.removeChannel(ch); } catch (e) { /* */ } lobCh = null; return false; }
+        if (idx >= cap) { try { await ch.untrack(); client.removeChannel(ch); } catch (e) { /* */ } lobCh = null; return false; }
       }
       return true;
     }
     async function startOnline(opts) {
-      opts = opts || {}; G.room = opts.room ? String(opts.room).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) : ''; G.roomBots = opts.bots !== false; G.seenR = null;
+      opts = opts || {}; G.room = opts.room ? String(opts.room).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) : ''; G.roomBots = Math.max(0, Math.min(20, +opts.bots || 0)); G.roomMax = +opts.max || 0; G.seenR = null;
       G.mode = 'online'; G.online = true; G.bm = BOT_ONLINE; G.sid = rid(8); G.running = false; G.host = false; G.roster.clear(); chDown = 0; sleeping = false;
       ui.status('Menghubungkan ke server…');
       client = await getClient(); if (!alive) return;
       if (G.room) {
         /* Private Room: lobby khusus (tidak didaftarkan di direktori matchmaking -> tidak bisa dimasuki pemain acak) */
-        const ok = await joinLobby('p' + G.room.toLowerCase(), { cr: !!opts.create, rb: G.roomBots }); if (!alive) return;
-        if (!ok) { await leaveChannels(); throw new Error('Room penuh (maksimal ' + CFG.MAX_HUMANS + ' pemain).'); }
+        const ok = await joinLobby('p' + G.room.toLowerCase(), { cr: !!opts.create, rb: G.roomBots, mp: G.roomMax }); if (!alive) return;
+        if (!ok) { await leaveChannels(); throw new Error('Room penuh (maksimal ' + (G.roomMax || CFG.MAX_HUMANS) + ' pemain).'); }
         if (!opts.create && G.roster.size < 2) { ui.status('Mencari room ' + G.room + '…'); await sleep(1400); if (!alive) return; onPresence(); if (G.roster.size < 2) { await leaveChannels(); throw new Error('Room ' + G.room + ' tidak ditemukan atau sudah kosong.'); } }
         G.running = true; lastRx = performance.now(); ui.net && ui.net(netInfo());
         feedMsg(opts.create ? 'Room <b>' + esc(G.room) + '</b> dibuat — undang temanmu!' : 'Masuk ke room <b>' + esc(G.room) + '</b>');
@@ -2216,21 +2217,23 @@
       draw();
     }
     function openRoom() {
-      let bots = LS.get('rbots', '1') !== '0'; const last = LS.get('lastroom', '');
+      let bots = +LS.get('rbotn', '0') || 0, maxP = +LS.get('rmaxp', '') || CFG.MAX_HUMANS;
+      const opsi = (a, b, cur) => Array.from({ length: b - a + 1 }, (_, i) => '<option' + (i + a === cur ? ' selected' : '') + '>' + (i + a) + '</option>').join(''); const last = LS.get('lastroom', '');
       const m = openModal({ title: '<i class="fa-solid fa-lock"></i> PRIVATE ROOM', body:
         '<div class="wa-ml">' +
         '<div class="wa-rs"><h4>BUAT ROOM BARU</h4><p>Dapatkan kode unik, lalu undang teman RYNTAX Tools atau bagikan kodenya.</p>' +
-        '<label class="wa-opt">Bot pengisi (maks ' + CFG.ROOM_SLOTS + ' cacing) <button type="button" class="wa-tg' + (bots ? ' on' : '') + '" data-m="bots" aria-label="Bot pengisi"></button></label>' +
+        '<label class="wa-opt">Jumlah bot <select data-m="bots">' + opsi(0, 20, bots) + '</select></label><label class="wa-opt">Maks pemain <select data-m="maxp">' + opsi(2, CFG.MAX_HUMANS, maxP) + '</select></label>' +
         '<button type="button" class="wa-btn violet" data-m="create"><i class="fa-solid fa-plus"></i> BUAT ROOM &amp; MAIN</button></div>' +
         '<div class="wa-rs"><h4>GABUNG DENGAN KODE</h4><div class="wa-crow"><input data-m="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="KODE" aria-label="Kode room"><button type="button" class="wa-btn blue" data-m="join">GABUNG</button></div>' +
         (last ? '<button type="button" class="wa-last" data-m="last"><i class="fa-solid fa-clock-rotate-left"></i> Room terakhir: <b>' + esc(last) + '</b></button>' : '') + '<p class="wa-err" data-m="err" hidden></p></div>' +
         '<div class="wa-hint">Room privat tidak muncul di matchmaking publik · maks ' + CFG.MAX_HUMANS + ' pemain · Achievement &amp; rekor tetap terhitung. Teman yang diundang bisa langsung masuk lewat notifikasi undangan.</div></div>' });
       const $ = k => m.querySelector('[data-m="' + k + '"]'), inp = $('code'), err = $('err');
       const bad = t => { err.hidden = false; err.textContent = t; };
-      $('bots').addEventListener('click', e => { bots = !bots; LS.set('rbots', bots ? '1' : '0'); e.currentTarget.classList.toggle('on', bots); });
+      $('bots').addEventListener('change', e => { bots = +e.target.value; LS.set('rbotn', String(bots)); });
+      $('maxp').addEventListener('change', e => { maxP = +e.target.value; LS.set('rmaxp', String(maxP)); });
       inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); err.hidden = true; });
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
-      $('create').addEventListener('click', () => { const code = rid(5).toUpperCase(); LS.set('lastroom', code); closeModal(); play('on', { room: code, create: true, bots: bots }); });
+      $('create').addEventListener('click', () => { const code = rid(5).toUpperCase(); LS.set('lastroom', code); closeModal(); play('on', { room: code, create: true, bots: bots, max: maxP }); });
       $('join').addEventListener('click', () => { const code = inp.value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) { bad('Kode room terdiri dari 5 huruf/angka.'); return; } LS.set('lastroom', code); closeModal(); play('on', { room: code, create: false }); });
       if ($('last')) $('last').addEventListener('click', () => { inp.value = last; $('join').click(); });
     }
@@ -2286,6 +2289,7 @@
       try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) { /* */ }
     }
     function leaveFull() {
+      if (goFull.land) { goFull.land(); goFull.land = null; }
       try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* */ }
     }
 
@@ -2518,6 +2522,7 @@
     async function play(mode, ropts) {
       if (busy || destroyed) return; busy = true; curMode = mode; goFull(); closeModal(); closeSet();
       const E = buildGame(), ui = makeUi(E);
+      if (window.RxLandscape) { if (goFull.land) goFull.land(); goFull.land = window.RxLandscape.attach(g); }
       eng = Engine({ cv: g.querySelector('.wa-cv'), mini: g.querySelector('.wa-mini'), ui: ui, profile: prof, skin: skin, sound: sound });
       const me = eng;
       if (window.__WA_DEBUG) window.__WA_ENG = eng;

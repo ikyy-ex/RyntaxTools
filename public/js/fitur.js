@@ -328,6 +328,10 @@ html.dark .arc{color:#f1f5f9}
       ctx = new AC(); master = ctx.createGain(); master.gain.value = vol;
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
       master.connect(comp); comp.connect(ctx.destination);
+      /* gema ruangan pendek agar bunyi terasa nyata */
+      const ir = ctx.createBuffer(2, (ctx.sampleRate * .28) | 0, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const b = ir.getChannelData(c); for (let i = 0; i < b.length; i++) b[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / b.length, 3); }
+      const rev = ctx.createConvolver(), wet = ctx.createGain(); rev.buffer = ir; wet.gain.value = .22; master.connect(rev); rev.connect(wet); wet.connect(comp);
       const n = (ctx.sampleRate * .5) | 0; noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       return ctx;
@@ -358,10 +362,12 @@ html.dark .arc{color:#f1f5f9}
       os.connect(a); os.connect(b); a.connect(g); b.connect(g); g.connect(master); os.start(t); os.stop(t + dur + .03);
       noise(dur * .7, { f: 1800, q: .7, v: v * .3, d: o.d || 0 });
     };
+    // ketukan benda padat (bidak kayu, dadu): klik beresonansi + badan bunyi
+    const knock = (f, v, d) => { noise(.045, { f, q: 6, v, d }); tone(f * .32, .07, { v: v * .4, to: f * .2, d }); };
     const R = {
       tap: () => tone(660, .06, { t: 'triangle', v: .14 }),
-      move: () => { tone(300, .07, { t: 'triangle', v: .2, to: 220 }); noise(.04, { f: 2400, v: .12 }); },
-      cap: () => { tone(150, .16, { t: 'triangle', v: .28, to: 70 }); noise(.12, { f: 900, v: .22 }); },
+      move: () => knock(850, .55),
+      cap: () => { knock(600, .75); knock(1150, .4, .07); tone(95, .16, { v: .28, to: 50 }); },
       check: () => { tone(880, .12, { t: 'square', v: .08 }); tone(1175, .16, { t: 'square', v: .08, d: .12 }); },
       end: () => { tone(440, .3, { v: .18, to: 660 }); tone(554, .3, { v: .16, d: .12 }); tone(660, .4, { v: .16, d: .24 }); },
       x: () => tone(600, .09, { t: 'triangle', v: .18, to: 720 }),
@@ -369,14 +375,14 @@ html.dark .arc{color:#f1f5f9}
       draw: () => { tone(330, .18, { t: 'triangle', v: .16 }); tone(262, .26, { t: 'triangle', v: .16, d: .16 }); },
       win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? .45 : .14, { t: 'triangle', v: .2, d: i * .11 })),
       lose: () => [392, 349, 311, 262].forEach((f, i) => tone(f, .22, { t: 'sawtooth', v: .09, d: i * .16 })),
-      dice: () => { for (let i = 0; i < 7; i++) { noise(.035, { f: 1500 + Math.random() * 1500, q: 2, v: .16, d: i * .075 }); tone(180 + Math.random() * 120, .04, { t: 'square', v: .04, d: i * .075 }); } noise(.1, { f: 700, v: .2, d: .54 }); },
+      dice: () => { for (let i = 0; i < 10; i++) knock(1300 + Math.random() * 1700, .5 * (1 - i / 13), i * .04 + i * i * .0045); },
       home: () => [660, 880, 1320].forEach((f, i) => tone(f, .12, { v: .16, d: i * .07 })),
       ladder: () => [392, 523, 659, 784].forEach((f, i) => tone(f, .1, { t: 'triangle', v: .15, d: i * .08 })),
       snake: () => { tone(500, .5, { t: 'sawtooth', v: .1, to: 110 }); noise(.4, { ft: 'highpass', f: 3000, to: 600, v: .08 }); },
-      coin: () => { tone(988, .08, { t: 'square', v: .08 }); tone(1319, .22, { t: 'square', v: .08, d: .08 }); },
+      coin: () => [0, .07].forEach(d => [2093, 3322, 4699].forEach((f, i) => tone(f, .32 - i * .07, { v: .09 - i * .022, d }))),
       pay: () => { tone(400, .12, { t: 'triangle', v: .15, to: 260 }); tone(300, .18, { t: 'triangle', v: .15, to: 180, d: .1 }); },
       buy: () => { tone(784, .08, { t: 'triangle', v: .16 }); tone(988, .08, { t: 'triangle', v: .16, d: .07 }); tone(1319, .2, { t: 'triangle', v: .16, d: .14 }); },
-      card: () => { noise(.18, { f: 800, to: 4000, q: .8, v: .18 }); tone(700, .12, { v: .1, to: 1000, d: .1 }); },
+      card: () => { noise(.1, { ft: 'highpass', f: 2200, to: 6500, v: .2 }); noise(.04, { f: 1100, q: 1.5, v: .28, d: .09 }); },
       whoosh: () => noise(.3, { f: 500, to: 3000, q: .7, v: .2 }),
       /* suara karakter Ludo Ninja: nrv = teriakan saat menyerang, nrh = dentuman jurus saat mengenai lawan */
       nrv0: () => { shout(330, { dur: .45, up: 1.35, f1: 850, f2: 1400, v: .34 }); shout(440, { dur: .3, d: .34, f1: 900, f2: 1500, v: .22 }); },
