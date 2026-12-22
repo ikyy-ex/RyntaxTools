@@ -336,3 +336,4 @@ html.rx-shell .av-card .av-tile::after { background: var(--ac, #202327); opacity
 #rx-dock .dk-chip{display:inline-flex;align-items:center;gap:4px;margin-right:6px;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font-style:normal;font-size:10.5px;vertical-align:middle}
 #rx-dock .dk-chip svg{width:12px!important;height:12px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important}
 #rx-dock.together [data-d="next"]:disabled{opacity:.35}
+#rx-dock .dk-player,.rm-mini .rm-mcard{touch-action:none}
