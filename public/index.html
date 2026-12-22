@@ -354,6 +354,7 @@
                 <button type="button" class="rx-back" data-hub-back aria-label="Kembali"><i class="fas fa-arrow-left"></i></button>
                 <div class="rx-hubtitle"><h2>Game</h2><p>Pilih game dan mainkan</p></div>
             </div>
+            <button type="button" class="rx-voicecard" id="rx-voice-open" onclick="window.RYNTAX_VOICE && window.RYNTAX_VOICE.open()"><i class="fas fa-microphone"></i><span><b>Voice Chat</b><small>Ngobrol suara saat main, pakai kode room</small></span><i class="fas fa-chevron-right"></i></button>
             
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <div style="font-weight: 700; display: flex; align-items: center; gap: 8px;">
@@ -513,7 +514,7 @@
 <script src="js/rx-liquid.js?v=20261219-noir1"></script>
 <script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
-<script src="js/rx-together.js?v=20261222-hub1"></script>
+<script src="js/rx-together.js?v=20261222-hub3"></script>
 <script src="js/rx-public-profile.js?v=20261221-pf14"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
@@ -527,7 +528,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   });
 }
 </script>
-<script type="module" src="js/voice-chat.js?v=20261222-hub1"></script>
+<script type="module" src="js/voice-chat.js?v=20261222-hub3"></script>
 
 
 
@@ -700,7 +701,7 @@ function notice(msg) {
    community-page = Global Chat + Teman (menu Chat), together-page, shop-page (Coin Store) */
 const SOCIAL = {
   "community-page": ["Global Chat", "Obrolan komunitas dan teman", null],
-  "together-page": ["Together", "Dengar bersama dan Voice Chat", "together"],
+  "together-page": ["Together", "Dengar lagu bareng teman", "together"],
   "shop-page": ["RYNTAX Coin Store", "Belanja memakai Ryntax Coins", "shop"]
 };
 let chatView = "chat", renderSeq = 0, mountedSec = null, mountedTab = "";
@@ -1952,10 +1953,7 @@ window.addEventListener("rt:profile-updated", async () => {
 async function renderTogether(sec) {
   const body = sec.querySelector("#sb-community-body");
   if (!currentUser) { authUI(sec); return; }
-  body.innerHTML = `
-    <button type="button" class="rx-voicecard" id="rx-voice-open"><i class="fas fa-microphone"></i><span><b>Voice Chat</b><small>Ngobrol suara dengan kode room</small></span><i class="fas fa-chevron-right"></i></button>
-    <div id="rx-tg-embed"></div>`;
-  body.querySelector("#rx-voice-open").onclick = () => window.RYNTAX_VOICE?.open(window.RyntaxTogether?.code?.() || "");
+  body.innerHTML = `<div id="rx-tg-embed"></div>`;
   for (let i = 0; i < 30 && !(window.RyntaxTogether && window.RyntaxTogether.mount); i++) await new Promise(r => setTimeout(r, 150));
   const el = body.querySelector("#rx-tg-embed");
   if (!el) return;
@@ -2116,9 +2114,9 @@ sb.auth.onAuthStateChange((_event,session)=>{
 <link rel="stylesheet" href="css/rx-dock.css?v=10">
 <link rel="stylesheet" href="css/rx-collection.css?v=1">
 <script src="js/rx-collection.js?v=2"></script>
-<script src="js/rx-dock.js?v=20261222-hub2"></script>
+<script src="js/rx-dock.js?v=20261222-hub3"></script>
 <link rel="stylesheet" href="css/rx-ai-home.css?v=3">
-<link rel="stylesheet" href="css/rx-hub.css?v=1">
+<link rel="stylesheet" href="css/rx-hub.css?v=4">
 <script src="js/rx-hub.js?v=2"></script>
 <script src="js/rx-ai-home.js?v=2"></script>
 </body>
