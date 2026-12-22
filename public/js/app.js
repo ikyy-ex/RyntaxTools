@@ -6125,9 +6125,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
     if (diLyOn()) diLyLoadSoon();
   });
   /* ===================== UI ===================== */
-  const V = { tab: 'home', lib: 'liked', acct: undefined, q: '', type: 'all', res: null, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
+  const V = { tab: 'home', lib: 'recent', acct: undefined, q: '', type: 'all', res: null, sseq: 0, pl: null, rec: {}, lists: {}, root: null, drag: false };
   const TABS = [['home', 'Beranda', 'home'], ['library', 'Koleksi', 'lib'], ['create', 'Buat', 'plus']];
-  const SUBS = [['liked', 'Disukai'], ['playlists', 'Playlist'], ['recent', 'Riwayat'], ['offline', 'Offline'], ['queue', 'Antrean'], ['profile', 'Profil']];
   const inLib = k => V.tab === 'library' && V.lib === k;
   let mini, np, sheet, dlp, built = false;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -6322,7 +6321,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
         if (a && !rcA.has(ak)) { rcA.add(ak); rec.push('<button type="button" class="sp-mini" data-sp="art:' + esc(ak) + '"><span class="sp-mcv round">' + cov(t, false) + '</span><b>' + esc(a.name) + '</b><small>Artis</small></button>'); }
         else { const bk = albKey(t) || ('t|' + t.id); if (!rcB.has(bk) && ix.alb.get(bk)) { rcB.add(bk); rec.push('<button type="button" class="sp-mini" data-sp="alb:' + esc(bk) + '"><span class="sp-mcv">' + cov(t, false) + '</span><b>' + esc(t.album) + '</b><small>Album · ' + esc(artistParts(t.artist)[0] || '') + '</small></button>'); } }
       });
-      const recSec = rec.length ? spSec('Baru diputar', '', '<button type="button" class="sp-more" data-tab="recent">Tampilkan semua</button>', '<div class="sp-hs sp-hs-s">' + rec.join('') + '</div>') : '';
+      const recSec = rec.length ? spSec('Baru diputar', '', '', '<div class="sp-hs sp-hs-s">' + rec.join('') + '</div>') : '';
       /* ---- 5. Baru saja didengar: playlist-mu & album ---- */
       const cards5 = [];
       L.pls.filter(p => p.tracks.length).slice(0, 4).forEach(p => cards5.push('<button type="button" class="sp-big" data-sp="pl:' + esc(p.id) + '"><span class="sp-bcv">' + cov(p.tracks[0], true) + '</span><small>Playlist</small><b>' + esc(p.name) + '</b><span class="sp-by">' + p.tracks.length + ' lagu</span></button>'));
@@ -6383,9 +6382,6 @@ body.rm-on .rm{padding-bottom:9.5rem}
       return hero + '<div class="rm-btns"><button type="button" class="btn btn-primary" data-playall="off">' + I('play', 15) + ' Putar</button><button type="button" class="btn" data-shufall="off">' + I('shuffle', 15) + ' Acak</button></div>' +
         list(items, 'off', t => '<button type="button" class="icon-btn rm-ib" data-act="unoff" aria-label="Hapus dari offline">' + I('trash', 15) + '</button>') +
         '<p class="rm-note">Lagu disimpan di dalam aplikasi ini. Menghapus data aplikasi atau cache akan menghapus lagu offline.</p>';
-    },
-    library() {
-      return '<div class="rm-subs">' + SUBS.map(x => '<button type="button" class="chip' + (V.lib === x[0] ? ' active' : '') + '" data-tab="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + VIEWS[V.lib]();
     },
     profile() {
       if (V.acct === undefined) { V.acct = null; acct().then(a => { V.acct = a || false; if (inLib('profile')) render(); }); }
@@ -6487,7 +6483,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
   function go(tab) {
     if (tab === 'settings') { if (window.RxSettings) window.RxSettings.open(); return; }
     if (tab === 'results') tab = 'home';
-    if (['liked', 'playlists', 'offline', 'queue', 'profile', 'settings'].includes(tab)) { V.lib = tab; tab = 'library'; }
+    /* layar pustaka lama sudah dihapus: semuanya dibuka lewat Collection */
+    if (['library', 'liked', 'playlists', 'recent', 'offline', 'queue', 'profile'].includes(tab)) { if (window.RxCollection) window.RxCollection.open(); return; }
     V.tab = tab; if (!(tab === 'library' && V.lib === 'playlists')) V.pl = null; V.enter = true; render();
   }
   function clearSearch() { V.sseq++; V.res = null; V.q = ''; const i = V.root && $('#rm-q', V.root); if (i) i.value = ''; render(); }
@@ -6661,7 +6658,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       '<div class="rm-seek2"><input type="range" class="rm-sk" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu"><div class="rm-times"><span class="rm-cu tabular">0:00</span><span class="rm-du tabular">0:00</span></div></div>' +
       '<div class="rm-np-ctl"><button type="button" class="icon-btn rm-ib rm-lg" data-c="shuffle" aria-label="Acak">' + I('shuffle', 22) + '</button><button type="button" class="icon-btn rm-ib rm-lg rm-xl" data-c="prev" aria-label="Sebelumnya">' + I('prev', 30) + '</button><button type="button" class="icon-btn rm-pp" data-c="pp" aria-label="Putar atau jeda"></button><button type="button" class="icon-btn rm-ib rm-lg rm-xl" data-c="next" aria-label="Berikutnya">' + I('next', 30) + '</button><button type="button" class="icon-btn rm-ib rm-lg" data-c="repeat" aria-label="Ulangi"></button></div>' +
       '<div class="rm-smart"><button type="button" class="rm-smart-b" data-c="smart" role="switch" aria-checked="true" aria-label="Ryntax Smart Autoplay" title="Ryntax Smart Autoplay: lanjut otomatis ke lagu dengan mood, tempo, dan genre serupa">' + I('spark', 15) + '<span>Smart Autoplay</span><b class="rm-smart-s">ON</b></button></div>' +
-      '<div class="rm-np-bot"><span class="rm-dev">' + I('phone', 18) + '<span class="rm-devl">Perangkat ini</span></span><button type="button" class="icon-btn rm-ib" data-c="lyrics" aria-pressed="false" aria-label="Lirik layar penuh" title="Lirik layar penuh">' + I('lyr', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="dl" aria-label="Download">' + I('dl', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="share" aria-label="Bagikan">' + I('share', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="sleep" aria-label="Timer tidur" title="Timer tidur">' + I('clock', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="queue" aria-label="Antrean">' + I('queue', 20) + '</button></div>' +
+      '<div class="rm-np-bot"><span class="rm-dev">' + I('phone', 18) + '<span class="rm-devl">Perangkat ini</span></span><button type="button" class="icon-btn rm-ib" data-c="lyrics" aria-pressed="false" aria-label="Lirik layar penuh" title="Lirik layar penuh">' + I('lyr', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="dl" aria-label="Download">' + I('dl', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="share" aria-label="Bagikan">' + I('share', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="sleep" aria-label="Timer tidur" title="Timer tidur">' + I('clock', 20) + '</button></div>' +
       '<p class="rm-msg" aria-live="polite"></p></div>' +
       '<section class="rm-lycard" aria-label="Lirik"><div class="rm-lyh"><b>Lirik</b><button type="button" class="rm-lyx" data-c="lyrics" aria-label="Tampilkan lirik layar penuh">' + I('expand', 16) + '</button></div><div class="rm-lyr"></div></section>' +
       '<div class="rm-vol"><button type="button" class="icon-btn rm-ib" data-c="mute" aria-label="Bisukan"></button><input type="range" class="rm-vl" min="0" max="100" aria-label="Volume"></div>' +
@@ -6884,7 +6881,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       const ql = $('.rm-npq-l', np);
       if (ql) { const st = Math.max(0, S.idx - 2); ql.innerHTML = S.queue.length ? S.queue.slice(st, st + 60).map((q, n) => '<button type="button" class="rm-npq-i' + (st + n === S.idx ? ' cur' : '') + '" data-qi="' + (st + n) + '"><span class="rm-npq-cv">' + cov(q) + '</span><span class="rm-npq-t"><b>' + esc(q.title) + '</b><small>' + esc(q.artist) + '</small></span></button>').join('') : '<p class="rm-ly-n">Antrean kosong</p>'; }
       if (np.classList.contains('open')) loadLyrics();
-      const qh = $('.rm-npq h4', np); if (qh) qh.textContent = nx ? 'Berikutnya: ' + nx.title + (nx.sm && nx.why ? ' · ' + nx.why : '') : 'Antrean';
+      const qh = $('.rm-npq h4', np); if (qh) qh.textContent = 'Antrean';
     }
   }
 

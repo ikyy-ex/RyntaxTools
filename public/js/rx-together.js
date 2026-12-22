@@ -178,6 +178,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 .mini .cv{width:44px;height:44px;border-radius:10px;margin-left:4px}
 .mini .tx b{font-size:14px}.mini .tx small{font-size:12px;display:flex;align-items:center}.mini .tx small>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .mini .tx small>.chip{flex:none;display:inline-flex;gap:4px;align-items:center;background:rgba(255,255,255,.1);border-radius:99px;padding:1px 8px;color:#fff;margin-right:6px;font-size:10.5px}
+.mini{border:1.5px solid rgba(62,230,181,.55);box-shadow:0 8px 24px rgba(0,0,0,.4)}.mini .tx small>.chip{background:rgba(62,230,181,.16);color:#3ee6b5}.mini .pg i{background:#3ee6b5}
 .mini .err{color:#ff6b5e}
 .mini button{width:35px;height:40px;display:grid;place-items:center;flex:none}
 .mini .pg{position:absolute;left:36px;right:36px;bottom:0;height:2px;background:rgba(255,255,255,.14)}.mini .pg i{display:block;height:100%;width:0;background:#fff}
@@ -328,21 +329,15 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   window.addEventListener('online', () => { if (room) { retries = 0; audioErr = ''; if (audio.error) reload(); subscribeRoom(); refresh(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && room) { heartbeat(); refresh(); } });
 
-  async function randomTrack() {
-    try {
-      const r = await fetch(API + '?random=1&limit=1' + (room.track ? '&exclude=' + encodeURIComponent(room.track.id) : ''), { cache: 'no-store' });
-      return ((await r.json()).results || [])[0] || null;
-    } catch (e) { return null; }
-  }
   async function advance(manual, qid) {
     if (!room || !room.track) return;
     const h = amHost();
     if (!h && (manual || expected() < room.duration_ms / 1000 + 10)) return;
+    if (manual && !qid && !queue.length) { toast('Antrean kosong. Tambahkan lagu dulu.'); return; }
     if (Date.now() - askedNext < 2500) return; askedNext = Date.now();
     const id = room.id, seq = room.seq;
     try {
-      const fb = h && !queue.length ? await randomTrack() : null;
-      apply(await rpc('together_next', { p_room: id, p_seq: seq, p_qid: qid || null, p_fallback: fb && { id: fb.id, title: fb.title, artist: fb.artist } }));
+      apply(await rpc('together_next', { p_room: id, p_seq: seq, p_qid: qid || null, p_fallback: null }));
     } catch (e) { if (manual) toast(errText(e)); }
   }
   async function control(playing, posSec) {
@@ -357,16 +352,17 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function toggle() {
     if (!room || !room.track) return;
     if (blocked || audio.error) { blocked = false; localPause = false; retries = 0; if (audio.error) reload(); else { seekTo(expected()); play(); } return; }
-    if (localPause) { localPause = false; lastSeek = 0; seekTo(expected()); if (room.playing) play(); sync(); paint(); return; }
+    if (localPause) { pauseRM(); localPause = false; lastSeek = 0; seekTo(expected()); if (room.playing) play(); sync(); paint(); return; }
     if (amHost()) control(!room.playing, expected());
     else { localPause = true; sync(); paint(); }
   }
   /* Ryntax Music & Together tidak berbunyi bersamaan */
   let rmHooked = false;
-  function hookMusic() {
+  function pauseRM() { try { if (typeof RM !== 'undefined' && RM._audio && !RM._audio.paused) RM.ctl.toggle(); } catch (e) { /* abaikan */ } }
+  function hookMusic(keep) {
     try {
       if (typeof RM === 'undefined' || !RM._audio) return;
-      if (!RM._audio.paused) RM.ctl.toggle();
+      if (!keep) pauseRM();
       if (rmHooked) return; rmHooked = true;
       RM._audio.addEventListener('play', () => { if (room) { localPause = true; audio.pause(); paint(); } });
     } catch (e) { /* Ryntax Music belum dimuat */ }
@@ -435,19 +431,40 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       })
       .subscribe(s => { if (s === 'SUBSCRIBED') { refresh(); pullChat(); } });
   }
-  async function enter(st, quiet) {
+  async function enter(st, quiet, paused) {
     stopAudio(); closeSheet(true);
     room = st.room; members = st.members || []; queue = st.queue || []; messages = []; reply = null; retries = 0; unread = 0; togHidden = false;
     members.forEach(m => profiles.set(m.user_id, m));
-    hookMusic(); clearTimers();
-    timers = [setInterval(() => { sync(); watch(); prefetch(); paintTime(); }, 1000), setInterval(heartbeat, 20000), setInterval(() => { refresh(); pullChat(); }, 7000)]; // cadangan bila Realtime putus
+    localPause = !!(quiet || paused); hookMusic(localPause); clearTimers();
+    timers = [setInterval(() => { sync(); watch(); prefetch(); paintTime(); paintMini(); }, 1000), setInterval(heartbeat, 20000), setInterval(() => { refresh(); pullChat(); }, 7000)]; // cadangan bila Realtime putus
     subscribeRoom(); if (!quiet) ensureRoomView(); render(); sync(); pullChat();
     try { window.dispatchEvent(new CustomEvent('rx-room-entered', { detail: { code: room.code } })); } catch (e) { /* abaikan */ }
   }
   function clearTimers() { timers.forEach(clearInterval); timers = []; }
-  function reset() { clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(true); render(); paintPill(); }
+  function resumeInMusic(h) {
+    try {
+      const c = coverUrl(h.t.id) ? location.origin + coverUrl(h.t.id) : '';
+      RM.ctl.playList([{ id: h.t.id, src: 's3', title: h.t.title, artist: h.t.artist, album: 'Koleksi Ryntax', cover: c, coverLg: c }], 0, null, false, true);
+      RM.ctl.load(RM._S.idx, h.pos);
+    } catch (e) { /* Ryntax Music belum dimuat */ }
+  }
+  /* dipakai dock navigasi (rx-dock.js) */
+  function dock() {
+    if (!room || !room.track) return null;
+    if (localPause && typeof RM !== 'undefined' && RM._audio && !RM._audio.paused) return null;
+    const t = room.track;
+    return { title: t.title, sub: 'Together · ' + members.length + ' orang · ' + t.artist, cover: coverUrl(t.id), playing: room.playing && !localPause && !blocked,
+      liked: !!(typeof RM !== 'undefined' && RM._L && RM._L.liked(t.id)), canNext: amHost() };
+  }
+  function act(k) {
+    if (k === 'open') open();
+    else if (k === 'pp') toggle();
+    else if (k === 'next') advance(true);
+    else if (k === 'heart') onClick({ target: { closest: () => ({ dataset: { a: 'like' } }) } });
+  }
+  function reset(keep) { const h = keep && room && room.track && !audio.paused ? { t: room.track, pos: audio.currentTime } : null; clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(true); render(); paintPill(); if (h) resumeInMusic(h); }
   function exitToPage() { if (emb && emb.el.isConnected && isOpen && !ghost) close(); }
-  function dropped() { if (!room) return; reset(); exitToPage(); toastOut('Kamu sudah keluar dari ruangan.'); loadRooms(); }
+  function dropped() { if (!room) return; reset(true); exitToPage(); toastOut('Kamu sudah keluar dari ruangan.'); loadRooms(); }
   function confirmBox(title, msg, okText, icon) {
     return new Promise(res => {
       if (!app) return res(false);
@@ -523,14 +540,14 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function confirmLeave() {
     if (!app || app.querySelector('.sbd-back')) return;
     const back = document.createElement('div'); back.className = 'sbd-back'; back.setAttribute('role', 'alertdialog'); back.setAttribute('aria-modal', 'true');
-    back.innerHTML = '<div class="sbd-card"><div class="sbd-ico">' + svg('out', 26) + '</div><h3 class="sbd-title">Keluar dari ruangan?</h3><p class="sbd-msg">Kamu akan berhenti mendengarkan bersama di "' + esc(room ? room.name : '') + '". Kamu bisa bergabung lagi lewat daftar ruang atau kode.</p><div class="sbd-row"><button type="button" class="sbd-btn ghost" data-d="no">Batal</button><button type="button" class="sbd-btn danger" data-d="yes">Keluar</button></div></div>';
+    back.innerHTML = '<div class="sbd-card"><div class="sbd-ico">' + svg('out', 26) + '</div><h3 class="sbd-title">Keluar dari ruangan?</h3><p class="sbd-msg">Lagu tetap berjalan di Ryntax Music setelah kamu keluar dari "' + esc(room ? room.name : '') + '". Kamu bisa bergabung lagi lewat daftar ruang atau kode.</p><div class="sbd-row"><button type="button" class="sbd-btn ghost" data-d="no">Batal</button><button type="button" class="sbd-btn danger" data-d="yes">Keluar</button></div></div>';
     back.addEventListener('click', e => {
       const b = e.target.closest('[data-d]');
       if (b || e.target === back) { e.stopPropagation(); back.remove(); if (b && b.dataset.d === 'yes') leave(); }
     });
     app.firstElementChild.appendChild(back); back.querySelector('[data-d="no"]').focus();
   }
-  async function leave() { try { await rpc('together_leave'); } catch (e) { toast(errText(e)); return; } reset(); exitToPage(); loadRooms(); }
+  async function leave() { try { await rpc('together_leave'); } catch (e) { toast(errText(e)); return; } reset(true); exitToPage(); loadRooms(); }
   async function join(args) {
     if (busy) return; busy = true;
     try {
@@ -1116,7 +1133,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     try {
       const ok = await ensureUser();
       render(); if (!ok) { if (!sb()) toast('Server belum bisa dihubungi. Periksa koneksi.'); return; }
-      if (!room) { const mine = await rpc('together_mine'); if (mine && !room) await enter(mine); }
+      if (!room) { const mine = await rpc('together_mine'); if (mine && !room) await enter(mine, false, true); }
       if (!room) {
         loadRooms();
       } else { render(); sync(); }
@@ -1166,5 +1183,5 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (!ok) { if (!wasOpen && !room) close(); return; }
     await open(); await join({ p_code: c });
   }
-  window.RyntaxTogether = { open, close, mount, joinCode };
+  window.RyntaxTogether = { open, close, mount, joinCode, dock, act };
 })();

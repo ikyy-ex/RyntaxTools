@@ -26,7 +26,9 @@
     var b = e.target.closest('[data-d]'); if (!b) return;
     var k = b.dataset.d;
     if (d.classList.contains('kecil') && b.parentNode.className === 'dk-nav') { d.classList.remove('kecil'); return; }
-    if (k === 'open') klik('.rm-mini .rm-mnow');
+    var tg = window.RyntaxTogether && RyntaxTogether.dock && RyntaxTogether.dock();
+    if (tg && /^(open|heart|pp|next)$/.test(k)) RyntaxTogether.act(k);
+    else if (k === 'open') klik('.rm-mini .rm-mnow');
     else if (k === 'heart') klik('.rm-mini [data-c="like"]');
     else if (k === 'pp') klik('.rm-mini [data-c="pp"]');
     else if (k === 'next') klik('.rm-mini [data-c="next"]');
@@ -46,8 +48,17 @@
     d.dataset.tab = tab;
     var t = q('.rm-mini .rm-t'), a = q('.rm-mini .rm-a'), c = q('.rm-mini .rm-mcv'), p = q('.rm-mini .rm-mpp'), l = q('.rm-mini [data-c="like"]');
     var ada = !!(t && t.textContent) && (musik || t.textContent !== 'Belum ada lagu');
-    d.classList.toggle('tanpa-lagu', !ada);
-    if (ada) {
+    var tg = window.RyntaxTogether && RyntaxTogether.dock && RyntaxTogether.dock();
+    d.classList.toggle('together', !!tg); d.classList.toggle('tanpa-lagu', !ada && !tg);
+    d.querySelector('[data-d="next"]').disabled = !!tg && !tg.canNext;
+    if (tg) {
+      var teks = function (s) { var x = document.createElement('i'); x.textContent = s; return x.innerHTML; };
+      set(d.querySelector('b'), teks(tg.title)); set(d.querySelector('small'), teks(tg.sub));
+      var cv = d.querySelector('.dk-cv'); set(cv, ''); cv.style.cssText = tg.cover ? 'background:url("' + tg.cover + '") center/cover' : '';
+      set(d.querySelector('[data-d="pp"]'), '<svg viewBox="0 0 24 24"><path style="fill:currentColor" d="' + (tg.playing ? 'M7 5h3v14H7zM14 5h3v14h-3z' : 'M7 5l12 7-12 7z') + '"/></svg>');
+      d.querySelector('[data-d="heart"]').classList.toggle('suka', tg.liked);
+    }
+    if (ada && !tg) {
       set(d.querySelector('b'), t.innerHTML); set(d.querySelector('small'), a ? a.innerHTML : '');
       set(d.querySelector('.dk-cv'), c ? c.innerHTML : ''); d.querySelector('.dk-cv').style.cssText = c ? c.style.cssText : '';
       set(d.querySelector('[data-d="pp"]'), p ? p.innerHTML : '');
