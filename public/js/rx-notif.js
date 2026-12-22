@@ -263,7 +263,7 @@
   var island = {
     available: function () { var p = mnPlug(); return !!(p && p.islandStatus); },
     status: function () { return isl('islandStatus'); },
-    config: function (enabled, seconds) { return isl('islandConfig', { enabled: !!enabled, seconds: +seconds || 0 }); },
+    config: function (enabled, seconds, look) { return isl('islandConfig', Object.assign({ enabled: !!enabled, seconds: +seconds || 0 }, look)); },
     permission: function () { return isl('islandPermission'); },
     accessibility: function () { return isl('islandAccessibility'); },
     ask: function () { return isl('askPermissions'); },

@@ -4750,12 +4750,12 @@ const RM = (() => {
   const PFK = 'ryntax-music-prefs';
   const EQB = [[60, 'lowshelf', '60 Hz'], [230, 'peaking', '230 Hz'], [910, 'peaking', '910 Hz'], [3600, 'peaking', '3,6 kHz'], [14000, 'highshelf', '14 kHz']];
   const EQP = { flat: ['Datar', [0, 0, 0, 0, 0]], bass: ['Bass', [7, 4, 0, -1, -1]], treble: ['Treble', [-2, -1, 0, 4, 7]], vocal: ['Vokal', [-2, 0, 4, 3, -1]], rock: ['Rock', [5, 2, -2, 3, 5]], pop: ['Pop', [-1, 3, 4, 2, -1]], dance: ['Dance', [6, 4, 0, 2, 3]], klasik: ['Klasik', [4, 3, -2, 3, 4]] };
-  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, smart: true, cat: true, bg: true, rand: true, stopEnd: false, skipErr: true, island: true, islandTime: 6, islNative: true, lyIsland: true, lyLock: true, lyLockAwake: false }, store.get(PFK, {}));
+  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, smart: true, cat: true, bg: true, rand: true, stopEnd: false, skipErr: true, island: true, islandTime: 6, islNative: true, islStyle: 'hitam', islRound: false, islOffset: 0, islTap: 'card', lyIsland: true, lyLock: true, lyLockAwake: false }, store.get(PFK, {}));
   if (!PF.randAll) { PF.rand = true; PF.randAll = true; try { store.set(PFK, PF); } catch (e) { /* abaikan */ } } /* acak semua lagu: aktif untuk semua pengguna */
   if (!Array.isArray(PF.gains) || PF.gains.length !== 5) PF.gains = [0, 0, 0, 0, 0];
   const pfSave = () => store.set(PFK, PF);
   /* Dynamic Island luar aplikasi (APK Android): kirim pengaturan ke native */
-  const islPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.config(PF.island !== false, +PF.islandTime || 0).catch(() => { }); } catch (e) { /* abaikan */ } };
+  const islPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.config(PF.island !== false, +PF.islandTime || 0, { style: PF.islStyle, round: !!PF.islRound, offset: +PF.islOffset || 0, tap: PF.islTap }).catch(() => { }); } catch (e) { /* abaikan */ } };
   setTimeout(islPush, 3000);
   /* Layar kunci lirik (APK Android): kirim pengaturan ke native */
   const lockPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.lockAvailable && RxNotif.island.lockAvailable()) RxNotif.island.lockConfig(PF.lyLock !== false, !!PF.lyLockAwake).catch(() => { }); } catch (e) { /* abaikan */ } };
@@ -6392,53 +6392,6 @@ body.rm-on .rm{padding-bottom:9.5rem}
         '<p class="rm-note">' + esc(SYNC.msg || (a ? (SYNC.enabled() ? 'Sinkron akun aktif.' : 'Sinkron akun dimatikan di Pengaturan.') : 'Sinkron akun aktif setelah kamu masuk.')) + '</p>' +
         (last ? '<section><h3 class="rm-h">Terakhir diputar</h3>' + list([last], 'prof-last') + '</section>' : '');
     },
-    settings() {
-      const on = SYNC.enabled();
-      const sw = (attr, val, label) => '<button type="button" class="rm-sw' + (val ? ' on' : '') + '" role="switch" aria-checked="' + !!val + '" aria-label="' + esc(label) + '" ' + attr + '><i></i></button>';
-      const tg = (k, v, label) => sw('data-pf="' + k + ':toggle"', v, label);
-      const row = (t, d, c) => '<div class="rm-sr"><div class="rm-sr-t"><b>' + t + '</b><span>' + d + '</span></div><div class="rm-sr-c">' + c + '</div></div>';
-      const stack = (t, d, c) => '<div class="rm-sr rm-sr-v"><div class="rm-sr-t"><b>' + t + '</b><span>' + d + '</span></div>' + c + '</div>';
-      const seg = (k, opts, cur0) => '<div class="rm-seg">' + opts.map(o => '<button type="button" class="' + (String(cur0) === String(o[0]) ? 'on' : '') + '" data-pf="' + k + ':' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
-      const act = (label, attr, danger) => '<button type="button" class="rm-ab' + (danger ? ' danger' : '') + '" ' + attr + '>' + label + '</button>';
-      const SXO = V.sx || (V.sx = { play: 1 });
-      const sec = (icon, title, rows, key, sub) => '<section class="rm-sx' + (SXO[key] ? ' open' : '') + '" data-sxs="' + key + '"><button type="button" class="rm-sxh" data-sx="' + key + '" aria-expanded="' + !!SXO[key] + '">' + I(icon, 18) + '<span class="rm-sxt"><b>' + title + '</b><small>' + sub + '</small></span>' + I('down', 16) + '</button><div class="rm-sxw"><div class="rm-sxc">' + rows + '</div></div></section>';
-      const slTxt = '<span id="rm-slrem">' + (SL.end ? 'Lagu mati dalam ' + fmtRem(sleepRemain()) : SL.eot ? 'Lagu mati setelah lagu ini selesai' : 'Timer mati') + '</span>';
-      const eqPanel = PF.eq ? '<div class="rm-sr rm-sr-v"><div class="rm-genres">' + Object.keys(EQP).map(k => '<button type="button" class="chip' + (PF.preset === k ? ' active' : '') + '" data-pf="preset:' + k + '">' + EQP[k][0] + '</button>').join('') + '</div><div class="rm-eq">' + EQB.map((b, i) => '<label class="rm-eqb"><span>' + b[2] + '</span><input type="range" min="-12" max="12" step="1" value="' + (PF.gains[i] || 0) + '" data-eqb="' + i + '" aria-label="' + b[2] + '"><b>' + ((PF.gains[i] || 0) > 0 ? '+' : '') + (PF.gains[i] || 0) + '</b></label>').join('') + '</div></div>' : '';
-      const sleepOpts = [[0, 'Mati'], [5, '5 mnt'], [15, '15 mnt'], [30, '30 mnt'], [60, '60 mnt'], [-1, 'Akhir lagu']];
-      const sleepSeg = '<div class="rm-seg rm-seg-w">' + sleepOpts.map(o => '<button type="button" class="' + ((o[0] === 0 && !SL.end && !SL.eot) || (o[0] < 0 && SL.eot) ? 'on' : '') + '" data-sl="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
-      return '<div class="rm-sx-head"><h3 class="rm-h">Pengaturan</h3><p>Atur cara musik diputar, kualitas suara, akun, dan data pemutar.</p></div>' +
-        sec('play', 'Pemutaran',
-          row('Berhenti di akhir antrean', PF.stopEnd ? 'Musik berhenti sendiri setelah lagu terakhir selesai.' : 'Mati: musik terus berputar tanpa berhenti sendiri.', tg('stopEnd', PF.stopEnd, 'Berhenti di akhir antrean')) +
-          row('Ryntax Smart Autoplay', 'Saat lagu selesai, otomatis lanjut ke lagu dengan genre, mood, tempo, dan suasana serupa (santai ke santai, sedih ke mellow, semangat ke upbeat). Lagu berikutnya disiapkan sebelum lagu selesai agar perpindahan mulus.', tg('smart', smOn(), 'Ryntax Smart Autoplay')) +
-          row('Kunci kategori lagu', 'Lagu berikutnya selalu satu kategori: Indonesia ke Indonesia, Inggris ke Inggris, Phonk ke Phonk. Jika kategori itu habis, lanjut ke lagu serupa. Berlaku juga untuk playlist campuran. Mati: perpindahan lagu tidak dibatasi kategori.', tg('cat', catOn(), 'Kunci kategori lagu')) +
-          row('Autoplay', 'Dipakai saat Smart Autoplay mati: saat antrean habis, lanjut memutar lagu acak dari seluruh koleksi. Jika gagal, antrean diulang dari awal.', tg('autoplay', PF.autoplay, 'Autoplay')) +
-          row('Lagu berikutnya acak', 'Lagu dari Beranda/Pencarian/Riwayat dilanjutkan dengan lagu acak dari seluruh koleksi. Lagu yang kamu tambahkan ke antrean tetap diputar lebih dulu.', tg('rand', PF.rand, 'Lagu berikutnya acak')) +
-          row('Lewati lagu yang gagal', 'Jika sebuah lagu tidak bisa dimuat, otomatis lanjut ke lagu berikutnya.', tg('skipErr', PF.skipErr, 'Lewati lagu yang gagal')) +
-          row('Putar saat layar mati', 'Lagu terus diputar saat layar HP mati atau aplikasi di latar belakang.', tg('bg', PF.bg, 'Putar saat layar mati')) +
-          stack('Crossfade', 'Lagu memudar keluar dan lagu berikutnya memudar masuk.', seg('fade', [[0, 'Mati'], [3, '3 dtk'], [5, '5 dtk'], [8, '8 dtk'], [12, '12 dtk']], PF.fade)) +
-          stack('Timer tidur', slTxt, sleepSeg), 'play', 'Antrean, autoplay, crossfade, timer tidur') +
-        sec('vol', 'Suara & data',
-          stack('Kualitas audio', 'Sekarang: ' + ({ low: 'Rendah', normal: 'Normal', high: 'Tinggi' })[qEff()] + '. Lagu dari Koleksi Ryntax diputar dengan kualitas aslinya.', seg('quality', [['auto', 'Otomatis'], ['low', 'Rendah'], ['normal', 'Normal'], ['high', 'Tinggi']], PF.quality)) +
-          row('Penghemat data', 'Pakai kualitas rendah dan jangan muat gambar sampul.', tg('saver', PF.saver, 'Penghemat data')) +
-          row('Equalizer', EQ.bad ? 'Tidak didukung di perangkat ini.' : 'Atur bass, vokal, dan treble. Jika ada lagu gagal dimuat saat aktif, matikan Equalizer.', tg('eq', PF.eq, 'Equalizer')) + eqPanel, 'sound', 'Kualitas audio, penghemat data, equalizer') +
-        sec('user', 'Akun & notifikasi',
-          row('Sinkron akun', 'Simpan Pustaka (disukai, playlist) ke akunmu.', sw('data-set="sync"', on, 'Sinkron akun')) +
-          row('Sinkronkan sekarang', esc(SYNC.msg || 'Perbarui Pustaka dari/ke akun.'), act('Sinkron', 'data-set="syncnow"')) +
-          row('Notifikasi pemutar', 'Tampilkan lagu yang sedang diputar di bilah notifikasi. Juga menjaga lagu tetap jalan saat layar mati.', sw('data-set="npn"', npnOn(), 'Notifikasi pemutar')) +
-          row('Dynamic Island', 'Pil kecil di sekitar kamera yang muncul saat kamu keluar dari aplikasi selama ada lagu. Ketuk untuk membuka kartu pemutar; geser kartu ke kiri/kanan untuk halaman Lirik, Pomodoro, Pengingat Minum, Rak File, dan Daftar Tugas, geser ke atas untuk menutup. Popup juga muncul saat headset tersambung.', tg('island', PF.island !== false, 'Dynamic Island')) +
-          row('Lirik di Dynamic Island', 'Lirik tersinkron tampil real-time di halaman Lirik pada kartu Dynamic Island (di luar aplikasi). Ketuk baris untuk loncat ke bagian itu.', tg('lyIsland', PF.lyIsland !== false, 'Lirik di Dynamic Island')) +
-          row('Lirik di layar kunci', 'Saat HP terkunci dan lagu diputar, layar kunci menampilkan jam besar, lirik yang menyala per kata, dan kartu pemutar. Geser ke atas untuk membuka kunci. Memakai lirik yang sama dengan Dynamic Island (aktifkan juga "Lirik di Dynamic Island").', tg('lyLock', PF.lyLock !== false, 'Lirik di layar kunci')) +
-          (PF.lyLock !== false ? row('Layar tetap menyala', 'Cegah layar mati otomatis selama layar kunci lirik tampil (lebih boros baterai).', tg('lyLockAwake', !!PF.lyLockAwake, 'Layar tetap menyala')) +
-            row('Tes layar kunci', 'Tampilkan layar kunci lirik sekarang tanpa perlu mengunci HP.', act('Tes', 'data-set="locktest"')) : '') +
-          (PF.island !== false ? stack('Kartu menutup otomatis', 'Berapa lama kartu terbuka sebelum kembali menjadi pil.', seg('islandTime', [[3, '3 dtk'], [6, '6 dtk'], [12, '12 dtk'], [0, 'Tidak']], +PF.islandTime || 0)) : '') +
-          row('Tes notifikasi', 'Kirim notifikasi uji dan tampilkan hasil diagnosanya.', act('Tes', 'data-set="npntest"')), 'acct', 'Sinkron akun, notifikasi, Dynamic Island') +
-        sec('lib', 'Pustaka & penyimpanan',
-          row('Ekspor Pustaka', 'Simpan disukai dan playlist ke file JSON.', act('Ekspor', 'data-set="export"')) +
-          row('Impor Pustaka', 'Gabungkan dari file JSON ekspor.', act('Impor', 'data-set="import"') + '<input type="file" id="rm-imp" accept=".json,application/json" hidden>') +
-          row('Riwayat pencarian', L.hist.length + ' pencarian tersimpan.', act('Hapus', 'data-set="clrhist"', 1)) +
-          row('Riwayat pemutaran', L.recent.length + ' lagu tercatat.', act('Hapus', 'data-set="clrrecent"', 1)) +
-          row('Lagu offline', OFF.size + ' lagu \u00b7 ' + (OFF.bytes() / 1048576).toFixed(1) + ' MB di perangkat ini.', act('Hapus semua', 'data-set="clroff"', 1)), 'lib', 'Ekspor/impor, riwayat, lagu offline');
-    },
     recent() {
       return L.recent.length ? '<h3 class="rm-h"><span>Baru diputar \u00b7 ' + L.recent.length + '</span><span class="rm-btns"><button type="button" class="btn" data-playall="recent">' + I('play', 14) + ' Putar</button><button type="button" class="btn" data-ctl="clearrecent">Hapus riwayat</button></span></h3>' + list(L.recent, 'recent') : empty('clock', 'Riwayat pemutaran masih kosong.');
     },
@@ -6832,6 +6785,15 @@ body.rm-on .rm{padding-bottom:2rem!important}
     else if (k === 'stopEnd') { PF.stopEnd = !PF.stopEnd; Util.toast(PF.stopEnd ? 'Musik akan berhenti di akhir antrean' : 'Musik tidak akan berhenti sendiri'); }
     else if (k === 'skipErr') PF.skipErr = !PF.skipErr;
     else if (k === 'island') { PF.island = !PF.island; if (PF.island) { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.permission().catch(() => { }); } catch (e) { /* abaikan */ } } setTimeout(islPush, 0); }
+    else if (/^isl(Style|Round|Offset|Tap|Preset|Reset)$/.test(k)) {
+      if (k === 'islStyle') PF.islStyle = v;
+      else if (k === 'islRound') PF.islRound = !PF.islRound;
+      else if (k === 'islOffset') PF.islOffset = +v || 0;
+      else if (k === 'islTap') PF.islTap = v;
+      else if (k === 'islPreset') { PF.islStyle = v; PF.islRound = v !== 'hitam'; }
+      else Object.assign(PF, { islStyle: 'hitam', islRound: false, islOffset: 0, islTap: 'card', islandTime: 6 });
+      islPush();
+    }
     else if (k === 'islandTime') { PF.islandTime = +v || 0; islPush(); }
     else if (k === 'lyLock') { PF.lyLock = PF.lyLock === false; if (PF.lyLock) { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.permission().catch(() => { }); } catch (e) { /* abaikan */ } if (PF.lyIsland === false) Util.toast('Aktifkan juga "Lirik di Dynamic Island" agar lirik dimuat'); } setTimeout(lockPush, 0); }
     else if (k === 'lyLockAwake') { PF.lyLockAwake = !PF.lyLockAwake; setTimeout(lockPush, 0); }
@@ -6906,20 +6868,18 @@ body.rm-on .rm{padding-bottom:2rem!important}
   }, true);
 
 
-  /* Pengaturan musik sebagai sub-halaman Pengaturan profil */
-  function settingsPage(box, key) {
-    build();
-    const sec = key === 'play' || key === 'lib' ? key : key === 'sound' ? 'sound' : 'acct';
-    const match = t => sec !== 'acct' || (/^Sinkron/.test(t) ? 'sync' : /lirik|layar kunci|layar tetap/i.test(t) ? 'lirik' : 'island') === key;
-    const draw = () => {
-      const tpl = document.createElement('template'); tpl.innerHTML = VIEWS.settings();
-      const src = tpl.content.querySelector('[data-sxs="' + sec + '"] .rm-sxc'); if (!src) return;
-      Array.from(src.children).forEach(el => { const b = el.querySelector('.rm-sr-t b'); if (b ? !match(b.textContent) : (sec === 'acct' && key !== 'island')) el.remove(); });
-      box.innerHTML = '<div class="rm"><section class="rm-sx open"><div class="rm-sxw"><div class="rm-sxc">' + src.innerHTML + '</div></div></section></div>';
-    };
-    wire(box); V.ext = { box, draw }; draw();
-  }
-  window.rxMusicSettingsPage = settingsPage;
+  /* API pemutar untuk halaman Pengaturan (js/rx-settings.js) */
+  const syncRun = async push => {
+    build(); if (!SYNC.enabled()) return { ok: false, msg: 'Nyalakan dulu Sinkron akun di menu Umum.' };
+    try { SYNC.msg = ''; await SYNC.pull(); if (push) await SYNC.push(); } catch (e) { return { ok: false, msg: 'Gagal. Periksa koneksi.' }; }
+    const ok = !/belum|gagal|Masuk|dimatikan/i.test(SYNC.msg); render();
+    return { ok, msg: ok ? (push ? 'Data berhasil dicadangkan.' : 'Data berhasil dipulihkan.') : SYNC.msg };
+  };
+  window.rxMusic = {
+    state: () => ({ PF, smart: smOn(), cat: catOn(), npn: npnOn(), sync: SYNC.enabled(), msg: SYNC.msg, eqp: EQP, sleep: SL, likes: L.likes.length, pls: L.pls.length, recent: L.recent.length, hist: L.hist.length, off: OFF.size, offB: OFF.bytes() }),
+    mount: (box, draw) => { build(); wire(box); V.ext = { box, draw }; draw(); },
+    pf: pfSet, sleep: sleepSet, backup: () => syncRun(true), restore: () => syncRun(false)
+  };
   /* Tombol kembali di dalam Music: mundur ke Beranda, bukan ke halaman Tools */
   window.rxMusicBack = () => {
     if (!V.root || !V.root.isConnected) return false;
