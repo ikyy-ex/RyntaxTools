@@ -155,7 +155,7 @@ html:root body #profile-page .pfw-week .miss span{background:#ef4444}
 html:root body #profile-page .pfw-week .miss{color:#f87171}
 
 /* Header ringkas: avatar di kiri, nama di samping */
-html:root body #profile-page .pfx{background:linear-gradient(180deg,#2a2352 0,#1a1733 190px,transparent 340px)!important;padding:4px 2px 0}
+html:root body #profile-page .pfx{background:transparent!important;padding:4px 2px 0}
 html:root body #profile-page .pfx .pfx-banner{height:60px;margin:0;background:none!important}
 html:root body #profile-page .pfx .pfx-tools{top:8px;right:8px}
 html:root body #profile-page .pfx .pfx-head{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:0;align-items:center;margin:4px 0 16px;padding:0 12px}
@@ -246,3 +246,8 @@ html:root body #profile-page button.pfw-empty{display:flex;align-items:center;ga
 html:root body #profile-page button.pfw-empty span{flex:1;min-width:0}
 html:root body #profile-page button.pfw-empty b,html:root body #profile-page button.pfw-empty small{display:block}
 html:root body #profile-page button.pfw-empty small{color:#a3a3ab;font-size:.78rem}
+
+/* Profil mengikuti Tema Pengaturan: latar ungu bawaan dilepas, kartu sama seperti kartu Pengaturan */
+html:root body #profile-page{--c:#1c1d21}
+html:root body #profile-page .pfx{background:none!important}
+html:root body #profile-page .pfx .pfx-banner:not(.has-cover){background:none!important}

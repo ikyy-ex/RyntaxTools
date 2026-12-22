@@ -1,10 +1,10 @@
 /* Bilah atas HP: warna menyatu dengan halaman, muncul mengikuti guliran */
 .rx-lt,.rx-tb-title,#rx-tb-gear,#rx-tb-coin,.rx-tb-row{display:none}
 @media (max-width:1023.98px){
-  html body{--rx-bar:calc(var(--rx-top,64px) + env(safe-area-inset-top,0px));background:linear-gradient(180deg,#2a2352 0,#2a2352 var(--rx-bar),rgba(38,32,80,1) calc(var(--rx-bar) + 40px),#211c45 calc(var(--rx-bar) + 100px),#1a1733 calc(var(--rx-bar) + 180px),#14131f calc(var(--rx-bar) + 260px),#101014 calc(var(--rx-bar) + 360px)) top/100% calc(var(--rx-bar) + 360px) no-repeat,#101014!important}
-  html body header.rx-top:not(#_){--p:0;justify-content:flex-end!important;gap:8px!important;background:#2a2352!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-  html body header.rx-top:not(#_)::before{content:""!important;display:block!important;position:absolute;inset:0;background:#2a2352;opacity:0;z-index:-1;pointer-events:none}
-  html body header.rx-top:not(#_)::after{content:""!important;display:block!important;position:absolute;left:0;right:0;top:100%;height:28px;background:linear-gradient(#2a2352,rgba(42,35,82,.62) 35%,rgba(42,35,82,.22) 70%,rgba(42,35,82,0));opacity:var(--p);pointer-events:none}
+  html body{background:#101013!important}
+  html body header.rx-top:not(#_){--p:0;justify-content:flex-end!important;gap:8px!important;background:#101013!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html body header.rx-top:not(#_)::before{content:""!important;display:block!important;position:absolute;inset:0;background:#101013;opacity:0;z-index:-1;pointer-events:none}
+  html body header.rx-top:not(#_)::after{content:""!important;display:block!important;position:absolute;left:0;right:0;top:100%;height:28px;background:linear-gradient(#101013,rgba(16,16,19,.62) 35%,rgba(16,16,19,.22) 70%,rgba(16,16,19,0));opacity:var(--p);pointer-events:none}
   html body header.rx-top:not(#_)>:is(.rx-brand,.rx-sep,.rx-grow,#rx-burger,#rx-msearch,#hdr-bell,.rx-search-d){display:none!important}
   html body header.rx-top:not(#_) .rx-tb-title{display:block;position:absolute;left:32%;right:32%;bottom:20px;text-align:center;font-size:1.05rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:var(--p);transform:translateY(calc((1 - var(--p))*8px))}
   html body header.rx-top:not(#_) #rx-tb-coin{display:flex;align-items:center;gap:8px;height:40px;padding:0 5px;border-radius:999px;border:1.5px solid #f5c542;background:#17171b;box-shadow:0 0 10px rgba(245,197,66,.35);color:#fff;font-weight:800;font-size:.95rem}
@@ -35,7 +35,7 @@
 
 /* Profil: bilah atas tetap terlihat (menyatu dengan tombol Setelan) agar sampul tidak sampai ke kamera */
 @media (max-width:1023.98px){
-  html body header.rx-top:not(#_)[data-page="profile"]{margin-bottom:0!important;background:#2a2352!important}
+  html body header.rx-top:not(#_)[data-page="profile"]{margin-bottom:0!important;background:#101013!important}
   html body header.rx-top:not(#_)[data-page="profile"]::after{opacity:1}
   html body header.rx-top:not(#_) :is(#rx-tb-gear,#rx-tb-coin){animation:rx-pill-in .4s cubic-bezier(.22,1,.36,1) both}
   html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-gear{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2)}
