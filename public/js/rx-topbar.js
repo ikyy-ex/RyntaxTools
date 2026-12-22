@@ -20,6 +20,7 @@
     var coin = top.querySelector('#rx-tb-coin'), num = coin.querySelector('b');
     if (num.textContent !== short) { num.textContent = short; coin.setAttribute('aria-label', n + ' Ryntax Coins, buka toko'); }
     var page = document.querySelector('.page.active'), id = page ? page.id.replace(/-page$/, '') : 'home';
+    coin.style.display = /^(home|profile|leaderboard|rewards|music)$/.test(id) ? 'none' : '';
     var name = id === 'profile' && document.querySelector('#profile-page .pfx-name [data-rx-name]');
     var text = name ? name.textContent : NAMES[id] || '';
     if (t.textContent !== text) t.textContent = text;

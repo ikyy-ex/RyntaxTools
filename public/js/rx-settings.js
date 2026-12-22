@@ -79,7 +79,7 @@
 
   function main() {
     const me = window.RT.auth.me(), last = +pref('rx-last-backup', 0);
-    const account = '<button type="button" class="rxset-row rxset-acct" data-a="' + (me ? 'profil' : 'login') + '" data-q="akun profil nama username foto bio banner"><span class="rxset-av">' + (me ? avatar(me) : '?') + '</span><span class="rxset-tx"><b>' + esc(me ? me.displayName || me.username : 'Masuk atau daftar') + '</b><small>' + esc(me ? '@' + me.username : 'Simpan profil dan pengaturanmu') + '</small></span>' + IC.next + '</button>';
+    const account = '<button type="button" class="rxset-row rxset-acct" data-a="' + (me ? 'profil' : 'login') + '" data-q="akun profil nama username foto bio banner privasi bagikan keamanan tautan"><span class="rxset-av">' + (me ? avatar(me) : '?') + '</span><span class="rxset-tx"><b>' + esc(me ? me.displayName || me.username : 'Masuk atau daftar') + '</b><small>' + esc(me ? '@' + me.username : 'Simpan profil dan pengaturanmu') + '</small></span>' + IC.next + '</button>';
     root.innerHTML = '<div class="rxset-wrap"><button type="button" class="rxset-back" aria-label="Kembali">' + IC.back + '</button><h1>Pengaturan</h1>' +
       '<label class="rxset-search">' + IC.search + '<input type="search" placeholder="Cari di pengaturan" aria-label="Cari di pengaturan" autocomplete="off"></label>' + head('Akun RyntaxTools') +
       card(account + row('backup', IC.sync, 'Cadangkan sekarang', last ? 'Terakhir dicadangkan: ' + new Date(last).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : 'Disukai, playlist, dan riwayat', 'backup sinkron', 1) + row('restore', IC.data, 'Pulihkan dari akun', '', 'restore sinkron', 1)) +
@@ -87,7 +87,7 @@
       card(row('look', IC.look, 'Tampilan', '', 'tema warna') + row('island', IC.phone, 'Dynamic Island dan notifikasi', '', 'pil kartu') + (window.RxGfx ? row('perf', IC.speed, 'Performa', '', 'grafik fps tes ponsel') : '')) +
       card(row('general', IC.menu, 'Umum', '', 'sinkron hemat data notifikasi privasi') + row('data', IC.data, 'Data', '', 'penyimpanan cache ekspor impor riwayat offline')) +
       head('Lainnya') +
-      card(row('privacy', IC.lock, 'Privasi', '', 'keamanan', 1) + row('share', IC.share, 'Bagikan profil', '', 'tautan', 1) + row('badge', IC.badge, 'Badge', '', 'lencana') + row('koleksi', IC.gift, 'Koleksi', '', 'toko item') + row('statistik', IC.stat, 'Statistik', '', 'level xp streak') + row('sosial', IC.link, 'Sosial', '', 'teman') + row('notif', IC.bell, 'Notifikasi', '', 'pemberitahuan') + row('menu', IC.menu, 'Menu', '', 'navigasi') +
+      card(row('badge', IC.badge, 'Badge', '', 'lencana') + row('koleksi', IC.gift, 'Koleksi', '', 'toko item') + row('statistik', IC.stat, 'Statistik', '', 'level xp streak') + row('sosial', IC.link, 'Sosial', '', 'teman') + row('notif', IC.bell, 'Notifikasi', '', 'pemberitahuan') + row('menu', IC.menu, 'Menu', '', 'navigasi') +
         (window.rxSecurityCenter ? row('security', IC.lock, 'Pusat Keamanan', '', 'sandi password sesi', 1) : '') + (me && window.RT.auth.isAdmin() ? row('admin', IC.speed, 'Admin Control Center', '', '') : '')) +
       '<p class="rxset-empty" hidden>Pengaturan tidak ditemukan.</p></div>';
     root.querySelector('.rxset-back').onclick = () => close();
@@ -223,21 +223,8 @@
     root.querySelectorAll('[data-custom]').forEach(i => i.onchange = () => { setPref(i.dataset.custom, i.value); look(); });
   }
   function performance() {
-    page('Performa', '<div class="rxset-card rxset-pad rxs-chart"></div>' + card('<div class="rxset-pad" data-rx-gfx></div>'));
-    const G = window.RxGfx, host = root.querySelector('[data-rx-gfx]'), chart = root.querySelector('.rxs-chart');
-    G.mount(host);
-    let fps = '…';
-    const draw = () => {
-      const o = G.opts && (G.opts() || G.preset(G.level())); if (!o) return;
-      const list = [['glow', 'Neon'], ['shadow', 'Bayang'], ['parts', 'Partikel'], ['dust', 'Debu'], ['grid', 'Kisi'], ['wave', 'Animasi']], n = list.filter(x => o[x[0]]).length;
-      const mode = G.mode();
-      chart.innerHTML = '<div class="rxs-chead"><h3>' + ({ auto: 'Otomatis', hemat: 'Hemat', seimbang: 'Seimbang', maks: 'Maksimal', kustom: 'Kustom' }[mode] || mode) + '</h3><b>' + n + '<small>/6 efek</small></b></div><div class="rxs-bars">' +
-        list.map((x, i) => '<span><i><u style="height:' + (o[x[0]] ? 45 + i * 11 : 8) + '%"></u></i>' + x[1] + '</span>').join('') + '</div><small>Layar sekarang: ' + fps + ' fps</small>';
-    };
-    draw(); new MutationObserver(draw).observe(host, { childList: true, subtree: true });
-    let count = 0, start = 0;
-    const tick = t => { if (!chart.isConnected) return; start = start || t; count++; if (t - start < 1000) return requestAnimationFrame(tick); fps = Math.round(count * 1000 / (t - start)); draw(); };
-    requestAnimationFrame(tick);
+    page('Performa', '<div data-rx-gfx></div>');
+    window.RxGfx.mount(root.querySelector('[data-rx-gfx]'));
   }
 
   async function backup() {
@@ -305,6 +292,7 @@
         (me.email ? '<p class="rxset-mail">' + esc(me.email) + '</p>' : '') +
         '<button type="button" class="rxset-pill" data-p="photo">Ubah foto</button><input type="file" accept="image/*" hidden></div>' +
       '<div class="rxset-card">' + item('name', IC.edit, 'Ubah nama') + item('username', IC.user, 'Ubah username') + item('bio', IC.lyric, 'Ubah bio') + item('banner', IC.image, 'Ubah banner') + '</div>' +
+      '<div class="rxset-card">' + item('privacy', IC.lock, 'Privasi') + item('share', IC.share, 'Bagikan profil') + '</div>' +
       '<div class="rxset-card"><label class="rxset-row"><span class="rxset-ic">' + IC.stat + '</span><span class="rxset-tx"><b>Tampilkan statistik di profil</b></span><input type="checkbox" class="rxset-sw" role="switch" disabled></label>' +
         item('public', IC.share, 'Lihat profil publik') + '</div>' +
       '<div class="rxset-card">' + item('logout', IC.out, 'Keluar', true) + '</div></div>';
@@ -317,7 +305,7 @@
       if (a === 'name') return ask('Ubah nama', me.displayName, 30, v => v ? save({ displayName: v }) : 'Nama tidak boleh kosong.');
       if (a === 'bio') return ask('Ubah bio', me.bio, 160, v => save({ bio: v }), true);
       if (a === 'username') return ask('Ubah username', me.username, 20, rename);
-      if (a === 'banner') return window.RT.profile.open('banner');
+      if (a === 'banner' || a === 'privacy' || a === 'share') return window.RT.profile.open(a);
       if (a === 'logout') return close(() => window.RT.auth.confirmLogout());
       const id = await sbUser();
       if (!id || !window.RxPublicProfile) return say('Profil publik perlu akun yang tersambung ke server.');
@@ -401,6 +389,7 @@
     if (next) next();
   }
   const onPop = () => {
+    if (history.state && history.state.rxSet === 2) return; /* halaman di atasnya (Privasi) ditutup */
     if (!pending && history.state && history.state.rxSet === 1) { depth = 1; main(); slide('rxs-back'); } else remove();
   };
   const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.rt-modal-backdrop')) close(); };

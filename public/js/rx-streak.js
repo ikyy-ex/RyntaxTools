@@ -250,7 +250,6 @@
       '<div class="rxs-num"><b class="n">00</b><i>Hari</i></div>' +
       '<small class="rxs-subt"></small>' +
       '<div class="rxs-hr"></div>' +
-      '<div class="rxs-row"><span>Saldo Coins</span><b><span data-rt-coins>0</span> Coins</b></div>' +
       '<div class="rxs-row"><span class="rl"></span><b class="gr rv"></b></div>' +
       '<div class="rxs-row bn" hidden><span>Bonus milestone</span><b class="gr bv"></b></div>' +
       '</div></div>';

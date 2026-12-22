@@ -4037,7 +4037,6 @@ RT.profile = {
         '</div></div>' +
         '<section class="rxs pfw-card" id="rxs-card" aria-label="Streak dan Coins"></section>' +
         '<div class="pfx-stats pfx-q3">' +
-          card('shop', '<span class="pfx-coin">$</span>', '<span data-rt-coins>' + RT.xp.data.coins + '</span>', 'Koin') +
           card('favorites', '<i class="fas fa-star pfx-ic violet"></i>', favT + favG, 'Favorit') +
           card('history', '<i class="far fa-clock pfx-ic blue"></i>', histT + histG, 'Riwayat') +
         '</div>' +
@@ -4171,6 +4170,7 @@ RT.profile = {
           '<input type="file" id="ep-av" accept="image/*" hidden>' +
           '<div class="ep-av-txt"><b>Foto profil</b><span id="ep-fn">JPG, PNG atau WEBP · opsional</span></div>' +
         '</div>' +
+        '<div style="display:flex;gap:8px"><button type="button" class="rt-btn" data-ep="privacy" style="flex:1;min-height:44px"><i class="fas fa-lock"></i> Privasi</button><button type="button" class="rt-btn" data-ep="share" style="flex:1;min-height:44px"><i class="fas fa-share-nodes"></i> Bagikan profil</button></div>' +
         '<div class="ep-field"><div class="ep-lbl"><label for="ep-name">Nama tampil</label><em id="ep-nc">0/' + NMAX + '</em></div>' +
           '<div class="ep-in"><i class="fas fa-user"></i><input id="ep-name" maxlength="' + NMAX + '" autocomplete="off" placeholder="Nama kamu" value="' + esc(me.displayName) + '"></div></div>' +
         '<div class="ep-field"><div class="ep-lbl"><label for="ep-bio">Bio</label><em id="ep-bc">0/' + BMAX + '</em></div>' +
@@ -4184,6 +4184,7 @@ RT.profile = {
     const cnt = () => { $('#ep-nc', m).textContent = nm.value.length + '/' + NMAX; $('#ep-bc', m).textContent = bi.value.length + '/' + BMAX; };
     nm.oninput = bi.oninput = cnt; cnt();
     $('#ep-x', m).onclick = $('#ep-cancel', m).onclick = () => RT.closeModal();
+    $$('[data-ep]', m).forEach(b => b.onclick = () => { if (b.dataset.ep === 'privacy') RT.closeModal(); this.open(b.dataset.ep); });
     let pend = null;   /* foto baru (crop persegi 160px), dibuat saat file dipilih */
     const toSquare = (file, cb, bad) => {
       const rd = new FileReader();
@@ -5778,7 +5779,6 @@ function body() {
     const rec = L.filter(g => !last || g.id !== last.id);
     return '<div class="rxa-top">' +
       '<div class="rxa-st"><b>' + RT.xp.levelOf(RT.xp.data.xp).level + '</b>LEVEL</div>' +
-      '<div class="rxa-st"><b data-rt-coins>' + RT.xp.data.coins + '</b>KOIN 🪙</div>' +
       '<div class="rxa-st"><b>' + played + '</b>MAIN</div>' +
       '<div class="rxa-st"><b>' + favN + '</b>FAVORIT</div></div>' +
       (last ? '<h3>Lanjutkan</h3>' + card(last) : '') +
@@ -6139,6 +6139,53 @@ RT.page_ai = function (sec) {
     }
     sec._aiBusy = false; hideTyping(); setStatus(baseStatus);
     c.msgs.push(out); RT.ai.save(); render();
+    if (RT.ai.current() === c) reveal(msgsEl.querySelector('[data-i="' + (c.msgs.length - 1) + '"] .rx-bub.a'));
+  }
+  /* jawaban muncul kata demi kata (memudar masuk), layar ikut turun selama pengguna tidak menggulir ke atas */
+  function reveal(bub) {
+    if (!bub || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const items = [], spans = [], blocks = [], act = bub.closest('.rx-row').querySelector('.rx-act');
+    (function walk(node) {
+      Array.from(node.childNodes).forEach(n => {
+        if (n.nodeType === 3) {
+          if (!n.textContent.trim()) return;
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach(w => {
+            if (!w.trim()) { frag.appendChild(document.createTextNode(w)); return; }
+            const s = document.createElement('span'); s.textContent = w; frag.appendChild(s); spans.push(s); items.push(s);
+          });
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1) {
+          if (n === act) return;
+          if (n.matches('pre,.sx-code,table,img,hr,br,svg,button')) items.push(n);
+          else { blocks.push(n); walk(n); }
+        }
+      });
+    })(bub);
+    if (!items.length) return;
+    const all = items.concat(blocks, act ? [act] : []);
+    all.forEach(el => { el.style.display = 'none'; });
+    const dur = Math.min(4000, Math.max(600, items.length * 22));
+    let t0 = 0, done = 0;
+    const show = el => {
+      for (let p = el; p && p !== bub; p = p.parentElement) p.style.display = '';
+      if (el.animate) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
+    };
+    const step = t => {
+      if (!bub.isConnected) return;
+      t0 = t0 || t;
+      const stick = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 90;
+      const n = Math.min(items.length, Math.max(1, Math.ceil((t - t0) / dur * items.length)));
+      while (done < n) show(items[done++]);
+      if (done >= items.length) {
+        all.forEach(el => { el.style.display = ''; });
+        if (act && act.animate) act.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+        setTimeout(() => { spans.forEach(s => { if (s.isConnected) s.replaceWith(s.textContent); }); bub.normalize(); }, 400);
+      }
+      if (stick) toBottom(false);
+      if (done < items.length) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
   /* gambar dikecilkan di perangkat (sisi terpanjang 1280 px, JPEG) agar hemat biaya dan muat di batas server */
   let pendingImg = null;
