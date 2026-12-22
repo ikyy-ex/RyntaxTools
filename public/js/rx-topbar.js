@@ -1,6 +1,6 @@
 /* Bilah atas: judul halaman saat digulir, judul besar di Beranda */
 (function () {
-  var NAMES = { home: 'Beranda', profile: 'Profil', search: 'Tools', game: 'Games', music: 'Music', leaderboard: 'Leaderboard', community: 'Chat', collection: 'Collection' };
+  var NAMES = { home: 'Beranda', profile: 'Profil', search: 'Tools', game: 'Games', music: 'Music', leaderboard: 'Leaderboard', rewards: 'Leaderboard', community: 'Chat', collection: 'Collection' };
   function update() {
     var top = document.querySelector('header.rx-top'); if (!top) return;
     var t = top.querySelector('.rx-tb-title');

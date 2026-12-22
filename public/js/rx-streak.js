@@ -367,7 +367,7 @@
       '<p class="pfw-label">Terakhir digunakan</p>' + (used ? '<div class="pfw-tools">' + used + '</div>' : '<button type="button" class="pfw-empty" data-rxs="tools"><i class="fas fa-toolbox"></i><span><b>Belum ada Tools dibuka</b><small>Ketuk untuk melihat daftar Tools</small></span><i class="fas fa-chevron-right"></i></button>') +
       '<p class="pfw-label">Terakhir diputar</p>' + (covers ? '<div class="pfw-covers">' + covers + '</div>' : '<button type="button" class="pfw-empty" data-rxs="music"><i class="fas fa-music"></i><span><b>Belum ada lagu diputar</b><small>Ketuk untuk membuka Music</small></span><i class="fas fa-chevron-right"></i></button>') + '</div>' +
       '<div class="pfw-box rx-act"><div class="ra-hd"><h4>Aktivitas</h4><button type="button" data-rxs="detail" aria-label="Rincian aktivitas"><i class="far fa-calendar-alt"></i></button></div>' +
-      '<div class="ra-in"><p>Total aktivitas minggu ini</p><b class="ra-big">' + num(sum) + ' menit</b><button type="button" class="ra-link" data-rxs="detail"><i class="fas fa-chart-line"></i> Statistik penggunaan mingguan</button><ol class="pfw-week">' +
+      '<div class="ra-in"><p>Total aktivitas minggu ini</p><b class="ra-big">' + num(sum) + ' menit</b><button type="button" class="ra-link" data-rxs="stats"><i class="fas fa-chart-line"></i> Statistik penggunaan mingguan</button><ol class="pfw-week">' +
       vals.map((v, i) => '<li class="' + (i === today ? 'now' : missed(i) ? 'miss' : '') + '" aria-label="' + v[0] + ', ' + (missed(i) ? 'tidak login' : v[1] + ' menit') + '"><span><i style="height:' + Math.round(v[1] / max * 100) + '%"></i></span>' + v[0] + '</li>').join('') + '</ol></div><div class="ra-two"><div><p>Hari aktif</p><b>' + vals.filter(v => v[1] > 0).length + ' hari</b></div><div><p>Rata-rata harian</p><b>' + Math.round(sum / 7) + ' mnt</b></div></div></div>';
   }
 
@@ -386,6 +386,7 @@
         else if (a === 'tools') { try { window.RT.nav.go('search'); } catch (x) { } }
         else if (a === 'music') { try { window.RT.nav.go('music'); } catch (x) { } }
         else if (a === 'detail') openDetail('misi');
+        else if (a === 'stats') { if (window.RxStats) window.RxStats.open(); }
         else if (a === 'login') { try { window.RT && RT.authModal && RT.authModal('login'); } catch (x) { } }
         else if (a === 'retry') { S.err = ''; render(); checkin(true); }
       });

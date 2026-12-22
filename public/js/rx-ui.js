@@ -54,15 +54,12 @@ html:root body.rx-music-view .rm .sp-top{top:calc(52px + env(safe-area-inset-top
   document.addEventListener('click', e => { const t = e.target; if (t.matches && t.matches('input[type=color]')) { e.preventDefault(); picker(t); } }, true);
 
   /* ---------- Bilah atas ---------- */
-  const NAMES = { search: 'Tools', rewards: 'Leaderboard', profile: 'Profil' }; /* bilah untuk ini dan Ryntax Music */
+  /* bilah ini hanya untuk Ryntax Music */
   const nav = document.createElement('div'); nav.id = 'rx-nav'; nav.innerHTML = '<b></b>'; nav.setAttribute('aria-hidden', 'true');
   document.body.appendChild(nav);
   const name = () => {
     if (document.body.classList.contains('rx-music-view')) return document.querySelector('.rm-salam') ? 'Beranda' : 'Ryntax Music';
-    const p = document.querySelector('.page.active'); if (!p) return '';
-    const id = p.id.replace(/-page$/, '');
-    if (id === 'profile') return (p.querySelector('.pfx-name,.pfx h2') || {}).textContent || 'Profil';
-    return NAMES[id] || '';
+    return ''; /* halaman lain memakai header.rx-top, jangan ditimpa */
   };
   const hide = () => nav.classList.remove('on');
   document.addEventListener('scroll', e => {
