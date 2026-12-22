@@ -4752,12 +4752,12 @@ const RM = (() => {
   const PFK = 'ryntax-music-prefs';
   const EQB = [[60, 'lowshelf', '60 Hz'], [230, 'peaking', '230 Hz'], [910, 'peaking', '910 Hz'], [3600, 'peaking', '3,6 kHz'], [14000, 'highshelf', '14 kHz']];
   const EQP = { flat: ['Datar', [0, 0, 0, 0, 0]], bass: ['Bass', [7, 4, 0, -1, -1]], treble: ['Treble', [-2, -1, 0, 4, 7]], vocal: ['Vokal', [-2, 0, 4, 3, -1]], rock: ['Rock', [5, 2, -2, 3, 5]], pop: ['Pop', [-1, 3, 4, 2, -1]], dance: ['Dance', [6, 4, 0, 2, 3]], klasik: ['Klasik', [4, 3, -2, 3, 4]] };
-  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, smart: true, cat: true, bg: true, rand: true, stopEnd: false, skipErr: true, island: true, islandTime: 6, islNative: true, islStyle: 'hitam', islRound: false, islOffset: 0, islTap: 'card', lyIsland: true, lyLock: true, lyLockAwake: false }, store.get(PFK, {}));
+  const PF = Object.assign({ quality: 'auto', saver: false, eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, autoplay: true, smart: true, cat: true, bg: true, rand: true, stopEnd: false, skipErr: true, island: true, islandTime: 6, islNative: true, islStyle: 'hitam', islBar: 'sampul', islRound: false, islOffset: 0, islTap: 'card', lyIsland: true, lyLock: true, lyLockAwake: false }, store.get(PFK, {}));
   if (!PF.randAll) { PF.rand = true; PF.randAll = true; try { store.set(PFK, PF); } catch (e) { /* abaikan */ } } /* acak semua lagu: aktif untuk semua pengguna */
   if (!Array.isArray(PF.gains) || PF.gains.length !== 5) PF.gains = [0, 0, 0, 0, 0];
   const pfSave = () => store.set(PFK, PF);
   /* Dynamic Island luar aplikasi (APK Android): kirim pengaturan ke native */
-  const islPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.config(PF.island !== false, +PF.islandTime || 0, { style: PF.islStyle, round: !!PF.islRound, offset: +PF.islOffset || 0, tap: PF.islTap }).catch(() => { }); } catch (e) { /* abaikan */ } };
+  const islPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.config(PF.island !== false, +PF.islandTime || 0, { style: PF.islStyle, bar: PF.islBar || 'sampul', round: !!PF.islRound, offset: +PF.islOffset || 0, tap: PF.islTap }).catch(() => { }); } catch (e) { /* abaikan */ } };
   setTimeout(islPush, 3000);
   /* Layar kunci lirik (APK Android): kirim pengaturan ke native */
   const lockPush = () => { try { if (window.RxNotif && RxNotif.island && RxNotif.island.lockAvailable && RxNotif.island.lockAvailable()) RxNotif.island.lockConfig(PF.lyLock !== false, !!PF.lyLockAwake).catch(() => { }); } catch (e) { /* abaikan */ } };
@@ -5618,7 +5618,7 @@ const RM = (() => {
       if (!npnOn() || !t || (!S.playing && !S.loading && !audio.getAttribute('src'))) { RxNotif.nowPlaying(null); return; }
       /* buffering = jam di notifikasi / Dynamic Island / layar kunci DIBEKUKAN (native tidak boleh menghitung waktu sendiri saat tidak ada suara) */
       const bf = isBuf(), ps = nowPos(); npLast = { pos: ps, at: Date.now(), buf: bf }; npDur = dur();
-      RxNotif.nowPlaying(PF.saver ? Object.assign({}, t, { cover: '', coverLg: '' }) : t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: ps, liked: !!L.liked(t.id), buffering: bf, want: !!(wantPlay && !S.err) });
+      RxNotif.nowPlaying(PF.saver ? Object.assign({}, t, { cover: '', coverLg: '' }) : t, !!S.playing || (S.loading && !audio.paused), { duration: dur(), position: ps, at: npLast.at, liked: !!L.liked(t.id), buffering: bf, want: !!(wantPlay && !S.err) });
     } catch (e) { /* abaikan */ }
   }
   window.addEventListener('rx-music-action', e => { const a = e.detail; if (a === 'toggle') toggle(); else if (a === 'play') { if (audio.paused) toggle(); } else if (a === 'pause') { if (!audio.paused) toggle(); } else if (a === 'seek') seek(+e.pos || 0); else if (a === 'next') next(false); else if (a === 'prev') prev(); else if (a === 'like') { const t = cur(); if (t) L.like(t); } });
@@ -6073,7 +6073,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
 .rm .rm-tabs .chip.active,.rm .rm-tabs .chip[aria-selected=true]{background:linear-gradient(135deg,rgba(144,148,153,.55),rgba(174,178,182,.45))!important;color:#fff!important}
 `;
 
-  subs.add(k => { if (k === 'state' || k === 'track') npnSync(); else if (k === 'time' && (S.playing || S.loading) && Math.abs(nowPos() - (npLast.pos + (npLast.buf ? 0 : (Date.now() - npLast.at) / 1000))) > (document.hidden ? .7 : 2.5)) npnSync(); });
+  subs.add(k => { if (k === 'state' || k === 'track') npnSync(); else if (k === 'time' && (S.playing || S.loading) && Math.abs(nowPos() - (npLast.pos + (npLast.buf ? 0 : (Date.now() - npLast.at) / 1000))) > (document.hidden ? .3 : 2.5) && Date.now() - npLast.at > 1000) npnSync(); });
   /* ===================== LIRIK UNTUK DYNAMIC ISLAND (APK) =====================
      Dynamic Island HANYA ada di luar aplikasi (kartu native Android yang muncul setelah pengguna keluar dari aplikasi).
      Di dalam aplikasi tidak ada pil/kartu Dynamic Island sama sekali, jadi tidak ada lagi kode tampilannya di sini.
@@ -6787,13 +6787,14 @@ body.rm-on .rm{padding-bottom:2rem!important}
     else if (k === 'stopEnd') { PF.stopEnd = !PF.stopEnd; Util.toast(PF.stopEnd ? 'Musik akan berhenti di akhir antrean' : 'Musik tidak akan berhenti sendiri'); }
     else if (k === 'skipErr') PF.skipErr = !PF.skipErr;
     else if (k === 'island') { PF.island = !PF.island; if (PF.island) { try { if (window.RxNotif && RxNotif.island && RxNotif.island.available()) RxNotif.island.permission().catch(() => { }); } catch (e) { /* abaikan */ } } setTimeout(islPush, 0); }
-    else if (/^isl(Style|Round|Offset|Tap|Preset|Reset)$/.test(k)) {
+    else if (/^isl(Bar|Style|Round|Offset|Tap|Preset|Reset)$/.test(k)) {
       if (k === 'islStyle') PF.islStyle = v;
+      else if (k === 'islBar') PF.islBar = v;
       else if (k === 'islRound') PF.islRound = !PF.islRound;
       else if (k === 'islOffset') PF.islOffset = +v || 0;
       else if (k === 'islTap') PF.islTap = v;
       else if (k === 'islPreset') { PF.islStyle = v; PF.islRound = v !== 'hitam'; }
-      else Object.assign(PF, { islStyle: 'hitam', islRound: false, islOffset: 0, islTap: 'card', islandTime: 6 });
+      else Object.assign(PF, { islStyle: 'hitam', islBar: 'sampul', islRound: false, islOffset: 0, islTap: 'card', islandTime: 6 });
       islPush();
     }
     else if (k === 'islandTime') { PF.islandTime = +v || 0; islPush(); }

@@ -366,8 +366,9 @@
       '<p class="pfw-note">' + (min ? 'Dihitung selama Ryntax Tools terbuka.' : 'Baru mulai. Angka naik selama aplikasi terbuka.') + '</p>' +
       '<p class="pfw-label">Terakhir digunakan</p>' + (used ? '<div class="pfw-tools">' + used + '</div>' : '<p class="pfw-note">Tools yang kamu buka akan muncul di sini.</p>') +
       (covers ? '<p class="pfw-label">Terakhir diputar</p><div class="pfw-covers">' + covers + '</div>' : '') + '</div>' +
-      '<div class="pfw-box"><h4>Minggu ini</h4><p class="pfw-note">' + (sum ? num(sum) + ' menit' : 'Grafik terisi selama kamu memakai Ryntax Tools.') + '</p><ol class="pfw-week">' +
-      vals.map((v, i) => '<li class="' + (i === today ? 'now' : missed(i) ? 'miss' : '') + '" aria-label="' + v[0] + ', ' + (missed(i) ? 'tidak login' : v[1] + ' menit') + '"><span><i style="height:' + Math.round(v[1] / max * 100) + '%"></i></span>' + v[0] + '</li>').join('') + '</ol></div>';
+      '<div class="pfw-box rx-act"><div class="ra-hd"><h4>Aktivitas</h4><button type="button" data-rxs="detail" aria-label="Rincian aktivitas"><i class="far fa-calendar-alt"></i></button></div>' +
+      '<div class="ra-in"><p>Total aktivitas minggu ini</p><b class="ra-big">' + num(sum) + ' menit</b><button type="button" class="ra-link" data-rxs="detail"><i class="fas fa-chart-line"></i> Statistik penggunaan mingguan</button><ol class="pfw-week">' +
+      vals.map((v, i) => '<li class="' + (i === today ? 'now' : missed(i) ? 'miss' : '') + '" aria-label="' + v[0] + ', ' + (missed(i) ? 'tidak login' : v[1] + ' menit') + '"><span><i style="height:' + Math.round(v[1] / max * 100) + '%"></i></span>' + v[0] + '</li>').join('') + '</ol></div><div class="ra-two"><div><p>Hari aktif</p><b>' + vals.filter(v => v[1] > 0).length + ' hari</b></div><div><p>Rata-rata harian</p><b>' + Math.round(sum / 7) + ' mnt</b></div></div></div>';
   }
 
   function render() {

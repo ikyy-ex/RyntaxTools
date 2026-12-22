@@ -143,11 +143,12 @@
         head('Di luar aplikasi (APK Android)') + card(tg(IC.lyric, 'Lirik di Dynamic Island', 'lyIsland', P.lyIsland !== false) + tg(IC.lock, 'Lirik saat ponsel terkunci', 'lyLock', P.lyLock !== false) +
           (P.lyLock !== false ? tg(IC.phone, 'Layar tetap menyala', 'lyLockAwake', P.lyLockAwake) + btn('data-set="locktest"', IC.play, 'Tes layar kunci') : '')); }],
     island: ['Dynamic Island', s => { const P = s.PF, cur = P.islStyle || 'hitam';
-      const C = { hitam: '#000', putih: '#fff', otomatis: 'linear-gradient(90deg,#000 50%,#fff 50%)', buram: '#3a3b40', bening: 'rgba(0,0,0,.45)', sampul: '#1d3a36', gradasi: 'linear-gradient(90deg,#0f3a5a,#3a1f5a)', senja: 'linear-gradient(90deg,#3a2410,#6a4520)' };
+      const C = { hitam: '#000', putih: '#f4f5f7', otomatis: 'linear-gradient(90deg,#000 50%,#fff 50%)', buram: 'linear-gradient(#3a3b41,#17181c)', bening: 'linear-gradient(90deg,#0a2a3a,#4a3a22,#12303a)', sampul: 'linear-gradient(#062f2f,#0a1a2c)', gradasi: 'linear-gradient(#033352,#0a121c)', senja: 'linear-gradient(#05302d,#0a1a2c);box-shadow:0 0 0 2px #b8894a' };
       const set = (key, list) => tiles(key, cur, list.map(o => [o[0], o[1], '<s style="background:' + C[o[0]] + '"></s>']));
       return '<div class="rxs-island"><span style="background:' + C[cur] + '"></span></div>' +
         card(tg(IC.phone, 'Dynamic Island', 'island', P.island !== false, 'Butuh APK Android') + btn('data-perm', IC.lock, 'Izin Android', 'Izinkan tampil di atas aplikasi lain')) +
         head('Gaya') + card('<div class="rxset-pad"><small>Polos</small>' + set('islStyle', [['hitam', 'Hitam'], ['putih', 'Putih'], ['otomatis', 'Otomatis']]) + '<small>Kaca</small>' + set('islStyle', [['buram', 'Buram'], ['bening', 'Bening']]) + '<small>Warna</small>' + set('islStyle', [['sampul', 'Sampul'], ['gradasi', 'Gradasi']]) + '</div>') +
+        head('Warna gelombang') + card('<div class="rxset-pad">' + tiles('islBar', P.islBar || 'sampul', [['sampul', 'Sampul', '#888'], ['biru', 'Biru', '#3b82f6'], ['hijau', 'Hijau', '#2fc55a'], ['ungu', 'Ungu', '#8b5cf6'], ['jingga', 'Jingga', '#f97316'], ['pink', 'Pink', '#ec4899'], ['pelangi', 'Pelangi', 'linear-gradient(90deg,#f44,#fc0,#2c6,#38f,#a5f)']].map(o => [o[0], o[1], '<s style="background:' + o[2] + '"></s>'])) + '</div>') +
         head('Siap pakai') + card('<div class="rxset-pad">' + set('islPreset', [['hitam', 'Malam'], ['putih', 'Siang'], ['buram', 'Embun'], ['bening', 'Kristal'], ['senja', 'Senja']]) + '</div>') +
         head('Atur') + card(line(IC.image, 'Sampul bulat', '', sw('Sampul bulat', P.islRound, 'data-pf="islRound:toggle"')) +
           line(IC.phone, 'Letak pil', '', pick('islOffset', 'Letak pil', [[0, 'Pas kamera'], [4, 'Agak turun'], [8, 'Lebih turun']], P.islOffset || 0)) +
