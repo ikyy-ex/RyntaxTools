@@ -1,0 +1,162 @@
+/* =====================================================================
+   RYNTAX RESEP KOKI — Premium Dark Glass  (css/rx-koki.css)
+   Semua aturan dibatasi pada .kk sehingga tool lain tidak terpengaruh.
+   Warna mengikuti identitas charcoal–perak RyntaxTools.
+   ===================================================================== */
+#tool-dynamic-content .kk{
+  --k-line:rgba(255,255,255,.11); --k-line2:rgba(255,255,255,.28); --k-text:#fff; --k-mut:#b3b7bc;
+  --k-glass:linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 45%,rgba(255,255,255,.04)),rgba(18,22,25,.62);
+  --k-silver:linear-gradient(135deg,#fff 0%,#d4d7db 40%,#a4a9b0 70%,#eef0f2 100%);
+  --k-ease:cubic-bezier(.22,1,.36,1);
+  color:var(--k-text); font-family:Outfit,system-ui,sans-serif; line-height:1.5; container:kk / inline-size;
+}
+#tool-dynamic-content .kk *{box-sizing:border-box}
+#tool-dynamic-content .kk [hidden]{display:none!important}
+#tool-dynamic-content .kk h3,#tool-dynamic-content .kk h4,#tool-dynamic-content .kk h5,#tool-dynamic-content .kk p{margin:0;color:inherit}
+#tool-dynamic-content .kk button{font-family:inherit;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
+#tool-dynamic-content .kk button:disabled{opacity:.45;cursor:default}
+#tool-dynamic-content .kk :is(button,a,summary,input,textarea):focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+.kk .kk-hero{position:relative;overflow:hidden;padding:20px 18px;border:1px solid var(--k-line);border-radius:22px;background:radial-gradient(90% 140% at 100% 0%,rgba(255,255,255,.14),transparent 55%),var(--k-glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 36px rgba(0,0,0,.35)}
+#tool-dynamic-content .kk .kk-hero h3{font-size:clamp(1.45rem,6cqi,2.1rem);font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-top:6px;background:var(--k-silver);-webkit-background-clip:text;background-clip:text;color:transparent}
+#tool-dynamic-content .kk .kk-hero p{color:var(--k-mut);font-size:.9rem;margin-top:6px;max-width:46ch}
+.kk .kk-eyebrow{display:inline-flex;gap:6px;align-items:center;font-size:.66rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#d4d7db}
+
+.kk .kk-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0;padding:5px;border:1px solid var(--k-line);border-radius:18px;background:rgba(10,13,16,.6)}
+#tool-dynamic-content .kk .kk-tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border:0;border-radius:13px;background:transparent;color:var(--k-mut);font-size:.66rem;font-weight:700;white-space:nowrap;box-shadow:none;transition:background .25s,color .25s,transform .2s var(--k-ease)}
+.kk .kk-tabs i{font-size:1rem}
+#tool-dynamic-content .kk .kk-tabs button.on{background:var(--k-silver);color:#0d1114;box-shadow:0 6px 18px rgba(255,255,255,.14)}
+
+.kk .kk-search{display:flex;align-items:center;gap:10px;padding:5px 5px 5px 16px;border:1px solid var(--k-line);border-radius:999px;background:rgba(10,13,16,.7);transition:border-color .2s,box-shadow .2s}
+.kk .kk-search:focus-within{border-color:var(--k-line2);box-shadow:0 0 0 4px rgba(255,255,255,.06)}
+.kk .kk-search>i{color:var(--k-mut)}
+#tool-dynamic-content .kk .kk-search input{flex:1;min-width:0;height:40px;border:0;outline:0;background:transparent;color:#fff;font:500 .95rem Outfit,system-ui,sans-serif;box-shadow:none;padding:0}
+#tool-dynamic-content .kk .kk-search button{height:40px;padding:0 20px;border:0;border-radius:999px;background:var(--k-silver);color:#0d1114;font-weight:800;font-size:.86rem}
+
+.kk .kk-cats{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none;scroll-snap-type:x proximity}
+.kk .kk-cats::-webkit-scrollbar{display:none}
+#tool-dynamic-content .kk .kk-cats button{flex:none;scroll-snap-align:start;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid var(--k-line);border-radius:999px;background:rgba(255,255,255,.04);font-size:.8rem;font-weight:600;white-space:nowrap;box-shadow:none;transition:background .2s,border-color .2s}
+#tool-dynamic-content .kk .kk-cats button.on{background:rgba(255,255,255,.18);border-color:var(--k-line2)}
+
+#tool-dynamic-content .kk .kk-status{font-size:.8rem;color:var(--k-mut);margin-top:8px}
+.kk .kk-status:empty{display:none}
+#tool-dynamic-content .kk .kk-h{font-size:1.02rem;font-weight:800;margin:14px 0 2px}
+.kk .kk-h small{font-size:.74rem;font-weight:600;color:var(--k-mut);margin-left:6px}
+#tool-dynamic-content .kk .kk-note{font-size:.78rem;color:var(--k-mut);margin-top:10px}
+#tool-dynamic-content .kk .kk-err{margin-top:10px;padding:10px 14px;border:1px solid rgba(255,190,150,.4);border-radius:14px;background:rgba(150,70,40,.22);font-size:.84rem;color:#ffe2d3}
+
+.kk .kk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+@container kk (min-width:620px){.kk .kk-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+@container kk (min-width:900px){.kk .kk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kk .kk-card{position:relative;display:flex;border:1px solid var(--k-line);border-radius:18px;background:var(--k-glass);overflow:hidden;animation:kkUp .45s var(--k-ease) both;animation-delay:calc(var(--i)*35ms);transition:transform .3s var(--k-ease),border-color .3s,box-shadow .3s}
+@media(hover:hover){.kk .kk-card:hover{transform:translateY(-4px);border-color:var(--k-line2);box-shadow:0 18px 36px rgba(0,0,0,.45)}.kk .kk-card:hover .kk-img img{transform:scale(1.06)}}
+.kk .kk-card:active{transform:scale(.98)}
+#tool-dynamic-content .kk .kk-open{display:flex;flex-direction:column;width:100%;padding:0;border:0;background:none;text-align:left;box-shadow:none;border-radius:0}
+.kk .kk-img{position:relative;display:block;width:100%;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(80% 90% at 30% 15%,#4a4f56,#1c2024 60%,#0d1114)}
+.kk .kk-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kkFade .5s both;transition:transform .6s var(--k-ease)}
+.kk .kk-ph{position:absolute;inset:0;display:grid;place-items:center;font-size:1.8rem;color:rgba(255,255,255,.3)}
+.kk .kk-img.has .kk-ph{display:none}
+.kk .kk-body{display:flex;flex-direction:column;gap:4px;padding:10px 11px 12px;flex:1}
+.kk .kk-ct{font-size:.9rem;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kk .kk-cd{font-size:.73rem;color:var(--k-mut);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kk .kk-meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:auto;padding-top:4px;font-size:.7rem;font-weight:600;color:#d4d7db}
+#tool-dynamic-content .kk .kk-love{position:absolute;top:8px;right:8px;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.22);border-radius:50%;background:rgba(8,10,12,.6);color:rgba(255,255,255,.65);box-shadow:none;transition:background .2s,transform .2s var(--k-ease)}
+#tool-dynamic-content .kk .kk-love.on{background:#fff;color:#0d1114}
+#tool-dynamic-content .kk .kk-love:active{transform:scale(.85)}
+
+.kk .kk-sk{height:210px;border-radius:18px;background:linear-gradient(100deg,rgba(255,255,255,.04) 30%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.04) 70%);background-size:220% 100%;animation:kkShine 1.2s linear infinite}
+.kk .kk-empty{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:12px;padding:30px 18px;text-align:center;border:1px dashed var(--k-line2);border-radius:18px;color:var(--k-mut);font-size:.88rem}
+.kk .kk-empty i{font-size:1.6rem}
+
+.kk .kk-panel{margin-top:12px;padding:16px;border:1px solid var(--k-line);border-radius:20px;background:var(--k-glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.kk .kk-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.kk .kk-between{justify-content:space-between}
+#tool-dynamic-content .kk .kk-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 16px;border:1px solid var(--k-line);border-radius:14px;background:rgba(255,255,255,.07);font-size:.85rem;font-weight:700;box-shadow:none;transition:transform .2s var(--k-ease),background .2s,filter .2s}
+#tool-dynamic-content .kk .kk-btn:not(:disabled):hover{background:rgba(255,255,255,.14)}
+#tool-dynamic-content .kk .kk-btn:not(:disabled):active{transform:scale(.96)}
+#tool-dynamic-content .kk .kk-btn.kk-pri{background:var(--k-silver);border-color:transparent;color:#0d1114}
+#tool-dynamic-content .kk .kk-btn.kk-pri:not(:disabled):hover{filter:brightness(1.08)}
+#tool-dynamic-content .kk .kk-btn.kk-wide{width:100%;margin-top:12px}
+#tool-dynamic-content .kk .kk-btn.kk-quiet{background:transparent;color:var(--k-mut);font-size:.78rem;margin-top:8px}
+
+.kk .kk-form{display:grid;gap:12px}
+.kk .kk-field{display:grid;gap:5px;font-size:.78rem;font-weight:700;color:#d4d7db}
+#tool-dynamic-content .kk :is(.kk-field input,.kk-field textarea,.kk-send textarea){width:100%;padding:11px 14px;border:1px solid var(--k-line);border-radius:14px;background:rgba(10,13,16,.7);color:#fff;font:500 16px Outfit,system-ui,sans-serif;resize:vertical;outline:0;box-shadow:none}
+#tool-dynamic-content .kk :is(.kk-field input,.kk-field textarea,.kk-send textarea):focus{border-color:var(--k-line2);box-shadow:0 0 0 4px rgba(255,255,255,.06)}
+
+.kk .kk-log{display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:min(52vh,520px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.kk .kk-msg{max-width:88%;padding:10px 14px;border-radius:18px;font-size:.89rem;line-height:1.55;overflow-wrap:anywhere;animation:kkUp .3s var(--k-ease) both}
+.kk .kk-msg.me{align-self:flex-end;background:var(--k-silver);color:#0d1114;border-bottom-right-radius:6px;white-space:pre-wrap}
+.kk .kk-msg.ai{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid var(--k-line);border-bottom-left-radius:6px}
+#tool-dynamic-content .kk .kk-msg :is(p,h5){margin:0 0 6px;font-size:inherit}
+.kk .kk-msg :is(ul,ol){margin:0 0 6px;padding-left:20px}
+.kk .kk-msg ul{list-style:disc}.kk .kk-msg ol{list-style:decimal}
+.kk .kk-msg>:last-child{margin-bottom:0!important}
+.kk .kk-typing{display:flex;gap:5px}
+.kk .kk-typing i{width:7px;height:7px;border-radius:50%;background:#d4d7db;animation:kkDot 1s infinite ease-in-out}
+.kk .kk-typing i:nth-child(2){animation-delay:.15s}.kk .kk-typing i:nth-child(3){animation-delay:.3s}
+.kk .kk-saran{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#tool-dynamic-content .kk .kk-saran button{padding:8px 13px;border:1px solid var(--k-line);border-radius:999px;background:rgba(255,255,255,.05);font-size:.78rem;box-shadow:none}
+.kk .kk-send{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
+#tool-dynamic-content .kk .kk-send textarea{resize:none;max-height:120px}
+#tool-dynamic-content .kk .kk-send button{flex:none;width:48px;min-height:48px;padding:0}
+.kk .kk-ctx{display:flex;gap:9px;align-items:center;margin-bottom:12px;padding:8px 12px;border:1px solid var(--k-line);border-radius:12px;font-size:.8rem}
+.kk .kk-ctx span{flex:1;min-width:0}
+#tool-dynamic-content .kk .kk-ctx button{border:0;background:none;padding:4px 8px;box-shadow:none}
+
+.kk .kk-detail{animation:kkUp .35s var(--k-ease) both}
+.kk .kk-hero-img{position:relative;margin-top:12px;overflow:hidden;border:1px solid var(--k-line);border-radius:22px}
+.kk .kk-hero-img .kk-img{aspect-ratio:4/3}
+@container kk (min-width:620px){.kk .kk-hero-img .kk-img{aspect-ratio:21/9}}
+.kk .kk-hero-img .kk-ph{align-items:start;padding-top:14%;font-size:3rem}
+.kk .kk-over{position:absolute;inset:auto 0 0 0;padding:44px 16px 16px;background:linear-gradient(transparent,rgba(5,7,9,.94) 70%)}
+#tool-dynamic-content .kk .kk-over h3{font-size:clamp(1.3rem,5.5cqi,2rem);font-weight:800;line-height:1.2}
+#tool-dynamic-content .kk .kk-over p{font-size:.82rem;color:#d4d7db}
+.kk .kk-credit{display:inline-block;margin-top:5px;font-size:.68rem;color:var(--k-mut);text-decoration:underline}
+.kk .kk-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.kk .kk-stats div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 4px;text-align:center;border:1px solid var(--k-line);border-radius:16px;background:var(--k-glass)}
+.kk .kk-stats i{color:var(--k-mut)}
+.kk .kk-stats b{font-size:.92rem}
+.kk .kk-stats span{font-size:.65rem;color:var(--k-mut)}
+.kk .kk-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+@container kk (min-width:620px){.kk .kk-actions{grid-template-columns:2fr 1fr 1fr 1fr}}
+.kk .kk-cols{display:grid;gap:0 14px;align-items:start}
+@container kk (min-width:760px){.kk .kk-cols{grid-template-columns:2fr 3fr}}
+.kk .kk-cols .kk-h{margin:0 0 6px}
+.kk .kk-step-porsi{display:flex;align-items:center;gap:10px;padding:3px;border:1px solid var(--k-line);border-radius:999px}
+#tool-dynamic-content .kk .kk-step-porsi button{width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.1);box-shadow:none}
+.kk .kk-step-porsi b{min-width:1.6em;text-align:center}
+.kk .kk-ing{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--k-line)}
+.kk .kk-ing label{flex:1;display:flex;gap:11px;align-items:center;padding:10px 0;font-size:.9rem;cursor:pointer}
+#tool-dynamic-content .kk .kk-ing input{width:20px;height:20px;flex:none;accent-color:#d4d7db}
+.kk .kk-ing.done span{text-decoration:line-through;opacity:.45}
+#tool-dynamic-content .kk .kk-ing button{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--k-mut);box-shadow:none}
+.kk .kk-alt{display:grid;gap:6px;padding:8px 0}
+#tool-dynamic-content .kk .kk-alt button{display:block;text-align:left;padding:9px 12px;border:1px solid var(--k-line);border-radius:12px;background:rgba(255,255,255,.05);box-shadow:none}
+.kk .kk-alt button b{display:block;font-size:.85rem}
+.kk .kk-alt button span,#tool-dynamic-content .kk .kk-alt p{font-size:.74rem;color:var(--k-mut)}
+.kk .kk-steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.kk .kk-steps li{counter-increment:s;display:flex;gap:12px;padding:10px 0;font-size:.9rem;line-height:1.6}
+.kk .kk-steps li::before{content:counter(s);flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:10px;background:var(--k-silver);color:#0d1114;font-weight:800;font-size:.8rem}
+
+.kk .kk-cook-title{font-size:.86rem;text-align:right;flex:1;min-width:0}
+.kk .kk-cook .kk-panel{text-align:center}
+.kk .kk-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.kk .kk-bar i{display:block;height:100%;background:var(--k-silver);transition:width .35s var(--k-ease)}
+.kk .kk-big{min-height:9em;display:flex;align-items:center;justify-content:center;padding:18px 0;font-size:clamp(1.15rem,5cqi,1.6rem);font-weight:600;line-height:1.6}
+#tool-dynamic-content .kk .kk-timer{font-size:1rem;min-width:220px;font-variant-numeric:tabular-nums}
+#tool-dynamic-content .kk .kk-timer.done{background:var(--k-silver);color:#0d1114}
+.kk .kk-cook details{margin-top:16px;text-align:left;font-size:.85rem;color:var(--k-mut)}
+.kk .kk-cook summary{cursor:pointer;font-weight:700}
+.kk .kk-cook ul{list-style:disc;padding-left:20px;margin:8px 0 0}
+.kk .kk-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+
+.kk .kk-in{animation:kkUp .35s var(--k-ease) both}
+@keyframes kkUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes kkFade{from{opacity:0}}
+@keyframes kkShine{to{background-position:-220% 0}}
+@keyframes kkDot{0%,100%{opacity:.3;transform:none}50%{opacity:1;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){#tool-dynamic-content .kk *{animation:none!important;transition:none!important}}
+
+/* Di layar HP, beri Resep Koki ruang lebih lebar di dalam panel tool. */
+@media(max-width:600px){ #tool-detail-page .tool-panel:has(.kk){padding-left:8px;padding-right:8px} }

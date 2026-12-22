@@ -1,0 +1,20 @@
+{
+  "appId": "id.my.ryntaxtools.app",
+  "appName": "RyntaxTools",
+  "webDir": "public",
+  "server": {
+    "url": "https://www.ryntaxtools.my.id",
+    "cleartext": false,
+    "allowNavigation": [
+      "ryntaxtools.my.id",
+      "www.ryntaxtools.my.id",
+      "*.ryntaxtools.my.id"
+    ]
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_rx",
+      "iconColor": "#5D6167"
+    }
+  }
+}

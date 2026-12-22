@@ -1,0 +1,340 @@
+/* =====================================================================
+   RYNTAX LAYOUT — js/ryntax-layout.js
+   Tata letak baru sesuai desain: HP/Android (< 1024px) dan PC (>= 1024px).
+   Dimuat PALING AKHIR. Tidak mengubah isi tool/game: hanya kerangka
+   (header, sidebar, navigasi bawah), Beranda, dan mini-player musik.
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (!window.RT) return;
+  const RTX = window.RT;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = m => (RTX.toast ? RTX.toast(m) : null);
+  const MUSIC_HASH = '#ryntax-music';
+  let musicPendingAt = 0;   /* tandai "Music sedang dibuka" sejak ketukan pertama agar tidak ada kedipan tampilan lama */
+
+  // Tema Dark Charcoal Monochrome (selalu gelap, tanpa tombol ganti tema).
+  document.documentElement.classList.add('rx-shell');
+  document.documentElement.classList.add('dark');
+
+  /* ---------- Logo RYNTAX (img/logo-mark.png: putih, latar transparan) ---------- */
+  const LOGO = '<img class="rx-logo" src="img/logo-mark.png?v=20261211-lg2" alt="" draggable="false" decoding="async">';
+
+  /* ---------- Navigasi ---------- */
+  function leaveMusic() {
+    if (location.hash === MUSIC_HASH) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* abaikan */ }
+      dispatchEvent(new Event('hashchange'));
+    }
+    document.body.classList.remove('rm-on');
+  }
+  /* Navigasi & mini-player bawaan Music HANYA boleh tampil saat layar Music benar-benar terbuka.
+     Dicek dari halaman yang aktif (bukan dari hash), supaya tidak ikut terbawa ke halaman lain. */
+  function musicViewOpen() {
+    const pg = document.querySelector('.page.active');
+    return !!(pg && pg.id === 'tool-detail-page' && (pg.querySelector('.rm') || Date.now() - musicPendingAt < 4000));
+  }
+  /* Navigasi bawah khusus layar Music (tab Music dipindah ke bawah; hanya ada selama layar Music terbuka) */
+  function syncMusicNav(on) {
+    let nav = document.getElementById('rx-mnav');
+    const tabs = on ? document.querySelector('.rm-tabs') : null;
+    if (!tabs) { if (nav) nav.remove(); return; }
+    const src = Array.from(tabs.querySelectorAll('[data-tab]'));
+    if (!nav) {
+      nav = document.createElement('nav'); nav.id = 'rx-mnav'; nav.className = 'rx-bnav'; nav.setAttribute('aria-label', 'Navigasi Ryntax Music');
+      nav.addEventListener('click', e => {
+        const a = e.target.closest('[data-mt]'); if (!a) return;
+        if (a.dataset.mt === 'tools') { go('tools'); return; }
+        const t = document.querySelector('.rm-tabs [data-tab="' + a.dataset.mt + '"]'); if (t) t.click();
+        setTimeout(() => syncMusicNav(true), 60); window.scrollTo(0, 0);
+      });
+      document.body.appendChild(nav);
+    }
+    const sig = src.map(b => b.dataset.tab).join(',');
+    if (nav.dataset.sig !== sig) {
+      nav.dataset.sig = sig;
+      nav.innerHTML = src.map(b => '<a role="button" tabindex="0" data-mt="' + b.dataset.tab + '">' + b.innerHTML + '</a>').join('') + '<a role="button" tabindex="0" data-mt="tools"><i class="fas fa-toolbox"></i>Tools</a>';
+    }
+    src.forEach(b => { const a = nav.querySelector('[data-mt="' + b.dataset.tab + '"]'); if (a) a.classList.toggle('active', b.classList.contains('active') || b.getAttribute('aria-selected') === 'true'); });
+  }
+  function updateMusicView() {
+    const on = musicViewOpen();
+    document.body.classList.toggle('rx-music-view', on);
+    syncMusicNav(on);
+    if (!on && (document.body.classList.contains('rm-on') || location.hash === MUSIC_HASH)) leaveMusic();
+  }
+  (function watchPages() {
+    let t = 0; const run = () => { clearTimeout(t); t = setTimeout(updateMusicView, 30); };
+    const start = () => {
+      const main = document.querySelector('main') || document.body;
+      new MutationObserver(run).observe(main, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+      addEventListener('hashchange', run); addEventListener('popstate', run);
+      setInterval(updateMusicView, 1000);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
+  function openMusic(query) {
+    musicPendingAt = Date.now(); document.body.classList.add('rx-music-view');
+    const tool = (window.tools || []).find(t => t.id === 'ryntax-music');   /* disembunyikan dari katalog Tools, jadi dicari langsung di registri */
+    if (!tool || typeof window.openToolDetail !== 'function') { toast('Ryntax Music sedang disiapkan.'); return; }
+    window.openToolDetail(tool.raw || tool._tool || tool);
+    if (location.hash !== MUSIC_HASH) location.hash = MUSIC_HASH.slice(1);
+    if (query) setTimeout(() => {
+      const inp = $('#rm-view input[type="search"], #rm-view input[type="text"], #rm-view input');
+      if (inp) { inp.value = query; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true })); }
+    }, 450);
+  }
+  function openShop() { RTX.nav.go('shop'); }
+  const GO = {
+    home: () => RTX.nav.go('home'),
+    tools: () => RTX.nav.go('search'),
+    ai: () => RTX.nav.go('ai'),
+    games: () => RTX.nav.go('game'),
+    music: () => openMusic(),
+    profile: () => RTX.nav.go('profile'),
+    koin: () => RTX.nav.go('rewards'),
+    leaderboard: () => RTX.nav.go('rewards'),
+    settings: () => { RTX.nav.go('profile'); setTimeout(() => window.RxSettings && window.RxSettings.open(), 250); },
+    help: () => { toast('Butuh bantuan? Tanyakan di Komunitas.'); RTX.nav.go('community'); },
+    chat: () => RTX.nav.go('community'),
+    cloud: () => RTX.nav.go('cloud'),
+    fav: () => RTX.nav.go('favorites'),
+    hist: () => RTX.nav.go('history'),
+    shop: () => openShop()
+  };
+  function go(key) {
+    if (key === 'home') key = 'music';   /* Beranda = Ryntax Music */
+    if (key !== 'music') { leaveMusic(); if (RTX.closeModal) RTX.closeModal(); }
+    else if (typeof showMini === 'function') showMini();   /* menekan Music memunculkan lagi pemutar mini yang sempat ditutup (X) */
+    /* Tandai menu tujuan SEGERA: pergantian halaman tertunda ±150 ms (animasi memudar), jadi tanpa ini
+       penanda membaca halaman lama dan tertinggal satu langkah (harus klik 2x). */
+    want = WANT_KEY[key] || null; clearTimeout(wantT); wantT = setTimeout(() => { want = null; syncActive(); }, 600);
+    (GO[key] || GO.home)();
+    if (RTX.drawer) RTX.drawer(false);
+    closePop();
+    syncActive(); setTimeout(syncActive, 30);
+  }
+  window.rxOpenMusic = () => go('music');
+  let want = null, wantT = 0;
+  const WANT_KEY = { home: 'home', tools: 'tools', ai: 'ai', games: 'games', music: 'music', profile: 'profile', koin: 'koin', leaderboard: 'koin',
+    settings: 'profile', help: 'chat', chat: 'chat', cloud: 'more', fav: 'more', hist: 'more', shop: 'home' };
+  const PAGE_KEY = { collection: 'collection', home: 'home', search: 'tools', game: 'home', together: 'home', shop: 'home', ai: 'ai', profile: 'profile', rewards: 'koin', community: 'chat', cloud: 'more', favorites: 'more', history: 'more' };
+  function syncActive() {
+    const pg = $('.page.active'); let id = pg ? pg.id.replace(/-page$/, '') : 'home';
+    let key = PAGE_KEY[id] || (id === 'tool-detail' ? 'tools' : 'home');
+    /* Di halaman Ryntax AI pemutar mini disembunyikan agar tidak menutupi kolom ketik; musik tetap berjalan. */
+    const miniEl = $('#rx-mini'); if (miniEl) miniEl.classList.toggle('rx-ai-hide', (want || key) === 'ai');
+    if (location.hash === MUSIC_HASH && id === 'tool-detail') key = 'music';
+    if (want) key = want;
+    $$('[data-rx]').forEach(el => {
+      const k = el.dataset.rx;
+      const on = k === key || (k === 'leaderboard' && key === 'koin' && el.closest('.rx-bnav')) || (k === 'koin' && key === 'koin' && el.closest('#rt-sidebar'));
+      el.classList.toggle('active', !!on && !(k === 'koin' && el.closest('.rx-bnav')));
+      if (el.classList.contains('rx-q')) el.classList.toggle('on', k === key && k === 'music');
+    });
+    $$('.rx-nav-d [data-rx]').forEach(el => { const on = el.dataset.rx === key; el.classList.toggle('on', on && el.dataset.rx === 'home'); el.classList.toggle('ul', on && el.dataset.rx !== 'home'); });
+  }
+  if (typeof window.showPage === 'function') {
+    const sp = window.showPage;
+    window.showPage = function (id) {
+      if (id === 'home') { openMusic(); setTimeout(syncActive, 0); return; }
+      const r = sp.apply(this, arguments);
+      // keluar dari halaman Music (selain tool-detail) -> matikan mode Music agar navigasi/pemutar bawaannya tidak menempel
+      if (id !== 'tool-detail' && location.hash === MUSIC_HASH) leaveMusic();
+      setTimeout(syncActive, 0); return r;
+    };
+  }
+  addEventListener('hashchange', () => setTimeout(syncActive, 0));
+  /* Buka Ryntax Music sebagai Beranda saat aplikasi dimulai (ulangi sampai katalog siap) */
+  addEventListener('load', () => {
+    let n = 0; const buka = () => {
+      if (!document.querySelector('#home-page.active')) return;
+      const siap = (window.tools || []).some(t => t.id === 'ryntax-music');
+      if (siap) openMusic(); else if (++n < 40) setTimeout(buka, 250);
+    };
+    buka();
+  });
+  /* Begitu halaman benar-benar berganti (class .active pindah), sinkronkan lagi */
+  (function () {
+    const start = () => { const m = document.querySelector('main') || document.body; new MutationObserver(() => syncActive()).observe(m, { attributes: true, attributeFilter: ['class'], subtree: true }); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
+  const origSet = RTX.nav.setActive; RTX.nav.setActive = function () { try { origSet.apply(this, arguments); } catch (e) { /* abaikan */ } syncActive(); };
+
+  /* ---------- Popover ---------- */
+  let pop = null;
+  function closePop() { if (pop) { pop.remove(); pop = null; } }
+  function openPop(anchor, items) {
+    if (pop) { const same = pop._a === anchor; closePop(); if (same) return; }
+    pop = document.createElement('div'); pop.className = 'rx-pop'; pop._a = anchor;
+    pop.innerHTML = items.map((it, i) => '<button type="button" data-i="' + i + '"><i class="' + it.icon + '"></i>' + esc(it.label) + '</button>').join('');
+    document.body.appendChild(pop);
+    const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    let left = Math.min(Math.max(8, r.left), innerWidth - w - 8), top = r.bottom + 8;
+    if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+    pop.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const it = items[+b.dataset.i]; closePop(); it.fn(); });
+  }
+  document.addEventListener('click', e => { if (pop && !e.target.closest('.rx-pop') && e.target !== pop._a && !pop._a.contains(e.target)) closePop(); }, true);
+  const MORE = [
+    { icon: 'fas fa-cloud-arrow-up', label: 'Ryntax Cloud', fn: () => go('cloud') },
+    { icon: 'fas fa-heart', label: 'Favorit', fn: () => go('fav') },
+    { icon: 'fas fa-clock-rotate-left', label: 'Riwayat', fn: () => go('hist') }
+  ];
+  const TOOLS_MENU = [
+    { icon: 'fas fa-toolbox', label: 'Tools Center', fn: () => go('tools') },
+    { icon: 'fas fa-heart', label: 'Tools Favorit', fn: () => go('fav') },
+    { icon: 'fas fa-clock-rotate-left', label: 'Terakhir Dipakai', fn: () => go('hist') }
+  ];
+
+  /* ---------- Header (HP & PC) ---------- */
+  function buildHeader() {
+    $$('header.rx-top').forEach(h => h.remove());
+    const h = document.createElement('header'); h.className = 'rx-top';
+    h.innerHTML =
+      '<button class="rx-ibtn rx-burger" id="rx-burger" aria-label="Menu"><i class="fas fa-bars"></i></button>' +
+      '<button class="rx-brand" data-rx="home" aria-label="Beranda">' + LOGO + '<span><b>RYNTAX Tools</b><small>Explore • Create • Play</small></span></button>' +
+      '<span class="rx-sep"></span>' +
+      '<nav class="rx-nav-d" aria-label="Menu utama">' +
+        '<button data-rx="home"><i class="fas fa-house"></i>Beranda</button>' +
+        '<button data-rx="tools" data-menu="tools"><i class="fas fa-table-cells-large"></i>Tools <i class="fas fa-chevron-down"></i></button>' +
+        '<button data-rx="ai"><i class="fas fa-wand-magic-sparkles"></i>AI</button>' +
+        '<button data-rx="more" data-menu="more"><i class="fas fa-grip"></i>Lainnya <i class="fas fa-chevron-down"></i></button>' +
+      '</nav>' +
+      '<span class="rx-grow"></span>' +
+      '<label class="rx-search-d"><i class="fas fa-magnifying-glass"></i><input id="rx-gsearch" type="search" placeholder="Cari di RYNTAX Tools..." autocomplete="off"></label>' +
+      '<button class="rx-ibtn rx-m-only" id="rx-msearch" aria-label="Cari"><i class="fas fa-magnifying-glass"></i></button>' +
+      '<button class="rx-ibtn" id="hdr-bell" aria-label="Notifikasi"><i class="far fa-bell"></i><span class="rx-badge" id="hdr-bell-badge" style="display:none">0</span></button>';
+    document.body.insertBefore(h, document.body.firstChild);
+    $('#rx-burger').onclick = () => RTX.drawer && RTX.drawer(true);
+    if (RTX.theme && RTX.theme.apply) RTX.theme.apply();
+    $('#rx-msearch').onclick = () => { go('tools'); setTimeout(() => { const i = $('#search-input'); if (i) i.focus(); }, 250); };
+    $('#hdr-bell').onclick = e => { e.stopPropagation(); const p = $('#rt-notif-panel'); if (p) { p.style.display = p.style.display === 'block' ? 'none' : 'block'; RTX.notif.render(); } };
+    const gs = $('#rx-gsearch');
+    gs.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return; const q = gs.value.trim(); if (!q) return;
+      go('tools'); setTimeout(() => { const i = $('#search-input'); if (i) { i.value = q; if (typeof window.filterTools === 'function') window.filterTools(); } }, 250);
+    });
+    h.addEventListener('click', e => {
+      const b = e.target.closest('[data-rx]'); if (!b) return;
+      if (b.dataset.menu) { openPop(b, b.dataset.menu === 'more' ? MORE : TOOLS_MENU); return; }
+      go(b.dataset.rx);
+    });
+    RTX.notif.renderBadge();
+  }
+
+  /* ---------- Sidebar PC ---------- */
+  function buildSidebar() {
+    const side = $('#rt-sidebar'); if (!side) return;
+    const it = (k, ic, lb) => '<button type="button" class="rx-side" data-rx="' + k + '"><i class="' + ic + '"></i><span>' + lb + '</span></button>';
+    side.innerHTML =
+      '<div class="rx-sb-brand">' + LOGO + '<b>RYNTAX Tools</b><small>Explore • Create • Play</small></div>' +
+      it('home', 'fas fa-house', 'Beranda') + it('ai', 'fas fa-wand-magic-sparkles', 'Tools AI') + 
+      it('music', 'fas fa-music', 'RYNTAX Music') + it('koin', 'fas fa-trophy', 'Leaderboard') +
+      it('settings', 'fas fa-gear', 'Pengaturan') + it('help', 'fas fa-circle-question', 'Bantuan') +
+      '<div class="rx-sb-sp"></div>' +
+      '<div class="rx-sb-prem"><i class="fas fa-crown"></i><b>RYNTAX Premium</b><p>Dapatkan fitur eksklusif dan pengalaman terbaik!</p><button type="button" class="rx-cta" data-rx="shop">Upgrade Sekarang</button></div>';
+    side.onclick = e => { const b = e.target.closest('[data-rx]'); if (b) go(b.dataset.rx); };
+  }
+  const origBuild = RTX.nav.build;
+  RTX.nav.build = function () { try { origBuild.apply(this, arguments); } catch (e) { /* abaikan */ } buildSidebar(); syncActive(); };
+
+  /* ---------- Navigasi bawah (HP) ---------- */
+  function buildBottomNav() {
+    $$('.rx-bnav, .rx-mini, .rx-foot').forEach(n => n.remove());
+    const nav = document.createElement('nav'); nav.className = 'rx-bnav'; nav.setAttribute('aria-label', 'Navigasi bawah');
+    const a = (k, ic, lb) => '<a role="button" tabindex="0" data-rx="' + k + '"><i class="' + ic + '"></i><span>' + lb + '</span></a>';
+    nav.innerHTML = a('home', 'fas fa-house', 'Beranda') + a('tools', 'fas fa-toolbox', 'Tools') + a('leaderboard', 'fas fa-trophy', 'Leaderboard') + a('profile', 'fas fa-user', 'Profil');
+    nav.addEventListener('click', e => { const b = e.target.closest('[data-rx]'); if (b) go(b.dataset.rx); });
+    nav.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const b = e.target.closest('[data-rx]'); if (b) { e.preventDefault(); go(b.dataset.rx); } } });
+    document.body.appendChild(nav);
+
+    const mini = document.createElement('div'); mini.className = 'rx-mini'; mini.id = 'rx-mini';
+    mini.innerHTML = '<button type="button" class="cv" id="rx-mcv" aria-label="Buka pemutar">' + LOGO + '</button><div class="nm"><b id="rx-mt">—</b><small id="rx-ma">—</small></div>' +
+      '<button class="rx-mc" id="rx-mprev" aria-label="Sebelumnya"><i class="fas fa-backward-step"></i></button>' +
+      '<button class="rx-mc big" id="rx-mplay" aria-label="Putar/jeda"><i class="fas fa-pause"></i></button>' +
+      '<button class="rx-mc" id="rx-mnext" aria-label="Berikutnya"><i class="fas fa-forward-step"></i></button>' +
+      '<button class="rx-mc rx-x" id="rx-mx" aria-label="Tutup"><i class="fas fa-xmark"></i></button><div class="bar"><i id="rx-mbar"></i></div>';
+    document.body.appendChild(mini);
+    const openNow = () => { if (document.body.classList.contains('rx-music-view')) { const n = document.querySelector('.rm-mnow'); if (n) { n.click(); return; } } go('music'); };
+    $('#rx-mcv').onclick = openNow;
+    $('#rx-mt').onclick = openNow;
+
+    const foot = document.createElement('footer'); foot.className = 'rx-foot';
+    foot.innerHTML = LOGO + '<b>RYNTAX Tools</b><span class="sep"></span><span>Explore • Create • Play</span>' +
+      '<span class="soc"><a aria-label="YouTube"><i class="fab fa-youtube"></i></a><a aria-label="Discord"><i class="fab fa-discord"></i></a><a aria-label="Telegram"><i class="fab fa-telegram"></i></a><a aria-label="GitHub"><i class="fab fa-github"></i></a></span>' +
+      '<span class="cp">© ' + new Date().getFullYear() + ' RYNTAX Tools. All rights reserved.</span>';
+    document.body.appendChild(foot);
+  }
+
+  /* ---------- Data tile musik ---------- */
+  // sub: 'm' = hanya HP, 'd' = hanya PC, 'b' = keduanya
+  function renderHome() { bindPlayer(); }
+
+  /* ---------- Pemutar (mini HP + panel PC) ---------- */
+  const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const M = () => (typeof RM !== 'undefined' && RM && RM.ctl) ? RM : null;
+  let miniClosed = false;
+  function showMini() { miniClosed = false; syncPlayer(); }
+  function setCover(el, c) {
+    if (!el) return;
+    if (c && /^https:/.test(c)) { el.style.backgroundImage = 'url("' + c.replace(/"/g, '%22') + '")'; el.innerHTML = ''; }
+    else { el.style.backgroundImage = ''; if (!el.firstElementChild) el.innerHTML = LOGO; }
+  }
+  function syncPlayer() {
+    const m = M(); if (!m) return;
+    const t = m.ctl.cur(), au = m._audio, playing = !!(au && !au.paused);
+    const mini = $('#rx-mini');
+    if (mini) { mini.classList.toggle('on', !!t && !miniClosed && !$('body.game-full')); }
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    if (t) { set('rx-mt', t.title); set('rx-ma', t.artist || ''); set('rx-pt', t.title); set('rx-pa', t.artist || ''); }
+    setCover($('#rx-mcv'), t && t.cover); setCover($('#rx-pcv'), t && t.cover);
+    $$('#rx-mplay i, #rx-pplay i').forEach(i => { i.className = 'fas ' + (playing ? 'fa-pause' : 'fa-play'); });
+    const sh = $('#rx-psh'), rp = $('#rx-prp'); if (sh) sh.classList.toggle('on', !!m._S.shuffle); if (rp) rp.classList.toggle('on', m._S.repeat > 0);
+    const q = $('#rx-ql');
+    if (q) {
+      const list = m._S.queue || [], idx = m._S.idx || 0;
+      q.innerHTML = list.length ? list.slice(idx, idx + 3).map((x, k) => '<button type="button" class="rx-qi' + (k === 0 ? ' cur' : '') + '" data-qi="' + (idx + k) + '"><i class="th" style="' + (x.cover && /^https:/.test(x.cover) ? 'background-image:url(&quot;' + esc(x.cover) + '&quot;)' : '') + '"></i><span>' + esc(x.title) + (x.artist ? ' - ' + esc(x.artist) : '') + '</span></button>').join('') :
+        '<div class="rx-qempty">Belum ada lagu. Pilih kategori di kiri untuk mulai memutar.</div>';
+    }
+    syncTime();
+  }
+  function syncTime() {
+    const m = M(); if (!m) return; const au = m._audio, d = (au && isFinite(au.duration) && au.duration) || (m.ctl.cur() && m.ctl.cur().duration) || 0, c = au ? au.currentTime : 0, pct = d ? Math.min(100, c / d * 100) : 0;
+    const b1 = $('#rx-mbar'), b2 = $('#rx-pbar'); if (b1) b1.style.width = pct + '%'; if (b2) b2.style.width = pct + '%';
+    const a = $('#rx-pc'), z = $('#rx-pd'); if (a) a.textContent = fmt(c); if (z) z.textContent = fmt(d || 210);
+  }
+  function bindPlayer() {
+    const m = M();
+    const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+    const needM = fn => () => { const mm = M(); if (!mm) { toast('Pemutar belum siap.'); return; } if (!mm.ctl.cur()) { toast('Pilih kategori musik dulu untuk mulai memutar.'); return; } fn(mm); };
+    on('rx-pplay', needM(mm => mm.ctl.toggle())); on('rx-mplay', needM(mm => mm.ctl.toggle()));
+    on('rx-pnext', needM(mm => mm.ctl.next())); on('rx-mnext', needM(mm => mm.ctl.next()));
+    on('rx-pprev', needM(mm => mm.ctl.prev())); on('rx-mprev', needM(mm => mm.ctl.prev()));
+    on('rx-psh', needM(mm => mm.ctl.setShuffle(!mm._S.shuffle))); on('rx-prp', needM(mm => mm.ctl.cycleRepeat()));
+    on('rx-mx', () => { const mm = M(); if (mm && mm._audio && !mm._audio.paused) mm._audio.pause(); miniClosed = true; syncPlayer(); });
+    on('rx-pcollapse', () => { const b = $('#rx-pbody'), i = $('#rx-pcollapse i'); if (!b) return; const h = b.style.display === 'none'; b.style.display = h ? '' : 'none'; i.className = 'fas ' + (h ? 'fa-chevron-up' : 'fa-chevron-down'); });
+    const tr = $('#rx-ptr'); if (tr) tr.onclick = e => { const mm = M(); if (!mm || !mm.ctl.cur()) return; const r = tr.getBoundingClientRect(), d = mm._audio.duration || mm.ctl.cur().duration || 0; if (d) mm.ctl.seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d); };
+    const ql = $('#rx-ql'); if (ql) ql.onclick = e => { const b = e.target.closest('[data-qi]'); const mm = M(); if (b && mm) mm.ctl.playList(mm._S.queue.slice(), +b.dataset.qi, 'home'); };
+    if (m && !bindPlayer.done) {
+      bindPlayer.done = true;
+      ['play', 'pause', 'ended', 'loadstart', 'loadedmetadata'].forEach(ev => m._audio.addEventListener(ev, syncPlayer));
+      m._audio.addEventListener('play', () => { if (miniClosed) { miniClosed = false; syncPlayer(); } });   /* lagu diputar lagi -> pemutar mini muncul lagi */
+      m._audio.addEventListener('timeupdate', syncTime);
+      m.ctl.subs.add(() => syncPlayer());
+    }
+    syncPlayer();
+  }
+
+  /* ---------- Pasang ---------- */
+  RTX.home.render = function () { renderHome(); syncActive(); };
+  function boot() {
+    buildHeader(); buildBottomNav(); buildSidebar(); renderHome(); syncActive();
+    // Pengumuman: fitur Koin/XP tetap memperbarui elemen [data-rt-coins] seperti biasa
+    if (RTX.notif && RTX.notif.renderBadge) RTX.notif.renderBadge();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0)); else boot();
+  addEventListener('load', () => { bindPlayer(); syncActive(); });
+})();

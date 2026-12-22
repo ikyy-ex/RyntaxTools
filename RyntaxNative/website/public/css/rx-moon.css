@@ -1,0 +1,129 @@
+/* =====================================================================
+   RYNTAX — DARK MOONLIGHT MONOCHROME  (css/rx-moon.css)
+   Dimuat PALING AKHIR (setelah rx-liquid.css). Hanya tampilan:
+   • gambar bulan/awan/pohon/siluet sebagai latar utama (img/moon-bg.jpg)
+   • dark overlay agar konten tetap terbaca
+   • kaca (glassmorphism + liquid glass) untuk kartu, tombol, navbar,
+     banner, Music Player, popup, dan panel fitur — hitam/charcoal/abu/putih
+   Struktur, fitur, navigasi, dan konten tidak diubah.
+   ===================================================================== */
+
+/* ---------- Latar bulan ---------- */
+.rx-moon{
+  position:fixed; left:0; right:0; top:0; z-index:-3; pointer-events:none; overflow:hidden;
+  height:100vh; height:100lvh; background:#07090b;
+}
+.rx-moon::before{            /* gambar: proporsional (cover), tidak terdistorsi */
+  content:""; position:absolute; inset:-3%;
+  background:url('../img/moon-bg.jpg') 50% 36% / cover no-repeat;
+  filter:grayscale(1) contrast(1.06) brightness(.86);
+  transform:translate3d(var(--mpx,0px),var(--mpy,0px),0) scale(1.04);
+  will-change:transform;
+}
+.rx-moon::after{             /* dark overlay + vinyet; bulan tetap tampak samar */
+  content:""; position:absolute; inset:0;
+  background:
+    radial-gradient(62% 34% at 50% 40%, rgba(7,9,11,0) 0%, rgba(7,9,11,.18) 70%, transparent 100%),
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%),
+    linear-gradient(180deg, rgba(7,9,11,.58) 0%, rgba(7,9,11,.62) 45%, rgba(7,9,11,.84) 100%);
+}
+/* lapisan nebula/bintang/orbs lama diredam agar gambar tetap jadi identitas */
+html.rx-lg::before{ opacity:.22; }
+html.rx-lg::after{ opacity:.30; }
+html.rx-lg #rt-sky{ opacity:.22; }
+html.rx-lg .rx-lg-orbs{ opacity:.45; }
+html.rx-lg{ background:#07090b; }
+
+/* ---------- Token kaca versi cahaya bulan ---------- */
+html.rx-lg{
+  --lg-tint:rgba(12,15,18,.40);
+  --lg-tint-strong:rgba(10,13,16,.58);
+  --lg-edge:rgba(255,255,255,.14);
+  --lg-edge-hi:rgba(255,255,255,.32);
+  --lg-fill:linear-gradient(150deg, rgba(255,255,255,.11) 0%, rgba(255,255,255,.03) 34%, rgba(255,255,255,.012) 60%, rgba(255,255,255,.055) 100%);
+}
+
+/* ---------- Banner & panel fitur ---------- */
+html.rx-lg .rx-hero,
+html.rx-lg .rx-pc,
+html.rx-lg .tool-detail-header,
+html.rx-lg .stat-item,
+html.rx-lg .menu-item,
+html.rx-lg .rt-notif-item,
+html.rx-lg .rt-side-item,
+html.rx-lg .rt-file-row,
+html.rx-lg .rx-coin,
+html.rx-lg .rx-np{
+  border:1px solid var(--lg-edge-hi);
+  border-radius:var(--lg-r-lg);
+  box-shadow:var(--lg-inner), var(--lg-drop);
+}
+html.rx-lg .stat-item,
+html.rx-lg .menu-item,
+html.rx-lg .rt-notif-item,
+html.rx-lg .rt-side-item,
+html.rx-lg .rt-file-row,
+html.rx-lg .rx-coin,
+html.rx-lg .tool-detail-header{
+  background:var(--lg-fill), var(--lg-tint); border-radius:var(--lg-r);
+}
+/* banner bergambar: gambar lama dipertahankan, ditambah lapisan kaca di atasnya */
+html.rx-lg .rx-hero{ background-blend-mode:normal; box-shadow:var(--lg-inner), var(--lg-drop-hi); overflow:hidden; }
+
+/* ---------- Ryntax Music (gaya disuntik app.js dengan !important) ---------- */
+html.rx-lg .rm-mini{
+  border-radius:999px!important; border:1px solid var(--lg-edge-hi)!important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.02) 50%, rgba(255,255,255,.06)),
+    rgba(12,15,18,.52)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.06), 0 16px 40px rgba(0,0,0,.5)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.8)!important; backdrop-filter:blur(24px) saturate(1.8)!important;
+}
+html.rx-lg .rm-np{
+  background:radial-gradient(90% 60% at 50% 30%, rgba(30,34,38,.38), rgba(5,7,9,.78))!important;
+  -webkit-backdrop-filter:blur(18px)!important; backdrop-filter:blur(18px)!important;
+}
+html.rx-lg .rm-np-in{
+  background:var(--lg-fill), rgba(10,13,16,.46)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.7); backdrop-filter:blur(28px) saturate(1.7);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2)!important;
+}
+html.rx-lg .rm-sheet{
+  background:rgba(5,7,9,.55)!important;
+  -webkit-backdrop-filter:blur(12px)!important; backdrop-filter:blur(12px)!important;
+}
+html.rx-lg .rm-sheet-in{
+  background:var(--lg-fill), rgba(12,15,18,.62)!important;
+  border:1px solid var(--lg-edge-hi)!important;
+  box-shadow:var(--lg-inner), 0 -20px 60px rgba(0,0,0,.5)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.8); backdrop-filter:blur(28px) saturate(1.8);
+}
+html.rx-lg .rm-row,
+html.rx-lg .rm-card,
+html.rx-lg .rm-mcard,
+html.rx-lg .rm-tile{
+  background:var(--lg-fill), var(--lg-tint)!important;
+  border:1px solid var(--lg-edge)!important; box-shadow:var(--lg-inner)!important;
+  border-radius:18px;
+}
+html.rx-lg .rm-row:hover,
+html.rx-lg .rm-card:hover{ transform:none; translate:0 -2px; }
+html.rx-lg .rm-row.is-cur{ border-color:var(--lg-edge-hi)!important; background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.05))!important; }
+html.rx-lg .rm-card-cv,
+html.rx-lg .rm-big{ border-color:var(--lg-edge)!important; }
+
+/* ---------- Navigasi: sedikit lebih transparan agar bulan terlihat ---------- */
+@media (max-width:1023.98px){
+  html.rx-lg.rx-shell .rx-bnav,
+  html.rx-lg.rx-shell.dark .rx-bnav{ background:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.02) 46%, rgba(255,255,255,.05)), rgba(10,13,16,.44); }
+}
+
+/* ---------- Layar kecil / Android ---------- */
+@media (max-width:640px){
+  .rx-moon::before{ background-position:50% 32%; }
+}
+@media (min-aspect-ratio:3/2){           /* lanskap & desktop lebar: bulan tetap di tengah */
+  .rx-moon::before{ background-position:50% 38%; }
+}
+html.rt-lite .rx-moon::before{ will-change:auto; transform:scale(1.04); }
+@media (prefers-reduced-motion:reduce){ .rx-moon::before{ transform:scale(1.04); } }

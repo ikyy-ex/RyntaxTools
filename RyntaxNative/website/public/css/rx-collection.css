@@ -1,0 +1,50 @@
+/* Halaman Collection: kaca gelap, serasi dengan dock & Beranda */
+html body #collection-page{background:transparent;color:#f4f1f1;padding-bottom:170px}
+.rxc{max-width:46rem;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 0}
+.rxc-head h1{margin:6px 0 2px;font-size:2rem;font-weight:800;line-height:1.15;color:inherit}
+.rxc-note0{margin:0 0 12px;min-height:1.2em}
+.rxc-st{font-size:.82rem;opacity:.65}.rxc-st.bad{color:#fca5a5;opacity:1}
+.rxc-tabs{display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.16);position:sticky;top:calc(6px + env(safe-area-inset-top,0px));z-index:5;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.rxc-tabs button{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:999px;cursor:pointer;font-size:.68rem;font-weight:700;opacity:.72;position:relative;transition:background .25s,opacity .25s}
+.rxc-tabs button.on{opacity:1;background:rgba(255,255,255,.14)}
+.rxc-tabs button:focus-visible{outline:2px solid #fff}
+.rxc-tabs em{position:absolute;top:2px;right:8px;font-style:normal;font-size:.6rem;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 4px;border-radius:99px;background:rgba(255,255,255,.2)}
+.rxc-body{padding-top:14px}
+.rxc-sec{margin-bottom:22px}
+.rxc-sh{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.rxc-sh h3{margin:0;font-size:1.05rem;font-weight:800;color:inherit}.rxc-sh small{opacity:.55;font-weight:700}
+.rxc-list,.rxc-pls{display:flex;flex-direction:column;gap:6px}
+.rxc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:8px}
+.rxc-row,.rxc-tile,.rxc-skin,.rxc-pl{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:inherit;min-width:0}
+.rxc-row,.rxc-tile:not(.static){cursor:pointer}
+.rxc-row:hover,.rxc-tile:not(.static):hover{background:rgba(255,255,255,.09)}
+.rxc-tile:focus-visible{outline:2px solid #fff}
+.rxc-pl{flex-direction:column;align-items:stretch;gap:6px}
+.rxc-plh{display:flex;align-items:center;gap:6px}
+.rxc-plt{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:10px;cursor:pointer}
+.rxc-plt:focus-visible{outline:2px solid #fff;border-radius:10px}
+.rxc-plc,.rxc-ti{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.1);overflow:hidden;font-size:1.2rem}
+.rxc-ti svg{width:22px;height:22px}
+.rxc-chev{margin-left:auto;transition:transform .25s;opacity:.7}.rxc-pl.open .rxc-chev{transform:rotate(180deg)}
+.rxc-cv{position:relative;flex:none;width:44px;height:44px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#4b4f57,#25272c);display:grid;place-items:center}
+.rxc-cv i{font-style:normal;font-weight:800}.rxc-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rxc-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.rxc-tx b,.rxc-tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rxc-tx b{font-size:.92rem}.rxc-tx small{opacity:.62;font-size:.78rem}
+.rxc-ib{all:unset;box-sizing:border-box;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:rgba(255,255,255,.08)}
+.rxc-ib.dim{background:none;opacity:.55;cursor:inherit}
+.rxc-ib:focus-visible{outline:2px solid #fff}
+.rxc-btn{all:unset;box-sizing:border-box;cursor:pointer;flex:none;padding:7px 14px;border-radius:999px;font-size:.78rem;font-weight:800;background:rgba(255,255,255,.14)}
+.rxc-btn.wide{display:block;margin:12px auto 0;text-align:center}
+.rxc-btn:focus-visible{outline:2px solid #fff}
+.rxc-tag{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.16)}
+.rxc-skin.on{border-color:rgba(255,255,255,.4)}
+.rxc-sw{flex:none;width:44px;height:44px;border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.rxc-more{all:unset;display:block;margin:8px auto 0;cursor:pointer;font-size:.8rem;font-weight:700;opacity:.8;padding:6px 14px}
+.rxc-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:4px;scrollbar-width:none}
+.rxc-chip{all:unset;box-sizing:border-box;flex:none;cursor:pointer;padding:7px 14px;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid rgba(255,255,255,.2);opacity:.8}
+.rxc-chip.on{background:rgba(255,255,255,.16);opacity:1}
+.rxc-empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:22px 14px;border-radius:18px;border:1px dashed rgba(255,255,255,.2);opacity:.85}
+.rxc-empty span{font-size:.82rem;opacity:.7;max-width:26rem}
+.rxc-mute,.rxc-note{font-size:.78rem;opacity:.6;margin:6px 4px 0}
+@media (prefers-reduced-motion:reduce){.rxc *{transition:none!important}}

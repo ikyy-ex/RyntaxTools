@@ -1,0 +1,240 @@
+[
+  {
+    "id": "soul-land-2",
+    "type": "donghua",
+    "title": "Soul Land 2: The Unrivaled Tang Sect",
+    "genres": [
+      "Action",
+      "Fantasy",
+      "Adventure",
+      "Martial Arts"
+    ],
+    "year": 2023,
+    "status": "Ongoing",
+    "totalEpisodes": 104,
+    "rating": 9.2,
+    "isFeatured": true,
+    "scheduleDay": "Sabtu",
+    "scheduleTime": "09:00 WIB",
+    "poster": "",
+    "coverBg": "linear-gradient(135deg,#1d3557,#457b9d)",
+    "synopsis": "Sepuluh ribu tahun setelah berdirinya Sekte Tang, generasi baru muncul di Akademi Shrek untuk membangkitkan kembali kejayaan sekte legendaris.",
+    "episodes": [
+      {
+        "number": 1,
+        "title": "Episode 1",
+        "duration": "21:15",
+        "isNew": false,
+        "sources": [],
+        "subtitles": []
+      },
+      {
+        "number": 2,
+        "title": "Episode 2",
+        "duration": "20:40",
+        "isNew": false,
+        "sources": [],
+        "subtitles": []
+      },
+      {
+        "number": 3,
+        "title": "Episode 3",
+        "duration": "21:05",
+        "isNew": true,
+        "sources": [],
+        "subtitles": []
+      }
+    ]
+  },
+  {
+    "id": "battle-through-the-heavens",
+    "type": "donghua",
+    "title": "Battle Through the Heavens (BTTH)",
+    "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy",
+      "Cultivation"
+    ],
+    "year": 2022,
+    "status": "Ongoing",
+    "totalEpisodes": 156,
+    "rating": 9.4,
+    "isFeatured": false,
+    "scheduleDay": "Minggu",
+    "scheduleTime": "09:00 WIB",
+    "poster": "",
+    "coverBg": "linear-gradient(135deg,#7f1d1d,#dc2626)",
+    "synopsis": "Perjalanan Xiao Yan memulihkan kekuatan kultivasinya bersama guru misterius Yao Lao demi memenuhi janji tiga tahun.",
+    "episodes": [
+      {
+        "number": 1,
+        "title": "Episode 1",
+        "duration": "22:00",
+        "isNew": false,
+        "sources": [],
+        "subtitles": []
+      },
+      {
+        "number": 2,
+        "title": "Episode 2",
+        "duration": "21:45",
+        "isNew": true,
+        "sources": [],
+        "subtitles": []
+      }
+    ]
+  },
+  {
+    "id": "swallowed-star",
+    "type": "donghua",
+    "title": "Swallowed Star",
+    "genres": [
+      "Sci-Fi",
+      "Action",
+      "Fantasy"
+    ],
+    "year": 2020,
+    "status": "Ongoing",
+    "totalEpisodes": 148,
+    "rating": 9.1,
+    "isFeatured": false,
+    "scheduleDay": "Selasa",
+    "scheduleTime": "09:00 WIB",
+    "poster": "",
+    "coverBg": "linear-gradient(135deg,#0f172a,#2563eb)",
+    "synopsis": "Setelah wabah misterius mengubah hewan menjadi monster ganas, Luo Feng berlatih menjadi petarung elit untuk melindungi umat manusia.",
+    "episodes": [
+      {
+        "number": 1,
+        "title": "Episode 1",
+        "duration": "20:30",
+        "isNew": false,
+        "sources": [],
+        "subtitles": []
+      },
+      {
+        "number": 2,
+        "title": "Episode 2",
+        "duration": "20:50",
+        "isNew": true,
+        "sources": [],
+        "subtitles": []
+      }
+    ]
+  },
+  {
+    "id": "renegade-immortal",
+    "type": "donghua",
+    "title": "Renegade Immortal (Xian Ni)",
+    "genres": [
+      "Action",
+      "Fantasy",
+      "Cultivation"
+    ],
+    "year": 2023,
+    "status": "Ongoing",
+    "totalEpisodes": 76,
+    "rating": 9.3,
+    "isFeatured": false,
+    "scheduleDay": "Senin",
+    "scheduleTime": "17:00 WIB",
+    "poster": "",
+    "coverBg": "linear-gradient(135deg,#311042,#7e22ce)",
+    "synopsis": "Wang Lin, pemuda biasa dari desa terpencil, menentang takdir demi menapaki jalan keabadian yang penuh rintangan.",
+    "episodes": [
+      {
+        "number": 1,
+        "title": "Episode 1",
+        "duration": "23:10",
+        "isNew": false,
+        "sources": [],
+        "subtitles": []
+      },
+      {
+        "number": 2,
+        "title": "Episode 2",
+        "duration": "22:40",
+        "isNew": true,
+        "sources": [],
+        "subtitles": []
+      }
+    ]
+  },
+  {
+    "id": "frieren-beyond-journeys-end",
+    "type": "anime",
+    "title": "Frieren: Beyond Journey’s End",
+    "genres": [
+      "Adventure",
+      "Drama",
+      "Fantasy"
+    ],
+    "year": 2023,
+    "status": "Completed",
+    "totalEpisodes": 28,
+    "rating": 9.5,
+    "isFeatured": false,
+    "scheduleDay": "",
+    "scheduleTime": "",
+    "poster": "",
+    "coverBg": "linear-gradient(135deg,#065f46,#10b981)",
+    "synopsis": "Setelah mengalahkan Raja Iblis bersama kelompok pahlawannya, penyihir elf Frieren memulai perjalanan baru untuk memahami makna kehidupan manusia.",
+    "episodes": [
+      {
+        "number": 1,
+        "title": "Episode 1 - Akhir Petualangan",
+        "duration": "24:00",
+        "isNew": false,
+        "sources": [],
+        "subtitles": []
+      },
+      {
+        "number": 2,
+        "title": "Episode 2",
+        "duration": "24:00",
+        "isNew": false,
+        "sources": [],
+        "subtitles": []
+      }
+    ]
+  },
+  {
+    "id": "solo-leveling",
+    "type": "anime",
+    "title": "Solo Leveling",
+    "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy"
+    ],
+    "year": 2024,
+    "status": "Ongoing",
+    "totalEpisodes": 25,
+    "rating": 9,
+    "isFeatured": false,
+    "scheduleDay": "Minggu",
+    "scheduleTime": "00:30 WIB",
+    "poster": "",
+    "coverBg": "linear-gradient(135deg,#111827,#4f46e5)",
+    "synopsis": "Sung Jinwoo, hunter terlemah umat manusia, memperoleh sistem misterius yang memungkinkannya naik level tanpa batas.",
+    "episodes": [
+      {
+        "number": 1,
+        "title": "Episode 1",
+        "duration": "23:45",
+        "isNew": false,
+        "sources": [],
+        "subtitles": []
+      },
+      {
+        "number": 2,
+        "title": "Episode 2",
+        "duration": "23:50",
+        "isNew": true,
+        "sources": [],
+        "subtitles": []
+      }
+    ]
+  }
+]

@@ -1,0 +1,206 @@
+/* =====================================================================
+   RYNTAX — DARK LUXURY MONOCHROME  (css/rx-luxury.css)
+   Card "RYNTAX Premium" (metallic diamond) dan "RYNTAX Coins" (silver coin).
+   Dimuat PALING AKHIR (setelah rx-moon.css). Hanya tampilan: ikon, judul,
+   deskripsi, tombol, ukuran, dan seluruh fungsi (data-rx="shop" / "koin",
+   saldo koin) tidak diubah.
+   Target:  .rx-pc (beranda HP: Premium = anak ke-1, Coins = anak ke-2)
+            .rx-sb-prem (Premium di sidebar desktop)
+            .rx-coins / .rx-coin / .rx-cbody (Coins di panel desktop)
+   ===================================================================== */
+
+html.rx-lg{
+  --sv-1:#ffffff; --sv-2:#e9ebee; --sv-3:#c3c7cc; --sv-4:#8c9198; --sv-5:#4a4e54;
+  --sv-grad:linear-gradient(135deg,#ffffff 0%,#d4d7db 32%,#8c9198 58%,#e6e8eb 82%,#ffffff 100%);
+  --sv-text:linear-gradient(180deg,#ffffff 0%,#cfd3d8 55%,#9aa0a7 100%);
+  --sv-ring:linear-gradient(145deg,rgba(255,255,255,.85),rgba(255,255,255,.10) 28%,rgba(255,255,255,.05) 62%,rgba(255,255,255,.55));
+}
+@keyframes lxSweep{
+  0%,58%{ translate:-140% 0; opacity:0; }
+  64%{ opacity:1; }
+  100%{ translate:420% 0; opacity:0; }
+}
+@keyframes lxBreath{ 0%,100%{ opacity:.55; } 50%{ opacity:1; } }
+
+/* ============ Dasar kedua card: kaca gelap + bingkai perak ============ */
+html.rx-lg.rx-shell .rx-pc,
+html.rx-lg.rx-shell .rx-sb-prem{
+  position:relative; overflow:hidden; isolation:isolate;
+  border:1px solid rgba(255,255,255,.10); border-radius:20px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.05),
+             0 14px 36px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.3), 0 0 34px rgba(255,255,255,.04);
+  -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6);
+  transition:translate .45s var(--lg-ease), scale .3s var(--lg-ease), box-shadow .45s var(--lg-ease), --lo .45s ease;
+}
+/* bingkai perak gradien (cincin 1px) */
+html.rx-lg.rx-shell .rx-pc::before,
+html.rx-lg.rx-shell .rx-sb-prem::before,
+html.rx-lg.rx-shell .rx-coins::before{
+  content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none; z-index:2;
+  background:var(--sv-ring);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude;
+}
+/* kilau yang menyapu permukaan logam */
+html.rx-lg.rx-shell .rx-pc::after,
+html.rx-lg.rx-shell .rx-sb-prem::after,
+html.rx-lg.rx-shell .rx-coins::after{
+  content:""; position:absolute; top:-30%; bottom:-30%; left:0; width:34%; pointer-events:none; z-index:0;
+  background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.05) 35%,rgba(255,255,255,.20) 50%,rgba(255,255,255,.05) 65%,transparent 100%);
+  transform:skewX(-18deg); translate:-140% 0; opacity:0;
+  animation:lxSweep 8s ease-in-out infinite;
+}
+html.rx-lg.rx-shell .rx-pc:nth-child(2)::after{ animation-delay:2.4s; }
+/* isi di atas kilau, kecuali ikon dekor (tetap absolut) */
+html.rx-lg.rx-shell .rx-pc > :not(.deco),
+html.rx-lg.rx-shell .rx-sb-prem > *{ position:relative; z-index:1; }
+
+/* teks */
+html.rx-lg.rx-shell .rx-pc h3,
+html.rx-lg.rx-shell .rx-sb-prem b{ color:#fff; letter-spacing:.01em; text-shadow:0 1px 10px rgba(255,255,255,.16); }
+html.rx-lg.rx-shell .rx-pc p,
+html.rx-lg.rx-shell .rx-sb-prem p{ color:#cdd1d6; }
+
+/* ikon judul & dekor: logam perak bergradasi + cahaya lembut */
+html.rx-lg.rx-shell .rx-pc h3 i,
+html.rx-lg.rx-shell .rx-sb-prem > i,
+html.rx-lg.rx-shell .rx-pc .deco,
+html.rx-lg.rx-shell .rx-coin i{
+  background:var(--sv-grad); -webkit-background-clip:text; background-clip:text;
+  color:transparent; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 7px rgba(255,255,255,.35)) drop-shadow(0 2px 3px rgba(0,0,0,.6));
+}
+html.rx-lg.rx-shell .rx-pc .deco{ opacity:.92; filter:drop-shadow(0 0 14px rgba(255,255,255,.35)) drop-shadow(0 4px 6px rgba(0,0,0,.6)); animation:lxBreath 5s ease-in-out infinite; }
+
+/* ============ PREMIUM — metallic diamond ============ */
+html.rx-lg.rx-shell .rx-pc:nth-child(1),
+html.rx-lg.rx-shell .rx-sb-prem{
+  background:
+    var(--lg-spec),
+    radial-gradient(60% 70% at 88% 74%, rgba(255,255,255,.26), rgba(255,255,255,.06) 42%, transparent 70%),
+    conic-gradient(from 18deg at 88% 74%,
+      rgba(255,255,255,.00) 0deg,   rgba(255,255,255,.13) 22deg,  rgba(255,255,255,.01) 48deg,
+      rgba(255,255,255,.11) 78deg,  rgba(255,255,255,.00) 104deg, rgba(255,255,255,.14) 140deg,
+      rgba(255,255,255,.01) 172deg, rgba(255,255,255,.10) 210deg, rgba(255,255,255,.00) 244deg,
+      rgba(255,255,255,.12) 282deg, rgba(255,255,255,.01) 318deg, rgba(255,255,255,.00) 360deg),
+    linear-gradient(150deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.02) 38%, rgba(255,255,255,.05) 100%),
+    linear-gradient(145deg, rgba(30,33,37,.78) 0%, rgba(10,12,14,.74) 58%, rgba(22,25,28,.78) 100%);
+}
+/* sidebar: gem berada di tengah, bukan kanan-bawah */
+html.rx-lg.rx-shell .rx-sb-prem{
+  background:
+    var(--lg-spec),
+    radial-gradient(70% 55% at 50% 22%, rgba(255,255,255,.22), rgba(255,255,255,.05) 48%, transparent 72%),
+    conic-gradient(from 18deg at 50% 22%,
+      rgba(255,255,255,.00) 0deg,   rgba(255,255,255,.12) 24deg,  rgba(255,255,255,.01) 52deg,
+      rgba(255,255,255,.10) 84deg,  rgba(255,255,255,.00) 112deg, rgba(255,255,255,.13) 150deg,
+      rgba(255,255,255,.01) 184deg, rgba(255,255,255,.09) 220deg, rgba(255,255,255,.00) 256deg,
+      rgba(255,255,255,.11) 292deg, rgba(255,255,255,.01) 326deg, rgba(255,255,255,.00) 360deg),
+    linear-gradient(150deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.02) 38%, rgba(255,255,255,.05) 100%),
+    linear-gradient(145deg, rgba(30,33,37,.78) 0%, rgba(10,12,14,.74) 58%, rgba(22,25,28,.78) 100%);
+}
+
+/* ============ COINS — silver coin (kartu beranda HP) ============ */
+html.rx-lg.rx-shell .rx-pc:nth-child(2){
+  background:
+    var(--lg-spec),
+    radial-gradient(52% 64% at 88% 74%, rgba(255,255,255,.24), rgba(255,255,255,.05) 46%, transparent 70%),
+    repeating-radial-gradient(circle at 88% 74%, rgba(255,255,255,.075) 0 1.5px, transparent 1.5px 7px),
+    linear-gradient(150deg, rgba(255,255,255,.11) 0%, rgba(255,255,255,.02) 38%, rgba(255,255,255,.05) 100%),
+    linear-gradient(145deg, rgba(28,31,35,.78) 0%, rgba(9,11,13,.74) 60%, rgba(20,23,26,.78) 100%);
+}
+
+/* ============ COINS — panel desktop ============ */
+html.rx-lg.rx-shell .rx-coins{
+  position:relative; overflow:hidden; isolation:isolate;
+  border:1px solid rgba(255,255,255,.10); border-radius:22px;
+  background:
+    var(--lg-spec),
+    radial-gradient(60% 55% at 12% 42%, rgba(255,255,255,.12), transparent 68%),
+    linear-gradient(150deg, rgba(255,255,255,.11) 0%, rgba(255,255,255,.02) 38%, rgba(255,255,255,.05) 100%),
+    linear-gradient(145deg, rgba(28,31,35,.74) 0%, rgba(9,11,13,.70) 60%, rgba(20,23,26,.74) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.05), 0 14px 36px rgba(0,0,0,.5), 0 0 34px rgba(255,255,255,.04);
+  -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6);
+}
+html.rx-lg.rx-shell .rx-coins > *{ position:relative; z-index:1; }
+
+/* medali koin: ukuran tetap 78×78 */
+html.rx-lg.rx-shell .rx-coin{
+  position:relative; border:0; border-radius:20px; overflow:hidden; isolation:isolate;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255,255,255,.22), rgba(255,255,255,.04) 58%, transparent 78%),
+    repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.07) 0 1.5px, transparent 1.5px 6px),
+    linear-gradient(150deg, rgba(40,43,48,.92), rgba(12,14,16,.92));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4), inset 0 -8px 16px rgba(0,0,0,.45), 0 8px 22px rgba(0,0,0,.5), 0 0 26px rgba(255,255,255,.08);
+}
+html.rx-lg.rx-shell .rx-coin::after{
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:2; padding:1px;
+  background:var(--sv-ring);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude;
+}
+html.rx-lg.rx-shell .rx-coin i{ position:relative; z-index:1; }
+html.rx-lg.rx-shell .rx-cbody b[data-rt-coins]{
+  background:var(--sv-text); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 10px rgba(255,255,255,.25));
+}
+html.rx-lg.rx-shell .rx-cbody small{ color:#b9bec4; }
+html.rx-lg.rx-shell .rx-coins .rx-ph{ color:#fff; }
+html.rx-lg.rx-shell .rx-coins .rx-ph > span > i{
+  background:var(--sv-grad); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
+}
+
+/* ============ Tombol ============ */
+/* Premium: perak logam (aksi utama) */
+html.rx-lg.rx-shell .rx-pc:nth-child(1) .rx-cta,
+html.rx-lg.rx-shell .rx-sb-prem .rx-cta{
+  background:linear-gradient(180deg,#ffffff 0%,#e4e6e9 46%,#b3b8be 100%)!important;
+  color:#0d1114!important; -webkit-text-fill-color:#0d1114; border:1px solid rgba(255,255,255,.7)!important;
+  box-shadow:inset 0 1px 0 #fff, inset 0 -2px 4px rgba(0,0,0,.18), 0 8px 20px rgba(0,0,0,.45), 0 0 22px rgba(255,255,255,.16)!important;
+  position:relative; overflow:hidden;
+  transition:scale .25s var(--lg-spring), translate .35s var(--lg-ease), box-shadow .4s var(--lg-ease), filter .3s ease;
+}
+/* Coins: kaca perak (outline) */
+html.rx-lg.rx-shell .rx-pc:nth-child(2) .rx-cta,
+html.rx-lg.rx-shell .rx-coins .rx-cta{
+  background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.05))!important;
+  color:#fff!important; -webkit-text-fill-color:#fff;
+  border:1px solid rgba(255,255,255,.42)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 8px 20px rgba(0,0,0,.4), 0 0 18px rgba(255,255,255,.08)!important;
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  transition:scale .25s var(--lg-spring), translate .35s var(--lg-ease), box-shadow .4s var(--lg-ease), background .3s ease;
+}
+html.rx-lg.rx-shell .rx-pc .rx-cta:hover,
+html.rx-lg.rx-shell .rx-sb-prem .rx-cta:hover{ filter:brightness(1.06); translate:0 -2px; }
+html.rx-lg.rx-shell .rx-pc:nth-child(1) .rx-cta:hover,
+html.rx-lg.rx-shell .rx-sb-prem .rx-cta:hover{ box-shadow:inset 0 1px 0 #fff, 0 12px 26px rgba(0,0,0,.5), 0 0 32px rgba(255,255,255,.28)!important; }
+html.rx-lg.rx-shell .rx-pc:nth-child(2) .rx-cta:hover,
+html.rx-lg.rx-shell .rx-coins .rx-cta:hover{
+  background:linear-gradient(180deg,#ffffff 0%,#e4e6e9 46%,#b3b8be 100%)!important;
+  color:#0d1114!important; -webkit-text-fill-color:#0d1114; translate:0 -2px; filter:none;
+  box-shadow:inset 0 1px 0 #fff, 0 12px 26px rgba(0,0,0,.5), 0 0 30px rgba(255,255,255,.24)!important;
+}
+html.rx-lg.rx-shell .rx-pc .rx-cta:active,
+html.rx-lg.rx-shell .rx-sb-prem .rx-cta:active,
+html.rx-lg.rx-shell .rx-coins .rx-cta:active{ scale:.95; }
+
+/* ============ Interaksi ============ */
+@media (hover:hover) and (pointer:fine){
+  html.rx-lg.rx-shell .rx-pc:hover,
+  html.rx-lg.rx-shell .rx-sb-prem:hover,
+  html.rx-lg.rx-shell .rx-coins:hover{
+    translate:0 -4px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(255,255,255,.07),
+               0 22px 50px rgba(0,0,0,.55), 0 0 44px rgba(255,255,255,.08);
+  }
+}
+html.rx-lg.rx-shell .rx-pc:active,
+html.rx-lg.rx-shell .rx-sb-prem:active{ scale:.985; }
+
+/* ============ Mode ringan & hemat gerak ============ */
+html.rt-lite .rx-pc, html.rt-lite .rx-sb-prem, html.rt-lite .rx-coins{ -webkit-backdrop-filter:none!important; backdrop-filter:none!important; }
+html.rt-lite .rx-pc::after, html.rt-lite .rx-sb-prem::after, html.rt-lite .rx-coins::after,
+html.rt-lite .rx-pc .deco{ animation:none!important; }
+@media (prefers-reduced-motion:reduce){
+  html.rx-lg .rx-pc::after, html.rx-lg .rx-sb-prem::after, html.rx-lg .rx-coins::after,
+  html.rx-lg .rx-pc .deco{ animation:none!important; }
+}
