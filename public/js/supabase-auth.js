@@ -385,7 +385,7 @@ if (!window.RT?.auth) {
       }, true);
     }
     const fields = $('#rt-supa-fields'), form = $('#rt-supa-form'), msg = $('#rt-supa-msg'), submit = $('#rt-supa-submit'), foot = $('#rt-supa-foot');
-    let currentMode = ['register', 'reset', 'newpassword', 'google'].includes(mode) ? mode : 'login';
+    let currentMode = mode === 'newpassword' ? 'newpassword' : 'google';   /* satu-satunya alur masuk: Gmail + kode */
     let pendingEmail = '', otpKind = 'signup', backMode = 'register', cd = 0, cdTimer = null;
 
     const field = (id, ph, type, ac, icon, extra = '') =>
@@ -414,7 +414,7 @@ if (!window.RT?.auth) {
     const TITLES = {
       login: ['Selamat datang kembali.', 'Lanjutkan dari tempat terakhirmu — tools favoritmu sudah menunggu.'],
       register: ['Buat akunmu.', 'Gabung sekarang dan buka semua tools, game, dan AI.'],
-      google: ['Masuk dengan kode OTP', 'Kami kirim kode verifikasi ke Gmail kamu'],
+      google: ['Masuk dengan Gmail', 'Kami kirim kode verifikasi ke Gmail kamu'],
       reset: ['Atur ulang sandi.', 'Kami kirim tautan reset ke email akunmu'],
       otp: ['Verifikasi email.', 'Masukkan kode yang kami kirim ke Gmail'],
       newpassword: ['Buat sandi baru.', 'Sandi baru harus tepat 8 karakter']
@@ -433,7 +433,7 @@ if (!window.RT?.auth) {
         currentMode === 'login' ? '<span>Baru di RyntaxTools?</span>' + link('rt-go-register', 'Buat akun')
         : currentMode === 'register' ? '<span>Sudah punya akun?</span>' + link('rt-go-login', 'Masuk')
         : currentMode === 'otp' ? link('rt-supa-resend', 'Kirim ulang kode', 'disabled') + link('rt-supa-back', 'Ganti email')
-        : currentMode === 'newpassword' ? '' : link('rt-go-login', 'Kembali ke Masuk');
+        : currentMode === 'reset' ? link('rt-go-login', 'Kembali ke Masuk') : '';
       fields.innerHTML =
         currentMode === 'register'
           ? '<div class="rt-supa-row">' +
@@ -509,12 +509,12 @@ if (!window.RT?.auth) {
       if (!$('.rx-auth')) { removeEventListener('popstate', onPop); return; }
       if (ignorePop) { ignorePop = false; return; }
       pushed = false;
-      if (currentMode !== 'login') go('login', true); else nudge();
+      if (currentMode !== 'google') go('google', true); else nudge();
     };
     addEventListener('popstate', onPop);
     window.__rxAuthBack = () => {
       if (!$('.rx-auth')) return 'none';
-      if (currentMode !== 'login') { popMode(); go('login', true); return 'handled'; }
+      if (currentMode !== 'google') { popMode(); go('google', true); return 'handled'; }
       return 'root';
     };
 
@@ -523,7 +523,8 @@ if (!window.RT?.auth) {
     const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const go = (m, fx) => {
       if (fxBusy) return;
-      if (m === 'login') popMode(); else pushMode();
+      if (m !== 'otp' && m !== 'newpassword') m = 'google';
+      if (m === 'google') popMode(); else pushMode();
       const root = $('.rx-auth'), sheet = $('#rx-sheet');
       if (!fx || !root || !sheet || reduceMotion()) { currentMode = m; render(); return; }
       fxBusy = true;

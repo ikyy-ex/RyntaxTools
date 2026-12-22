@@ -7420,38 +7420,14 @@ function showLock(tool) {
 }
 /* mode 'stay': panel muncul di atas halaman yang sedang dibuka (tanpa pindah halaman); 'page': cadangan bila tool sudah terlanjur dibuka */
 function openLockSheet(tool, mode) {
-  lockCss();
-  const old = document.getElementById('rx-lock-sheet'); if (old) old.remove();
-  const o = document.createElement('div');
-  o.id = 'rx-lock-sheet'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Masuk untuk lanjut');
-  o.innerHTML = '<div class="ls-card"><i class="ls-grab"></i>' +
-    '<div class="ls-logo"><img src="img/logo-mark.png?v=20261211-lg2" alt="" draggable="false"></div>' +
-    '<h3>Masuk untuk lanjut</h3><p>Fitur ini perlu Akun Ryntax.</p>' +
-    '<button type="button" class="ls-g" id="lk-g">' + '<span class="ls-spin" aria-hidden="true"></span><span class="ls-lbl">Masuk dengan kode OTP</span></button>' +
-    '<button type="button" class="ls-x" id="lk-x" data-close>Batal</button></div>';
-  document.body.appendChild(o);
-  requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('on')));
-  const cancel = () => { closeLockSheet(); pendingTool = null; if (mode === 'page') { try { if (typeof window.showPage === 'function') window.showPage('home'); } catch (e) { } } };
-  o.querySelector('#lk-x').onclick = cancel;
-  o.addEventListener('click', e => { if (e.target === o) cancel(); });
-  const g = o.querySelector('#lk-g'), lbl = g.querySelector('.ls-lbl');
-  g.onclick = () => {
-    pendingTool = tool; closeLockSheet();
-    try { window.RT.authModal('google'); } catch (e) { try { Util.toast('Layanan masuk belum siap.'); } catch (x) { } }
-  };
-  /* setelah login (APK: tanpa muat ulang halaman) tutup panel dan buka tool yang tadi terkunci */
+  pendingTool = tool;
+  try { window.RT.authModal(); } catch (e) { try { Util.toast('Layanan masuk belum siap.'); } catch (x) { } }
   window.__lkResumeFn = () => {
-    if (!document.getElementById('rx-lock-sheet') || !auth.me()) return;
-    closeLockSheet();
+    if (!pendingTool || !auth.me()) return;
     const t = pendingTool; pendingTool = null;
     if (t) { try { if (mode === 'stay') window.openToolDetail(t); else _swap.call(window, t, 1, true); } catch (e) { /* abaikan */ } }
   };
   if (!window.__lkResume) { window.__lkResume = true; window.addEventListener('rt:supabase-auth', () => setTimeout(() => { try { window.__lkResumeFn && window.__lkResumeFn(); } catch (e) { } }, 80)); }
-  /* kembali dari browser tanpa memilih akun: tombol aktif lagi */
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !g.classList.contains('busy')) return;
-    setTimeout(() => { if (!auth.me() && !window.__rxOauthBusy && document.body.contains(g)) { g.disabled = false; g.classList.remove('busy'); lbl.textContent = 'Masuk dengan Google'; } }, 4000);
-  });
 }
 
 /* Tool terkunci: panel "Masuk untuk lanjut" muncul tepat saat tool ditekan, halaman tidak berpindah */

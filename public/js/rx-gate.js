@@ -39,6 +39,7 @@
     '@keyframes rxgt{to{transform:rotate(360deg)}}' +
     '#rx-gate .gt-skip{border:0;background:transparent;color:#fff;font:600 .9rem Outfit,system-ui,sans-serif;padding:8px 22px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
     '#rx-gate .gt-skip:active{opacity:.6}';
+  css.textContent += '.rt-modal-backdrop:has(.rx-auth){z-index:99500!important;animation:rxin .3s ease}@keyframes rxin{from{opacity:0}}';
   document.head.appendChild(css);
 
   var gate = document.createElement('div');
@@ -47,7 +48,7 @@
     '<div class="gt-hero"><img src="img/logo-mark.png?v=20261211-lg2" alt="" draggable="false">' +
     '<div class="gt-name">RYNTAX<i>Tools</i></div><div class="gt-sub">Explore • Create • Play</div></div>' +
     '<div class="gt-actions">' +
-      '<button type="button" class="gt-google" id="rx-gate-google">' + '<span class="gt-spin" aria-hidden="true"></span><span class="gt-label">Masuk dengan kode OTP</span></button>' +
+      '<button type="button" class="gt-google" id="rx-gate-google">' + '<span class="gt-spin" aria-hidden="true"></span><span class="gt-label">Masuk dengan Gmail</span></button>' +
       '<button type="button" class="gt-skip" id="rx-gate-skip">Lewati</button>' +
     '</div>';
   (document.body || document.documentElement).appendChild(gate);
@@ -82,8 +83,7 @@
 
   btn.addEventListener('click', function () {
     if (!window.RT || typeof RT.authModal !== 'function') { toast('Layanan masuk belum siap, coba lagi sebentar.'); return; }
-    skipBtn.click();                 /* tutup layar pembuka agar form tidak tertutup */
-    RT.authModal('google');          /* email + kode OTP, tanpa halaman Google */
+    RT.authModal('google');          /* form tampil di atas layar pembuka, tanpa kedipan Beranda */
   });
   skipBtn.addEventListener('click', function () {
     try { sessionStorage.setItem(SKIP_KEY, '1'); } catch (e) { }
