@@ -4724,6 +4724,8 @@ const RM = (() => {
       bytes: () => Array.from(meta.values()).reduce((a, m) => a + (m.size || 0), 0),
       imp: id => !!(meta.get(id) && meta.get(id).imported),
       async put(t, blob, type, ext, extra) {
+        let max = 0; try { max = +localStorage.getItem('rx-off-max') || 0; } catch (e) { /* abaikan */ }
+        if (max && !meta.has(t.id) && this.bytes() + blob.size > max * 1048576) { const m = 'Batas lagu offline penuh. Ubah di Pengaturan > Data.'; Util.toast(m); throw new Error(m); }
         if (!asked) { asked = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* abaikan */ } }
         const m = Object.assign({ id: t.id, track: clean(t), size: blob.size, type: type || blob.type || 'audio/mpeg', ext: ext || '', saved: Date.now() }, extra || {});
         await run(['meta', 'blobs'], 'readwrite', tx => { tx.objectStore('blobs').put({ id: t.id, blob }); return tx.objectStore('meta').put(m); });
@@ -6704,7 +6706,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     if (!np) return;
     const n = x => '<p class="rm-ly-n">' + x + '</p>';
     const html = LY.st === 'loading' ? n('Mencari lirik...') : LY.st === 'off' ? n('Lirik butuh koneksi internet.') : LY.st === 'err' ? n('Gagal memuat lirik. <button type="button" class="rm-lyretry" data-c="lyretry">Coba lagi</button>') : LY.st === 'none' || !LY.st ? n('Lirik untuk lagu ini belum tersedia.')
-      : (LY.lines.length ? LY.lines.map((l, i) => '<p class="rm-ly" data-i="' + i + '" data-t="' + l.t + '">' + (esc(l.x) || '♪') + '</p>').join('') : '<pre class="rm-ly-p">' + esc(LY.plain) + '</pre>') +
+      : (LY.lines.length ? LY.lines.map((l, i) => '<p class="rm-ly' + (/^\s*(\(.*\)\s*$|v2:)/i.test(l.x || '') ? ' v2' : '') + '" data-i="' + i + '" data-t="' + l.t + '">' + (esc(l.x) || '♪') + '</p>').join('') : '<pre class="rm-ly-p">' + esc(LY.plain) + '</pre>') +
         (!LY.sync && LY.lines.length ? n('Ini cuplikan 30 detik, jadi lirik tidak bergulir. Impor file lagu penuh agar lirik ikut berjalan.') : '') + n('Lirik: LRCLIB');
     $$('.rm-lyr,.rm-lyf', np).forEach(b => { b.innerHTML = html; b.classList.toggle('rm-lysync', LY.sync && LY.lines.length > 0); });
     LY.i = -1; lyTick(audio.currentTime || 0);
@@ -6873,7 +6875,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     build(); if (!SYNC.enabled()) return { ok: false, msg: 'Nyalakan dulu Sinkron akun di menu Umum.' };
     try { SYNC.msg = ''; await SYNC.pull(); if (push) await SYNC.push(); } catch (e) { return { ok: false, msg: 'Gagal. Periksa koneksi.' }; }
     const ok = !/belum|gagal|Masuk|dimatikan/i.test(SYNC.msg); render();
-    return { ok, msg: ok ? (push ? 'Data berhasil dicadangkan.' : 'Data berhasil dipulihkan.') : SYNC.msg };
+    return { ok, msg: ok ? (push ? 'Data berhasil dicadangkan.' : /dimuat/.test(SYNC.msg) ? 'Data berhasil dipulihkan.' : 'Tidak ada cadangan yang lebih baru.') : SYNC.msg };
   };
   window.rxMusic = {
     state: () => ({ PF, smart: smOn(), cat: catOn(), npn: npnOn(), sync: SYNC.enabled(), msg: SYNC.msg, eqp: EQP, sleep: SL, likes: L.likes.length, pls: L.pls.length, recent: L.recent.length, hist: L.hist.length, off: OFF.size, offB: OFF.bytes() }),

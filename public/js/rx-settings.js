@@ -43,12 +43,21 @@
     '<input type="color" aria-label="Warna lain" value="' + actColor() + '" style="width:44px;height:36px;padding:0;border:0;background:none"></div></div>';
 
   /* ---------- Daftar utama ---------- */
-  const THEMES = { zaitun: ['Zaitun', '#29291a'], biru: ['Biru', '#152c55'], ungu: ['Ungu', '#261c3a'], hitam: ['Hitam', '#101113'] };
+  const THEMES = { zaitun: ['Zaitun', '#29291a'], biru: ['Biru', '#152c55'], ungu: ['Ungu', '#261c3a'], hitam: ['Hitam', '#101113'], hijau: ['Hijau', '#12352b'], merah: ['Merah', '#3a1620'] };
   const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } applyPrefs(); };
   function applyPrefs() {
     const h = document.documentElement, al = pref('rx-ly-align', ''), sz = pref('rx-ly-size', '');
     h.style.setProperty('--rxset-top', (THEMES[pref('rx-set-theme', 'biru')] || THEMES.biru)[1]);
+    [['rx-ly-style', 'lystyle', 'baris'], ['rx-ly-duet', 'duet', '0'], ['rx-cover', 'cover', ''], ['rx-spin', 'spin', '0'], ['rx-mini', 'mini', 'kaca'], ['rx-miniprog', 'miniprog', '1'], ['rx-minidl', 'minidl', '1']].forEach(x => { h.dataset[x[1]] = pref(x[0], x[2]); });
+    h.style.setProperty('--rxs-accent', pref('rx-set-accent', '#34c759'));
+    const font = pref('rx-font', '');
+    if (!font) delete h.dataset.rxfont;
+    else {
+      h.dataset.rxfont = '1'; h.style.setProperty('--rx-font', font === 'system-ui' ? font : '"' + font + '"');
+      if (font !== 'system-ui' && !document.getElementById('rxf-' + font)) { const l = document.createElement('link'); l.id = 'rxf-' + font; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + font.replace(/ /g, '+') + ':wght@400;600;800&display=swap'; document.head.appendChild(l); }
+    }
+    h.dataset.lygap = pref('rx-ly-gap', 'sedang'); h.dataset.lyblur = pref('rx-ly-blur', '0');
     if (al) { h.style.setProperty('--rx-ly-align', al); h.dataset.lyal = al; }
     if (sz) { h.style.setProperty('--rx-ly-size', sz + 'px'); h.dataset.lysz = sz; }
   }
@@ -93,7 +102,25 @@
   const line = (icon, title, note, control) => '<div class="rxset-row"><span class="rxset-ic">' + icon + '</span><span class="rxset-tx"><b>' + title + '</b>' + (note ? '<small>' + note + '</small>' : '') + '</span>' + control + '</div>';
   const sw = (title, on, attr) => '<button type="button" class="rxs-sw" role="switch" aria-checked="' + !!on + '" aria-label="' + title + '" ' + attr + '></button>';
   const tg = (icon, title, key, on, note) => line(icon, title, note, sw(title, on, 'data-pf="' + key + ':toggle"'));
-  const pick = (key, label, list, cur) => '<select data-k="' + key + '" aria-label="' + label + '">' + list.map(o => '<option value="' + o[0] + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  let menus = {}, sleepMin = 0;
+  const UD = svg('<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>');
+  const pick = (key, label, list, cur) => { menus[key] = { list: list, cur: cur }; const o = list.find(x => String(x[0]) === String(cur)) || list[0];
+    return '<button type="button" class="rxs-pick" data-menu="' + key + '" aria-haspopup="menu" aria-label="' + label + ': ' + o[1] + '">' + o[1] + UD + '</button>'; };
+  const seg = (key, cur, list) => '<div class="rxs-seg">' + list.map(o => '<button type="button" data-pref="' + key + '" data-v="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + o[1] + '</button>').join('') + '</div>';
+  function menu(btn, done) {
+    const m = menus[btn.dataset.menu], bg = document.createElement('div');
+    bg.className = 'rxs-menubg';
+    bg.innerHTML = '<div class="rxs-menu" role="menu">' + m.list.map(o => '<button type="button" role="menuitemradio" data-v="' + o[0] + '" aria-checked="' + (String(o[0]) === String(m.cur)) + '">' + o[1] + '</button>').join('') + '</div>';
+    root.appendChild(bg);
+    const el = bg.firstChild, r = btn.getBoundingClientRect(), h = el.offsetHeight;
+    const up = r.bottom + h + 12 > innerHeight;
+    el.style.top = Math.max(8, up ? r.top - h - 6 : r.bottom + 6) + 'px';
+    el.style.right = Math.max(10, innerWidth - r.right) + 'px';
+    el.style.transformOrigin = up ? 'bottom right' : 'top right';
+    bg.onclick = e => { const b = e.target.closest('[data-v]'); if (b) done(btn.dataset.menu, b.dataset.v); bg.remove(); };
+    bg.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); bg.remove(); btn.focus(); } };
+    (el.querySelector('[aria-checked=true]') || el.firstChild).focus({ preventScroll: true });
+  }
   const tiles = (key, cur, list) => '<div class="rxs-tiles">' + list.map(o => '<button type="button" ' + (key.indexOf('rx-') ? 'data-pf="' + key + ':' + o[0] + '"' : 'data-pref="' + key + '" data-v="' + o[0] + '"') + ' aria-pressed="' + (String(o[0]) === String(cur)) + '"><i>' + o[2] + '</i><span>' + o[1] + '</span></button>').join('') + '</div>';
   const bars = n => [1, 2, 3].map(i => '<u style="height:' + (6 + (i === 2 ? n * 7 : n * 5)) + 'px"></u>').join('');
   const lines = a => '<em class="' + a + '"><u></u><u></u><u></u></em>';
@@ -106,10 +133,13 @@
           tg(IC.stat, 'Smart Autoplay', 'smart', s.smart, 'Lanjut ke lagu yang serupa') + tg(IC.lock, 'Kunci kategori lagu', 'cat', s.cat) + tg(IC.sync, 'Urutan acak', 'rand', P.rand) + tg(IC.play, 'Autoplay', 'autoplay', P.autoplay, 'Dipakai saat Smart Autoplay mati') + tg(IC.next, 'Lewati lagu yang gagal', 'skipErr', P.skipErr)) +
         head('Suara keluar') + card(tg(IC.stat, 'Bentuk suara', 'eq', P.eq, 'Equalizer') + (P.eq ? line(IC.menu, 'Preset', '', pick('preset', 'Preset', Object.keys(s.eqp).map(k => [k, s.eqp[k][0]]), P.preset)) : '')) +
         head('Musik berhenti') + card(tg(IC.out, 'Berhenti saat antrean habis', 'stopEnd', P.stopEnd) + tg(IC.phone, 'Putar saat layar mati', 'bg', P.bg) +
-          line(IC.bell, 'Jam tidur', '<span id="rm-slrem">' + (s.sleep.end ? 'Timer berjalan' : s.sleep.eot ? 'Mati setelah lagu ini' : 'Timer mati') + '</span>', pick('sleep', 'Jam tidur', [['', 'Atur'], [0, 'Mati'], [5, '5 menit'], [15, '15 menit'], [30, '30 menit'], [60, '60 menit'], [-1, 'Akhir lagu']], ''))); }],
+          line(IC.bell, 'Jam tidur', '<span id="rm-slrem">' + (s.sleep.end ? 'Timer berjalan' : s.sleep.eot ? 'Mati setelah lagu ini' : 'Timer mati') + '</span>', pick('sleep', 'Jam tidur', [[0, 'Mati'], [5, '5 menit'], [15, '15 menit'], [30, '30 menit'], [60, '60 menit'], [-1, 'Akhir lagu']], s.sleep.eot ? -1 : s.sleep.end ? sleepMin : 0))); }],
     lirik: ['Lirik', s => { const P = s.PF, size = pref('rx-ly-size', '22');
-      return head('Susunan baris') + card('<div class="rxset-pad">' + tiles('rx-ly-align', pref('rx-ly-align', 'left'), [['left', 'Rata kiri', lines('left')], ['center', 'Di tengah', lines('center')], ['right', 'Rata kanan', lines('right')]]) +
-        '<div class="rxset-size"><span>A</span><input type="range" min="16" max="30" value="' + size + '" aria-label="Ukuran lirik"><b>A</b></div></div>') +
+      const duet = pref('rx-ly-duet', '0') === '1';
+      return head('Gaya lirik') + card('<div class="rxset-pad">' + tiles('rx-ly-style', pref('rx-ly-style', 'baris'), [['baris', 'Baris', lines('left')], ['chat', 'Chat', '<em class="chat"><u></u><u></u><u></u></em>']]) + '</div>') +
+        card(line(IC.user, 'Duet di dua sisi', 'Baris dalam kurung pindah ke kanan', sw('Duet di dua sisi', duet, 'data-pref="rx-ly-duet" data-v="' + (duet ? 0 : 1) + '"'))) + head('Susunan baris') + card('<div class="rxset-pad">' + tiles('rx-ly-align', pref('rx-ly-align', 'left'), [['left', 'Rata kiri', lines('left')], ['center', 'Di tengah', lines('center')], ['right', 'Rata kanan', lines('right')]]) +
+        '<div class="rxset-size"><span>A</span><input type="range" min="16" max="30" value="' + size + '" aria-label="Ukuran lirik"><b>A</b></div>' + seg('rx-ly-gap', pref('rx-ly-gap', 'sedang'), [['rapat', 'Rapat'], ['sedang', 'Sedang'], ['lega', 'Lega']]) + '</div>') +
+        head('Saat lagu berjalan') + card(line(IC.lyric, 'Baris lain dibuat samar', '', sw('Baris lain dibuat samar', pref('rx-ly-blur', '0') === '1', 'data-pref="rx-ly-blur" data-v="' + (pref('rx-ly-blur', '0') === '1' ? 0 : 1) + '"'))) +
         head('Di luar aplikasi (APK Android)') + card(tg(IC.lyric, 'Lirik di Dynamic Island', 'lyIsland', P.lyIsland !== false) + tg(IC.lock, 'Lirik saat ponsel terkunci', 'lyLock', P.lyLock !== false) +
           (P.lyLock !== false ? tg(IC.phone, 'Layar tetap menyala', 'lyLockAwake', P.lyLockAwake) + btn('data-set="locktest"', IC.play, 'Tes layar kunci') : '')); }],
     island: ['Dynamic Island', s => { const P = s.PF, cur = P.islStyle || 'hitam';
@@ -128,6 +158,7 @@
     general: ['Umum', s => head('Akun') + card(line(IC.sync, 'Sinkron akun', esc(s.msg), sw('Sinkron akun', s.sync, 'data-set="sync"'))) +
       head('Jaringan') + card(tg(IC.data, 'Penghemat data', 'saver', s.PF.saver, 'Kualitas rendah, tanpa gambar sampul'))],
     data: ['Data', s => card('<div class="rxset-pad"><small>Penyimpanan</small><h3 data-use>Menghitung…</h3><div class="rxs-meter"><i></i></div><p>Lagu offline: ' + s.off + ' (' + (s.offB / 1048576).toFixed(1) + ' MB)</p></div>') +
+      head('Batas') + card(line(IC.data, 'Batas lagu offline', 'Unduhan baru ditolak bila penuh', pick('rx-off-max', 'Batas lagu offline', [[0, 'Tanpa batas'], [250, '250 MB'], [500, '500 MB'], [1024, '1 GB'], [2048, '2 GB']], pref('rx-off-max', '0')))) +
       head('Kosongkan') + card(btn('data-set="clroff"', IC.trash, 'Hapus semua unduhan', '', 1) + btn('data-clearcache', IC.trash, 'Kosongkan cache aplikasi', 'Lagu offline dan akun tetap ada', 1)) +
       head('Cadangan') + card(btn('data-set="export"', IC.share, 'Simpan cadangan ke file', s.likes + ' disukai, ' + s.pls + ' playlist') + btn('data-set="import"', IC.data, 'Pulihkan dari file')) + '<input type="file" id="rm-imp" accept=".json,application/json" hidden>' +
       head('Riwayat') + card(btn('data-set="clrrecent"', IC.trash, 'Hapus riwayat putar', s.recent + ' lagu', 1) + btn('data-set="clrhist"', IC.trash, 'Hapus riwayat pencarian', s.hist + ' pencarian', 1))]
@@ -137,12 +168,10 @@
     page(PAGES[key][0], '<div class="rxs-box"></div>');
     const box = root.querySelector('.rxs-box'), api = window.rxMusic;
     if (!api) { box.textContent = 'Pemutar belum siap. Muat ulang halaman.'; return; }
-    box.addEventListener('change', e => {
-      const k = e.target.dataset.k; if (!k) return;
-      if (k === 'sleep') { if (e.target.value !== '') { api.sleep(+e.target.value); draw(); } } else api.pf(k + ':' + e.target.value);
-    });
+    const chosen = (k, v) => { if (k === 'sleep') { sleepMin = +v; api.sleep(+v); draw(); } else if (k === 'rx-off-max') { setPref(k, v); draw(); } else api.pf(k + ':' + v); };
     box.addEventListener('input', e => { if (e.target.type === 'range') setPref('rx-ly-size', e.target.value); });
     box.addEventListener('click', async e => {
+      const mb = e.target.closest('[data-menu]'); if (mb) return menu(mb, chosen);
       const p = e.target.closest('[data-pref]');
       if (p) { setPref(p.dataset.pref, p.dataset.v); draw(); }
       if (e.target.closest('[data-perm]')) {
@@ -166,14 +195,40 @@
   }
 
   function look() {
-    const cur = pref('rx-set-theme', 'biru');
-    page('Tampilan', head('Warna latar pengaturan') + card('<div class="rxset-pad">' + tiles('rx-set-theme', cur, Object.keys(THEMES).map(k => [k, THEMES[k][0], '<s style="background:' + THEMES[k][1] + '"></s>'])) + '</div>') + colorCard());
+    const top = root.scrollTop, on = (k, d) => pref(k, d) === '1';
+    const toggle = (icon, title, k, d) => line(icon, title, '', sw(title, on(k, d), 'data-pref="' + k + '" data-v="' + (on(k, d) ? 0 : 1) + '"'));
+    const dot = c => '<s style="background:' + c + '"></s>';
+    const theme = pref('rx-set-theme', 'biru'), cover = pref('rx-cover', ''), box = h => card('<div class="rxset-pad">' + h + '</div>');
+    page('Tampilan', head('Tema') + box(tiles('rx-set-theme', theme, Object.keys(THEMES).map(k => [k, THEMES[k][0], dot(THEMES[k][1])]))) +
+      head('Warna saklar') + box(tiles('rx-set-accent', pref('rx-set-accent', '#34c759'), [['#34c759', 'Hijau'], ['#3b82f6', 'Biru'], ['#8b5cf6', 'Ungu'], ['#f97316', 'Jingga'], ['#ec4899', 'Pink']].map(x => [x[0], x[1], dot(x[0])]))) + colorCard() +
+      head('Huruf') + card(line(IC.edit, 'Jenis huruf', 'Berlaku di seluruh aplikasi', pick('rx-font', 'Jenis huruf', [['', 'Bawaan'], ['system-ui', 'Huruf ponsel'], ['Inter', 'Inter'], ['Poppins', 'Poppins'], ['Nunito', 'Nunito'], ['Lora', 'Lora']], pref('rx-font', '')))) +
+      head('Sampul pemutar') + box(tiles('rx-cover', cover, [['', 'Bawaan', '<s class="rxs-cv" style="border-radius:8px"></s>'], ['kotak', 'Kotak', '<s class="rxs-cv" style="border-radius:0"></s>'], ['lembut', 'Lembut', '<s class="rxs-cv" style="border-radius:13px"></s>'], ['bulat', 'Bulat', '<s class="rxs-cv" style="border-radius:50%"></s>']])) +
+      card(toggle(IC.sync, 'Sampul berputar', 'rx-spin', '0')) +
+      head('Pemutar mini') + box('<b>Bahan</b>' + seg('rx-mini', pref('rx-mini', 'kaca'), [['kaca', 'Kaca'], ['polos', 'Polos']])) + card(toggle(IC.stat, 'Bilah progres', 'rx-miniprog', '1') + toggle(IC.data, 'Tombol unduh', 'rx-minidl', '1')));
+    root.scrollTop = top;
     root.querySelectorAll('[data-pref]').forEach(b => b.onclick = () => { setPref(b.dataset.pref, b.dataset.v); look(); });
+    root.querySelector('[data-menu]').onclick = e => menu(e.currentTarget, (k, v) => { setPref(k, v); look(); });
     const paint = c => { setActColor(c); look(); };
     root.querySelectorAll('[data-color]').forEach(b => b.onclick = () => paint(b.dataset.color));
     root.querySelector('input[type=color]').onchange = e => paint(e.target.value);
   }
-  function performance() { page('Performa', card('<div class="rxset-pad" data-rx-gfx></div>')); window.RxGfx.mount(root.querySelector('[data-rx-gfx]')); }
+  function performance() {
+    page('Performa', '<div class="rxset-card rxset-pad rxs-chart"></div>' + card('<div class="rxset-pad" data-rx-gfx></div>'));
+    const G = window.RxGfx, host = root.querySelector('[data-rx-gfx]'), chart = root.querySelector('.rxs-chart');
+    G.mount(host);
+    let fps = '…';
+    const draw = () => {
+      const o = G.opts && (G.opts() || G.preset(G.level())); if (!o) return;
+      const list = [['glow', 'Neon'], ['shadow', 'Bayang'], ['parts', 'Partikel'], ['dust', 'Debu'], ['grid', 'Kisi'], ['wave', 'Animasi']], n = list.filter(x => o[x[0]]).length;
+      const mode = G.mode();
+      chart.innerHTML = '<div class="rxs-chead"><h3>' + ({ auto: 'Otomatis', hemat: 'Hemat', seimbang: 'Seimbang', maks: 'Maksimal', kustom: 'Kustom' }[mode] || mode) + '</h3><b>' + n + '<small>/6 efek</small></b></div><div class="rxs-bars">' +
+        list.map((x, i) => '<span><i><u style="height:' + (o[x[0]] ? 45 + i * 11 : 8) + '%"></u></i>' + x[1] + '</span>').join('') + '</div><small>Layar sekarang: ' + fps + ' fps</small>';
+    };
+    draw(); new MutationObserver(draw).observe(host, { childList: true, subtree: true });
+    let count = 0, start = 0;
+    const tick = t => { if (!chart.isConnected) return; start = start || t; count++; if (t - start < 1000) return requestAnimationFrame(tick); fps = Math.round(count * 1000 / (t - start)); draw(); };
+    requestAnimationFrame(tick);
+  }
 
   async function backup() {
     if (!window.rxMusic) return say('Pemutar belum siap.');
@@ -185,10 +240,15 @@
   const depthSub = () => history.state && history.state.rxSet === 2;
   function restore() {
     const api = window.rxMusic; if (!api) return say('Pemutar belum siap.');
-    const s = api.state();
-    const m = window.RT.modal('<div class="rxset-dlg"><h3>Pulihkan data dari akun?</h3><p>Di ponsel ini: ' + s.likes + ' lagu disukai, ' + s.pls + ' playlist, ' + s.recent + ' riwayat.</p><button type="button" class="rxset-ok">Pulihkan</button><button type="button" class="rxset-no">Batal</button></div>');
-    m.querySelector('.rxset-no').onclick = () => window.RT.closeModal();
-    m.querySelector('.rxset-ok').onclick = async () => { window.RT.closeModal(); say('Memulihkan…'); say((await api.restore()).msg); };
+    const s = api.state(), bg = document.createElement('div');
+    bg.className = 'rxs-sheetbg';
+    bg.innerHTML = '<div class="rxs-sheet" role="dialog" aria-label="Pulihkan data"><i></i><h3>Pulihkan data dari akun?</h3><p>Di ponsel ini sekarang:</p><ul><li>' + s.likes + ' lagu disukai</li><li>' + s.pls + ' playlist</li><li>' + s.recent + ' riwayat putar</li></ul><p>Jika cadangan di akun lebih baru, data di atas diganti.</p><button type="button" data-ok>Pulihkan</button><button type="button" data-no>Batal</button></div>';
+    root.appendChild(bg);
+    bg.onclick = async e => {
+      const ok = e.target.closest('[data-ok]');
+      if (ok || e.target === bg || e.target.closest('[data-no]')) bg.remove();
+      if (ok) { say('Memulihkan…'); say((await api.restore()).msg); }
+    };
   }
 
   function act(a, needLogin) {
@@ -212,11 +272,18 @@
     const sb = window.RYNTAX_SUPABASE; if (!sb) return null;
     try { const r = await sb.auth.getSession(); return r.data && r.data.session ? r.data.session.user.id : null; } catch (e) { return null; }
   };
-  const say = m => { if (typeof toast === 'function') toast(m); };
+  const say = m => {
+    const old = document.querySelector('.rxs-hud'); if (old) old.remove();
+    const h = document.createElement('div'), warn = /gagal|belum|tidak bisa|nyalakan|sambungkan|hanya|dulu/i.test(m);
+    h.className = 'rxs-hud'; h.setAttribute('role', 'status');
+    h.innerHTML = '<b aria-hidden="true">' + (warn ? '!' : '✓') + '</b><span>' + esc(m) + '</span>';
+    document.body.appendChild(h); setTimeout(() => h.remove(), 2000);
+  };
   const avatar = me => me.avatar ? '<img src="' + esc(me.avatar) + '" alt="">' : esc(String(me.displayName || me.username || '?').charAt(0).toUpperCase());
 
   /* Buka sub-halaman: tombol kembali HP kembali ke daftar Pengaturan dulu */
-  function sub(view) { history.pushState({ rxSet: 2 }, ''); depth = 2; view(); root.scrollTop = 0; }
+  function sub(view) { history.pushState({ rxSet: 2 }, ''); depth = 2; view(); root.scrollTop = 0; slide('rxs-in'); }
+  const slide = c => { const w = root && root.querySelector('.rxset-wrap'); if (w) w.classList.add(c); };
   const up = () => history.back();
 
   function profile() {
@@ -314,7 +381,9 @@
 
   function remove() {
     if (!root) return;
-    root.remove(); root = null;
+    const old = root; root = null;
+    old.classList.remove('rxs-open'); old.classList.add('rxs-leave'); old.inert = true;
+    setTimeout(() => old.remove(), 280);
     document.documentElement.classList.remove('rxset-open');
     removeEventListener('popstate', onPop); removeEventListener('keydown', onKey);
     if (opener && opener.isConnected) opener.focus();
@@ -322,7 +391,7 @@
     if (next) next();
   }
   const onPop = () => {
-    if (!pending && history.state && history.state.rxSet === 1) { depth = 1; main(); } else remove();
+    if (!pending && history.state && history.state.rxSet === 1) { depth = 1; main(); slide('rxs-back'); } else remove();
   };
   const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.rt-modal-backdrop')) close(); };
 
@@ -337,7 +406,8 @@
     if (root) return;
     opener = document.activeElement;
     root = document.createElement('div');
-    root.id = 'rx-set';
+    document.querySelectorAll('#rx-set').forEach(x => x.remove());
+    root.id = 'rx-set'; root.className = 'rxs-open';
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Pengaturan');
     document.body.appendChild(root);
     document.documentElement.classList.add('rxset-open');

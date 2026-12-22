@@ -430,7 +430,7 @@
 
   window.RxGfx = {
     mode, setMode, opts, setCustom, mount, benchmark,
-    level, apply: applyGlobal,
+    level, apply: applyGlobal, preset: n => PRESET[n],
     quality: () => { const o = opts(); if (o) return o.res; const l = level(); return l === 'hemat' ? 'low' : l === 'seimbang' ? 'medium' : 'auto'; },
     fps: () => { const o = opts(); if (o) return o.fps; return level() === 'hemat' ? 30 : 0; },
     dpr: max => Math.min(window.devicePixelRatio || 1, max, { low: 1, medium: 1.5 }[window.RxGfx.quality()] || max)
