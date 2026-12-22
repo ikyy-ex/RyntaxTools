@@ -43,6 +43,7 @@ public class MusicNotifPlugin extends Plugin {
         Double d = call.getDouble("duration", 0.0), p = call.getDouble("position", 0.0);
         i.putExtra("durMs", Math.round((d == null ? 0 : d) * 1000));
         i.putExtra("posMs", Math.round((p == null ? 0 : p) * 1000));
+        i.putExtra("at", call.getData().optLong("at", 0)); /* jam (ms) saat posisi itu dibaca di web */
         Boolean pl = call.getBoolean("playing", false);
         i.putExtra("playing", pl != null && pl);
         Boolean lk = call.getBoolean("liked", false);
@@ -85,7 +86,7 @@ public class MusicNotifPlugin extends Plugin {
         Integer sec = call.getInt("seconds", 6);
         IslandOverlay.save(getContext(), en == null || en, sec == null ? 6 : sec);
         IslandOverlay.look(getContext(), call.getString("style", "hitam"), Boolean.TRUE.equals(call.getBoolean("round", false)),
-                call.getInt("offset", 0), call.getString("tap", "card"));
+                call.getInt("offset", 0), call.getString("tap", "card"), call.getString("bar", "sampul"));
         call.resolve();
     }
 

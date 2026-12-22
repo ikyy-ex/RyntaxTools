@@ -46,7 +46,7 @@ public class MusicService extends Service {
     private MediaSession session;
     private final Handler main = new Handler(Looper.getMainLooper());
     private String title = "", artist = "", cover = "", artUrl = "";
-    private long durMs = 0, posMs = 0;
+    private long durMs = 0, posMs = 0, posAt = 0; /* posAt = jam saat posMs benar */
     private boolean playing = false, buffering = false;
     /** web masih MEMINTA lagu jalan (ganti lagu / memuat / buffering) walau belum ada suara: service jangan lepas foreground & wakelock. */
     private boolean want = false;
@@ -150,6 +150,8 @@ public class MusicService extends Service {
             cover = nz(i.getStringExtra("cover"));
             durMs = i.getLongExtra("durMs", 0);
             posMs = i.getLongExtra("posMs", 0);
+            long now = System.currentTimeMillis(), at = i.getLongExtra("at", 0);
+            posAt = at > 0 && at <= now && now - at < 5000 ? at : now;
             boolean wasPlaying = playing;
             playing = i.getBooleanExtra("playing", false);
             buffering = playing && i.getBooleanExtra("buffering", false);
@@ -243,7 +245,14 @@ public class MusicService extends Service {
         return fallback;
     }
 
+    /** Posisi lagu SEKARANG. render() juga dipanggil belakangan (mis. sampul selesai diunduh), jadi posMs lama tidak boleh dipakai mentah. */
+    private long currentPos() {
+        long p = posMs + (playing && !buffering ? Math.max(0, System.currentTimeMillis() - posAt) : 0);
+        return durMs > 0 ? Math.min(p, durMs) : p;
+    }
+
     private void render() {
+        long pos = currentPos();
         Bitmap shown = art != null ? art : fallbackArt();
         MediaMetadata.Builder md = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
@@ -252,12 +261,12 @@ public class MusicService extends Service {
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, durMs > 0 ? durMs : -1);
         if (shown != null) md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, shown);
         session.setMetadata(md.build());
-        IslandOverlay.get(this).set(title, artist, shown, durMs, posMs, playing);
+        IslandOverlay.get(this).set(title, artist, shown, durMs, pos, playing);
         IslandOverlay.get(this).setBuffering(buffering); /* posisi island berhenti selama buffering */
         long acts = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                 | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO;
         session.setPlaybackState(new PlaybackState.Builder().setActions(acts)
-                .setState(buffering ? PlaybackState.STATE_BUFFERING : playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, posMs, (playing && !buffering) ? 1f : 0f).build());
+                .setState(buffering ? PlaybackState.STATE_BUFFERING : playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, pos, (playing && !buffering) ? 1f : 0f).build());
 
         int small = smallIcon();
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);

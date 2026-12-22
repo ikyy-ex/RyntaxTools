@@ -673,7 +673,7 @@ public class LockLyricsActivity extends Activity {
      * Teks dalam tanda kurung "(...)" ditampilkan sebagai baris pendamping miring yang lebih kecil (vokal latar).
      */
     private final class LyricsView extends View {
-        private final class Ent { StaticLayout m, s; float top, ht, wTot; int cm, cs; float[] wpx, wtm; }
+        private final class Ent { StaticLayout m, s; float top, ht, wTot, pauses; int cm, cs; float[] wpx, wtm; }
 
         private final TextPaint dim = new TextPaint(Paint.ANTI_ALIAS_FLAG), bri = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final TextPaint sdim = new TextPaint(Paint.ANTI_ALIAS_FLAG), sbri = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -681,7 +681,7 @@ public class LockLyricsActivity extends Activity {
         private final Paint mask = new Paint();
         private final Matrix mx = new Matrix();
         private final LinearGradient edge;
-        private final float soft = u(48);
+        private final float soft = u(30);
         private final int padL = u(38), padR = u(56);
         private Ent[] ents = new Ent[0];
         private float[] emph = new float[0];
@@ -739,8 +739,6 @@ public class LockLyricsActivity extends Activity {
 
         /* ---------- sinkron nada: tempo & suku kata ---------- */
 
-        private float easeW(float t) { float sm = t * t * (3f - 2f * t); return .55f * t + .45f * sm; }
-
         /** Bobot waktu satu kata ~ jumlah suku kata (kelompok vokal); aksara non-latin: 1 per huruf. */
         private float weight(CharSequence w) {
             int groups = 0, letters = 0; boolean inV = false;
@@ -764,9 +762,9 @@ public class LockLyricsActivity extends Activity {
             return c + Math.max(0f, Math.min(lay.getLineMax(j), lay.getPrimaryHorizontal(off) - lay.getLineLeft(j)));
         }
 
-        /** Pecah baris jadi kata: posisi piksel awal tiap kata + porsi waktunya, agar warna terisi mengikuti ketukan kata. */
+        /** Pecah baris jadi kata: posisi piksel awal tiap kata + jadwal waktunya (termasuk jeda di koma / titik). */
         private void words(Ent e) {
-            java.util.ArrayList<float[]> ws = new java.util.ArrayList<float[]>();
+            java.util.ArrayList<float[]> ws = new java.util.ArrayList<float[]>(); /* {piksel, bobot, jeda} */
             float cum = 0f;
             StaticLayout[] ls = { e.m, e.s };
             for (int q = 0; q < 2; q++) {
@@ -779,32 +777,28 @@ public class LockLyricsActivity extends Activity {
                     if (i >= n) break;
                     int st = i;
                     while (i < n && !Character.isWhitespace(tx.charAt(i))) i++;
-                    ws.add(new float[] { cumPx(lay, cum, st), weight(tx.subSequence(st, i)) });
+                    CharSequence word = tx.subSequence(st, i);
+                    ws.add(new float[] { cumPx(lay, cum, st), weight(word), LyricTiming.pause(word) });
                 }
                 for (int k = 0; k < lay.getLineCount(); k++) cum += Math.max(1f, lay.getLineMax(k));
             }
             int n = ws.size();
             if (n == 0) { e.wpx = null; e.wtm = null; return; }
-            e.wpx = new float[n + 1]; e.wtm = new float[n + 1];
-            float tot = 0f;
-            for (int k = 0; k < n; k++) tot += ws.get(k)[1];
-            float acc = 0f;
-            for (int k = 0; k < n; k++) { e.wpx[k] = k == 0 ? 0f : ws.get(k)[0]; e.wtm[k] = acc / tot; acc += ws.get(k)[1]; }
-            e.wpx[n] = e.wTot; e.wtm[n] = 1f;
+            float[] w = new float[n], gap = new float[n];
+            e.wpx = new float[n + 1];
+            for (int k = 0; k < n; k++) {
+                e.wpx[k] = k == 0 ? 0f : ws.get(k)[0];
+                w[k] = ws.get(k)[1]; gap[k] = ws.get(k)[2];
+                if (k < n - 1) e.pauses += gap[k];
+            }
+            e.wpx[n] = e.wTot;
+            e.wtm = LyricTiming.plan(w, gap);
         }
 
-        /** Posisi isian (piksel) untuk kemajuan waktu f (0..1): kata berbobot besar (suku kata banyak) butuh waktu lebih lama. */
+        /** Posisi isian (piksel) untuk kemajuan waktu f (0..1). */
         private float warp(Ent e, float f) {
-            if (e.wpx == null || f <= 0f) return f <= 0f ? 0f : f * e.wTot;
-            if (f >= 1f) return e.wTot;
-            int n = e.wpx.length - 1;
-            for (int k = 0; k < n; k++) {
-                if (f <= e.wtm[k + 1]) {
-                    float d = Math.max(1e-4f, e.wtm[k + 1] - e.wtm[k]);
-                    return e.wpx[k] + easeW((f - e.wtm[k]) / d) * (e.wpx[k + 1] - e.wpx[k]);
-                }
-            }
-            return e.wTot;
+            if (e.wpx == null) return clamp(f) * e.wTot;
+            return LyricTiming.fill(f, e.wpx, e.wtm);
         }
 
         /** Kecepatan nyanyi rata-rata (karakter/ms) dari baris yang jaraknya wajar; dipakai untuk baris sebelum jeda panjang / instrumen. */
@@ -826,7 +820,7 @@ public class LockLyricsActivity extends Activity {
             long[] a = snap.t;
             long st = a[idx], nx = idx + 1 < a.length ? a[idx + 1] : st + 6000, span = Math.max(300, nx - st);
             int chars = Math.max(1, ents[idx].cm + ents[idx].cs);
-            long sung = (long) Math.max(900, chars / rate * 1.5);
+            long sung = (long) (Math.max(900, chars / rate * 1.5) + ents[idx].pauses * 220); /* + waktu untuk jeda tanda baca */
             long tail = Math.max(60, Math.min(250, (long) (span * .06)));
             return Math.max(250, Math.min(span - tail, sung));
         }

@@ -115,9 +115,9 @@ public class IslandOverlay {
         c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean("enabled", en).putInt("seconds", Math.max(0, sec)).apply();
         if (!en && inst != null) inst.hide();
     }
-    static void look(Context c, String style, boolean round, int offset, String tap) {
+    static void look(Context c, String style, boolean round, int offset, String tap, String bar) {
         c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("style", style).putBoolean("round", round)
-                .putInt("offset", Math.max(0, Math.min(16, offset))).putString("tap", tap).apply();
+                .putInt("offset", Math.max(0, Math.min(16, offset))).putString("tap", tap).putString("bar", bar).apply();
         new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { @Override public void run() {
             if (inst == null) return;
             inst.paint(inst.lastGrow);
@@ -125,6 +125,10 @@ public class IslandOverlay {
         } });
     }
     private float lastGrow;
+    private boolean lightPill, whiteBars;
+    private static int shade(int c, float f) {
+        return Color.rgb((int) (Color.red(c) * f), (int) (Color.green(c) * f), (int) (Color.blue(c) * f));
+    }
     private int artColor = 0xFF393A3E;
     /* Gaya pil. Kartu yang terbuka selalu gelap karena teksnya putih. */
     private void paint(float grow) {
@@ -135,15 +139,28 @@ public class IslandOverlay {
         boolean night = (ctx.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         boolean light = pill && (s.equals("putih") || (s.equals("otomatis") && !night));
-        int a = Color.BLACK, b = Color.BLACK;
-        if (light) a = b = Color.WHITE;
-        else if (s.equals("buram")) a = b = 0xE62A2B30;
-        else if (s.equals("bening") && pill) a = b = 0x73000000;
-        else if (s.equals("sampul")) a = b = Color.rgb(Color.red(artColor) / 2, Color.green(artColor) / 2, Color.blue(artColor) / 2);
-        else if (s.equals("gradasi")) { a = 0xFF0F3A5A; b = 0xFF3A1F5A; }
-        else if (s.equals("senja")) { a = 0xFF3A2410; b = 0xFF6A4520; }
-        shape.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
-        shape.setColors(new int[] { a, b });
+        /* warna sama seperti pratinjau di Pengaturan: {atas/kiri, tengah, bawah/kanan} */
+        GradientDrawable.Orientation o = GradientDrawable.Orientation.TOP_BOTTOM;
+        int[] col = { Color.BLACK, Color.BLACK, Color.BLACK };
+        if (light) col = new int[] { 0xFFFFFFFF, 0xFFF7F8FA, 0xFFEDEFF2 };
+        else if (s.equals("buram")) col = new int[] { 0xF23A3B41, 0xF2222328, 0xF217181C };
+        else if (s.equals("bening")) {
+            o = GradientDrawable.Orientation.LEFT_RIGHT;
+            int al = pill ? 0xCC000000 : 0xFF000000;
+            col = new int[] { al | 0x0A2A3A, al | 0x4A3A22, al | 0x12303A };
+        }
+        else if (s.equals("sampul") || s.equals("senja")) {
+            int c = s.equals("senja") ? 0xFF0A5F5A : artColor;
+            col = new int[] { shade(c, .5f), shade(c, .36f), 0xFF0A1A2C };
+        }
+        else if (s.equals("gradasi")) col = new int[] { 0xFF033352, 0xFF07223A, 0xFF0A121C };
+        shape.setOrientation(o);
+        shape.setColors(col);
+        if (s.equals("senja") && pill) shape.setStroke(dp(2), 0xFFB8894A);
+        else shape.setStroke(dp(1), 0x17FFFFFF);
+        lightPill = light;
+        whiteBars = s.equals("bening");
+        if (wave != null) wave.invalidate();
         if (miniTime != null) miniTime.setTextColor(light ? 0xFFD63B30 : 0xFFFF6B61);
     }
     static void openPermission(Context c) {
@@ -678,16 +695,29 @@ public class IslandOverlay {
         }
     }
 
-    /** Enam batang gelombang merah; bergerak selama lagu diputar (animasi hias, bukan membaca audio). */
+    /** Lima batang gelombang; warna mengikuti sampul dan berubah seiring gerak batang (animasi, bukan membaca audio). */
     private final class Wave extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float[] speed = { 5.1f, 6.5f, 4.4f, 5.9f, 4.8f, 7.1f };
-        Wave() { super(ctx); p.setColor(0xFFB3B7BC); }
+        private final float[] speed = { 5.1f, 6.5f, 4.4f, 5.9f, 4.8f };
+        private final float[] peak = { .42f, .65f, 1f, .88f, .5f };
+        private final float[] hsv = new float[3], out = new float[3];
+        Wave() { super(ctx); }
         @Override protected void onDraw(Canvas c) {
             double t = android.os.SystemClock.uptimeMillis() / 1000.0;
-            for (int i = 0; i < 6; i++) {
-                float level = playing ? .16f + .84f * (float) Math.abs(Math.sin(t * speed[i] + i * 1.7)) : .16f;
-                float x = i * u(6.4f), half = u(38) * level / 2f, mid = getHeight() / 2f;
+            Color.colorToHSV(artColor, hsv);
+            if (hsv[1] < .18f) { hsv[0] = 205f; hsv[1] = .68f; } /* sampul abu-abu: biru */
+            String pick = sp().getString("bar", "sampul");
+            float fixed = pick.equals("biru") ? 217f : pick.equals("hijau") ? 138f : pick.equals("ungu") ? 258f : pick.equals("jingga") ? 25f : pick.equals("pink") ? 330f : -1f;
+            if (fixed >= 0) { hsv[0] = fixed; hsv[1] = .75f; }
+            for (int i = 0; i < 5; i++) {
+                float move = playing ? (float) Math.abs(Math.sin(t * speed[i] + i * 1.7)) : 0f;
+                float level = playing ? peak[i] * (.35f + .65f * move) : .2f;
+                out[0] = pick.equals("pelangi") ? (float) ((t * 60 + i * 45 + move * 60) % 360)
+                        : (hsv[0] + (fixed >= 0 ? 24f : 50f) * (move - .5f) + 360f) % 360f;
+                out[1] = Math.max(.55f, hsv[1]);
+                out[2] = lightPill ? .55f : .78f + .22f * move;
+                p.setColor(whiteBars && pick.equals("sampul") ? Color.WHITE : Color.HSVToColor(out));
+                float x = i * u(7.6f), half = u(38) * level / 2f, mid = getHeight() / 2f;
                 c.drawRoundRect(new RectF(x, mid - half, x + u(4), mid + half), u(2), u(2), p);
             }
             if (playing && isShown()) postInvalidateOnAnimation();
