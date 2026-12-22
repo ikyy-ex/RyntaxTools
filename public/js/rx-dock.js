@@ -53,7 +53,9 @@
     d.querySelector('[data-d="next"]').disabled = !!tg && !tg.canNext;
     if (tg) {
       var teks = function (s) { var x = document.createElement('i'); x.textContent = s; return x.innerHTML; };
-      set(d.querySelector('b'), teks(tg.title)); set(d.querySelector('small'), teks(tg.sub));
+      set(d.querySelector('b'), teks(tg.title)); set(d.querySelector('small'), '<em class="dk-chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 000 8M16 8a6 6 0 010 8M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/></svg>Dengar Bersama · ' + tg.count + '</em>' + teks(tg.artist));
+      var pg = d.querySelector('.dk-pg'); if (!pg) { pg = document.createElement('i'); pg.className = 'dk-pg'; d.querySelector('.dk-player').appendChild(pg); }
+      pg.style.setProperty('--p', tg.pct + '%');
       var cv = d.querySelector('.dk-cv'); set(cv, ''); cv.style.cssText = tg.cover ? 'background:url("' + tg.cover + '") center/cover' : '';
       set(d.querySelector('[data-d="pp"]'), '<svg viewBox="0 0 24 24"><path style="fill:currentColor" d="' + (tg.playing ? 'M7 5h3v14H7zM14 5h3v14h-3z' : 'M7 5l12 7-12 7z') + '"/></svg>');
       d.querySelector('[data-d="heart"]').classList.toggle('suka', tg.liked);

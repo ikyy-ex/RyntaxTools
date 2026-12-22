@@ -11,7 +11,7 @@
     return last[key];
   }
   function build(np) {
-    var box = np.querySelector('.rm-np-in'), big = np.querySelector('.rm-big');
+    var box = np.querySelector('.rm-np-in,[data-mbox]'), big = np.querySelector('.rm-big,[data-mcv]');
     var bar = rect('bar', ['#rx-dock:not([hidden]) .dk-player', '.rm-mini .rm-mcard']);
     var th = rect('cv', ['#rx-dock:not([hidden]) .dk-cv', '.rm-mini .rm-mcv']);
     if (!box || !box.animate || !bar) return null;
@@ -23,7 +23,7 @@
     if (c && c.width && th) add(big, [{ transformOrigin: '0 0', transform: 'translate(' + (th.left - c.left) + 'px,' + (th.top - c.top) + 'px) scale(' + (th.width / c.width) + ',' + (th.height / c.height) + ')' },
       { transformOrigin: '0 0', transform: 'none' }]);
     /* isi lain muncul belakangan supaya tidak menumpuk saat masih kecil */
-    np.querySelectorAll('.rm-np-in > *, .rm-np-hero > *').forEach(function (el) {
+    np.querySelectorAll('.rm-np-in > *, .rm-np-hero > *, [data-mbox] > *').forEach(function (el) {
       if (el === big || (big && el.contains(big))) return;
       add(el, [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }]);
     });
@@ -59,7 +59,7 @@
   }
   /* geser ke bawah: layar mengikuti jari */
   function drag(np) {
-    var box = np.querySelector('.rm-np-in'), y0 = null, x0 = 0, on = false, v = 0, ly = 0, lt = 0;
+    var box = np.querySelector('.rm-np-in,[data-mbox]'), y0 = null, x0 = 0, on = false, v = 0, ly = 0, lt = 0;
     box.addEventListener('touchstart', function (e) {
       on = false; y0 = null;
       if (e.touches.length > 1 || box.scrollTop > 0 || e.target.closest('input,[type=range],.rm-lyf')) return;
@@ -94,6 +94,6 @@
     else { run(np, 0); if (s.anims) np.style.setProperty('pointer-events', 'none', 'important'); }
   }
   new MutationObserver(function (m) {
-    m.forEach(function (x) { if (x.target.classList && x.target.classList.contains('rm-np')) check(x.target); });
+    m.forEach(function (x) { if (x.target.classList && x.target.matches('.rm-np,.rx-tnp')) check(x.target); });
   }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'] });
 })();

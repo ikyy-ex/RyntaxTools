@@ -178,7 +178,6 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ab4ff;outline-offse
 .mini .cv{width:44px;height:44px;border-radius:10px;margin-left:4px}
 .mini .tx b{font-size:14px}.mini .tx small{font-size:12px;display:flex;align-items:center}.mini .tx small>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .mini .tx small>.chip{flex:none;display:inline-flex;gap:4px;align-items:center;background:rgba(255,255,255,.1);border-radius:99px;padding:1px 8px;color:#fff;margin-right:6px;font-size:10.5px}
-.mini{border:1.5px solid rgba(62,230,181,.55);box-shadow:0 8px 24px rgba(0,0,0,.4)}.mini .tx small>.chip{background:rgba(62,230,181,.16);color:#3ee6b5}.mini .pg i{background:#3ee6b5}
 .mini .err{color:#ff6b5e}
 .mini button{width:35px;height:40px;display:grid;place-items:center;flex:none}
 .mini .pg{position:absolute;left:36px;right:36px;bottom:0;height:2px;background:rgba(255,255,255,.14)}.mini .pg i{display:block;height:100%;width:0;background:#fff}
@@ -453,16 +452,72 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (!room || !room.track) return null;
     if (localPause && typeof RM !== 'undefined' && RM._audio && !RM._audio.paused) return null;
     const t = room.track;
-    return { title: t.title, sub: 'Together · ' + members.length + ' orang · ' + t.artist, cover: coverUrl(t.id), playing: room.playing && !localPause && !blocked,
+    return { title: t.title, artist: t.artist, count: members.length, pct: duration() ? Math.min(100, audio.currentTime / duration() * 100) : 0, cover: coverUrl(t.id), playing: room.playing && !localPause && !blocked,
       liked: !!(typeof RM !== 'undefined' && RM._L && RM._L.liked(t.id)), canNext: amHost() };
   }
+  /* layar pemutar penuh Together (membesar dari bar, seperti Ryntax Music) */
+  let np = null, npT = 0;
+  const npOpen = () => !!(np && np.classList.contains('open'));
+  function npBuild() {
+    if (np) return;
+    const css = document.createElement('style');
+    css.textContent = '.rx-tnp{position:fixed;inset:0;z-index:100040;display:none;justify-content:center;color:#fff;font-family:Outfit,Inter,system-ui,sans-serif}.rx-tnp.open{display:flex}' +
+      '.rx-tnp [data-mbox]{width:100%;max-width:520px;height:100%;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;background:linear-gradient(#34383d,#121619 75%);padding:calc(env(safe-area-inset-top,0px) + 16px) 22px calc(env(safe-area-inset-bottom,0px) + 22px)}' +
+      '.rx-tnp button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;display:grid;place-items:center;min-width:44px;min-height:44px}.rx-tnp button:disabled{opacity:.35}' +
+      '.rx-tnp .r{display:flex;align-items:center;gap:12px}.rx-tnp .g{flex:1;min-width:0}.rx-tnp small{display:block;opacity:.7}.rx-tnp b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.rx-tnp [data-mcv]{flex:none;width:100%;max-width:min(100%,52vh);aspect-ratio:1;margin:auto;border-radius:16px;background:#2a2e33 center/cover}' +
+      '.rx-tnp input{width:100%;accent-color:#fff}.rx-tnp [data-n=pp]{width:66px;height:66px;border-radius:50%;background:#fff;color:#111}.rx-tnp .room{border-radius:99px;background:rgba(255,255,255,.1)}';
+    document.head.appendChild(css);
+    np = document.createElement('div'); np.className = 'rx-tnp'; np.setAttribute('role', 'dialog'); np.setAttribute('aria-label', 'Dengar Bersama');
+    np.innerHTML = '<div data-mbox><div class="r"><button type="button" data-c="close" aria-label="Tutup">' + svg('down', 26) + '</button><div class="g"><small>Lagu sekarang</small><b>Dengar Bersama</b></div></div>' +
+      '<div data-mcv></div><div class="r"><div class="g"><b data-n="t" style="font-size:22px"></b><small data-n="a"></small></div><button type="button" data-n="heart" aria-label="Suka">' + svg('heart', 26) + '</button></div>' +
+      '<div><input type="range" min="0" max="1000" data-n="sk" aria-label="Posisi lagu"><div class="r"><small class="g" data-n="cu"></small><small data-n="du"></small></div></div>' +
+      '<div class="r" style="justify-content:center;gap:26px"><button type="button" data-n="pp" aria-label="Putar atau jeda"></button><button type="button" data-n="next" aria-label="Berikutnya">' + svg('next', 30) + '</button></div>' +
+      '<button type="button" class="room" data-n="room"></button></div>';
+    document.body.appendChild(np);
+    np.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.c === 'close') npClose();
+      else if (b.dataset.n === 'room') npRoom();
+      else { act(b.dataset.n); npPaint(); }
+    });
+    np.querySelector('input').addEventListener('change', e => { if (room && amHost()) control(room.playing, e.target.value / 1000 * duration()); });
+  }
+  function npPaint() {
+    if (!npOpen()) return;
+    const t = room && room.track; if (!t) return npClose();
+    const q = n => np.querySelector('[data-n="' + n + '"]'), d = duration(), pos = audio.readyState ? audio.currentTime : expected();
+    const on = room.playing && !localPause && !blocked;
+    q('t').textContent = t.title; q('a').textContent = audioErr || t.artist;
+    np.querySelector('[data-mcv]').style.backgroundImage = coverUrl(t.id) ? 'url("' + coverUrl(t.id) + '")' : '';
+    const pp = q('pp'); if (pp.dataset.on !== String(on)) { pp.dataset.on = String(on); pp.innerHTML = svg(on ? 'pause' : 'play', 30); }
+    const liked = !!(typeof RM !== 'undefined' && RM._L && RM._L.liked(t.id)); q('heart').style.color = liked ? '#ff5d73' : '';
+    q('next').disabled = !amHost(); q('sk').disabled = !amHost();
+    if (document.activeElement !== q('sk')) q('sk').value = d ? Math.min(1000, pos / d * 1000) : 0;
+    q('cu').textContent = fmt(pos); q('du').textContent = fmt(d);
+    q('room').textContent = 'Buka ruang obrolan · ' + members.length + ' orang';
+  }
+  function npShow() {
+    if (!room || !room.track) return open();
+    npBuild(); if (npOpen()) return;
+    np.classList.add('open'); npPaint(); npT = setInterval(npPaint, 500);
+    try { history.pushState({ rxtnp: 1 }, ''); } catch (e) { /* abaikan */ }
+  }
+  function npHide() { if (!npOpen()) return false; np.classList.remove('open'); clearInterval(npT); return true; }
+  function npClose() { if (history.state && history.state.rxtnp) history.back(); else npHide(); }
+  function npRoom() {
+    if (isOpen) return npClose();
+    npHide(); show(true);
+    try { history.replaceState({ rxt: 1 }, ''); } catch (e) { /* abaikan */ }
+    open();
+  }
   function act(k) {
-    if (k === 'open') open();
+    if (k === 'open') npShow();
     else if (k === 'pp') toggle();
     else if (k === 'next') advance(true);
     else if (k === 'heart') onClick({ target: { closest: () => ({ dataset: { a: 'like' } }) } });
   }
-  function reset(keep) { const h = keep && room && room.track && !audio.paused ? { t: room.track, pos: audio.currentTime } : null; clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(true); render(); paintPill(); if (h) resumeInMusic(h); }
+  function reset(keep) { if (np && npOpen()) npClose(); const h = keep && room && room.track && !audio.paused ? { t: room.track, pos: audio.currentTime } : null; clearTimers(); unsubscribeRoom(); room = null; members = []; queue = []; messages = []; stopAudio(); closeSheet(true); render(); paintPill(); if (h) resumeInMusic(h); }
   function exitToPage() { if (emb && emb.el.isConnected && isOpen && !ghost) close(); }
   function dropped() { if (!room) return; reset(true); exitToPage(); toastOut('Kamu sudah keluar dari ruangan.'); loadRooms(); }
   function confirmBox(title, msg, okText, icon) {
@@ -847,7 +902,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (!miniOwned) return;
     const b = e.target.closest('#rx-mcv,#rx-mt,#rx-mplay,#rx-mnext,#rx-mprev,#rx-mx'); if (!b) return;
     e.stopImmediatePropagation(); e.preventDefault();
-    if (b.id === 'rx-mcv' || b.id === 'rx-mt') open();
+    if (b.id === 'rx-mcv' || b.id === 'rx-mt') npShow();
     else if (b.id === 'rx-mplay') toggle();
     else if (b.id === 'rx-mnext') advance(true);
     else if (b.id === 'rx-mx') { togHidden = true; localPause = true; sync(); paint(); paintPill(); }
@@ -1005,6 +1060,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
 
   /* ---------------- aksi ---------------- */
   async function onClick(e) {
+    if (room && e.target.closest('#mini .cv, #mini .tx') && !e.target.closest('[data-a]')) return npShow();
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, v = b.dataset.v;
     try {
@@ -1143,7 +1199,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (!isOpen) return;
     if (history.state && history.state.rxt) history.back(); else { show(false); paintPill(); }
   }
-  window.addEventListener('popstate', () => { if (isOpen) { show(false); paintPill(); } });
+  window.addEventListener('popstate', () => { if (npHide()) return; if (isOpen) { show(false); paintPill(); } });
 
   /* ---------------- tautan undangan & sesi ---------------- */
   build();
