@@ -350,7 +350,10 @@
              ========================================= -->
         <section id="game-page" class="page">
             
-            <div class="label-badge purple" style="margin-top: 0;"><i class="fas fa-gamepad"></i> Game</div>
+            <div class="rx-hubhead">
+                <button type="button" class="rx-back" data-hub-back aria-label="Kembali"><i class="fas fa-arrow-left"></i></button>
+                <div class="rx-hubtitle"><h2>Game</h2><p>Pilih game dan mainkan</p></div>
+            </div>
             
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <div style="font-weight: 700; display: flex; align-items: center; gap: 8px;">
@@ -397,6 +400,14 @@
                     </div>
                 </div>
             </div>
+        </section>
+
+        <section id="together-page" class="page">
+            <div class="rx-hubhead"><button type="button" class="rx-back" data-hub-back aria-label="Kembali"><i class="fas fa-arrow-left"></i></button><div class="rx-hubtitle"><h2>Together</h2><p>Memuat…</p></div></div>
+        </section>
+
+        <section id="shop-page" class="page">
+            <div class="rx-hubhead"><button type="button" class="rx-back" data-hub-back aria-label="Kembali"><i class="fas fa-arrow-left"></i></button><div class="rx-hubtitle"><h2>RYNTAX Coin Store</h2><p>Memuat…</p></div></div>
         </section>
 
         <!-- =========================================
@@ -454,14 +465,6 @@
             <i class="fas fa-search"></i>
             <span>SEARCH</span>
         </a>
-        <a class="nav-item" onclick="showPage('game', this)" id="nav-game">
-            <i class="fas fa-gamepad"></i>
-            <span>GAME</span>
-        </a>
-        <a class="nav-item" onclick="showPage('chat', this)" id="nav-chat">
-            <i class="fas fa-comment-dots"></i>
-            <span>CHAT</span>
-        </a>
         <a class="nav-item" onclick="showPage('profile', this)" id="nav-profile">
             <i class="fas fa-user"></i>
             <span>PROFILE</span>
@@ -475,7 +478,7 @@
     <script src="js/rx-music-cat.js?v=20261220-cat2"></script>
     <link rel="stylesheet" href="css/rx-anatomy.css?v=5">
     <script src="js/rx-anatomy.js?v=5"></script>
-    <script src="js/app.js?v=20261222-ui3"></script>
+    <script src="js/app.js?v=20261222-hub1"></script>
     <script src="js/ryntax-live-music-studio.js?v=20261210-fotolive4-sk1"></script>
 <script src="js/rx-koki.js?v=20261212-koki1-sk1"></script>
 <script src="js/tools-media.js?v=20261212-koki1-sk1"></script>
@@ -490,14 +493,14 @@
 <script src="js/landscape.js?v=20261208-land2"></script>
 <script src="js/game-uno.js?v=20261208-uno5"></script>
 <script src="js/rx-settings.js?v=20261221-back1"></script>
-<script src="js/fitur.js?v=20261221-ai1"></script>
+<script src="js/fitur.js?v=20261222-hub2"></script>
 <script src="js/game-invite.js?v=20261212-inv7-worm-sk1"></script>
 <script src="js/keamanan.js?v=20261221-set4"></script>
-<script src="js/native-feel.js?v=20261221-ai1"></script>
+<script src="js/native-feel.js?v=20261222-hub1"></script>
 <script src="js/rx-save.js?v=20261206-sv2-cc1"></script>
 <script src="js/rx-flame-shape.js?v=20261215-fl7"></script>
 <script src="js/rx-streak.js?v=20261221-pf14"></script>
-<script src="js/ryntax-layout.js?v=20261221-set1"></script>
+<script src="js/ryntax-layout.js?v=20261222-hub2"></script>
 <script src="js/rx-navfx.js?v=20261219-noir2"></script>
 <script src="js/rx-mono.js?v=20261215-pfx2"></script>
     <script src="js/rx-avesa.js?v=20261220-av1"></script>
@@ -510,7 +513,7 @@
 <script src="js/rx-liquid.js?v=20261219-noir1"></script>
 <script src="js/rx-nocopy.js?v=20261213-nc1"></script>
 <script src="js/rx-censor.js?v=20261213-c1"></script>
-<script src="js/rx-together.js?v=20261219-gc2"></script>
+<script src="js/rx-together.js?v=20261222-hub1"></script>
 <script src="js/rx-public-profile.js?v=20261221-pf14"></script>
 <script>
 /* Service worker: aplikasi (dan Ryntax Music) tetap bisa dibuka & memutar lagu offline setelah pernah dibuka sekali dengan internet */
@@ -524,7 +527,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   });
 }
 </script>
-<script type="module" src="js/voice-chat.js?v=20261202-mickiri-cc1"></script>
+<script type="module" src="js/voice-chat.js?v=20261222-hub1"></script>
 
 
 
@@ -693,28 +696,61 @@ function notice(msg) {
   document.body.appendChild(back);
   back.querySelector(".sbd-btn").focus();
 }
+/* ===== Halaman sosial: tiap fitur punya halaman sendiri =====
+   community-page = Global Chat + Teman (menu Chat), together-page, shop-page (Coin Store) */
+const SOCIAL = {
+  "community-page": ["Global Chat", "Obrolan komunitas dan teman", null],
+  "together-page": ["Together", "Dengar bersama dan Voice Chat", "together"],
+  "shop-page": ["RYNTAX Coin Store", "Belanja memakai Ryntax Coins", "shop"]
+};
+let chatView = "chat", renderSeq = 0, mountedSec = null, mountedTab = "";
+const activeSocial = () => Object.keys(SOCIAL).map(id => document.getElementById(id)).find(x => x && x.classList.contains("active")) || null;
+const tabOf = sec => SOCIAL[sec.id][2] || chatView;
 function shell(sec) {
+  const [title, sub, fixed] = SOCIAL[sec.id];
   sec.innerHTML = `
-    <div class="rt-page-head cc-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:nowrap;align-items:center;margin-bottom:14px">
-      <div style="min-width:0"><h2 style="display:flex;align-items:center;gap:10px;line-height:1.2"><i class="fas fa-comments" style="color:#bfc2c6"></i> Community Center</h2>
-      <p style="color:var(--rt-muted);font-size:.82rem;line-height:1.4;margin-top:5px">Diskusi, teman, dan reputasi komunitas</p></div>
-      <div id="sb-account" style="flex:none;max-width:46%"></div>
+    <div class="rx-hubhead">
+      <button type="button" class="rx-back" data-hub-back aria-label="Kembali"><i class="fas fa-arrow-left"></i></button>
+      <div class="rx-hubtitle"><h2>${title}</h2><p>${sub}</p></div>
+      <div id="sb-account"></div>
     </div>
     <div class="rt-card" id="sb-status" style="display:none;font-size:.82rem;padding:12px 14px;margin-bottom:14px;border-left:3px solid #888c92">
       <i class="fas fa-plug-circle-check" style="color:#a9acb1"></i> Menghubungkan ke Supabase…
     </div>
-    <div class="rt-chip-row" style="margin-bottom:14px;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch">
-      <button class="rt-chip active" data-sb-tab="chat">Global Chat</button>
-      <button class="rt-chip" data-sb-tab="together">Together</button>
-      <button class="rt-chip" data-sb-tab="friends">Teman</button>
-      <button class="rt-chip" data-sb-tab="shop">Toko Koin</button>
-    </div>
+    ${fixed ? "" : `<div class="rx-seg" role="tablist" aria-label="Navigasi Global Chat">
+      <button type="button" role="tab" data-sb-tab="chat"><i class="fas fa-comments"></i> Percakapan</button>
+      <button type="button" role="tab" data-sb-tab="friends"><i class="fas fa-user-group"></i> Teman <em id="sb-req-count" hidden></em></button>
+    </div>`}
     <div id="sb-community-body"></div>`;
   sec.querySelectorAll("[data-sb-tab]").forEach(b => b.addEventListener("click", () => {
-    currentTab = b.dataset.sbTab;
+    if (b.dataset.sbTab === currentTab) return;
+    currentTab = chatView = mountedTab = b.dataset.sbTab;
     renderTab(sec);
   }));
 }
+function paintReqCount(n) {
+  const el = document.querySelector("#community-page #sb-req-count");
+  if (el) { el.hidden = !n; el.textContent = n > 99 ? "99+" : n; }
+}
+async function loadReqCount() {
+  if (!currentUser) return paintReqCount(0);
+  const { data } = await sb.from("community_friend_requests").select("id,sender_id").eq("receiver_id", currentUser.id).eq("status", "pending");
+  paintReqCount((data || []).filter(r => !blockedIds.has(r.sender_id)).length);
+}
+/* Render halaman sosial yang sedang tampil (sekali per halaman; `force` setelah akun berubah) */
+function activateSocial(force) {
+  const sec = activeSocial(); if (!sec) return;
+  const tab = tabOf(sec);
+  if (!force && mountedSec === sec && mountedTab === tab && sec.querySelector("#sb-community-body")) return;
+  mountedSec = sec; mountedTab = tab;
+  Object.keys(SOCIAL).forEach(id => { const o = document.getElementById(id); if (o && o !== sec && o.firstChild) o.innerHTML = ""; });
+  renderCommunity(sec).catch(err => {
+    const body = sec.querySelector("#sb-community-body");
+    if (body) body.innerHTML = `<div class="rt-card">Halaman gagal dimuat: ${esc(err.message)}</div>`;
+    mountedSec = null;
+  });
+}
+window.rxSocial = { view(v) { chatView = v === "friends" ? "friends" : "chat"; activateSocial(); } };
 /* ===== Akun terpadu: memakai akun Profil (RT.auth), tanpa login kedua ===== */
 const localMe = () => { try { return window.RT?.auth?.me() || null; } catch (e) { return null; } };
 const sbName = u => String(u || "user").toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 24).padEnd(3, "0");
@@ -739,8 +775,7 @@ function runLink(d) {
 window.addEventListener("rt:auth", e => {
   runLink(e.detail).then(async () => {
     try{ const {data}=await sb.auth.getUser(); if(data&&data.user){ currentUser=data.user; await syncAvatar(); } }catch(err){}
-    const sec = document.querySelector("#community-page");
-    if (sec && sec.dataset.wired) renderCommunity(sec);
+    mountedSec = null; activateSocial(true);
   });
 });
 /* Login di Profil terjadi sebelum modul ini selesai dimuat? Sambungkan sekarang. */
@@ -759,7 +794,7 @@ function accountUI(sec) {
   }
 }
 function openProfileLogin() {
-  if (window.RT?.authModal) { window.RT._authReturn = "community"; window.RT.authModal("login"); }
+  if (window.RT?.authModal) { window.RT._authReturn = activeSocial()?.id.replace(/-page$/, "") || "community"; window.RT.authModal("login"); }
   else window.RT?.nav?.go("profile");
 }
 function authUI(sec) {
@@ -1355,8 +1390,9 @@ async function renderFriends(sec) {
     </div>
     <div class="fx-sheet top" id="fx-add-sheet"><div class="fx-panel" role="dialog" aria-label="Tambah teman">
       <div class="fx-row-h"><h3>Tambah Teman</h3><button class="fx-x" type="button" data-fx-close><i class="fas fa-xmark"></i></button></div>
-      <label class="fx-sub-h" for="sb-friend-name" style="display:block">Username teman</label>
+      <label class="fx-sub-h" for="sb-friend-name" style="display:block">Cari pengguna (username atau nama)</label>
       <div style="display:flex;gap:8px"><input class="rt-input" id="sb-friend-name" name="rx_cari_teman" type="search" enterkeyhint="send" placeholder="username" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" style="flex:1;-webkit-appearance:none;appearance:none"><button class="rt-btn primary" id="sb-friend-send" type="button">Kirim permintaan</button></div>
+      <div id="sb-user-results"></div>
     </div></div>
     <div class="fx-sheet" id="fx-req-sheet"><div class="fx-panel" role="dialog" aria-label="Permintaan pertemanan">
       <div class="fx-row-h"><h3>Permintaan</h3><button class="fx-x" type="button" data-fx-close><i class="fas fa-xmark"></i></button></div>
@@ -1423,6 +1459,7 @@ async function renderFriends(sec) {
     const outgoing=all.filter(r=>r.status==="pending"&&r.sender_id===me);
     friendsCache=all.filter(r=>r.status==="accepted").map(r=>{const mine=r.sender_id===me;return {id:r.id,uid:mine?r.receiver_id:r.sender_id,p:mine?r.receiver:r.sender};}).filter(r=>!blockedIds.has(r.uid));
     await loadAvatars(friendsCache.map(r=>r.uid).concat(incoming.map(r=>r.sender_id)));
+    paintReqCount(incoming.length);
     body.querySelector("#sb-fr-badge").innerHTML=incoming.length?`<span class="fx-badge">${incoming.length} baru</span>`:"";
     $in.innerHTML=incoming.map(r=>`<div class="fr-row"><span class="fr-av" data-pf="${esc(r.sender_id)}" data-pn="${esc(nameOf(r.sender))}" data-pu="${esc(r.sender?.username||"")}" style="cursor:pointer">${avatarImg(r.sender_id,nameOf(r.sender),38)}</span><div style="flex:1;min-width:0"><div class="fr-name">${esc(nameOf(r.sender))}</div><div class="fr-sub">@${esc(r.sender?.username||"")} ingin berteman</div></div>
       <button class="fr-btn ok" type="button" data-accept="${r.id}">Terima</button><button class="fr-btn no" type="button" data-reject="${r.id}">Tolak</button></div>`).join("")||`<span class="fr-empty">Tidak ada permintaan.</span>`;
@@ -1489,6 +1526,27 @@ async function renderFriends(sec) {
     finally{sendBtn.disabled=false;}
   }
   const sendAndClose=async()=>{await sendRequest();if(!nameIn.value)closeSheet("#fx-add-sheet");};
+  /* pencarian pengguna: hasil muncul saat mengetik */
+  const found=body.querySelector("#sb-user-results");
+  let findT=0, findSeq=0;
+  nameIn.addEventListener("input",()=>{
+    clearTimeout(findT); const seq=++findSeq;
+    const q=nameIn.value.trim().replace(/^@/,"").replace(/[%,()\\"*]/g,"").replace(/_/g,"\\_");
+    if(q.length<2){found.innerHTML="";return;}
+    findT=setTimeout(async()=>{
+      const {data,error}=await sb.from("profiles").select("id,username,display_name").or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(8);
+      if(seq!==findSeq||!found.isConnected)return;
+      if(error){found.innerHTML=`<span class="fr-empty">Pencarian gagal: ${esc(error.message)}</span>`;return;}
+      const users=(data||[]).filter(u=>u.id!==currentUser.id&&!blockedIds.has(u.id));
+      await loadAvatars(users.map(u=>u.id));
+      if(seq!==findSeq||!found.isConnected)return;
+      found.innerHTML=users.map(u=>`<div class="fr-row"><span class="fx-av">${avatarImg(u.id,nameOf(u),40)}</span>
+        <div style="flex:1;min-width:0;cursor:pointer" data-found="${esc(u.id)}" data-pn="${esc(nameOf(u))}" data-pu="${esc(u.username||"")}"><div class="fr-name">${esc(nameOf(u))}</div><div class="fr-user">@${esc(u.username||"")}</div></div>
+        ${u.username?`<button class="fr-btn ok" type="button" data-add="${esc(u.username)}">Tambah</button>`:""}</div>`).join("")||`<span class="fr-empty">Pengguna tidak ditemukan.</span>`;
+      found.querySelectorAll("[data-found]").forEach(n=>n.onclick=()=>{closeSheet("#fx-add-sheet");showProfile(n.dataset.found,n.dataset.pn,n.dataset.pu);});
+      found.querySelectorAll("[data-add]").forEach(b=>b.onclick=async()=>{b.disabled=true;nameIn.value=b.dataset.add;await sendAndClose();b.disabled=false;});
+    },300);
+  });
   sendBtn.onclick=sendAndClose;
   nameIn.addEventListener("keydown",e=>{if(e.key==="Enter")sendAndClose();});
 
@@ -1887,14 +1945,17 @@ window.addEventListener("rt:supabase-auth", () => { setTimeout(() => { syncAvata
 /* Foto/bio diubah di Edit Profil -> kirim ke Supabase & segarkan chat */
 window.addEventListener("rt:profile-updated", async () => {
   try { await syncAvatar(); } catch (e) { }
-  const sec = document.querySelector("#community-page");
-  if (sec && sec.classList.contains("active") && sec.dataset.wired) renderTab(sec);
+  const sec = activeSocial();
+  if (sec && sec.querySelector("#sb-community-body")) renderTab(sec);
 });
 /* Together: daftar ruang tampil di halaman ini (seperti Global Chat); layar penuh hanya saat sudah masuk ruangan */
 async function renderTogether(sec) {
   const body = sec.querySelector("#sb-community-body");
   if (!currentUser) { authUI(sec); return; }
-  body.innerHTML = `<div id="rx-tg-embed"></div>`;
+  body.innerHTML = `
+    <button type="button" class="rx-voicecard" id="rx-voice-open"><i class="fas fa-microphone"></i><span><b>Voice Chat</b><small>Ngobrol suara dengan kode room</small></span><i class="fas fa-chevron-right"></i></button>
+    <div id="rx-tg-embed"></div>`;
+  body.querySelector("#rx-voice-open").onclick = () => window.RYNTAX_VOICE?.open(window.RyntaxTogether?.code?.() || "");
   for (let i = 0; i < 30 && !(window.RyntaxTogether && window.RyntaxTogether.mount); i++) await new Promise(r => setTimeout(r, 150));
   const el = body.querySelector("#rx-tg-embed");
   if (!el) return;
@@ -1902,7 +1963,10 @@ async function renderTogether(sec) {
   else el.innerHTML = `<div class="rt-card" style="text-align:center;padding:22px 16px;color:var(--rt-muted)">Fitur Together belum siap. Muat ulang halaman.</div>`;
 }
 async function renderTab(sec) {
-  sec.querySelectorAll("[data-sb-tab]").forEach(b=>b.classList.toggle("active",b.dataset.sbTab===currentTab));
+  sec.querySelectorAll("[data-sb-tab]").forEach(b=>{const on=b.dataset.sbTab===currentTab;b.classList.toggle("active",on);b.setAttribute("aria-selected",on);});
+  const host=sec.querySelector("#sb-community-body");
+  host.classList.remove("rx-viewin"); void host.offsetWidth; host.classList.add("rx-viewin");
+  if(sec.id==="community-page") loadReqCount().catch(()=>{});
   const status=sec.querySelector("#sb-status");
   status.style.display=currentUser?"none":"";
   status.innerHTML=currentUser
@@ -1917,8 +1981,9 @@ async function renderTab(sec) {
   if(currentTab==="shop")return renderShop(sec);
 }
 async function renderCommunity(sec) {
+  const seq = ++renderSeq;
+  currentTab = tabOf(sec);
   shell(sec);
-  if (window.__rtOpenShop) { window.__rtOpenShop = false; currentTab = "shop"; }
   if (linking) await linking;
   const {data}=await sb.auth.getUser();
   currentUser=data.user||null;
@@ -1930,27 +1995,30 @@ async function renderCommunity(sec) {
   await loadBlocked();
   await syncProfileName();
   await syncAvatar();
+  if (seq !== renderSeq) return; /* pengguna sudah pindah halaman */
   accountUI(sec);
   await renderTab(sec);
 }
-if (window.RT) {
-  window.RT.page_community = function(sec) {
-    renderCommunity(sec).catch(err=>{
-      const body=sec.querySelector("#sb-community-body");
-      if(body)body.innerHTML=`<div class="rt-card">Community Center gagal dimuat: ${esc(err.message)}</div>`;
-    });
+if (window.RT) window.RT.page_community = () => activateSocial();
+(function () {
+  let last = "";
+  const onPage = () => {
+    const id = document.querySelector(".page.active")?.id || "";
+    if (id === last) return; last = id;
+    /* Toko, Together, dan daftar teman selalu dimuat segar saat dibuka lagi; draf chat dipertahankan */
+    if (mountedTab !== "chat") mountedSec = null;
+    activateSocial();
   };
-}
+  new MutationObserver(onPage).observe(document.querySelector("main"), { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+  onPage();
+})();
 try { window.RxPublicProfile && window.RxPublicProfile.configure(ppCtx()); } catch (e) { }
 sb.auth.onAuthStateChange((_event,session)=>{
   const prevId=currentUser?.id;
   currentUser=session?.user||null;
   accessToken=session?.access_token||null;
   if(prevId!==currentUser?.id) setTimeout(startPresence,0);
-  const sec=document.querySelector("#community-page");
-  if(sec && sec.classList.contains("active") && window.RT?.page_community) {
-    window.RT.page_community(sec);
-  }
+  if(prevId!==currentUser?.id){ mountedSec=null; setTimeout(()=>activateSocial(),0); }
 });
 </script>
 
@@ -2045,11 +2113,13 @@ sb.auth.onAuthStateChange((_event,session)=>{
 </script>
 <link rel="stylesheet" href="css/rx-topbar.css?v=20261221-tb5">
 <script src="js/rx-topbar.js?v=20261221-set4"></script>
-<link rel="stylesheet" href="css/rx-dock.css?v=9">
+<link rel="stylesheet" href="css/rx-dock.css?v=10">
 <link rel="stylesheet" href="css/rx-collection.css?v=1">
 <script src="js/rx-collection.js?v=2"></script>
-<script src="js/rx-dock.js?v=20261221-musik2"></script>
+<script src="js/rx-dock.js?v=20261222-hub2"></script>
 <link rel="stylesheet" href="css/rx-ai-home.css?v=3">
+<link rel="stylesheet" href="css/rx-hub.css?v=1">
+<script src="js/rx-hub.js?v=2"></script>
 <script src="js/rx-ai-home.js?v=2"></script>
 </body>
 </html>
