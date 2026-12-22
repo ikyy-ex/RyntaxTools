@@ -57,7 +57,7 @@ html body.rx-music-view .rm header.rm-salam{display:block!important;visibility:v
 html body.rx-music-view:has(.rm-salam) #tool-detail-page .back-btn{display:none!important}
 html body.rx-music-view .rm header.rm-salam{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;position:static!important}
 /* Satu navbar di semua halaman */
-#rx-dock .dk-nav .dk-pil{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/5);border-radius:999px;background:rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:transform .45s cubic-bezier(.34,1.45,.5,1),width .35s}
+#rx-dock .dk-nav .dk-pil{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);border-radius:999px;background:rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:transform .45s cubic-bezier(.34,1.45,.5,1),width .35s}
 #rx-dock .dk-nav button{position:relative;min-width:0;font-size:.6rem!important;transition:transform .2s}
 #rx-dock .dk-nav button.aktif{background:none}
 #rx-dock button:active{transform:scale(.9)}
