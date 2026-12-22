@@ -328,3 +328,8 @@ html.rx-shell .av-card .av-tile svg { color: var(--ac, #202327) !important; }
 html.rx-shell .av-card .av-tile svg:not([fill="none"]) { fill: currentColor; }
 html.rx-shell .av-card .av-tile svg [stroke]:not([stroke="none"]) { stroke: currentColor; }
 html.rx-shell .av-card .av-tile::after { background: var(--ac, #202327); opacity: .25; }
+
+/* Dock saat Ryntax Together aktif: bentuk sama, warna berbeda */
+#rx-dock.together .dk-player{border:1.5px solid rgba(62,230,181,.6)!important}
+#rx-dock.together .dk-player small{color:#3ee6b5!important}
+#rx-dock.together [data-d="next"]:disabled{opacity:.35}
