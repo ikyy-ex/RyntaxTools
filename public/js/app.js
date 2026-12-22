@@ -6718,6 +6718,13 @@ body.rm-on .rm{padding-bottom:2rem!important}
     }
     return lyDirect(title, artist, duration);
   }
+  /* dipakai layar pemutar Ryntax Together */
+  async function lyricsFor(title, artist) {
+    let d = await lyFetch(title, artist, 0);
+    const ct = cleanTitle(title);
+    if (!(d && d.found) && ct && ct !== title) d = await lyFetch(ct, artist, 0);
+    return d && d.found ? { lines: d.synced ? lrc(d.synced) : [], plain: d.plain || '' } : null;
+  }
   async function loadLyrics() {
     const t = cur(); if (!t) { LY.key = ''; LY.st = ''; paintLy(); return; }
     const fullAudio = !(t.src === 'itunes' && !OFF.imp(t.id));
@@ -7026,7 +7033,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     render(); sync(); SYNC.start();
   }
 
-  return { mount, _S: S, _L: L, _audio: audio, _api: api, _V: V, ctl: { toggle, next, prev, playList, cur, subs, seek, setShuffle, cycleRepeat, load },
+  return { mount, _S: S, _L: L, _audio: audio, _api: api, _V: V, ctl: { toggle, next, prev, playList, cur, subs, seek, setShuffle, cycleRepeat, load, lyricsFor },
     /* dipakai halaman Collection (rx-collection.js): hanya membaca/memutar data Pustaka yang sudah ada */
     col: { likes: () => L.likes, pls: () => L.pls, off: () => OFF.list(), offHas: id => OFF.has(id), loaded: OFF.loaded, play: (list, i, ctx) => playList(list, i, ctx || 'Collection'), download: t => download(t), sync: () => SYNC.pull(), sub: f => { subs.add(f); return () => subs.delete(f); } } };
 })();
