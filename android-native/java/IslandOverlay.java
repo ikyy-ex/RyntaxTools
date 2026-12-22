@@ -115,6 +115,37 @@ public class IslandOverlay {
         c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean("enabled", en).putInt("seconds", Math.max(0, sec)).apply();
         if (!en && inst != null) inst.hide();
     }
+    static void look(Context c, String style, boolean round, int offset, String tap) {
+        c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("style", style).putBoolean("round", round)
+                .putInt("offset", Math.max(0, Math.min(16, offset))).putString("tap", tap).apply();
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { @Override public void run() {
+            if (inst == null) return;
+            inst.paint(inst.lastGrow);
+            if (inst.miniCover != null) inst.miniCover.invalidateOutline();
+        } });
+    }
+    private float lastGrow;
+    private int artColor = 0xFF393A3E;
+    /* Gaya pil. Kartu yang terbuka selalu gelap karena teksnya putih. */
+    private void paint(float grow) {
+        lastGrow = grow;
+        if (shape == null) return;
+        String s = sp().getString("style", "hitam");
+        boolean pill = mode == PILL && grow < .05f;
+        boolean night = (ctx.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        boolean light = pill && (s.equals("putih") || (s.equals("otomatis") && !night));
+        int a = Color.BLACK, b = Color.BLACK;
+        if (light) a = b = Color.WHITE;
+        else if (s.equals("buram")) a = b = 0xE62A2B30;
+        else if (s.equals("bening") && pill) a = b = 0x73000000;
+        else if (s.equals("sampul")) a = b = Color.rgb(Color.red(artColor) / 2, Color.green(artColor) / 2, Color.blue(artColor) / 2);
+        else if (s.equals("gradasi")) { a = 0xFF0F3A5A; b = 0xFF3A1F5A; }
+        else if (s.equals("senja")) { a = 0xFF3A2410; b = 0xFF6A4520; }
+        shape.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
+        shape.setColors(new int[] { a, b });
+        if (miniTime != null) miniTime.setTextColor(light ? 0xFFD63B30 : 0xFFFF6B61);
+    }
     static void openPermission(Context c) {
         try {
             Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + c.getPackageName()));
@@ -473,6 +504,7 @@ public class IslandOverlay {
         if (lp.width != iw || lp.height != ih) { lp.width = iw; lp.height = ih; island.setLayoutParams(lp); }
         radius = Math.min(ih / 2f, u(32 + grow * 38));
         shape.setCornerRadius(radius);
+        paint(grow);
         island.invalidateOutline();
         island.setPivotX(iw / 2f); island.setPivotY(0);
         float sc = (.9f + .1f * a) * spp.x;
@@ -538,7 +570,7 @@ public class IslandOverlay {
             }
         }
         int base = cy > 0 ? Math.max(0, cy - pillH / 2) : Math.max(u(TOP_MIN), (inset - pillH) / 2);
-        return base;
+        return base + dp(sp().getInt("offset", 0));
     }
 
     /**
@@ -767,7 +799,7 @@ public class IslandOverlay {
         island.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius); }
         });
-        island.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (mode == PILL || mode == TOAST) setMode(CARD); } });
+        island.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (mode == PILL && "app".equals(sp().getString("tap", "card"))) openApp(); else if (mode == PILL || mode == TOAST) setMode(CARD); } });
         /* umpan balik sentuhan: pil sedikit mengempis saat ditekan lalu memantul kembali */
         island.setOnTouchListener(new View.OnTouchListener() {
             @Override public boolean onTouch(View v, MotionEvent e) {
@@ -782,6 +814,11 @@ public class IslandOverlay {
         /* pil ringkas: sampul | (lubang kamera) | sisa waktu Pomodoro (hanya saat timer jalan) | gelombang */
         mini = new FrameLayout(ctx);
         miniCover = art(11);
+        miniCover.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), sp().getBoolean("round", false) ? v.getWidth() / 2f : u(11));
+            }
+        });
         mini.addView(miniCover, at(u(40), u(40), Gravity.CENTER_VERTICAL | Gravity.LEFT, u(20), 0, 0));
         miniTime = text(20, 0xFFFF6B61); miniTime.setTypeface(null, Typeface.BOLD); miniTime.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
         mini.addView(miniTime, at(u(62), u(40), Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, u(66)));
@@ -992,6 +1029,8 @@ public class IslandOverlay {
                 c = Color.rgb((int) (r / 64), (int) (g / 64), (int) (b / 64));
             }
         } catch (Exception e) { /* pakai abu-abu */ }
+        artColor = c;
+        paint(lastGrow);
         tintView.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x00000000, (c & 0x00FFFFFF) | 0x6A000000 }));
     }
 

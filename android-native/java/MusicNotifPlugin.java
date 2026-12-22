@@ -84,6 +84,8 @@ public class MusicNotifPlugin extends Plugin {
         Boolean en = call.getBoolean("enabled", true);
         Integer sec = call.getInt("seconds", 6);
         IslandOverlay.save(getContext(), en == null || en, sec == null ? 6 : sec);
+        IslandOverlay.look(getContext(), call.getString("style", "hitam"), Boolean.TRUE.equals(call.getBoolean("round", false)),
+                call.getInt("offset", 0), call.getString("tap", "card"));
         call.resolve();
     }
 
