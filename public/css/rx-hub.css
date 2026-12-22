@@ -48,3 +48,11 @@ html body.rx-hub-full .rx-bnav{display:none!important}
 /* Teman di dalam Global Chat: judul sudah ada di navigasi, sisakan tombol Tambah Teman */
 #community-page .fx-head>div{display:none}
 #community-page .fx-head .fx-add{width:100%;justify-content:center;min-height:44px}
+
+/* pemutar musik di paling bawah (menempati posisi navbar) */
+#rx-dock.hanya-pemutar{height:58px}
+#rx-dock.hanya-pemutar .dk-nav,#rx-dock.hanya-pemutar>[data-d="coll"],#rx-dock.hanya-pemutar>[data-d="ai"]{display:none!important}
+#rx-dock.hanya-pemutar .dk-player{left:0;right:0;bottom:0}
+#game-page,#together-page,#shop-page{padding-bottom:90px}
+/* latar pekat agar teks di belakang pemutar tidak tembus */
+html body #rx-dock.hanya-pemutar .dk-player{background:rgba(20,21,26,.96)!important}
