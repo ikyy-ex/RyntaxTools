@@ -329,7 +329,10 @@ html.rx-shell .av-card .av-tile svg:not([fill="none"]) { fill: currentColor; }
 html.rx-shell .av-card .av-tile svg [stroke]:not([stroke="none"]) { stroke: currentColor; }
 html.rx-shell .av-card .av-tile::after { background: var(--ac, #202327); opacity: .25; }
 
-/* Dock saat Ryntax Together aktif: bentuk sama, warna berbeda */
-#rx-dock.together .dk-player{border:1.5px solid rgba(62,230,181,.6)!important}
-#rx-dock.together .dk-player small{color:#3ee6b5!important}
+/* Dock saat Ryntax Together aktif */
+#rx-dock .dk-pg{display:none}
+#rx-dock.together .dk-pg{display:block;position:absolute;left:30px;right:30px;bottom:2px;height:2px;background:rgba(255,255,255,.14)}
+#rx-dock.together .dk-pg::after{content:"";display:block;height:100%;width:var(--p,0);background:#fff}
+#rx-dock .dk-chip{display:inline-flex;align-items:center;gap:4px;margin-right:6px;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font-style:normal;font-size:10.5px;vertical-align:middle}
+#rx-dock .dk-chip svg{width:12px!important;height:12px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important}
 #rx-dock.together [data-d="next"]:disabled{opacity:.35}
