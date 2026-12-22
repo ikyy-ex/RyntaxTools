@@ -1619,15 +1619,24 @@ html.nr-ready .pg-board.lu .tk.nr.lau{transition:left .5s cubic-bezier(.3,.7,.3,
   };
 
   /* ---------- Mesin Ular Tangga ---------- */
-  const SL = { 4:14, 9:31, 20:38, 28:84, 40:59, 51:67, 63:81, 71:91, 17:7, 54:34, 62:19, 64:60, 87:24, 93:73, 95:75, 98:79 };
-  // Peta acak: tangga naik 10-45 kotak, ular turun 10-50 kotak, semua ujung berbeda
+  // Peta cadangan
+  const SL = { 3:22, 11:33, 28:55, 50:72, 66:85, 17:4, 31:9, 39:18, 47:25, 58:37, 64:43, 76:45, 89:52, 94:68, 98:62 };
+  // Acak tiap game: tepat 10 ular + 5 tangga, ujung tidak saling tumpuk, 3 kepala ular dekat finis
   function genSL() {
-    const used = new Set([1, 100]), map = {}, R = (a, b) => a + rnd(b - a + 1);
-    const pick = (lo, hi) => { for (let k = 0; k < 80; k++) { const v = R(lo, hi); if (!used.has(v)) return v; } return 0; };
-    const nL = R(6, 8), nS = R(7, 9);
-    for (let i = 0; i < nL; i++) { const a = pick(2, 80); if (!a) continue; const lo = a + 10, hi = Math.min(99, a + 45); if (lo > hi) continue; used.add(a); const b = pick(lo, hi); if (!b) { used.delete(a); continue; } used.add(b); map[a] = b; }
-    for (let i = 0; i < nS; i++) { const hd = pick(20, 99); if (!hd) continue; used.add(hd); const t = pick(Math.max(2, hd - 50), hd - 10); if (!t) { used.delete(hd); continue; } used.add(t); map[hd] = t; }
-    return map;
+    const row = n => (n - 1) / 10 | 0, R = (a, b) => a + rnd(b - a + 1);
+    for (let k = 0; k < 200; k++) {
+      const used = new Set([1, 100]), map = {};
+      const add = (count, lo, hi, min, max, dir) => {
+        for (let t = 0; count && t < 300; t++) {
+          const a = R(lo, hi), b = a + dir * R(min, max);
+          if (b < 2 || b > 99 || used.has(a) || used.has(b) || row(a) === row(b)) continue;
+          used.add(a); used.add(b); map[a] = b; count--;
+        }
+        return !count;
+      };
+      if (add(3, 80, 99, 15, 50, -1) && add(7, 15, 79, 10, 40, -1) && add(5, 2, 80, 10, 30, 1)) return map;
+    }
+    return Object.assign({}, SL);
   }
   const SNAKE = {
     init(n) { const seats = seatsFor(n); return { seats, turn: 0, pos: seats.map(() => 0), dice: 1, ph: 'roll', rid: 0, win: -1, gone: {}, msg: '', mv: null, map: genSL() }; },
@@ -2132,17 +2141,32 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
     const drawMap = map => {
     let h = '';
     for (let r = 9; r >= 0; r--) for (let c = 0; c < 10; c++) { const n = r * 10 + (r % 2 ? 10 - c : c + 1); h += '<i style="background:' + ((r + c) % 2 ? '#fef3c7' : '#dcfce7') + '">' + n + '</i>'; }
-    let svg = '<svg viewBox="0 0 100 100">', si = 0; const SC = ['#16a34a', '#9333ea', '#dc2626', '#0891b2', '#ea580c'];
+    let svg = '<svg viewBox="0 0 100 100"><defs><linearGradient id="slw" x1="0" x2="1"><stop offset="0" stop-color="#5b3210"/><stop offset=".45" stop-color="#d8964a"/><stop offset="1" stop-color="#6b3b14"/></linearGradient></defs>', si = 0, sn = '';
+    const SC = [['#2f7d32','#d9e76c','#14391a'], ['#b3261e','#ffb74d','#4a0d0a'], ['#6a3d9a','#d1b3ff','#2a1245'], ['#8d6e2f','#f3dc8b','#3b2a0b'], ['#00796b','#a7ffeb','#00332c']];
+    const ln = (x1, y1, x2, y2, c, w) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>';
     Object.entries(map).forEach(([a, b]) => {
       a = +a; const A = P(a), B = P(b), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
       if (b > a) {
-        [-1.4, 1.4].forEach(s => svg += '<line x1="' + (A[0] + nx * s) + '" y1="' + (A[1] + ny * s) + '" x2="' + (B[0] + nx * s) + '" y2="' + (B[1] + ny * s) + '" stroke="#92400e" stroke-width="1" stroke-linecap="round"/>');
-        for (let t = 4; t < L; t += 4.5) { const x = A[0] + dx * t / L, y = A[1] + dy * t / L; svg += '<line x1="' + (x - nx * 1.4) + '" y1="' + (y - ny * 1.4) + '" x2="' + (x + nx * 1.4) + '" y2="' + (y + ny * 1.4) + '" stroke="#b45309" stroke-width=".8"/>'; }
+        const w = 2;
+        for (let t = 2.5; t < L - 1; t += 3.4) { const x = A[0] + dx * t / L, y = A[1] + dy * t / L, q = [x - nx * w, y - ny * w, x + nx * w, y + ny * w]; svg += ln(q[0] + .5, q[1] + .7, q[2] + .5, q[3] + .7, '#0004', 1) + ln(...q, '#4e2a0c', 1.15) + ln(...q, '#c98a45', .65); }
+        [-w, w].forEach(k => { const q = [A[0] + nx * k, A[1] + ny * k, B[0] + nx * k, B[1] + ny * k]; svg += ln(q[0] + .7, q[1] + .9, q[2] + .7, q[3] + .9, '#0004', 1.5) + ln(...q, '#4e2a0c', 1.6) + ln(...q, '#a8692c', 1) + ln(...q, '#e7b778', .28); });
       } else {
-        const col = SC[si++ % SC.length], c1 = [A[0] + dx * .33 + nx * 7, A[1] + dy * .33 + ny * 7], c2 = [A[0] + dx * .66 - nx * 7, A[1] + dy * .66 - ny * 7];
-        svg += '<path d="M' + A + ' C' + c1 + ' ' + c2 + ' ' + B + '" fill="none" stroke="' + col + '" stroke-width="2.3" stroke-linecap="round" opacity=".92"/><path d="M' + A + ' C' + c1 + ' ' + c2 + ' ' + B + '" fill="none" stroke="#fff" stroke-width=".5" stroke-dasharray="1.2 2.4" opacity=".7"/><circle cx="' + A[0] + '" cy="' + A[1] + '" r="2" fill="' + col + '"/><circle cx="' + (A[0] - .7) + '" cy="' + (A[1] - .5) + '" r=".5" fill="#fff"/><circle cx="' + (A[0] + .7) + '" cy="' + (A[1] - .5) + '" r=".5" fill="#fff"/>';
+        const [c, c2, ed] = SC[si % SC.length], side = si++ % 2 ? -1 : 1, amp = Math.min(3.6, L * .11) * side, N = 44;
+        const pt = i => { const t = i / N, o = Math.sin(t * Math.PI * 3) * amp; return [Math.max(2, Math.min(98, A[0] + dx * t + nx * o)), A[1] + dy * t + ny * o]; };
+        const pts = [], le = [], ri = [];
+        for (let i = 0; i <= N; i++) {
+          const q = pt(i), u = pt(Math.max(0, i - 1)), v = pt(Math.min(N, i + 1)), m = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1, ux = -(v[1] - u[1]) / m, uy = (v[0] - u[0]) / m, t = i / N, r = t < .08 ? 1.15 + t * 6 : 1.65 * Math.pow(1 - (t - .08) / .92, .7) + .12;
+          pts.push([q[0], q[1], r, ux, uy]); le.push((q[0] + ux * r).toFixed(2) + ',' + (q[1] + uy * r).toFixed(2)); ri.unshift((q[0] - ux * r).toFixed(2) + ',' + (q[1] - uy * r).toFixed(2));
+        }
+        const body = le.concat(ri).join(' '), mid = pts.map(q => q[0].toFixed(2) + ',' + q[1].toFixed(2)).join(' ');
+        sn += '<polygon points="' + body + '" transform="translate(.8 1)" fill="#0004"/><polygon points="' + body + '" fill="' + c + '" stroke="' + ed + '" stroke-width=".4" stroke-linejoin="round"/>';
+        pts.forEach((q, i) => { if (i > 3 && i < N - 4 && i % 3 === 0) { const r = q[2] * .62; sn += '<polygon points="' + [[q[0] + q[3] * r, q[1] + q[4] * r], [q[0] + q[4] * r, q[1] - q[3] * r], [q[0] - q[3] * r, q[1] - q[4] * r], [q[0] - q[4] * r, q[1] + q[3] * r]].join(' ') + '" fill="' + c2 + '" stroke="' + ed + '" stroke-width=".25"/>'; } });
+        sn += '<polyline points="' + mid + '" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".4"/>';
+        const q = pt(2), ang = Math.atan2(A[1] - q[1], A[0] - q[0]) * 180 / Math.PI;
+        sn += '<g transform="translate(' + A + ') rotate(' + ang + ')"><path d="M2.4 0H4.3L5.3-.8M4.3 0L5.3 .8" fill="none" stroke="#e11d48" stroke-width=".35"/><path d="M-2 -1.5C0 -2.9 3.3 -1.7 3.3 0S0 2.9 -2 1.5Z" fill="' + c + '" stroke="' + ed + '" stroke-width=".4"/><g fill="#ffe14d"><circle cx=".9" cy="-1.05" r=".65"/><circle cx=".9" cy="1.05" r=".65"/></g><path d="M.9-1.55v1M.9 .55v1" stroke="#000" stroke-width=".35"/><g fill="#000"><circle cx="2.6" cy="-.45" r=".18"/><circle cx="2.6" cy=".45" r=".18"/></g></g>';
       }
     });
+    svg += sn;
     bd.innerHTML = h + svg + '</svg>';
     };
     let pw = null, shown = null, anim = 0, tm = [], drawn = '';
