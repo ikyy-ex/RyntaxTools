@@ -42,3 +42,13 @@
 }
 @keyframes rx-pill-in{from{opacity:0;transform:translateX(10px) scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html body header.rx-top:not(#_) :is(#rx-tb-gear,#rx-tb-coin){animation:none}}
+
+/* Warna bilah menyatu dengan bagian atas halaman (mengikuti tema); Setelan & koin bagian dari bilah */
+@media (max-width:1023.98px){
+  html body{--rx-head:var(--rx-theme,#152c55);background:linear-gradient(180deg,var(--rx-head) 0,var(--rx-head) var(--rx-bar,64px),#101013 calc(var(--rx-bar,64px) + 360px)) top/100% calc(var(--rx-bar,64px) + 360px) no-repeat,#101013!important;--rx-bar:calc(var(--rx-top,64px) + env(safe-area-inset-top,0px))}
+  html body header.rx-top:not(#_),html body header.rx-top:not(#_)[data-page="profile"]{background:var(--rx-head)!important}
+  html body header.rx-top:not(#_)::before{background:var(--rx-head)}
+  html body header.rx-top:not(#_)::after,html body header.rx-top:not(#_)[data-page="profile"]::after{background:linear-gradient(var(--rx-head),transparent);opacity:var(--p)}
+  html body header.rx-top:not(#_) #rx-tb-coin,html body header.rx-top:not(#_) #rx-tb-gear,html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-gear{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);box-shadow:none}
+  html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-coin{display:flex;order:-2;margin-right:auto}
+}
