@@ -37,7 +37,11 @@
   function set(el, html) { if (el && el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; } }
   function sync() {
     var musik = document.body.classList.contains('rx-music-view'), hal = q('.page.active');
-    var tab = musik ? 'home' : HAL[hal ? hal.id.replace(/-page$/, '') : ''];
+    var id = hal ? hal.id.replace(/-page$/, '') : '';
+    /* Global Chat, Game, Together, Toko: hanya pemutar musik, menempel di paling bawah */
+    var penuh = !musik && /^(community|game|together|shop)$/.test(id);
+    d.classList.toggle('hanya-pemutar', penuh); if (penuh) d.classList.remove('kecil');
+    var tab = musik ? 'home' : penuh ? 'hub' : HAL[id];
     d.hidden = !tab; document.body.classList.toggle('rx-dock-on', !!tab); if (!tab) return;
     d.dataset.tab = tab;
     var t = q('.rm-mini .rm-t'), a = q('.rm-mini .rm-a'), c = q('.rm-mini .rm-mcv'), p = q('.rm-mini .rm-mpp'), l = q('.rm-mini [data-c="like"]');
@@ -57,7 +61,7 @@
   var lastY = 0;
   window.addEventListener('scroll', function (e) {
     var s = e.target === document ? document.scrollingElement : e.target;
-    if (!s || d.hidden || d.contains(s) || s.scrollHeight - s.clientHeight < 200) return;
+    if (!s || d.hidden || d.classList.contains('hanya-pemutar') || d.contains(s) || s.scrollHeight - s.clientHeight < 200) return;
     var y = s.scrollTop;
     if (Math.abs(y - lastY) < 8) return;
     d.classList.toggle('kecil', y > lastY && y > 60); lastY = y;

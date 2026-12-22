@@ -1166,5 +1166,5 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (!ok) { if (!wasOpen && !room) close(); return; }
     await open(); await join({ p_code: c });
   }
-  window.RyntaxTogether = { open, close, mount, joinCode, code: () => (room ? room.code : '') };
+  window.RyntaxTogether = { open, close, mount, joinCode };
 })();
