@@ -5,7 +5,7 @@ dibuild atau diuji di perangkat: file Java baru hanya dicek kompilasi terhadap s
 
 ## Sudah native
 - Beranda (halaman Tools): 132 tool, kategori, pencarian, kartu 2 kolom, dock bawah, animasi.
-- 69 tool berjalan native (daftar `ADA` di `NativeTool.java`), dengan tema gelap dan animasi masuk.
+- 72 tool berjalan native (daftar `ADA` di `NativeTool.java`), dengan tema gelap dan animasi masuk.
 - Login (email, daftar + kode verifikasi, lupa sandi, Google), Profil (level, ubah nama/username, keluar), Leaderboard.
 - Komponen lama: notifikasi musik, Dynamic Island, lirik layar kunci, stiker WhatsApp, splash.
 
@@ -52,15 +52,12 @@ dibuild atau diuji di perangkat: file Java baru hanya dicek kompilasi terhadap s
 - Kamus Indonesia–Inggris (kamus-id-en)
 - Generator Komik (komik-generator)
 - Generator Cover Majalah (majalah-cover)
-- Belajar Bahasa Jepang (belajar-jepang)
-- Tabel Unsur Kimia (unsur-kimia)
 - Generator Makalah Otomatis (template-makalah)
 - Tes Kepribadian Sederhana (tes-psikolog)
 - Al-Qur'an (al-quran)
 - Tata Surya Interaktif (tata-surya)
 - Organ Manusia 3D (organ-manusia)
 - Bidang Bangunan & Arsitektur (bidang-bangunan)
-- Bendera Negara Dunia (bendera-negara)
 - Struktur Bangunan 3D (structure-designer-3d)
 - Ryntax Resep Koki (ryntax-resep)
 - Ryntax Komik (ryntax-manga)
