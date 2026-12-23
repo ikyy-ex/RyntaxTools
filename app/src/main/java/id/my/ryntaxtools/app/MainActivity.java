@@ -70,7 +70,7 @@ public class MainActivity extends BridgeActivity {
                         value -> {
                             if (value != null && value.contains("handled")) return;
                             if (value != null && value.contains("exit")) {
-                                startActivity(new Intent(MainActivity.this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                                moveTaskToBack(true); /* web adalah layar utama: keluar, musik tetap jalan */
                                 return;
                             }
                             fallback(self);
