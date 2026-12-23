@@ -11,8 +11,6 @@ import org.json.JSONObject;
 
 /* Profil dan login native. Juga penerima deep link login Google. */
 public class AkunActivity extends LayarRx {
-    private static final int SANDI = InputType.TYPE_TEXT_VARIATION_PASSWORD;
-    private static final int EMAIL = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
     private boolean sibuk;
 
     @Override
@@ -44,7 +42,7 @@ public class AkunActivity extends LayarRx {
     }
 
     private void tampil() {
-        if (RxSupabase.sesi(this) == null) formMasuk();
+        if (RxSupabase.sesi(this) == null) keMasuk();
         else profil();
     }
 
@@ -65,60 +63,9 @@ public class AkunActivity extends LayarRx {
         });
     }
 
-    private void formMasuk() {
-        bersihkan();
-        teks("Masuk", 30, 0xFFF6F6F7, true);
-        teks("Akun RyntaxTools yang sama dengan versi web.", 14, 0xFFA8ACB1, false);
-        final EditText email = isian("Email", EMAIL), sandi = isian("Kata sandi", SANDI);
-        tombol("Masuk", v -> {
-            final String e = nilai(email).toLowerCase(), s = sandi.getText().toString();
-            if (e.isEmpty() || s.isEmpty()) { pesan("Isi email dan kata sandi."); return; }
-            kerja(() -> { RxSupabase.masuk(this, e, s); return true; }, ok -> tampil(), null);
-        });
-        tombol("Lanjutkan dengan Google", v -> {
-            try { startActivity(new Intent(Intent.ACTION_VIEW, RxSupabase.urlGoogle(this))); }
-            catch (Exception x) { RxSupabase.batalGoogle(this); pesan("Tidak bisa membuka browser."); }
-        });
-        tautan("Belum punya akun? Daftar", v -> formDaftar());
-        tautan("Lupa kata sandi?", v -> {
-            final String e = nilai(email).toLowerCase();
-            if (e.isEmpty()) { pesan("Isi email dulu."); return; }
-            kerja(() -> { RxSupabase.lupaSandi(this, e); return true; },
-                    ok -> pesan("Tautan atur ulang dikirim ke " + e), null);
-        });
-    }
-
-    private void formDaftar() {
-        bersihkan();
-        teks("Daftar", 30, 0xFFF6F6F7, true);
-        final EditText user = isian("Username", 0), nama = isian("Nama tampilan", 0), email = isian("Email Gmail", EMAIL),
-                sandi = isian("Kata sandi (tepat 8 karakter)", SANDI), ulang = isian("Ulangi kata sandi", SANDI);
-        tombol("Buat akun", v -> {
-            final String u = nilai(user).toLowerCase().replaceFirst("^@", ""), e = nilai(email).toLowerCase(),
-                    s = sandi.getText().toString(), n = nilai(nama).isEmpty() ? u : nilai(nama);
-            /* aturan sama dengan auth.register di web */
-            if (!u.matches("[a-z0-9_.]{3,20}")) { pesan("Username 3-20 karakter: huruf kecil, angka, titik, garis bawah."); return; }
-            if (!e.matches("[a-z0-9._%+\\-]+@(gmail|googlemail)\\.com")) { pesan("Gunakan alamat Gmail yang valid."); return; }
-            if (s.length() != 8) { pesan("Kata sandi harus tepat 8 karakter."); return; }
-            if (!s.equals(ulang.getText().toString())) { pesan("Konfirmasi kata sandi tidak sama."); return; }
-            kerja(() -> RxSupabase.daftar(this, u, n, e, s), perluKode -> {
-                if (perluKode) formKode(e);
-                else tampil();
-            }, null);
-        });
-        tautan("Sudah punya akun? Masuk", v -> formMasuk());
-    }
-
-    private void formKode(final String email) {
-        bersihkan();
-        teks("Verifikasi email", 26, 0xFFF6F6F7, true);
-        teks("Masukkan kode yang dikirim ke " + email, 14, 0xFFA8ACB1, false);
-        final EditText kode = isian("Kode verifikasi", 0);
-        tombol("Verifikasi", v -> kerja(() -> { RxSupabase.verifikasi(this, email, nilai(kode)); return true; },
-                ok -> tampil(), null));
-        tautan("Kirim ulang kode", v -> kerja(() -> { RxSupabase.kirimUlang(this, email); return true; },
-                ok -> pesan("Kode dikirim ulang."), null));
-        tautan("Kembali", v -> formMasuk());
+    private void keMasuk() {
+        startActivity(new Intent(this, GerbangActivity.class).putExtra("form", true));
+        finish();
     }
 
     private void profil() {
@@ -127,7 +74,7 @@ public class AkunActivity extends LayarRx {
         final TextView status = teks("Memuat…", 14, 0xFFA8ACB1, false);
         RxSupabase.jalankan(() -> RxSupabase.profil(this), (p, g) -> {
             if (isFinishing() || isDestroyed() || status.getParent() == null) return;
-            if (RxSupabase.sesi(this) == null) { formMasuk(); return; }
+            if (RxSupabase.sesi(this) == null) { keMasuk(); return; }
             if (g != null) { status.setText(g); tombol("Coba lagi", v -> profil()); tombolKeluar(); return; }
             isiProfil(p == null ? new JSONObject() : p, status);
         });
@@ -215,7 +162,7 @@ public class AkunActivity extends LayarRx {
                 .setTitle("Keluar dari akun?")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Ya, keluar", (d, w) ->
-                        kerja(() -> { RxSupabase.keluar(this); return true; }, ok -> formMasuk(), null))
+                        kerja(() -> { RxSupabase.keluar(this); return true; }, ok -> keMasuk(), null))
                 .show());
     }
 }

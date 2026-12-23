@@ -25,7 +25,11 @@ public class MusicNotifPlugin extends Plugin {
     public void load() { inst = this; }
 
     /** Dipanggil MusicService saat tombol notifikasi / layar kunci ditekan. */
+    interface Pendengar { void aksi(String aksi, double posisi); }
+    static Pendengar pendengar; /* diisi pemutar native; null = teruskan ke web */
+
     static void emit(String action, double position) {
+        if (pendengar != null) { pendengar.aksi(action, position); return; }
         MusicNotifPlugin p = inst;
         if (p == null) return;
         JSObject o = new JSObject();

@@ -131,3 +131,6 @@ Native: Ryntax Komik (`NativeKomik.java`). Belum dikompilasi dan belum diuji di 
 
 ## Tambahan v31
 Native: Google Maps (`NativeMaps.java`); pratinjau peta di dalam aplikasi tetap versi web. Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v32
+Native: Ryntax Resep Koki (`NativeKoki.java`); katalog bawaan dan daftar belanja tetap versi web. Belum dikompilasi dan belum diuji di perangkat.

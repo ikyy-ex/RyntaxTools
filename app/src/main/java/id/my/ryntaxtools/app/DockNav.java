@@ -18,7 +18,7 @@ final class DockNav extends FrameLayout {
 
     private static final String[] NAV = {"home", "tools", "lead", "me"};
     private static final String[] NAMA = {"Beranda", "Tools", "Leaderboard", "Profil"};
-    private static final int AKTIF = 1; /* Beranda native = halaman Tools */
+    int aktif = 1; /* 0 = Beranda (musik), 1 = Tools */
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
@@ -92,13 +92,13 @@ final class DockNav extends FrameLayout {
         float kiri = dp(68) + dp(4), slot = nav[0].getWidth();
         for (int i = 0; i < 4; i++) {
             float penuh = kiri + slot * i;
-            if (i == AKTIF) nav[i].setTranslationX(penuh + (dp(68) + dp(29) - slot / 2 - penuh) * kecil);
+            if (i == aktif) nav[i].setTranslationX(penuh + (dp(68) + dp(29) - slot / 2 - penuh) * kecil);
             else {
                 nav[i].setTranslationX(penuh);
                 nav[i].setAlpha(Math.max(0, 1 - 2 * kecil));
                 nav[i].setVisibility(kecil > .5f ? INVISIBLE : VISIBLE);
             }
-            if (i != AKTIF) nav[i].setImageAlpha(190);
+            if (i != aktif) nav[i].setImageAlpha(190);
         }
         invalidate();
     }
@@ -122,7 +122,7 @@ final class DockNav extends FrameLayout {
         kaca(c, getWidth() - h, getWidth());
         kaca(c, awal, akhir);
         /* pil penanda halaman aktif */
-        float x = nav[AKTIF].getTranslationX(), s = nav[AKTIF].getWidth();
+        float x = nav[aktif].getTranslationX(), s = nav[aktif].getWidth();
         float setengah = s / 2 + (dp(25) - s / 2) * kecil;
         r.set(x + s / 2 - setengah, dp(4), x + s / 2 + setengah, h - dp(4));
         p.setStyle(Paint.Style.FILL);

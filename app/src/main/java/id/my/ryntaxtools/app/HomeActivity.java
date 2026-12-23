@@ -128,6 +128,11 @@ public class HomeActivity extends Activity {
         layar.addView(dock, lpDock);
 
         setContentView(layar);
+        if (b == null) { /* animasi pembuka, lalu layar masuk bila belum punya sesi */
+            if (!GerbangActivity.lewati && RxSupabase.sesi(this) == null)
+                startActivity(new Intent(this, GerbangActivity.class).putExtra("splash", true));
+            else RxSplash.show(this);
+        }
         tandaiTab();
         susun(true);
     }
@@ -319,6 +324,10 @@ public class HomeActivity extends Activity {
         }
         if (halaman.equals("ai")) {
             startActivity(new Intent(this, AiActivity.class));
+            return;
+        }
+        if (halaman.equals("home")) {
+            startActivity(new Intent(this, MusikActivity.class));
             return;
         }
         bukaWeb("rx_page", halaman);

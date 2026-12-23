@@ -196,6 +196,20 @@ final class RxSupabase {
         kirim(c, "/auth/v1/resend", new JSONObject().put("type", "signup").put("email", email));
     }
 
+    /* Masuk dengan kode Gmail, sama dengan signInWithOtp di web. */
+    static void kirimKode(Context c, String email) throws Exception {
+        String dasar = email.split("@")[0].replaceAll("[^a-z0-9_.]", "");
+        if (dasar.length() > 16) dasar = dasar.substring(0, 16);
+        String user = (dasar.length() < 3 ? dasar + "usr" : dasar) + (100 + new java.util.Random().nextInt(900));
+        kirim(c, "/auth/v1/otp?redirect_to=" + Uri.encode(SITUS), new JSONObject().put("email", email).put("create_user", true)
+                .put("data", new JSONObject().put("username", user).put("display_name", dasar).put("full_name", dasar)));
+    }
+
+    static void masukKode(Context c, String email, String kode) throws Exception {
+        simpanSesi(c, kirim(c, "/auth/v1/verify", new JSONObject().put("type", "email").put("email", email).put("token", kode)));
+        sinkronProfil(c);
+    }
+
     static void lupaSandi(Context c, String email) throws Exception {
         kirim(c, "/auth/v1/recover?redirect_to=" + Uri.encode(SITUS), new JSONObject().put("email", email));
     }

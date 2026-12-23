@@ -57,7 +57,7 @@ final class NativeTool {
     private final LinearLayout root;
     private final TextView hasil;
 
-    static boolean punya(String id) { return ADA.contains(id) || NativeAlat.IDS.contains(id) || NativeSehat.IDS.contains(id) || NativeInfo.IDS.contains(id) || NativeEdu.IDS.contains(id) || NativeHarian.IDS.contains(id) || NativeWaktu.IDS.contains(id) || NativeBelajar.IDS.contains(id) || id.equals("al-quran") || id.equals("video-converter") || id.equals("hd-upscaler") || id.equals("mockup-3d") || id.equals("studio-3d") || id.equals("ryntax-manga") || id.equals("google-maps") || NativeTulis.IDS.contains(id) || NativeFoto.IDS.contains(id) || NativeLatar.IDS.contains(id) || NativeKreasi.IDS.contains(id) || id.equals("test-iq") || id.equals("video-ke-url") || id.equals("perbaiki-chord") || NativeBatch.IDS.contains(id) || NativeAnimasi.IDS.contains(id) || NativeMedia.IDS.contains(id) || NativeKarya.IDS.contains(id); }
+    static boolean punya(String id) { return ADA.contains(id) || NativeAlat.IDS.contains(id) || NativeSehat.IDS.contains(id) || NativeInfo.IDS.contains(id) || NativeEdu.IDS.contains(id) || NativeHarian.IDS.contains(id) || NativeWaktu.IDS.contains(id) || NativeBelajar.IDS.contains(id) || id.equals("al-quran") || id.equals("video-converter") || id.equals("hd-upscaler") || id.equals("mockup-3d") || id.equals("studio-3d") || id.equals("ryntax-manga") || id.equals("google-maps") || id.equals("ryntax-resep") || NativeTulis.IDS.contains(id) || NativeFoto.IDS.contains(id) || NativeLatar.IDS.contains(id) || NativeKreasi.IDS.contains(id) || id.equals("test-iq") || id.equals("video-ke-url") || id.equals("perbaiki-chord") || NativeBatch.IDS.contains(id) || NativeAnimasi.IDS.contains(id) || NativeMedia.IDS.contains(id) || NativeKarya.IDS.contains(id); }
 
     static void buka(Activity act, String id, String nama) { new NativeTool(act, id, nama); }
 
@@ -135,6 +135,9 @@ final class NativeTool {
             case "am-kirim-verifikasi":
             case "ss-ke-xml":
                 NativeBatch.pasang(act, root, id);
+                break;
+            case "ryntax-resep":
+                NativeKoki.pasang(act, root);
                 break;
             case "google-maps":
                 NativeMaps.pasang(act, root);

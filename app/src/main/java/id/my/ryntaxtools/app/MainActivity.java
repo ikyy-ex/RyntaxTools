@@ -313,6 +313,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onResume() {
+        MusikActivity.jeda();
         super.onResume();
         MusicService.appVisible = true;
         IslandOverlay.rememberCutout(this);
