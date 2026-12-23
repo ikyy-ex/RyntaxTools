@@ -152,10 +152,10 @@ final class NativeTool {
                 a = isian("Panjang (4–128, bawaan 16)", true);
                 tombol("Buat password", () -> {
                     int n = s(a).isEmpty() ? 16 : Math.max(4, Math.min(128, Integer.parseInt(s(a))));
-                    String c = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*-_=+?";
+                    String huruf = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*-_=+?";
                     SecureRandom r = new SecureRandom();
                     StringBuilder o = new StringBuilder();
-                    while (o.length() < n) o.append(c.charAt(r.nextInt(c.length())));
+                    while (o.length() < n) o.append(huruf.charAt(r.nextInt(huruf.length())));
                     return o.toString();
                 });
                 break;

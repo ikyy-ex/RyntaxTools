@@ -140,7 +140,7 @@ public class AiActivity extends Activity {
                 final String kode = m.group(1);
                 Button s = tombol("Salin kode");
                 s.setOnClickListener(v -> {
-                    ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("kode", kode));
+                    ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("kode", kode));
                     Toast.makeText(this, "Disalin", Toast.LENGTH_SHORT).show();
                 });
                 daftar.addView(s, new LinearLayout.LayoutParams(-2, -2));
