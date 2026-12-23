@@ -1,0 +1,72 @@
+/* Kaca transparan */
+#rx-dock .dk-player,#rx-dock .dk-nav,#rx-dock>[data-d="coll"],html body .rx-bnav{
+  background:rgba(255,255,255,.025)!important;border:1px solid rgba(255,255,255,.22)!important;
+  -webkit-backdrop-filter:blur(7px) saturate(180%)!important;backdrop-filter:blur(7px) saturate(180%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.35)!important}
+#rx-dock{position:fixed;z-index:1000;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));height:126px;max-width:560px;margin:0 auto;pointer-events:none;color:#fff}
+#rx-dock[hidden]{display:none}
+#rx-dock button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#rx-dock button:focus-visible{outline:2px solid #fff}
+#rx-dock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+#rx-dock .dk-player,#rx-dock .dk-nav,#rx-dock>[data-d="coll"]{position:absolute;pointer-events:auto;height:58px;border-radius:999px;box-sizing:border-box;transition:left .35s,right .35s,width .35s,bottom .35s,opacity .25s}
+#rx-dock .dk-player{left:0;right:0;bottom:68px;display:flex;align-items:center;gap:4px;padding:0 8px}
+#rx-dock.tanpa-lagu .dk-player{display:none}
+#rx-dock [data-d="open"]{flex:1;min-width:0;justify-content:flex-start;gap:10px}
+#rx-dock .dk-cv{width:42px;height:42px;flex:none;border-radius:12px;overflow:hidden;background-size:cover}
+#rx-dock .dk-cv img{width:100%;height:100%;object-fit:cover}
+#rx-dock [data-d="open"] span{min-width:0}
+#rx-dock b,#rx-dock small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9rem}
+#rx-dock small{opacity:.65;font-size:.78rem}
+#rx-dock .dk-player>button:not([data-d="open"]){width:40px;height:40px;flex:none}
+#rx-dock .suka svg,#rx-dock [data-d="next"] svg{fill:currentColor}
+#rx-dock .dk-nav{left:0;bottom:0;width:calc(100% - 68px);display:flex;padding:4px;overflow:hidden}
+#rx-dock .dk-nav button{flex:1;flex-direction:column;gap:2px;border-radius:999px;font-size:.66rem;font-weight:700;opacity:.75}
+#rx-dock .dk-nav button.aktif{opacity:1;background:rgba(255,255,255,.14)}
+#rx-dock>[data-d="coll"]{right:0;bottom:0;width:58px}
+/* penanda aktif tombol Collection: sama seperti item navigasi aktif */
+#rx-dock>[data-d="coll"].aktif{background:rgba(255,255,255,.14)!important}
+#rx-dock.kecil:not(.tanpa-lagu) .dk-nav{width:58px}
+#rx-dock.kecil:not(.tanpa-lagu) .dk-nav button:not(.aktif){display:none}
+#rx-dock.kecil:not(.tanpa-lagu) .dk-nav span{display:none}
+#rx-dock.kecil:not(.tanpa-lagu) .dk-nav:not(:has(.aktif)) button:first-child{display:flex}
+#rx-dock.kecil:not(.tanpa-lagu) .dk-player{left:66px;bottom:0}
+#rx-dock.kecil:not(.tanpa-lagu)>[data-d="coll"]{opacity:0;pointer-events:none}
+/* dock menggantikan navigasi & pemutar mini lama di layar Music */
+html body.rx-music-view #rx-mnav,html body.rx-music-view #rx-mini,html body.rx-music-view .rm-mini{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
+html body.rx-music-view #tool-detail-page{padding-bottom:150px}
+@media (prefers-reduced-motion:reduce){#rx-dock *{transition:none!important}}
+/* Tombol cari atas */
+html body #rx-cari{all:unset;box-sizing:border-box;display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);order:-1}
+html body header.rx-top #rx-cari{position:relative;z-index:2}
+html body #rx-cari[hidden]{display:none}
+html body #rx-cari.melayang{position:fixed;z-index:1000;right:12px;top:calc(8px + env(safe-area-inset-top,0px))}
+html body #rx-cari svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+html body #rx-cari:focus-visible{outline:2px solid #fff}
+/* Judul Beranda */
+html body .rm .rm-salam{padding:calc(14px + env(safe-area-inset-top,0px)) 0 6px;color:#f4f1f1}
+html body .rm .rm-salam small{display:block;font-size:.85rem;font-weight:600;opacity:.65}
+html body .rm .rm-salam h1{margin:4px 0 0;font-size:2.1rem;font-weight:800;line-height:1.15;color:inherit}
+html body .rm .rm-salam p{margin:6px 0 0;font-size:1rem;opacity:.8}
+/* Tanpa bilah ungu di Beranda */
+html body.rx-music-view:has(.rm-salam) header.rx-top,html body.rx-music-view:has(.rm-salam) #tool-detail-page>:has(.back-btn){display:none!important}
+html body.rx-music-view:has(.rm-salam),html body.rx-music-view:has(.rm-salam) :is(main,#tool-detail-page){background:transparent!important}
+html:has(.rm-salam){background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,#101113 420px) fixed #101113!important}
+/* judul Beranda sedikit lebih ke atas */
+html body.rx-music-view:has(.rm-salam) #tool-detail-page{padding-top:24px!important}
+html body.rx-music-view .rm header.rm-salam{display:block!important;visibility:visible!important}
+html body.rx-music-view:has(.rm-salam) #tool-detail-page .back-btn{display:none!important}
+html body.rx-music-view .rm header.rm-salam{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;position:static!important}
+/* Satu navbar di semua halaman */
+#rx-dock .dk-nav .dk-pil{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);border-radius:999px;background:rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:transform .45s cubic-bezier(.34,1.45,.5,1),width .35s}
+#rx-dock .dk-nav button{position:relative;min-width:0;font-size:.6rem!important;transition:transform .2s}
+#rx-dock .dk-nav button.aktif{background:none}
+#rx-dock button:active{transform:scale(.9)}
+#rx-dock.kecil .dk-nav{width:58px}
+#rx-dock.kecil .dk-nav button:not(.aktif),#rx-dock.kecil .dk-nav span,#rx-dock.kecil .dk-pil{display:none}
+#rx-dock.kecil .dk-nav button.aktif{display:flex;background:rgba(255,255,255,.15);animation:dkmuncul .35s}
+@keyframes dkmuncul{from{transform:scale(.6);opacity:0}}
+#rx-dock .dk-player,#rx-dock .dk-nav{transition:left .42s cubic-bezier(.3,1.2,.5,1),width .42s cubic-bezier(.3,1.2,.5,1),bottom .42s cubic-bezier(.3,1.2,.5,1)}
+html body.rx-dock-on .rx-bnav,html body.rx-dock-on #rx-mini,html body.rx-dock-on .rm-mini{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+html body .rm .rm-pintas{display:flex;gap:8px;margin-top:12px}
+html body .rm .rm-pintas button{padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:inherit;font:600 .85rem inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#rx-dock *{animation:none!important;transition:none!important}}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetTop="5dp" android:insetBottom="5dp">
+    <shape>
+        <solid android:color="#FF14151A" />
+        <stroke android:width="1dp" android:color="#29FFFFFF" />
+        <corners android:radius="14dp" />
+        <padding android:left="14dp" android:right="14dp" android:top="12dp" android:bottom="12dp" />
+    </shape>
+</inset>

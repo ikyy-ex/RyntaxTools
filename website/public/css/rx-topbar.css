@@ -1,0 +1,54 @@
+/* Bilah atas HP: warna menyatu dengan halaman, muncul mengikuti guliran */
+.rx-lt,.rx-tb-title,#rx-tb-gear,#rx-tb-coin,.rx-tb-row{display:none}
+@media (max-width:1023.98px){
+  html body{background:#101013!important}
+  html body header.rx-top:not(#_){--p:0;justify-content:flex-end!important;gap:8px!important;background:#101013!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html body header.rx-top:not(#_)::before{content:""!important;display:block!important;position:absolute;inset:0;background:#101013;opacity:0;z-index:-1;pointer-events:none}
+  html body header.rx-top:not(#_)::after{content:""!important;display:block!important;position:absolute;left:0;right:0;top:100%;height:28px;background:linear-gradient(#101013,rgba(16,16,19,.62) 35%,rgba(16,16,19,.22) 70%,rgba(16,16,19,0));opacity:var(--p);pointer-events:none}
+  html body header.rx-top:not(#_)>:is(.rx-brand,.rx-sep,.rx-grow,#rx-burger,#rx-msearch,#hdr-bell,.rx-search-d){display:none!important}
+  html body header.rx-top:not(#_) .rx-tb-title{display:block;position:absolute;left:32%;right:32%;bottom:20px;text-align:center;font-size:1.05rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:var(--p);transform:translateY(calc((1 - var(--p))*8px))}
+  html body header.rx-top:not(#_) #rx-tb-coin{display:flex;align-items:center;gap:8px;height:40px;padding:0 5px;border-radius:999px;border:1.5px solid #f5c542;background:#17171b;box-shadow:0 0 10px rgba(245,197,66,.35);color:#fff;font-weight:800;font-size:.95rem}
+  #rx-tb-coin svg{width:28px;height:28px}
+  #rx-tb-coin i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fbd157;color:#1b1b1f;font-size:.8rem}
+  .rx-lt{display:block;padding:0 16px 14px}
+  .rx-lt small{display:block;color:#b9aaa6;font-size:.85rem}
+  .rx-lt h1{margin:2px 0 0;font-size:2rem;font-weight:800;line-height:1.15;color:#fff}
+  /* Profil: sampul di paling atas, bilah memudar masuk */
+  html body header.rx-top:not(#_)[data-page="profile"]{margin-bottom:calc(0px - var(--rx-top,64px) - env(safe-area-inset-top,0px));background:transparent!important}
+  html body header.rx-top:not(#_)[data-page="profile"]::before{opacity:var(--p)}
+  html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-coin{display:none}
+  html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-gear{display:grid!important;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(30,22,22,.72);color:#fff;font-size:1.15rem}
+  html body #profile-page .pfx .pfx-tools{display:none!important}
+  html body #profile-page .rx-tb-row{display:flex!important}
+}
+/* Transisi halus: bilah atas, judul, dan masuknya halaman */
+@media (max-width:1023.98px){
+  html body header.rx-top:not(#_){transition:background-color .35s cubic-bezier(.4,0,.2,1)}
+  html body header.rx-top:not(#_)::before{transition:opacity .14s linear}
+  html body header.rx-top:not(#_) #rx-tb-gear{transition:background-color .25s ease,transform .2s ease}
+  html body header.rx-top:not(#_) #rx-tb-gear:active{transform:scale(.92)}
+  html body #profile-page.active .pfx-head{animation:rx-pf-in .45s cubic-bezier(.22,1,.36,1) both}
+  html body #profile-page.active .pfx-head~*{animation:rx-pf-in .5s cubic-bezier(.22,1,.36,1) .06s both}
+}
+@keyframes rx-pf-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html body #profile-page.active :is(.pfx-head,.pfx-head~*){animation:none}html body header.rx-top:not(#_),html body header.rx-top:not(#_)::before{transition:none}}
+
+/* Profil: bilah atas tetap terlihat (menyatu dengan tombol Setelan) agar sampul tidak sampai ke kamera */
+@media (max-width:1023.98px){
+  html body header.rx-top:not(#_)[data-page="profile"]{margin-bottom:0!important;background:#101013!important}
+  html body header.rx-top:not(#_)[data-page="profile"]::after{opacity:1}
+  html body header.rx-top:not(#_) :is(#rx-tb-gear,#rx-tb-coin){animation:rx-pill-in .4s cubic-bezier(.22,1,.36,1) both}
+  html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-gear{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2)}
+}
+@keyframes rx-pill-in{from{opacity:0;transform:translateX(10px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html body header.rx-top:not(#_) :is(#rx-tb-gear,#rx-tb-coin){animation:none}}
+
+/* Warna bilah menyatu dengan bagian atas halaman (mengikuti tema); Setelan & koin bagian dari bilah */
+@media (max-width:1023.98px){
+  html body{--rx-head:var(--rx-theme,#152c55);background:linear-gradient(180deg,var(--rx-head) 0,var(--rx-head) var(--rx-bar,64px),#101013 calc(var(--rx-bar,64px) + 360px)) top/100% calc(var(--rx-bar,64px) + 360px) no-repeat,#101013!important;--rx-bar:calc(var(--rx-top,64px) + env(safe-area-inset-top,0px))}
+  html body header.rx-top:not(#_),html body header.rx-top:not(#_)[data-page="profile"]{background:var(--rx-head)!important}
+  html body header.rx-top:not(#_)::before{background:var(--rx-head)}
+  html body header.rx-top:not(#_)::after,html body header.rx-top:not(#_)[data-page="profile"]::after{background:linear-gradient(var(--rx-head),transparent);opacity:var(--p)}
+  html body header.rx-top:not(#_) #rx-tb-coin,html body header.rx-top:not(#_) #rx-tb-gear,html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-gear{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);box-shadow:none}
+  html body header.rx-top:not(#_)[data-page="profile"] #rx-tb-coin{display:flex;order:-2;margin-right:auto}
+}

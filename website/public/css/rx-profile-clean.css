@@ -1,0 +1,253 @@
+/* Profil: tampilan bersih (charcoal, aksen ungu-biru). Hanya gaya. */
+html:root body #profile-page{--c:#17171c;--l:rgba(255,255,255,.08);--m:#a3a3b2;--a:#8b7cf6;--r:14px;--g:10px}
+html:root body #profile-page .pfx{background:#0f0f13!important;border:1px solid var(--l)!important;box-shadow:none!important;padding:0 14px 14px!important}
+html:root body #profile-page .pfx-banner{height:clamp(130px,34vw,200px)}
+html:root body #profile-page .pfx-user{color:var(--m);font-size:.9rem}
+html:root body #profile-page .pfx-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g);margin:0 0 var(--g)}
+html:root body #profile-page .pfx-edit{width:100%;height:46px;margin:0;padding:0 12px;border-radius:var(--r);font-size:.88rem;background:linear-gradient(135deg,#5b47c9,#3b5bc4)!important;border:1px solid transparent!important;box-shadow:none!important;color:#fff!important}
+html:root body #profile-page .pfx-edit.ghost{background:var(--c)!important;border-color:var(--l)!important}
+html:root body #profile-page .pfx-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html:root body #profile-page .pfx-stat{flex-direction:column;justify-content:center;gap:6px;min-height:92px;padding:10px 4px;text-align:center;background:var(--c)!important;border:1px solid var(--l)!important;border-radius:var(--r);box-shadow:none!important}
+html:root body #profile-page .pfx-stat :is(.pfx-ic,.pfx-coin){width:26px;height:26px;margin:0;font-size:1.25rem;line-height:26px}
+html:root body #profile-page .pfx-coin{border-width:2px;font-size:.85rem}
+html:root body #profile-page .pfx-ic.fire{color:#f97350}
+html:root body #profile-page .pfx-stat-tx{flex:none;width:100%}
+html:root body #profile-page .pfx-stat-tx b{font-size:1rem}
+html:root body #profile-page .pfx-stat-tx small{font-size:.72rem;color:var(--m)}
+html:root body #profile-page .pfx-go{display:none}
+html:root body #profile-page .pfx-tabs{margin-top:14px;border-bottom:1px solid var(--l)}
+html:root body #profile-page .pfx-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:44px;padding:0 2px;font-size:.8rem;color:var(--m);box-shadow:none!important}
+html:root body #profile-page .pfx-tabs button[aria-selected="true"]{color:#fff;border-bottom-color:var(--a)}
+html:root body #profile-page .pfx-pane h4{margin:14px 0 6px;font-size:.82rem;font-weight:700;letter-spacing:0;text-transform:none;color:var(--m)}
+html:root body #profile-page :is(.pfx-about,.pfx-box){box-sizing:border-box;padding:12px 14px;border-radius:var(--r);background:var(--c);border:1px solid var(--l);box-shadow:none;font-size:.86rem;line-height:1.5;color:#ececf2}
+html:root body #profile-page textarea.pfx-box:focus{border-color:var(--a)}
+html:root body #profile-page .pfx-acts{gap:8px;margin-top:14px}
+html:root body #profile-page .pfx-act{justify-content:center;gap:8px;min-height:72px;padding:10px 2px;border-radius:var(--r);background:var(--c);border:1px solid var(--l);box-shadow:none}
+html:root body #profile-page .pfx-act i{font-size:1.2rem;color:var(--a)}
+html:root body #profile-page .pfx-act span{font-size:.72rem}
+html:root body #profile-page .rt-grid{display:grid;grid-template-columns:1fr;gap:var(--g);margin-top:var(--g)!important}
+html:root body #profile-page .rt-menu-item-x{min-height:68px;box-sizing:border-box;padding:12px 14px!important;border-radius:var(--r)!important;background:var(--c)!important;border:1px solid var(--l)!important;box-shadow:none!important}
+html:root body #profile-page .rt-menu-item-x .rt-tile-icon{display:grid;place-items:center;border-radius:12px;background:#22222a!important;box-shadow:none!important;color:var(--a)!important;font-size:1.1rem}
+html:root body #profile-page .rt-menu-item-x h4{font-size:.9rem}
+html:root body #profile-page .rt-menu-item-x p{font-size:.76rem;color:var(--m)}
+html:root body #profile-page button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media (max-width:1023.98px){html:root:not(.rx-shell) body:has(#rx-mini.on) #profile-page{padding-bottom:72px}}
+
+/* Susunan ulang header profil */
+html:root body #profile-page .pfx-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+html:root body #profile-page .pfx-head .pfx-avwrap{flex:none;margin:-40px 0 0}
+html:root body #profile-page .pfx-id{flex:1;min-width:0;padding-top:10px;overflow-wrap:anywhere}
+html:root body #profile-page .pfx-id .pfx-meta{margin:8px 0 0;gap:6px}
+html:root body #profile-page .pfx-tools button{width:44px;height:44px}
+html:root body #profile-page .pfx-acts{grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 0}
+html:root body #profile-page #pf-login{margin-bottom:var(--g)}
+
+/* Tata letak profil bergaya kartu */
+html:root body #profile-page .pfx-banner{height:96px}
+html:root body #profile-page .pfw-link{min-height:44px;padding:0;border:0;background:none;color:inherit;font-weight:600}
+html:root body #profile-page .pfw-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+html:root body #profile-page .pfw-pills button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--l);background:var(--c);color:inherit;font-weight:700}
+html:root body #profile-page .pfw-card{padding:14px;margin-bottom:14px;border-radius:var(--r);border:1px solid var(--l);background:var(--c)}
+html:root body #profile-page .pfw-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem;color:var(--m)}
+html:root body #profile-page .pfw-top button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--l);background:none;color:inherit;font-weight:700}
+html:root body #profile-page .pfw-num{margin:0;color:var(--m)}
+html:root body #profile-page .pfw-num b{font-size:2.6rem;color:#fff;margin-right:6px}
+html:root body #profile-page .pfw-note{margin:2px 0 12px;font-size:.85rem;color:var(--m)}
+html:root body #profile-page .pfw-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none;text-align:center;font-size:.72rem;color:var(--m)}
+html:root body #profile-page .pfw-week span{display:block;height:36px;margin-bottom:4px;border-radius:8px;background:rgba(255,255,255,.06)}
+html:root body #profile-page .pfw-week .on span{background:var(--a)}
+html:root body #profile-page .pfw-week .now{color:#fff;font-weight:800}
+html:root body #profile-page .pfw-card :is(.rxs-quick,.rxs-cta,.rxs-empty){margin-top:12px}
+html:root body #profile-page .pfw-card .rxs-cta{min-height:44px}
+html:root body #profile-page :is(.pfx-stats,.pfx-acts){display:flex;flex-direction:column;gap:8px;margin:0 0 8px}
+html:root body #profile-page :is(.pfx-stat,.pfx-act){flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;min-height:56px;padding:8px 14px;text-align:left}
+html:root body #profile-page .pfx-stat-tx{flex:1;width:auto}
+
+/* Kartu harian dan grafik pekan */
+html:root body #profile-page .pfw-card{padding:0;border:0;background:none}
+html:root body #profile-page .pfw-box{padding:14px;margin-bottom:10px;border-radius:var(--r);border:1px solid var(--l);background:var(--c)}
+html:root body #profile-page .pfw-box h4{margin:0;font-size:1.1rem}
+html:root body #profile-page .pfw-covers{display:flex;gap:8px}
+html:root body #profile-page .pfw-covers button{width:56px;height:56px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--l);color:inherit}
+html:root body #profile-page .pfw-covers img{width:100%;height:100%;object-fit:cover}
+html:root body #profile-page .pfw-week span{display:flex;align-items:flex-end;height:56px;overflow:hidden}
+html:root body #profile-page .pfw-week span i{display:block;width:100%;background:var(--a)}
+html:root body #profile-page .pfx-av{background:#6d28d9;font-weight:800}
+.rxs-sum .pfs-hero,.rxs-sum .pfs-msg,.rxs-sum .pfs-bar{grid-column:1/-1;margin:0;background:none;border:0;padding:0}
+.rxs-sum .pfs-hero{display:flex;align-items:center;justify-content:center;gap:24px}
+.pfs-hero i{font-size:5rem;color:#9ca3af}.pfs-hero i.orange{color:#f97316}.pfs-hero i.red{color:#ef4444}.pfs-hero i.blue{color:#38bdf8}.pfs-hero i.purple{color:#a855f7}
+.pfs-hero p{margin:0}.pfs-hero b{display:block;font-size:2.6rem}
+.rxs-sum progress.pfs-bar{width:100%;height:8px;accent-color:#f97316}
+html:root body #profile-page #rxs-card{box-shadow:none;overflow:visible}html:root body #profile-page #rxs-card::before,html:root body #profile-page #rxs-card::after{display:none}
+
+/* Perapian: tanpa bingkai luar, avatar kecil, daftar menyatu */
+html:root body #profile-page .pfx{background:none;border:0;box-shadow:none;padding:4px 0}
+html:root body #profile-page .pfx-banner{height:56px;margin:0;background:none;border-radius:16px}
+html:root body #profile-page .pfx-tools{right:0;top:6px}
+html:root body #profile-page .pfx-tools button{background:var(--c);border-color:var(--l)}
+html:root body #profile-page .pfx-head{align-items:center;margin:8px 0 18px}
+html:root body #profile-page .pfx-head .pfx-avwrap{width:64px;margin:0}
+html:root body #profile-page .pfx-ring{width:64px;height:64px;padding:0}
+html:root body #profile-page .pfx-ring:not(.framed){background:none}
+html:root body #profile-page .pfx-av{border:0;font-size:1.5rem}
+html:root body #profile-page .pfx-dot{width:14px;height:14px;right:0;bottom:0;border-width:2px}
+html:root body #profile-page .pfx-id{padding:0}
+html:root body #profile-page .pfx-name{font-size:1.6rem;line-height:1.15}
+html:root body #profile-page .pfx-user{margin:2px 0 0}
+html:root body #profile-page .pfx-id .pfw-link{min-height:44px}
+html:root body #profile-page .pfw-box{padding:16px;margin-bottom:12px;border:0;border-radius:18px}
+html:root body #profile-page .pfw-top button{display:flex;align-items:center;gap:6px;border:0;background:rgba(255,255,255,.06)}
+html:root body #profile-page .pfw-top .pfs-fl{width:14px;height:18px}
+html:root body #profile-page .pfx-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-bottom:12px;background:var(--c);border-radius:18px}
+html:root body #profile-page .pfx-stat{flex-direction:column;justify-content:center;gap:0;min-height:68px;padding:10px 4px;text-align:center;background:none!important;border:0!important}
+html:root body #profile-page .pfx-stat>:not(.pfx-stat-tx){display:none}
+html:root body #profile-page .pfx-acts{gap:0;margin:0;background:var(--c);border-radius:18px;overflow:hidden}
+html:root body #profile-page .pfx-act{min-height:52px;padding:0 16px;border:0;border-radius:0;background:none;border-bottom:1px solid var(--l)}
+html:root body #profile-page .pfx-act:last-child{border-bottom:0}
+html:root body #profile-page .pfx-act span{font-size:.92rem}
+html:root body #profile-page .pfx-act::after{content:"\203A";margin-left:auto;font-size:1.4rem;color:var(--m)}
+.pfs-fl{color:#9ca3af;flex:none}.pfs-fl.orange{color:#f97316}.pfs-fl.red{color:#ef4444}.pfs-fl.blue{color:#38bdf8}.pfs-fl.purple{color:#a855f7}
+.rxs-sum .pfs-hero{justify-content:flex-start;padding:0 8px}.pfs-hero .pfs-fl{width:88px;height:110px}.pfs-hero small{display:block}
+
+/* Kartu harian dan latar hangat di bagian atas */
+html:root body #profile-page .pfx{background:linear-gradient(180deg,rgba(120,62,42,.34),transparent 300px);border-radius:20px;padding:4px 8px}
+html:root body #profile-page .pfx-tools button{display:grid;place-items:center;width:48px;height:48px}
+html:root body #profile-page .pfx-head .pfx-avwrap,html:root body #profile-page .pfx-ring{width:56px;height:56px}
+html:root body #profile-page .pfx-head .pfx-ring{height:56px}
+html:root body #profile-page .pfw-box{border-radius:20px}
+html:root body #profile-page .pfw-top .pfw-date{padding:0;background:none;text-transform:uppercase;letter-spacing:.06em;font-size:.74rem;color:var(--m)}
+html:root body #profile-page .pfw-label{margin:10px 0 0;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;font-weight:700;color:var(--m)}
+html:root body #profile-page .pfw-label+.pfw-covers{margin-top:8px}
+html:root body #profile-page .pfw-num{display:flex;align-items:baseline;gap:6px;line-height:1.1}
+html:root body #profile-page .pfw-num b{font-size:3rem}
+html:root body #profile-page .pfw-note{margin:8px 0 4px;font-size:.9rem}
+html:root body #profile-page .pfx{background:linear-gradient(180deg,rgba(150,76,50,.42),transparent 320px)!important}
+
+/* Latar foto atau video pilihan pengguna */
+html:root body #profile-page .pfx{position:relative;isolation:isolate}
+html:root body #profile-page .pfw-bg{position:absolute;inset:0 0 auto;height:320px;z-index:-1;overflow:hidden;border-radius:20px 20px 0 0;pointer-events:none;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+html:root body #profile-page .pfw-bg :is(img,video){width:100%;height:100%;object-fit:cover;filter:brightness(.6)}
+html:root body #profile-page .pfw-bg{height:190px}
+html:root body #profile-page .pfx.has-bg .pfx-id :is(.pfx-name,.pfx-user){color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+
+/* Rapikan kepala profil + Terakhir digunakan */
+html:root body #profile-page .pfx-head{gap:18px;margin:14px 0 20px;padding:0 6px}
+html:root body #profile-page .pfx-head .pfx-avwrap,html:root body #profile-page .pfx-ring{width:72px;height:72px}
+html:root body #profile-page .pfx-head .pfx-avwrap{position:relative}
+html:root body #profile-page .pfx-head .pfx-av{width:100%;height:100%}
+html:root body #profile-page .pfx-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+html:root body #profile-page .pfx-tags:empty{display:none}
+html:root body #profile-page .pfw-covers,html:root body #profile-page .pfw-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html:root body #profile-page .pfw-covers button{width:100%;height:auto;aspect-ratio:1}
+html:root body #profile-page .pfw-tools{margin-top:8px;align-items:start}
+html:root body #profile-page .pfw-tools button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;color:inherit}
+html:root body #profile-page .pfw-tools i{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:10px;background:rgba(255,255,255,.07);color:var(--a);font-size:1.5rem}
+html:root body #profile-page .pfw-tools span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.72rem;line-height:1.3;text-align:center}
+
+/* Header: sampul, avatar menumpang, nama di bawahnya + hari terlewat */
+html:root body #profile-page .pfx{background:none!important;padding:0}
+html:root body #profile-page .pfx .pfx-banner{height:140px;margin:0;border-radius:20px;background:linear-gradient(135deg,#2b2440,#17171d)}
+html:root body #profile-page .pfx .pfx-head{position:relative;z-index:1;flex-direction:column;align-items:flex-start;gap:10px;margin:-44px 0 18px;padding:0 16px}
+html:root body #profile-page .pfx .pfx-head .pfx-id{width:100%;padding:0}
+html:root body #profile-page .pfx .pfx-name{font-size:1.5rem}
+html:root body #profile-page .pfx .pfx-tags{margin-top:10px}
+html:root body #profile-page .pfw-week .miss span{background:#ef4444}
+html:root body #profile-page .pfw-week .miss{color:#f87171}
+
+/* Header ringkas: avatar di kiri, nama di samping */
+html:root body #profile-page .pfx{background:transparent!important;padding:4px 2px 0}
+html:root body #profile-page .pfx .pfx-banner{height:60px;margin:0;background:none!important}
+html:root body #profile-page .pfx .pfx-tools{top:8px;right:8px}
+html:root body #profile-page .pfx .pfx-head{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:0;align-items:center;margin:4px 0 16px;padding:0 12px}
+html:root body #profile-page .pfx .pfx-head .pfx-avwrap{grid-column:1;grid-row:1/3;margin:0}
+html:root body #profile-page .pfx .pfx-head .pfx-id{display:contents}
+html:root body #profile-page .pfx .pfx-head .pfx-name{grid-column:2;grid-row:1;align-self:end;margin:0;font-size:1.65rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+html:root body #profile-page .pfx .pfx-head .pfx-user{grid-column:2;grid-row:2;align-self:start;margin:2px 0 0;font-size:.95rem}
+html:root body #profile-page .pfx .pfx-head :is(.pfx-tags,#pf-login){grid-column:1/-1;grid-row:3;justify-self:start;margin:14px 0 0}
+html:root body #profile-page .pfw-box{padding:14px}
+html:root body #profile-page .pfw-num b{font-size:2.6rem}
+html:root body #profile-page .pfw-covers,html:root body #profile-page .pfw-tools{grid-template-columns:repeat(4,56px);justify-content:start;gap:12px}
+html:root body #profile-page .pfw-tools i{font-size:1.2rem}
+html:root body #profile-page .pfw-tools span{font-size:.66rem;overflow-wrap:anywhere}
+
+/* Sampul (foto/video) di profil sendiri */
+html:root body #profile-page .pfx .pfx-banner.has-cover{position:relative;height:140px;overflow:hidden;border-radius:18px;margin-bottom:10px}
+html:root body #profile-page .pfx-banner .pfx-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+html:root body #profile-page .pfx .pfx-banner .pfx-tools{z-index:1}
+
+/* Header sama dengan profil publik */
+html:root body #profile-page .pfx{background:none!important;padding:0}
+html:root body #profile-page .pfx .pfx-banner,html:root body #profile-page .pfx .pfx-banner.has-cover{position:relative;height:150px;margin:0;overflow:hidden;border-radius:20px 20px 0 0;background:linear-gradient(135deg,#2b2440,#17171d)!important}
+html:root body #profile-page .pfx-banner .pfx-cover{-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+html:root body #profile-page .pfx .pfx-banner:not(.has-cover){background:linear-gradient(180deg,#3b2a55,transparent)!important}
+html:root body #profile-page .pfx .pfx-banner.has-cover{background:none!important}
+html:root body #profile-page .pfx .pfx-head{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:-52px 0 16px;padding:0 14px}
+html:root body #profile-page .pfx .pfx-head .pfx-avwrap,html:root body #profile-page .pfx .pfx-head .pfx-ring{width:84px;height:84px}
+html:root body #profile-page .pfx .pfx-head .pfx-id{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;width:100%;padding:0}
+html:root body #profile-page .pfx .pfx-head .pfx-name{order:1;margin:0;font-size:1.45rem;line-height:1.3}
+html:root body #profile-page .pfx .pfx-head .pfx-tags{order:2;margin:0;zoom:.85}
+html:root body #profile-page .pfx .pfx-head .pfx-user{order:3;flex-basis:100%;margin:2px 0 0;font-size:.9rem}
+html:root body #profile-page .pfx .pfx-head #pf-login{order:4;margin:8px 0 0}
+
+/* Gelar dan emblem sejajar dengan nama */
+html:root body #profile-page .pfx .pfx-head .pfx-id{column-gap:8px;row-gap:6px}
+html:root body #profile-page .pfx .pfx-head .pfx-name{display:flex;align-items:center;gap:6px;min-height:30px;padding:0;line-height:30px}
+html:root body #profile-page .pfx .pfx-head .pfx-tags{display:flex;align-items:center;gap:6px;height:30px;margin:0;padding:0;zoom:1;font-size:16px}
+html:root body #profile-page .pfx-tags .rxt{display:inline-flex;align-items:center;box-sizing:border-box;height:24px;margin:0;padding:0 12px;font-size:13px;line-height:1}
+html:root body #profile-page .pfx-tags .rxg{--s:26px!important;flex:none;margin:0}
+
+/* HP: bilah atas kini ikut memakan ruang, jadi header profil cukup diberi jarak kecil di bawahnya.
+   Foto & nama berbaris (foto kiri, nama kanan). */
+@media (max-width:1023.98px){
+  html:root body #profile-page .pfx .pfx-banner:not(.has-cover){height:18px;border-radius:0;background:none!important}
+  html:root body #profile-page .pfx .pfx-banner.has-cover{height:150px;margin-top:6px}
+  html:root body #profile-page .pfx .pfx-head{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;row-gap:0;align-items:center;margin:0 0 20px;padding:0 16px}
+  html:root body #profile-page .pfx .pfx-banner.has-cover+.pfx-head{margin-top:-40px}
+  html:root body #profile-page .pfx .pfx-head .pfx-avwrap,html:root body #profile-page .pfx .pfx-head .pfx-ring{width:80px;height:80px}
+  html:root body #profile-page .pfx .pfx-head .pfx-avwrap{grid-column:1;grid-row:1/3;margin:0}
+  html:root body #profile-page .pfx .pfx-head .pfx-id{display:contents}
+  html:root body #profile-page .pfx .pfx-head .pfx-name{grid-column:2;grid-row:1;align-self:end;min-height:0;margin:0;font-size:1.55rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+  html:root body #profile-page .pfx .pfx-head .pfx-user{grid-column:2;grid-row:2;align-self:start;flex-basis:auto;margin:4px 0 0;font-size:.92rem}
+  html:root body #profile-page .pfx .pfx-head :is(.pfx-tags,#pf-login){grid-column:1/-1;grid-row:3;justify-self:start;margin:14px 0 0}
+}
+
+/* HP: sampul lebih besar sampai tepi kotak, nama di bawah sampul, gelar dan emblem diberi jarak dari foto */
+@media (max-width:1023.98px){
+  html:root body #profile-page .pfx .pfx-banner.has-cover{height:clamp(180px,52vw,230px);margin:0 -15px;border-radius:21px 21px 0 0}
+  html:root body #profile-page .pfx .pfx-banner:not(.has-cover){margin:0 -15px;border-radius:21px 21px 0 0}
+  html:root body #profile-page .pfx .pfx-banner.has-cover+.pfx-head{margin-top:-46px;column-gap:20px;align-items:start}
+  html:root body #profile-page .pfx .pfx-banner.has-cover+.pfx-head .pfx-name{margin-top:48px}
+  html:root body #profile-page .pfx .pfx-banner.has-cover+.pfx-head .pfx-avwrap{margin-bottom:6px}
+  html:root body #profile-page .pfx .pfx-head :is(.pfx-tags,#pf-login){margin-top:26px;gap:10px}
+  html:root body #profile-page .pfx .pfx-head .pfx-tags{padding-left:4px}
+}
+
+/* Kartu Aktivitas */
+html:root body #profile-page .rx-act .ra-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+html:root body #profile-page .rx-act button{background:none;border:0;box-shadow:none;padding:0;min-height:0;cursor:pointer;color:#a3a3ab}
+html:root body #profile-page .rx-act .ra-hd button{font-size:1.2rem}
+html:root body #profile-page .rx-act .ra-in,html:root body #profile-page .rx-act .ra-two>div{background:rgba(255,255,255,.045);border-radius:16px;padding:14px}
+html:root body #profile-page .rx-act p{margin:0 0 6px;font-size:.85rem;color:#a3a3ab}
+html:root body #profile-page .rx-act .ra-big{display:block;font-size:1.9rem;line-height:1.2;color:#fff}
+html:root body #profile-page .rx-act .ra-link{margin:8px 0 14px;font-size:.82rem;color:var(--rx-act,#a78bfa)}
+html:root body #profile-page .rx-act .pfw-week{gap:8px}
+html:root body #profile-page .rx-act .pfw-week span{height:112px;border-radius:12px;margin-bottom:8px}
+html:root body #profile-page .rx-act .pfw-week span i{border-radius:12px 12px 0 0;background:var(--rx-act,#a78bfa);background:color-mix(in srgb,var(--rx-act,#a78bfa) 72%,#000)}
+html:root body #profile-page .rx-act .pfw-week .now span i{background:var(--rx-act,#a78bfa)}
+html:root body #profile-page .rx-act .ra-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+html:root body #profile-page .rx-act .ra-two b{font-size:1.5rem;color:#fff}
+
+/* Kartu Aktivitas: susun ke bawah (kelas .rx-act juga dipakai tombol di Ryntax AI) */
+html:root body #profile-page .pfw-box.rx-act{display:block;margin-left:0;margin-right:0}
+html:root body #profile-page .rx-act .ra-in{width:100%;box-sizing:border-box}
+html:root body #profile-page .rx-act .pfw-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+/* kotak kosong yang bisa diketuk */
+html:root body #profile-page button.pfw-empty{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:14px;text-align:left;border:1px dashed rgba(255,255,255,.2);border-radius:14px;background:rgba(255,255,255,.045);color:#fff;cursor:pointer}
+html:root body #profile-page button.pfw-empty span{flex:1;min-width:0}
+html:root body #profile-page button.pfw-empty b,html:root body #profile-page button.pfw-empty small{display:block}
+html:root body #profile-page button.pfw-empty small{color:#a3a3ab;font-size:.78rem}
+
+/* Profil mengikuti Tema Pengaturan: latar ungu bawaan dilepas, kartu sama seperti kartu Pengaturan */
+html:root body #profile-page{--c:#1c1d21}
+html:root body #profile-page .pfx{background:none!important}
+html:root body #profile-page .pfx .pfx-banner:not(.has-cover){background:none!important}

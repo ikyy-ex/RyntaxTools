@@ -1,0 +1,48 @@
+/* =====================================================================
+   rx-gamemenu.css — perbaikan menu GAME (tema gelap)
+   - Chip kategori: teks tidak lagi gelap di atas latar gelap
+   - Bilah scroll horizontal disembunyikan, chip bisa digeser & "snap"
+   - Pill jumlah game terbaca jelas
+   Dimuat paling akhir agar menimpa aturan tema sebelumnya.
+   ===================================================================== */
+html.dark #game-page .rxa-tabs{
+  gap:8px; padding:6px 14px 12px; margin:0 -14px 6px;
+  overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
+  scroll-snap-type:x proximity; scroll-padding:0 14px;
+  scrollbar-width:none; -ms-overflow-style:none; overscroll-behavior-x:contain;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent 100%);
+          mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent 100%);
+}
+html.dark #game-page .rxa-tabs::-webkit-scrollbar{display:none;width:0;height:0}
+html.dark #game-page .rxa-tabs button{
+  flex:none; scroll-snap-align:center;
+  min-height:40px; padding:9px 18px;
+  font:700 .86rem/1 var(--font-head,'Outfit',system-ui,sans-serif); letter-spacing:.01em;
+  color:#e7ebf0; -webkit-text-fill-color:#e7ebf0;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.16); border-radius:999px;
+  box-shadow:none; text-shadow:none;
+  transition:background-color .2s ease,color .2s ease,border-color .2s ease,transform .15s ease;
+}
+html.dark #game-page .rxa-tabs button:active{transform:scale(.95)}
+@media (hover:hover){html.dark #game-page .rxa-tabs button:not(.on):hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.28)}}
+html.dark #game-page .rxa-tabs button.on{
+  color:#0d1114!important; -webkit-text-fill-color:#0d1114;
+  background:#fff!important; border-color:#fff!important;
+  box-shadow:0 6px 18px rgba(0,0,0,.35)!important;
+}
+html.dark #game-page .rxa-tabs button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* pill jumlah game */
+html.dark #game-count{
+  background:rgba(255,255,255,.1)!important; color:#fff!important;
+  border:1px solid rgba(255,255,255,.2); border-radius:999px!important;
+  padding:4px 12px!important; font-weight:700; letter-spacing:.06em;
+}
+/* baris keterangan tab (Single Player / Multiplayer) */
+html.dark #game-page .rxa-row{
+  background:rgba(255,255,255,.06); color:#d9dee5;
+  border:1px solid rgba(255,255,255,.12); border-radius:14px;
+  font-weight:600; font-size:.82rem; line-height:1.4;
+}
+html.dark #game-page .rxa h3{color:#fff}
