@@ -24,6 +24,7 @@ final class NativeWaktu {
 
     static void pasang(Activity a, LinearLayout root, String id) {
         NativeWaktu n = new NativeWaktu(a, root);
+        RxGaya.pasang(root);
         n.aman(id.equals("pengingat-tidur") ? n::tidur : id.equals("batas-layar") ? n::layar : n::email);
     }
 

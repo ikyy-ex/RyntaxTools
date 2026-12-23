@@ -159,7 +159,7 @@ public class MainActivity extends BridgeActivity {
         if (wv != null) wv.evaluateJavascript(RxSupabase.skripBacaWeb(), v -> RxSupabase.terimaDariWeb(this, v));
         /* pindahkan data lama dari web ke native, sekali saja per kunci */
         final android.content.SharedPreferences sp = getSharedPreferences("alltools", 0);
-        if (wv != null) for (final String k : new String[]{"alltools-keuangan", "alltools-streak-sekolah", "alltools-kontrol", "alltools-tidur", "alltools-layar"})
+        if (wv != null) for (final String k : new String[]{"alltools-keuangan", "alltools-streak-sekolah", "alltools-kontrol", "alltools-tidur", "alltools-layar", "alltools-juz"})
             if (!sp.contains(k)) wv.evaluateJavascript("localStorage.getItem('" + k + "')", v -> {
                 try {
                     Object o = new org.json.JSONTokener(v).nextValue();

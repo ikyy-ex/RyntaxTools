@@ -27,6 +27,7 @@ final class NativeHarian {
 
     static void pasang(Activity a, LinearLayout root, String id) {
         NativeHarian n = new NativeHarian(a, root);
+        RxGaya.pasang(root);
         n.aman(id.equals("catatan-keuangan") ? n::uang : id.equals("streak-sekolah") ? n::streak : n::kontrol);
     }
 

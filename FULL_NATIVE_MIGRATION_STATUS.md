@@ -22,65 +22,23 @@ dibuild atau diuji di perangkat: file Java baru hanya dicek kompilasi terhadap s
 - Tool berikut (dibuka lewat WebView dari Beranda native):
 
 - ASSET EDITING (am-premium)
-- iPhone Quotly (iphone-quotly)
-- Email Generator (email-generator)
-- CV / Resume Generator (cv-generator)
 - Fake Lobby FF (fake-lobby-ff)
-- Fake Lobby ML (fake-lobby-ml)
-- Remove Background (remove-bg)
-- AM Kirim & Verifikasi (am-kirim-verifikasi)
-- Video ke Foto Live (video-ke-foto-live)
-- Gambar ke SVG (gambar-ke-svg)
-- SS ke XML (ss-ke-xml)
-- Brat Anime (brat-anime)
-- Fake Story (fake-story)
-- Cari Preset Alight Motion (alight-preset)
 - Ryntax Donghua (ryntax-drama)
 - Ryntax Tube (ryntax-tube)
-- Sertifikat Tolol (sertifikat-tolol)
 - Google Maps (google-maps)
-- Video ke URL (video-ke-url)
-- Catatan Keuangan (catatan-keuangan)
-- Jadwal Kontrol Kesehatan (jadwal-kontrol)
-- Pengingat Waktu Tidur (pengingat-tidur)
-- 1 Hari 1 Juz Al-Qur'an (satu-juz-sehari)
-- Asupan Ibu Hamil (asupan-hamil)
-- Test IQ Ori (test-iq)
-- Batas Waktu Layar HP (batas-layar)
-- Streak Sekolah (streak-sekolah)
-- Penerjemah ID ⇄ EN (penerjemah-sederhana)
-- Kamus Indonesia–Inggris (kamus-id-en)
-- Generator Komik (komik-generator)
-- Generator Cover Majalah (majalah-cover)
 - Generator Makalah Otomatis (template-makalah)
-- Tes Kepribadian Sederhana (tes-psikolog)
-- Al-Qur'an (al-quran)
 - Tata Surya Interaktif (tata-surya)
 - Organ Manusia 3D (organ-manusia)
-- Bidang Bangunan & Arsitektur (bidang-bangunan)
 - Struktur Bangunan 3D (structure-designer-3d)
 - Ryntax Resep Koki (ryntax-resep)
 - Ryntax Komik (ryntax-manga)
 - Stabilizer Video (stabilizer-video)
-- Perbaiki Chord Gitar (perbaiki-chord)
 - Membuat Sticker (pembuat-sticker)
-- Cek Nomor Kartu SIM (cek-nomor-sim)
 - Video/Foto HD (hd-upscaler)
-- Ganti Background (ganti-background)
-- Foto Produk Marketplace (foto-produk)
-- Pas Foto (pas-foto)
-- Hapus Objek (hapus-objek)
 - Video to MP3 (video-to-mp3)
-- Video to GIF (video-to-gif)
 - Video Converter (video-converter)
-- Kompres Video (kompres-video)
-- Subtitle Generator (subtitle-generator)
 - Mockup 3D (mockup-3d)
 - Studio 3D (studio-3d)
-- Template PPT (template-ppt)
-- Animasi Teks (animasi-teks)
-- Transisi (transisi-video)
-- Aset Animasi Transparan (aset-transparan)
 
 ## Checklist uji di HP
 1. Buka aplikasi: Beranda tampil, gulir lancar, dock menciut saat gulir ke bawah.
@@ -96,6 +54,20 @@ Sesi login dipakai bersama oleh native dan WebView. Bila keduanya menyegarkan to
 server bisa menolak token lama dan pengguna terlempar keluar.
 XP harian hanya bertambah di bagian web; Profil native menampilkan XP yang tersimpan di server.
 
+## Tambahan v16
+Native: Pas Foto, Foto Produk (`NativeFoto.java`; potong latar lewat /api/ai-image, perlu login). Total 88 dari 132; 44 masih web. Belum diuji di perangkat.
+
+## Tambahan v15
+Native: CV Generator, Penerjemah ID-EN (`NativeTulis.java`). Total 86 dari 132; 46 masih web. Generator Makalah (editor multi-halaman, DOCX/PDF) belum dipindahkan. Belum diuji di perangkat.
+
+## Tambahan v14
+Native: Al-Qur'an (`NativeQuran.java`). Total 84 dari 132; 48 masih web.
+Beda dari web: 20 ayat per halaman; tanpa cadangan Al-Fatihah lokal; audio berhenti saat layar tool ditutup. Belum diuji di perangkat.
+
+## Tambahan v13
+Gaya bersama `RxGaya.java` (isian, tombol, jarak) untuk tool native berbasis teks. Native: 1 Hari 1 Juz. Total 83 dari 132; 49 masih web.
+Belum diuji di perangkat.
+
 ## Tambahan v12
 Native: Kamus ID-EN, Tes Kepribadian, Cek Nomor SIM, Asupan Ibu Hamil (`NativeBelajar.java`, data di `assets/belajar.json`). Total 82 dari 132; 50 masih web.
 Beda dari web: tata letak sederhana; Cek SIM maksimal 300 nomor, tanpa daftar prefix dan tombol telepon/SMS/WhatsApp. Test IQ belum dipindahkan. Belum diuji di perangkat.
@@ -108,3 +80,54 @@ Beda dari web: tata letak sederhana; Pengingat Tidur memakai nada notifikasi baw
 Native: Catatan Keuangan, Streak Sekolah, Jadwal Kontrol (`NativeHarian.java`). Total 75 dari 132 tool; 57 masih web.
 Beda dari web: tata letak Android sederhana, tanpa bar kategori/badge warna, tanggal diketik, kalender lewat aplikasi Kalender (bukan .ics), tanpa notifikasi otomatis jadwal kontrol.
 Belum diuji di perangkat.
+
+## Tambahan v17
+Native: Remove Background, Ganti Background, Hapus Objek (`NativeLatar.java`). Total 91 dari 132; 41 masih web (daftar di atas dikurangi tool yang sudah disebut di v10-v17).
+Beda dari web: warna latar diketik (#rrggbb). Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v18
+Native: iPhone Quotly, Brat Anime, Fake Story, Sertifikat Tolol, Fake Lobby ML (`NativeKreasi.java`). Total 96 dari 132; 36 masih web. Font memakai font Android. Belum dikompilasi dan belum diuji di perangkat.
+Fake Lobby FF belum dipindahkan: folder `website/public/img/lobi/` (foto lobi dan m.json) tidak ada di proyek.
+
+## Tambahan v19
+Native: Test IQ (`NativeKuis.java`), Generator Cover Majalah, Generator Komik. Total 99 dari 132; 33 masih web. Daftar di atas sudah dibersihkan dari tool yang ternyata sudah native. Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v20
+Native: Video ke URL (`NativeVideoUrl.java`). Total 100 dari 132; 32 masih web. Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v21
+Native: Perbaiki Chord Gitar (`NativeChord.java`, `ChordLogic.java`). Total 101 dari 132; 31 masih web. Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v22
+Native: Cari Preset Alight Motion, AM Kirim & Verifikasi, SS ke XML (`NativeBatch.java`). Total 104 dari 132; 28 masih web. Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v23
+Native: Aset Animasi Transparan, Animasi Teks, Bidang Bangunan (`NativeAnimasi.java`, `assets/bidang.json`). Total 107 dari 132; 25 masih web. Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v24
+Native: Video to GIF, Kompres Video, Gambar ke SVG, Subtitle Generator (`NativeMedia.java`, `RxOlah.java`; dependensi Media3 1.5.1). Total 111 dari 132; 21 masih web.
+Beda dari web: Kompres Video selalu MP4 dan mempertahankan bitrate audio asli; Gambar ke SVG memakai penelusur sendiri (bukan ImageTracer), sisi terpanjang diproses maks 1200 px.
+Teruji di JVM: encoder GIF, penelusur vektor, waktu SRT/VTT, ubah laju audio. Layar Android belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v25
+Native: Transisi, Template PPT, Video ke Foto Live (`NativeKarya.java`, `RxBerkas.java`). Total 114 dari 132; 18 masih web.
+Beda dari web: Transisi selalu MP4; klip Foto Live selalu MP4.
+Teruji di JVM: penulis PPTX (dibuka python-pptx dan LibreOffice) dan susunan Motion Photo (belum dicoba di Galeri HP). Layar Android belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v26
+Native: Video Converter ke MP4 (`NativeKonversi.java`). WebM/MOV/MKV tetap lewat versi web. Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v27
+Native: Video/Foto HD bagian foto (`NativeHd.java`, shader disalin dari web). Mode video tetap versi web. Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v28
+Native: Mockup 3D (`NativeMockup.java`, OpenGL ES 2). Pencahayaan hanya mendekati web. Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v29
+Native: Studio 3D (`NativeStudio3d.java`, ekspor PNG/GLB). Pencahayaan hanya mendekati web. Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v30
+Native: Ryntax Komik (`NativeKomik.java`). Belum dikompilasi dan belum diuji di perangkat.
+
+## Tambahan v31
+Native: Google Maps (`NativeMaps.java`); pratinjau peta di dalam aplikasi tetap versi web. Belum dikompilasi dan belum diuji di perangkat.

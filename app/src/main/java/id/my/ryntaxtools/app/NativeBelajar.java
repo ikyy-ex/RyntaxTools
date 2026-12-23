@@ -11,7 +11,7 @@ import org.json.*;
 
 /** Kamus, Tes Kepribadian, Cek Nomor SIM, Asupan Ibu Hamil versi native. */
 final class NativeBelajar {
-    static final List<String> IDS = Arrays.asList("kamus-id-en", "tes-psikolog", "cek-nomor-sim", "asupan-hamil");
+    static final List<String> IDS = Arrays.asList("kamus-id-en", "tes-psikolog", "cek-nomor-sim", "asupan-hamil", "satu-juz-sehari");
     private interface Aksi { void run() throws Exception; }
     private final Activity act;
     private final LinearLayout form, isi;
@@ -27,6 +27,7 @@ final class NativeBelajar {
 
     static void pasang(Activity a, LinearLayout root, String id) {
         NativeBelajar n = new NativeBelajar(a, root);
+        RxGaya.pasang(root);
         n.aman(() -> {
             try (InputStream in = a.getAssets().open("belajar.json"); Scanner s = new Scanner(in, "UTF-8")) {
                 n.data = new JSONObject(s.useDelimiter("\\A").next());
@@ -34,7 +35,8 @@ final class NativeBelajar {
             if (id.equals("kamus-id-en")) n.kamus();
             else if (id.equals("tes-psikolog")) n.awalTes();
             else if (id.equals("cek-nomor-sim")) n.sim();
-            else n.hamil();
+            else if (id.equals("asupan-hamil")) n.hamil();
+            else n.juz();
         });
     }
 
@@ -176,6 +178,51 @@ final class NativeBelajar {
                     + "\n\nSegera ke dokter/IGD bila: perdarahan, nyeri perut hebat, gerakan janin berkurang, sakit kepala berat dengan bengkak mendadak/pandangan kabur, demam tinggi, atau muntah terus-menerus."
                     + "\n\nInformasi umum, bukan pengganti pemeriksaan bidan/dokter. Suplemen (asam folat, zat besi, kalsium) ikuti resep tenaga kesehatan.");
         });
+    }
+
+    private void juz() throws Exception {
+        android.content.SharedPreferences sp = act.getSharedPreferences("alltools", 0);
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        f.setLenient(false);
+        JSONObject s = new JSONObject(sp.getString("alltools-juz", "{\"start\":\"" + f.format(new Date()) + "\",\"done\":[]}"));
+        JSONArray awal = data.getJSONArray("juz");
+        EditText mulai = isian("Tanggal mulai (yyyy-mm-dd)");
+        mulai.setText(s.getString("start"));
+        Aksi[] gambar = new Aksi[1];
+        gambar[0] = () -> {
+            isi.removeAllViews();
+            long beda = Math.round((f.parse(f.format(new Date())).getTime() - f.parse(s.getString("start")).getTime()) / 86400000.0);
+            int t = (int) Math.min(30, Math.max(1, beda + 1));
+            Set<Integer> sudah = new HashSet<>();
+            JSONArray l = s.getJSONArray("done");
+            for (int i = 0; i < l.length(); i++) sudah.add(l.getInt(i));
+            int tertinggal = 0;
+            for (int j = 1; j <= t; j++) if (!sudah.contains(j)) tertinggal++;
+            teks(isi, "Target hari ini · hari ke-" + t + " dari 30\nJuz " + t + "\nMulai dari " + awal.getString(t - 1) + (t < 30 ? " sampai sebelum " + awal.getString(t) : " sampai akhir (An-Nas)")
+                    + "\n" + sudah.size() + " dari 30 juz selesai" + (tertinggal > 0 ? " · " + tertinggal + " juz tertinggal" : sudah.size() == 30 ? " · Alhamdulillah, khatam!" : ""));
+            LinearLayout baris = null;
+            for (int j = 1; j <= 30; j++) {
+                if (j % 5 == 1) isi.addView(baris = new LinearLayout(act));
+                final int n = j;
+                Button b = new Button(act);
+                b.setText(sudah.contains(j) ? "✓ " + j : String.valueOf(j));
+                b.setOnClickListener(v -> aman(() -> {
+                    if (!sudah.remove(n)) sudah.add(n);
+                    s.put("done", new JSONArray(sudah));
+                    sp.edit().putString("alltools-juz", s.toString()).apply();
+                    gambar[0].run();
+                }));
+                baris.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+            }
+            teks(isi, "Satu juz ± 20 halaman mushaf. Bagi rata: 4 halaman setelah tiap sholat wajib (Subuh, Zuhur, Asar, Magrib, Isya).");
+        };
+        tombol(form, "Simpan tanggal mulai", () -> {
+            f.parse(mulai.getText().toString().trim());
+            s.put("start", mulai.getText().toString().trim());
+            sp.edit().putString("alltools-juz", s.toString()).apply();
+            gambar[0].run();
+        });
+        gambar[0].run();
     }
 
     private void aman(Aksi a) { try { a.run(); } catch (Exception e) { Toast.makeText(act, "Isian tidak valid", Toast.LENGTH_SHORT).show(); } }

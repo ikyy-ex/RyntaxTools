@@ -25,6 +25,7 @@ final class NativeCatatan {
 
     static void pasang(Activity a, LinearLayout root, String id) {
         NativeCatatan n = new NativeCatatan(a, root);
+        RxGaya.pasang(root);
         n.aman(id.equals("catatan-hutang") ? n::hutang : n::target);
     }
 

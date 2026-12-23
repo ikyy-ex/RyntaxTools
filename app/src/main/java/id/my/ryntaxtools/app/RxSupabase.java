@@ -84,7 +84,7 @@ final class RxSupabase {
     }
 
     /* Access token yang masih berlaku; diperbarui bila hampir habis. null = belum masuk. */
-    private static String token(Context c) throws Exception {
+    static String token(Context c) throws Exception {
         JSONObject s = sesi(c);
         if (s == null) return null;
         if (s.optLong("expires_at") > System.currentTimeMillis() / 1000 + 60) return s.optString("access_token");
