@@ -95,3 +95,16 @@ dibuild atau diuji di perangkat: file Java baru hanya dicek kompilasi terhadap s
 Sesi login dipakai bersama oleh native dan WebView. Bila keduanya menyegarkan token bersamaan,
 server bisa menolak token lama dan pengguna terlempar keluar.
 XP harian hanya bertambah di bagian web; Profil native menampilkan XP yang tersimpan di server.
+
+## Tambahan v12
+Native: Kamus ID-EN, Tes Kepribadian, Cek Nomor SIM, Asupan Ibu Hamil (`NativeBelajar.java`, data di `assets/belajar.json`). Total 82 dari 132; 50 masih web.
+Beda dari web: tata letak sederhana; Cek SIM maksimal 300 nomor, tanpa daftar prefix dan tombol telepon/SMS/WhatsApp. Test IQ belum dipindahkan. Belum diuji di perangkat.
+
+## Tambahan v11
+Native: Pengingat Tidur, Batas Layar (notifikasi lewat `RxIngat.java`), Email Generator. Total 78 dari 132 tool; 54 masih web.
+Beda dari web: tata letak sederhana; Pengingat Tidur memakai nada notifikasi bawaan (tanpa pilihan nada, volume, musik sendiri). Belum diuji di perangkat.
+
+## Tambahan v10
+Native: Catatan Keuangan, Streak Sekolah, Jadwal Kontrol (`NativeHarian.java`). Total 75 dari 132 tool; 57 masih web.
+Beda dari web: tata letak Android sederhana, tanpa bar kategori/badge warna, tanggal diketik, kalender lewat aplikasi Kalender (bukan .ics), tanpa notifikasi otomatis jadwal kontrol.
+Belum diuji di perangkat.

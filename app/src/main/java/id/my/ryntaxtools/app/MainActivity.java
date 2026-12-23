@@ -157,6 +157,19 @@ public class MainActivity extends BridgeActivity {
     private void bacaSesiWeb() {
         final WebView wv = webView();
         if (wv != null) wv.evaluateJavascript(RxSupabase.skripBacaWeb(), v -> RxSupabase.terimaDariWeb(this, v));
+        /* pindahkan data lama dari web ke native, sekali saja per kunci */
+        final android.content.SharedPreferences sp = getSharedPreferences("alltools", 0);
+        if (wv != null) for (final String k : new String[]{"alltools-keuangan", "alltools-streak-sekolah", "alltools-kontrol", "alltools-tidur", "alltools-layar"})
+            if (!sp.contains(k)) wv.evaluateJavascript("localStorage.getItem('" + k + "')", v -> {
+                try {
+                    Object o = new org.json.JSONTokener(v).nextValue();
+                    if (!(o instanceof String)) return;
+                    sp.edit().putString(k, (String) o).apply();
+                    /* batalkan notifikasi versi web agar tidak ganda, lalu jadwalkan versi native */
+                    if (k.equals("alltools-tidur")) { wv.evaluateJavascript("window.RxNotif&&RxNotif.cancel([4101])", null); RxIngat.tidur(this); }
+                    if (k.equals("alltools-layar")) { wv.evaluateJavascript("window.RxNotif&&RxNotif.cancel([4201,4210,4211,4212,4213,4214,4215,4216,4217,4218,4219,4220,4221])", null); RxIngat.layar(this); }
+                } catch (Exception e) { /* belum ada data */ }
+            });
     }
 
     private WebView webView() {

@@ -57,7 +57,7 @@ final class NativeTool {
     private final LinearLayout root;
     private final TextView hasil;
 
-    static boolean punya(String id) { return ADA.contains(id) || NativeAlat.IDS.contains(id) || NativeSehat.IDS.contains(id) || NativeInfo.IDS.contains(id) || NativeEdu.IDS.contains(id); }
+    static boolean punya(String id) { return ADA.contains(id) || NativeAlat.IDS.contains(id) || NativeSehat.IDS.contains(id) || NativeInfo.IDS.contains(id) || NativeEdu.IDS.contains(id) || NativeHarian.IDS.contains(id) || NativeWaktu.IDS.contains(id) || NativeBelajar.IDS.contains(id); }
 
     static void buka(Activity act, String id, String nama) { new NativeTool(act, id, nama); }
 
@@ -98,6 +98,22 @@ final class NativeTool {
             case "unsur-kimia":
             case "bendera-negara":
                 NativeEdu.pasang(act, root, id, hasil);
+                break;
+            case "catatan-keuangan":
+            case "streak-sekolah":
+            case "jadwal-kontrol":
+                NativeHarian.pasang(act, root, id);
+                break;
+            case "pengingat-tidur":
+            case "batas-layar":
+            case "email-generator":
+                NativeWaktu.pasang(act, root, id);
+                break;
+            case "kamus-id-en":
+            case "tes-psikolog":
+            case "cek-nomor-sim":
+            case "asupan-hamil":
+                NativeBelajar.pasang(act, root, id);
                 break;
             case "word-counter":
                 a = isian("Tulis teks…", false);

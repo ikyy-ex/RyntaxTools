@@ -1,9 +1,0 @@
-// Lokasi modul Capacitor yang disimpan di dalam proyek
-include ':capacitor-android'
-project(':capacitor-android').projectDir = new File('./modules/capacitor-android')
-
-include ':capacitor-browser'
-project(':capacitor-browser').projectDir = new File('./modules/capacitor-browser')
-
-include ':capacitor-local-notifications'
-project(':capacitor-local-notifications').projectDir = new File('./modules/capacitor-local-notifications')
