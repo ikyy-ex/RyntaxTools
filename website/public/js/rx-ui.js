@@ -54,11 +54,11 @@ html:root body.rx-music-view .rm .sp-top{top:calc(52px + env(safe-area-inset-top
   document.addEventListener('click', e => { const t = e.target; if (t.matches && t.matches('input[type=color]')) { e.preventDefault(); picker(t); } }, true);
 
   /* ---------- Bilah atas ---------- */
-  /* bilah ini hanya untuk Ryntax Music */
+  /* bilah ini hanya untuk Rixalys Music */
   const nav = document.createElement('div'); nav.id = 'rx-nav'; nav.innerHTML = '<b></b>'; nav.setAttribute('aria-hidden', 'true');
   document.body.appendChild(nav);
   const name = () => {
-    if (document.body.classList.contains('rx-music-view')) return document.querySelector('.rm-salam') ? 'Beranda' : 'Ryntax Music';
+    if (document.body.classList.contains('rx-music-view')) return document.querySelector('.rm-salam') ? 'Beranda' : 'Rixalys Music';
     return ''; /* halaman lain memakai header.rx-top, jangan ditimpa */
   };
   const hide = () => nav.classList.remove('on');

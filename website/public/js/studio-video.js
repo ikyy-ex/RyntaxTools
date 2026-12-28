@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX STUDIO VIDEO — js/studio-video.js
+   RIXALYS STUDIO VIDEO — js/studio-video.js
    Video to MP3, Video to GIF, Video Converter, Kompres Video (di perangkat)
    Subtitle Generator (audio dikirim per potongan ke /api/transcribe)
    Konversi video: Mediabunny (WebCodecs, cepat) dengan cadangan MediaRecorder.

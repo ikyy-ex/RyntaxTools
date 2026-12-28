@@ -1057,8 +1057,8 @@ const WA = (() => {
   function exif(meta) {
     const json = enc.encode(JSON.stringify({
       'sticker-pack-id': meta.id || uuid(),
-      'sticker-pack-name': meta.name || 'RyntaxTools',
-      'sticker-pack-publisher': meta.publisher || 'RyntaxTools',
+      'sticker-pack-name': meta.name || 'Rixalys',
+      'sticker-pack-publisher': meta.publisher || 'Rixalys',
       'android-app-store-link': '', 'ios-app-store-link': '',
       emojis: meta.emojis && meta.emojis.length ? meta.emojis : ['😀']
     }));
@@ -1128,12 +1128,12 @@ TBX.WA = WA;
 const META_KEY = 'ryntax_wa_meta';
 function metaHtml(p) {
   let m = {}; try { m = JSON.parse(localStorage.getItem(META_KEY) || '{}'); } catch (e) { }
-  return `<div><label class="tb-lbl">Nama pack</label><input id="${p}-pn" class="field" type="text" maxlength="40" value="${esc(m.name || 'RyntaxTools')}"></div>
-    <div><label class="tb-lbl">Pembuat</label><input id="${p}-pp" class="field" type="text" maxlength="40" value="${esc(m.publisher || 'RyntaxTools')}"></div>`;
+  return `<div><label class="tb-lbl">Nama pack</label><input id="${p}-pn" class="field" type="text" maxlength="40" value="${esc(m.name || 'Rixalys')}"></div>
+    <div><label class="tb-lbl">Pembuat</label><input id="${p}-pp" class="field" type="text" maxlength="40" value="${esc(m.publisher || 'Rixalys')}"></div>`;
 }
 function getMeta(root, p) {
   const v = id => (root.querySelector('#' + p + '-' + id) || {}).value || '';
-  const name = v('pn').trim() || 'RyntaxTools', publisher = v('pp').trim() || 'RyntaxTools';
+  const name = v('pn').trim() || 'Rixalys', publisher = v('pp').trim() || 'Rixalys';
   try { localStorage.setItem(META_KEY, JSON.stringify({ name, publisher })); } catch (e) { }
   return { name, publisher, emojis: ['😀'] };
 }
@@ -1200,7 +1200,7 @@ async function waBind(root, p, getBlob, getAudio) {
 
 /* =====================================================================
    STIKER DI APLIKASI ANDROID (tanpa aplikasi tambahan)
-   Di APK RyntaxTools ada plugin native "WaSticker" + ContentProvider, jadi
+   Di APK Rixalys ada plugin native "WaSticker" + ContentProvider, jadi
    aplikasi ini sendiri yang menyerahkan pack ke WhatsApp (dialog resmi
    "Tambahkan ke WhatsApp"). Aturan WhatsApp: 3–30 stiker per pack, statis
    dan animasi tidak boleh dicampur, ikon tray 96x96 PNG.
@@ -2385,7 +2385,7 @@ registerTool({
 });
 
 /* =====================================================================
-   11. VIDEO / FOTO HD  (pengganti Ryntax Remini)
+   11. VIDEO / FOTO HD  (pengganti Rixalys Remini)
    Naikkan resolusi foto & video sampai 4K (3840 px) langsung di perangkat.
    Pipeline WebGL 2 tahap: (1) upscale bicubic Catmull-Rom, (2) denoise
    bilateral + pertajam luma + clarity + koreksi warna. Video diproses

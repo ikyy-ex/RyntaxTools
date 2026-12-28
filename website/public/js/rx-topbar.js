@@ -18,7 +18,7 @@
     var n = Number(window.RT && RT.xp && RT.xp.data.coins) || 0;
     var short = n >= 1e6 ? (Math.floor(n / 1e5) / 10) + 'M' : n >= 1e3 ? (Math.floor(n / 100) / 10) + 'K' : String(n);
     var coin = top.querySelector('#rx-tb-coin'), num = coin.querySelector('b');
-    if (num.textContent !== short) { num.textContent = short; coin.setAttribute('aria-label', n + ' Ryntax Coins, buka toko'); }
+    if (num.textContent !== short) { num.textContent = short; coin.setAttribute('aria-label', n + ' Rixalys Coins, buka toko'); }
     var page = document.querySelector('.page.active'), id = page ? page.id.replace(/-page$/, '') : 'home';
     coin.style.display = /^(home|profile|leaderboard|rewards|music)$/.test(id) ? 'none' : '';
     var name = id === 'profile' && document.querySelector('#profile-page .pfx-name [data-rx-name]');

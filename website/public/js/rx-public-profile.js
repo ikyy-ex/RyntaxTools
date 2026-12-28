@@ -1,4 +1,4 @@
-/* RYNTAX PUBLIC USER PROFILE
+/* RIXALYS PUBLIC USER PROFILE
    Tampilan profil pengguna lain di Community Center (dark glassmorphism).
    Semua data orang lain dibaca lewat RPC rx_public_profile (privasi ditegakkan di server).
    Backend: SQL-PUBLIC-PROFILE.sql. Dibuka dari index.html lewat RxPublicProfile.open(). */
@@ -382,7 +382,7 @@
       (more.length ? '<div class="pp-stats pp-more-s" hidden>' + more.map(cell).join('') + '</div><button type="button" class="pp-link" data-a="allstats">Lihat Semua</button>' : '') : hidden);
     if (!self) {
       m += sec('Mutual Servers' + (d.mutual_rooms ? ' · ' + d.mutual_rooms.length : ''), 'fa-server', !d.mutual_rooms ? hidden : d.mutual_rooms.length ?
-        '<div class="pp-rooms">' + d.mutual_rooms.map(function (r) { return '<div class="pp-r"><span class="ic"><i class="fas fa-headphones"></i></span><div style="min-width:0"><b>' + esc(r.name) + '</b><small>Ryntax Together · ' + esc(ago(r.at)) + '</small></div>' + (r.live ? '<span class="pp-live">LIVE</span>' : '') + '</div>'; }).join('') + '</div>' :
+        '<div class="pp-rooms">' + d.mutual_rooms.map(function (r) { return '<div class="pp-r"><span class="ic"><i class="fas fa-headphones"></i></span><div style="min-width:0"><b>' + esc(r.name) + '</b><small>Rixalys Together · ' + esc(ago(r.at)) + '</small></div>' + (r.live ? '<span class="pp-live">LIVE</span>' : '') + '</div>'; }).join('') + '</div>' :
         empty('Belum ada ruang Together yang sama.'));
       m += sec('Mutual Friends' + (d.mutual_friends ? ' · ' + d.mutual_friends.length : ''), 'fa-user-group', !d.mutual_friends ? hidden : d.mutual_friends.length ?
         '<div class="pp-people" id="pp-mf">' + d.mutual_friends.map(function (f) { return '<button type="button" class="pp-p" data-id="' + esc(f.id) + '" data-n="' + esc(f.name) + '" data-u="' + esc(f.username) + '"><span class="pp-mfav" data-id="' + esc(f.id) + '">' + miniAv('', f.name) + '</span><span class="n">' + esc(f.name) + '</span></button>'; }).join('') + '</div>' :
@@ -413,7 +413,7 @@
         if (fxh) { sheet.insertAdjacentHTML('afterbegin', fxh); var fxe = sheet.firstElementChild; fxe.classList.add('pp-fx'); fxe.dataset.k = fxk; }
       }
     } catch (e) { /* efek hanya hiasan */ }
-    /* Efek Profil RyntaxTools (Toko): dekorasi tepi sheet; dipasang ulang hanya bila kuncinya berubah */
+    /* Efek Profil Rixalys (Toko): dekorasi tepi sheet; dipasang ulang hanya bila kuncinya berubah */
     try {
       var sh2 = $('.pp-sheet'), dk = '', dold = sh2 && sh2.querySelector(':scope > .rxdc');
       if (sh2 && (dold ? dold.getAttribute('data-deco') : '') !== dk) {
@@ -451,7 +451,7 @@
     var cv = safeUrl(l.cover);
     host.innerHTML = '<section class="pp-sec" style="--i:0"><h4><i class="fas fa-headphones"></i>Currently Listening</h4><div class="pp-listen">' +
       (cv ? '<img class="pp-cov" src="' + esc(cv) + '" alt="" referrerpolicy="no-referrer">' : '<span class="pp-cov"><i class="fas fa-music"></i></span>') +
-      '<div style="min-width:0"><div class="lbl">Ryntax Music · Live</div><b>' + esc(l.title) + '</b><small>' + esc(l.artist || 'Artis tidak diketahui') + '</small></div><span class="pp-eq"><i></i><i></i><i></i><i></i></span></div></section>';
+      '<div style="min-width:0"><div class="lbl">Rixalys Music · Live</div><b>' + esc(l.title) + '</b><small>' + esc(l.artist || 'Artis tidak diketahui') + '</small></div><span class="pp-eq"><i></i><i></i><i></i><i></i></span></div></section>';
   }
   function paintPresence() {
     if (!cur || !cur.data) return;
@@ -546,7 +546,7 @@
     },
     share: async function (d) {
       var url = location.origin + '/?profile=' + encodeURIComponent(d.username || ''), name = d.display_name || d.username;
-      if (navigator.share) { try { await navigator.share({ title: 'Profil ' + name + ' di RyntaxTools', text: 'Lihat profil @' + d.username + ' di RyntaxTools Community', url: url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      if (navigator.share) { try { await navigator.share({ title: 'Profil ' + name + ' di Rixalys', text: 'Lihat profil @' + d.username + ' di Rixalys Community', url: url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       copy(url, 'Tautan profil disalin.');
     },
     call: async function (d, t, b) {
@@ -674,9 +674,9 @@
         toggleRow('show_stats', 'Statistik komunitas', 'Level, XP, streak, kemenangan, dan aktivitas.', e.show_stats) +
         toggleRow('show_achievements', 'Achievements', 'Tampilkan achievement yang kamu raih.', e.show_achievements) +
         toggleRow('show_friends', 'Teman', 'Jumlah teman dan mutual friends (daftar temanmu tidak pernah ditampilkan penuh).', e.show_friends) +
-        toggleRow('show_rooms', 'Ruang Together', 'Mutual rooms dan aktivitas Ryntax Together.', e.show_rooms) +
+        toggleRow('show_rooms', 'Ruang Together', 'Mutual rooms dan aktivitas Rixalys Together.', e.show_rooms) +
         toggleRow('show_activity', 'Activity timeline', 'Tampilkan riwayat aktivitas publik.', e.show_activity) +
-        toggleRow('show_listening', 'Currently Listening', 'Bagikan lagu Ryntax Music yang sedang kamu putar. Mati secara bawaan.', e.show_listening) +
+        toggleRow('show_listening', 'Currently Listening', 'Bagikan lagu Rixalys Music yang sedang kamu putar. Mati secara bawaan.', e.show_listening) +
         '<div class="pp-f" style="margin-top:14px"><label for="pp-aud">Siapa yang bisa melihat lagu yang kamu dengarkan</label><select class="pp-sel" id="pp-aud"><option value="friends"' + (e.listening_audience === 'friends' ? ' selected' : '') + '>Hanya teman</option><option value="everyone"' + (e.listening_audience === 'everyone' ? ' selected' : '') + '>Semua pengguna</option></select></div>' +
         '<div class="pp-f"><label for="pp-msg">Siapa yang bisa mengirim pesan</label><select class="pp-sel" id="pp-msg"><option value="everyone"' + (e.allow_messages === 'everyone' ? ' selected' : '') + '>Semua pengguna</option><option value="friends"' + (e.allow_messages === 'friends' ? ' selected' : '') + '>Hanya teman</option><option value="nobody"' + (e.allow_messages === 'nobody' ? ' selected' : '') + '>Tidak ada</option></select></div>' +
         '<p style="margin:0 0 14px;color:#8d9197;font-size:.76rem;line-height:1.5">Email, nomor telepon, dan data akun pribadi tidak pernah ditampilkan di profil publik.</p>' +
@@ -753,7 +753,7 @@
     rd.readAsDataURL(file);
   }
 
-  /* ---------------- Currently Listening (publikasi dari Ryntax Music) ---------------- */
+  /* ---------------- Currently Listening (publikasi dari Rixalys Music) ---------------- */
   var lastTrack = null;
   function syncListening() {
     var was = listen.on;

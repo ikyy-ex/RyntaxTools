@@ -1,4 +1,4 @@
-/* RYNTAX - Ajak teman ke room game dengan 2 sistem:
+/* RIXALYS - Ajak teman ke room game dengan 2 sistem:
    1) UNDANG TEMAN  : pilih dari daftar teman (yang sudah berteman) -> teman menerima kartu undangan, tekan "Gabung" langsung masuk.
    2) PAKAI KODE    : salin / bagikan kode room, teman memasukkannya lewat menu "Gabung dengan Kode".
    Di lobi room (Catur/Ludo/Ular Tangga/Monopoli) ada tombol "Undang Teman" bawaan yang memanggil window.RYNTAX_INVITE.open({code,game});
@@ -115,7 +115,7 @@
   /* ---------- panel: 2 tab ---------- */
   function shareText() {
     var g = room ? GAMES[room.game] || 'game' : 'game';
-    return 'Ayo main ' + g + ' bareng di RyntaxTools! Buka menu Game → ' + g + (room && room.game === 'worm' ? ' → Private Room → Gabung dengan Kode' : ' → Gabung dengan Kode') + ', lalu masukkan kode: ' + (room && room.code);
+    return 'Ayo main ' + g + ' bareng di Rixalys! Buka menu Game → ' + g + (room && room.game === 'worm' ? ' → Private Room → Gabung dengan Kode' : ' → Gabung dengan Kode') + ', lalu masukkan kode: ' + (room && room.code);
   }
   async function copyText(t) {
     try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (e) { }

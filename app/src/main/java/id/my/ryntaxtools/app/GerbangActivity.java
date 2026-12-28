@@ -52,7 +52,7 @@ public class GerbangActivity extends Activity {
         LinearLayout hero = kolom();
         hero.setGravity(Gravity.CENTER);
         hero.addView(logo(), new LinearLayout.LayoutParams(dp(104), dp(104)));
-        TextView nama = teks(hero, "RYNTAXTools", 24, -1);
+        TextView nama = teks(hero, "Rixalys", 24, -1);
         nama.setTypeface(Typeface.DEFAULT_BOLD);
         nama.setGravity(Gravity.CENTER);
         TextView sub = teks(hero, "EXPLORE • CREATE • PLAY", 11, 0xFF8F9399);
@@ -78,7 +78,7 @@ public class GerbangActivity extends Activity {
         LinearLayout merek = new LinearLayout(this);
         merek.setGravity(Gravity.CENTER);
         merek.addView(logo(), new LinearLayout.LayoutParams(dp(34), dp(34)));
-        TextView n = teks(merek, "  RyntaxTools", 21, -1);
+        TextView n = teks(merek, "  Rixalys", 21, -1);
         n.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC));
         r.addView(merek);
         TextView judul = teks(r, "", 32, -1), ket = teks(r, "", 14, REDUP);
@@ -218,7 +218,7 @@ public class GerbangActivity extends Activity {
         FrameLayout r = new FrameLayout(this);
         r.setBackgroundColor(GELAP);
         LinearLayout kolase = new LinearLayout(this);
-        String[][] nama = {{"Downloader", "Ryntax AI", "Games", "Music"}, {"Tools Center", "Komunitas", "Ryntax Cloud", "Toko Koin"},
+        String[][] nama = {{"Playlist", "Rixalys AI", "Games", "Music"}, {"Leaderboard", "Komunitas", "Rixalys Cloud", "Toko Koin"},
                 {"Get Code HTML", "QR Code", "Favorit", "Riwayat"}};
         for (int c = 0; c < 3; c++) {
             final LinearLayout k = kolom();
@@ -262,16 +262,16 @@ public class GerbangActivity extends Activity {
         teks(b, baru ? "✓  Akun berhasil dibuat" : "✓  Berhasil masuk", 13, 0xFFC9CCD4);
         TextView h = teks(b, "Semua tools.\nSiap dipakai.", 34, -1);
         h.setTypeface(Typeface.DEFAULT_BOLD);
-        final TextView halo = teks(b, "Halo! Downloader, AI, game, musik, dan komunitas ada dalam satu tempat.", 14, REDUP);
+        final TextView halo = teks(b, "Halo! AI, game, musik, dan komunitas ada dalam satu tempat.", 14, REDUP);
         tombol(b, "Mulai Sekarang  →", true, v -> finish());
-        teks(b, "Tools · Game · Ryntax AI · Komunitas", 12, REDUP).setGravity(Gravity.CENTER);
+        teks(b, "Musik · Game · Rixalys AI · Komunitas", 12, REDUP).setGravity(Gravity.CENTER);
         r.addView(b, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         pasang(r);
         muncul(b, 120);
         RxSupabase.jalankan(() -> RxSupabase.profil(this), (p, g) -> {
             if (isDestroyed() || p == null) return;
             String n = p.isNull("display_name") ? p.optString("username") : p.optString("display_name");
-            if (!n.trim().isEmpty()) halo.setText("Halo, " + n.trim().split("\\s+")[0] + "! Downloader, AI, game, musik, dan komunitas ada dalam satu tempat — tinggal pilih dan mulai.");
+            if (!n.trim().isEmpty()) halo.setText("Halo, " + n.trim().split("\\s+")[0] + "! AI, game, musik, dan komunitas ada dalam satu tempat — tinggal pilih dan mulai.");
         });
     }
 

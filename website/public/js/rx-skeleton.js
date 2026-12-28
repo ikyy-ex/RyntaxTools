@@ -1,4 +1,4 @@
-/* RYNTAX — Skeleton Loading (shimmer) terpusat.
+/* RIXALYS — Skeleton Loading (shimmer) terpusat.
    API:
      RxSkel.show(host, 'tool'|'cats'|'detail'|'chat'|'friends'|'shop'|'lb'|'list'|'cards'|'grid'|'text'|'profile'|'stats', n, opt)
         -> isi host dengan kerangka. Saat kode lama mengganti isi host dengan konten asli, kerangka OTOMATIS

@@ -1372,7 +1372,7 @@ final class NativeTool {
     private void watermark() {
         final Bitmap[] base = {null}, logo = {null}, out = {null};
         final int[] val = {6, 60}, pos = {0};
-        final EditText teksWm = isian("Teks watermark", false); teksWm.setText("RyntaxTools");
+        final EditText teksWm = isian("Teks watermark", false); teksWm.setText("Rixalys");
         teksWm.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
         final EditText warna = isian("Warna teks (#rrggbb)", false); warna.setText("#ffffff");
         final android.widget.ImageView[] v = {null};

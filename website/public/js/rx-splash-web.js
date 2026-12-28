@@ -1,5 +1,5 @@
-/* Animasi masuk RyntaxTools untuk WEB: salinan persis animasi native APK (RxSplash.java).
-   titik -> busur memutar -> logo muncul (pantul) -> nama "RyntaxTools" huruf demi huruf -> tagline -> memudar ke aplikasi.
+/* Animasi masuk Rixalys untuk WEB: salinan persis animasi native APK (RxSplash.java).
+   titik -> busur memutar -> logo muncul (pantul) -> nama "Rixalys" huruf demi huruf -> tagline -> memudar ke aplikasi.
    Di APK skrip ini tidak berjalan (APK sudah punya animasi native yang sama). Ditutup setelah animasi selesai DAN halaman siap (rt-ready). */
 (function () {
   'use strict';
@@ -7,7 +7,7 @@
   if (window.__rxSplashWeb) return; window.__rxSplashWeb = 1;
 
   var BG = '#0F1316', MIN_SHOW = 2000, SPEED = 1.45, END_MS = 2850, MAX_SHOW = 16000, FADE_OUT = 300;
-  var N1 = 'Ryntax', N2 = 'Tools', TAG = 'EXPLORE \u2022 CREATE \u2022 PLAY';
+  var N1 = 'Rixalys', N2 = '', TAG = 'EXPLORE \u2022 CREATE \u2022 PLAY';
   var root = document.documentElement, t0 = Date.now();
 
   var host = document.createElement('div');

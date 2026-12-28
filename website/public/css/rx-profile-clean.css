@@ -237,7 +237,7 @@ html:root body #profile-page .rx-act .pfw-week .now span i{background:var(--rx-a
 html:root body #profile-page .rx-act .ra-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 html:root body #profile-page .rx-act .ra-two b{font-size:1.5rem;color:#fff}
 
-/* Kartu Aktivitas: susun ke bawah (kelas .rx-act juga dipakai tombol di Ryntax AI) */
+/* Kartu Aktivitas: susun ke bawah (kelas .rx-act juga dipakai tombol di Rixalys AI) */
 html:root body #profile-page .pfw-box.rx-act{display:block;margin-left:0;margin-right:0}
 html:root body #profile-page .rx-act .ra-in{width:100%;box-sizing:border-box}
 html:root body #profile-page .rx-act .pfw-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}

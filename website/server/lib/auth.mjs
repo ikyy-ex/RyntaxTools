@@ -6,7 +6,7 @@ const SB_KEY = env('SUPABASE_ANON_KEY', 'sb_publishable_4A8Sk-kNCe2g0AfVzidVUg_8
 
 /** -> { uid } bila boleh lanjut, atau { res } berisi respons galat. */
 export async function requireUser(req, bucket, perMinute) {
-  const login = () => ({ res: fail('Masuk ke akun Ryntax dulu untuk memakai fitur AI.', 401, { code: 'LOGIN_REQUIRED' }) });
+  const login = () => ({ res: fail('Masuk ke akun Rixalys dulu untuk memakai fitur AI.', 401, { code: 'LOGIN_REQUIRED' }) });
   const m = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') || '');
   if (!m) return login();
   let uid = null;

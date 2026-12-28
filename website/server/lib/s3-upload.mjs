@@ -1,5 +1,5 @@
 // Simpan & baca hasil upload di S3 / Cloudflare R2. Sengaja memakai bucket + kunci TERPISAH dari musik:
-// kunci musik tetap "baca saja", dan file upload pengguna tidak muncul di Ryntax Music.
+// kunci musik tetap "baca saja", dan file upload pengguna tidak muncul di Rixalys Music.
 import { createHash, createHmac } from 'node:crypto';
 import { env } from './util.mjs';
 

@@ -1,4 +1,4 @@
-/* Beranda Ryntax AI: tombol bulat di kiri dock. Chat dan tools memakai fitur yang sudah ada. */
+/* Beranda Rixalys AI: tombol bulat di kiri dock. Chat dan tools memakai fitur yang sudah ada. */
 (function () {
   'use strict';
   var dock = document.getElementById('rx-dock'); if (!dock) return;
@@ -15,17 +15,17 @@
   var IMG = ['ganti-background', 'hapus-objek', 'foto-produk', 'pas-foto'];
 
   var btn = document.createElement('button');
-  btn.type = 'button'; btn.dataset.d = 'ai'; btn.setAttribute('aria-label', 'Ryntax AI'); btn.innerHTML = SPARK;
+  btn.type = 'button'; btn.dataset.d = 'ai'; btn.setAttribute('aria-label', 'Rixalys AI'); btn.innerHTML = SPARK;
   dock.appendChild(btn);
 
   var page = document.createElement('div');
-  page.id = 'rx-aih'; page.hidden = true; page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', 'Ryntax AI');
+  page.id = 'rx-aih'; page.hidden = true; page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', 'Rixalys AI');
   document.body.appendChild(page);
   var $ = function (s) { return page.querySelector(s); };
 
   page._welcome = function () {
     var me = null; try { me = window.RT.auth.me(); } catch (e) { }
-    var d = document.createElement('div'); d.textContent = 'Halo, ' + ((me && (me.name || me.username)) || 'Ryntax User') + '!';
+    var d = document.createElement('div'); d.textContent = 'Halo, ' + ((me && (me.name || me.username)) || 'Rixalys User') + '!';
     return '<section class="hi">' + SPARK + '<h1>' + d.innerHTML + '</h1><p>Ada yang bisa aku bantu hari ini?</p></section>' +
       '<nav>' + MENU.map(function (m) { return '<button type="button" data-a="' + m[0] + '">' + svg(m[2]) + m[1] + '</button>'; }).join('') + '</nav><div class="list"></div>';
   };
@@ -37,7 +37,7 @@
   window.rxAiOpen = open;
   window.rxAiBack = function () { if (page.hidden) return false; close(); return true; };
 
-  /* tool "Ryntax AI" di menu Tools membuka halaman yang sama */
+  /* tool "Rixalys AI" di menu Tools membuka halaman yang sama */
   var buka = window.openToolDetail;
   window.openToolDetail = function (t) {
     if (t && t.id === 'ryntax-ai' && !(window.RT_AUTH_LOCKED && window.RT_AUTH_LOCKED(t))) { open(); return; }

@@ -1,4 +1,4 @@
-/* RYNTAX HUB — menu Together di Beranda dan navigasi satu halaman penuh
+/* RIXALYS HUB — menu Together di Beranda dan navigasi satu halaman penuh
    untuk Game, Together, Global Chat, dan Coin Store (tombol kembali). */
 (function () {
   'use strict';
@@ -19,7 +19,7 @@
       '<div class="rx-hc-grid">' + TILES.map(function (t) {
         return '<button type="button" data-hub="' + t[0] + '"><i class="fas ' + t[1] + '"></i><span>' + t[2] + '</span></button>';
       }).join('') + '</div></section>' +
-      '<button type="button" class="rx-hubcoin" data-hub="shop" aria-label="Buka RYNTAX Coin Store"><i class="fas fa-coins"></i><b>' + coins() + '</b><i class="fas fa-plus"></i></button>';
+      '<button type="button" class="rx-hubcoin" data-hub="shop" aria-label="Buka RIXALYS Coin Store"><i class="fas fa-coins"></i><b>' + coins() + '</b><i class="fas fa-plus"></i></button>';
   }
   function show(id) {
     if (id === 'home') window.showPage('home');

@@ -15,7 +15,7 @@ import java.net.*;
 import java.util.regex.*;
 import org.json.*;
 
-/* Ryntax AI native: chat dan kode, memakai /api/snifox yang sama dengan web. */
+/* Rixalys AI native: chat dan kode, memakai /api/snifox yang sama dengan web. */
 public class AiActivity extends Activity {
     private static final String URL_AI = BuildConfig.SERVER + "/api/snifox";
     private static boolean menunggu;

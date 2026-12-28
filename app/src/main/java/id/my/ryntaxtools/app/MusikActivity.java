@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-/* Beranda Ryntax Music native: sapaan, daftar lagu, cari, mini player. Pemutar lengkap tetap di web. */
+/* Beranda Rixalys Music native: sapaan, daftar lagu, cari, mini player. Pemutar lengkap tetap di web. */
 public class MusikActivity extends Activity {
     private static final String API = BuildConfig.SERVER + "/api/ryntax-music";
     /* pemutar statis: lagu tetap jalan saat pindah layar */
@@ -306,7 +306,7 @@ public class MusikActivity extends Activity {
                 .putExtra("playing", mauPutar).putExtra("buffering", mauPutar && !siap).putExtra("want", mauPutar);
         try {
             if (Build.VERSION.SDK_INT >= 26 && mauPutar) app.startForegroundService(i); else app.startService(i);
-        } catch (Exception e) { android.util.Log.w("RyntaxTools", "notifikasi musik", e); }
+        } catch (Exception e) { android.util.Log.w("Rixalys", "notifikasi musik", e); }
     }
 
     /* ---------- alat bantu ---------- */

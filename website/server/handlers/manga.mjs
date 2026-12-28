@@ -1,4 +1,4 @@
-// MangaDex (API resmi) untuk Ryntax Manga.
+// MangaDex (API resmi) untuk Rixalys Manga.
 //   GET /api/katalog/manga?q=judul        -> [{ id, title, thumb }]
 //   GET /api/katalog/manga?id=<mangaId>   -> { chapters:[{ id, name }] }
 //   GET /api/katalog/manga?chapter=<id>   -> { pages:[https://...] }

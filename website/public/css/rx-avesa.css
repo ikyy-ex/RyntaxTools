@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX — TAMPILAN BARU (css/rx-avesa.css)
+   RIXALYS — TAMPILAN BARU (css/rx-avesa.css)
    Dimuat PALING AKHIR. Meniru gaya katalog gelap dengan aksen oranye:
    - halaman Tools: bagian per kategori (judul + jumlah + "Semua ... →")
      berisi kartu 2 kolom dengan gambar sampul berwarna + dua label
@@ -189,7 +189,7 @@ html.rx-shell body.tool-full:not(.game-full) #tool-detail-page > .back-btn {
   .av-card, .av-all i { transition: none !important; }
 }
 
-/* ---------- 7) Ryntax Music: menu navigasi bawah tampil kembali (HP) ---------- */
+/* ---------- 7) Rixalys Music: menu navigasi bawah tampil kembali (HP) ---------- */
 @media (max-width: 1023.98px) {
   html body.tool-full.rx-music-view:not(.game-full) nav#rx-mnav {
     display: flex !important; position: fixed; left: 0; right: 0; bottom: 0; z-index: 3010;

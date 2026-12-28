@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX — DARK MOONLIGHT MONOCHROME  (css/rx-moon.css)
+   RIXALYS — DARK MOONLIGHT MONOCHROME  (css/rx-moon.css)
    Dimuat PALING AKHIR (setelah rx-liquid.css). Hanya tampilan:
    • gambar bulan/awan/pohon/siluet sebagai latar utama (img/moon-bg.jpg)
    • dark overlay agar konten tetap terbaca
@@ -70,7 +70,7 @@ html.rx-lg .tool-detail-header{
 /* banner bergambar: gambar lama dipertahankan, ditambah lapisan kaca di atasnya */
 html.rx-lg .rx-hero{ background-blend-mode:normal; box-shadow:var(--lg-inner), var(--lg-drop-hi); overflow:hidden; }
 
-/* ---------- Ryntax Music (gaya disuntik app.js dengan !important) ---------- */
+/* ---------- Rixalys Music (gaya disuntik app.js dengan !important) ---------- */
 html.rx-lg .rm-mini{
   border-radius:999px!important; border:1px solid var(--lg-edge-hi)!important;
   background:

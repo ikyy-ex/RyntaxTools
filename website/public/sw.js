@@ -1,7 +1,7 @@
-/* Ryntax Service Worker: menyimpan cadangan halaman & skrip aplikasi supaya Ryntax Music
+/* Rixalys Service Worker: menyimpan cadangan halaman & skrip aplikasi supaya Rixalys Music
    (dan lagu offline di penyimpanan aplikasi) tetap bisa dibuka walau tanpa internet.
    Strategi: jaringan dulu (selalu versi terbaru), cadangan dipakai saat offline / koneksi lambat. */
-const CACHE = 'ryntax-shell-v221';
+const CACHE = 'ryntax-shell-v221-rixalys';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -80,7 +80,7 @@ self.addEventListener('message', e => {
   })());
 });
 
-/* Tombol notifikasi "Sedang diputar" (Ryntax Music) diteruskan ke halaman yang terbuka */
+/* Tombol notifikasi "Sedang diputar" (Rixalys Music) diteruskan ke halaman yang terbuka */
 self.addEventListener('notificationclick', e => {
   const n = e.notification; if (n.tag !== 'rx-music') return;
   n.close();

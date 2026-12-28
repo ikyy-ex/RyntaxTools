@@ -296,7 +296,7 @@ final class RxSupabase {
             if (un.length() > 20) un = un.substring(0, 20);
             if (un.length() < 3) un = (un + "user").substring(0, 3);
             ubahProfil(c, un, m.optString("display_name", m.optString("full_name", un)));
-        } catch (Exception e) { android.util.Log.w("RyntaxTools", "sinkron profil: " + e.getMessage()); }
+        } catch (Exception e) { android.util.Log.w("Rixalys", "sinkron profil: " + e.getMessage()); }
     }
 
     /* Baca tabel milik pengguna yang sedang masuk. */
@@ -373,6 +373,6 @@ final class RxSupabase {
             if (mintaKeluarWeb(c)) return;
             if (n == null || w.optLong("expires_at") >= n.optLong("expires_at")) simpanSesi(c, w);
             simpanan(c).edit().putBoolean("tersambung", true).apply();
-        } catch (Exception e) { /* halaman bukan situs RyntaxTools */ }
+        } catch (Exception e) { /* halaman bukan situs Rixalys */ }
     }
 }

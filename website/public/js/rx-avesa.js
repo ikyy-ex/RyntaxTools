@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX — TAMPILAN BARU (js/rx-avesa.js)
+   RIXALYS — TAMPILAN BARU (js/rx-avesa.js)
    Dimuat PALING AKHIR (setelah ryntax-layout.js). Hanya mengubah TAMPILAN:
    Daftar tool (halaman Tools): bagian per kategori + kartu bergambar 2 kolom
    Logika tool, game, auth, database, dan API tidak disentuh.

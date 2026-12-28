@@ -1,7 +1,7 @@
 // Foto makanan asli dari Wikipedia / Wikimedia Commons (lisensi bebas, tanpa kunci API).
 import { getJson, httpsUrl } from './util.mjs';
 
-const UA = 'RyntaxTools/2.3 (https://ryntaxtools.my.id; resep-koki)';
+const UA = 'Rixalys/2.3 (https://ryntaxtools.my.id; resep-koki)';
 const ambil = (host, p) => getJson(`https://${host}/w/api.php?` + new URLSearchParams({ action: 'query', format: 'json', ...p }), { timeout: 7000, headers: { 'User-Agent': UA } });
 const halaman = d => Object.values((d && d.query && d.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
 const kata = s => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);

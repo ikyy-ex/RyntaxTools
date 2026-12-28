@@ -18,7 +18,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
 
-/* Ryntax Komik native: cari, favorit, lanjut baca, filter bahasa, urutan, hemat data. */
+/* Rixalys Komik native: cari, favorit, lanjut baca, filter bahasa, urutan, hemat data. */
 class NativeKomik {
     private static final String API = BuildConfig.SERVER + "/api/katalog/manga";
     private static final ExecutorService KERJA = Executors.newFixedThreadPool(4);

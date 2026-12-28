@@ -1,4 +1,4 @@
-/* RYNTAX NOIR — js/rx-darkglass.js
+/* RIXALYS NOIR — js/rx-darkglass.js
    Tema Noir datar & ringan: tidak ada partikel. Hanya menghentikan kanvas
    langit (jika sempat jalan) agar tidak memakan CPU/GPU di latar. */
 (function () {

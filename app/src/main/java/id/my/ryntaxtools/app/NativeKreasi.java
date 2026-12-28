@@ -147,7 +147,7 @@ final class NativeKreasi {
         c.drawColor(bg);
         kotak(0, 0, 400, 8, 0, aksen);
         huruf(13, "sans-serif", Typeface.BOLD);
-        tulis("RYNTAX PRESS · MONOCHROME EDITION", 24, atas(26), fg, Paint.Align.LEFT);
+        tulis("RIXALYS PRESS · MONOCHROME EDITION", 24, atas(26), fg, Paint.Align.LEFT);
         tulis(nilai("issue"), 376, atas(26), fg, Paint.Align.RIGHT);
         String judul = nilai("title").isEmpty() ? "MAJALAH" : nilai("title");
         int ukuran = 52;

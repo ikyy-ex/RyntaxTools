@@ -81,7 +81,7 @@
     const me = window.RT.auth.me(), last = +pref('rx-last-backup', 0);
     const account = '<button type="button" class="rxset-row rxset-acct" data-a="' + (me ? 'profil' : 'login') + '" data-q="akun profil nama username foto bio banner privasi bagikan keamanan tautan"><span class="rxset-av">' + (me ? avatar(me) : '?') + '</span><span class="rxset-tx"><b>' + esc(me ? me.displayName || me.username : 'Masuk atau daftar') + '</b><small>' + esc(me ? '@' + me.username : 'Simpan profil dan pengaturanmu') + '</small></span>' + IC.next + '</button>';
     root.innerHTML = '<div class="rxset-wrap"><button type="button" class="rxset-back" aria-label="Kembali">' + IC.back + '</button><h1>Pengaturan</h1>' +
-      '<label class="rxset-search">' + IC.search + '<input type="search" placeholder="Cari di pengaturan" aria-label="Cari di pengaturan" autocomplete="off"></label>' + head('Akun RyntaxTools') +
+      '<label class="rxset-search">' + IC.search + '<input type="search" placeholder="Cari di pengaturan" aria-label="Cari di pengaturan" autocomplete="off"></label>' + head('Akun Rixalys') +
       card(account + row('backup', IC.sync, 'Cadangkan sekarang', last ? 'Terakhir dicadangkan: ' + new Date(last).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : 'Disukai, playlist, dan riwayat', 'backup sinkron', 1) + row('restore', IC.data, 'Pulihkan dari akun', '', 'restore sinkron', 1)) +
       card(row('play', IC.play, 'Pemutaran', '', 'kualitas autoplay crossfade timer tidur equalizer') + row('lirik', IC.lyric, 'Lirik', '', 'rata ukuran layar kunci')) +
       card(row('look', IC.look, 'Tampilan', '', 'tema warna') + row('island', IC.phone, 'Dynamic Island dan notifikasi', '', 'pil kartu') + (window.RxGfx ? row('perf', IC.speed, 'Performa', '', 'grafik fps tes ponsel') : '')) +
@@ -133,7 +133,7 @@
 
   const PAGES = {
     play: ['Pemutaran', s => { const P = s.PF;
-      return card('<div class="rxset-pad"><b>Kualitas</b>' + tiles('quality', P.quality, [['low', 'Hemat', bars(0)], ['normal', 'Seimbang', bars(1)], ['high', 'Jernih', bars(2)], ['auto', 'Otomatis', bars(3)]]) + '<small>Lagu Koleksi Ryntax selalu memakai kualitas aslinya.</small></div>') +
+      return card('<div class="rxset-pad"><b>Kualitas</b>' + tiles('quality', P.quality, [['low', 'Hemat', bars(0)], ['normal', 'Seimbang', bars(1)], ['high', 'Jernih', bars(2)], ['auto', 'Otomatis', bars(3)]]) + '<small>Lagu Koleksi Rixalys selalu memakai kualitas aslinya.</small></div>') +
         head('Selama diputar') + card(line(IC.sync, 'Di antara lagu', 'Crossfade', pick('fade', 'Crossfade', [[0, 'Langsung'], [3, '3 detik'], [5, '5 detik'], [8, '8 detik'], [12, '12 detik']], P.fade)) +
           tg(IC.stat, 'Smart Autoplay', 'smart', s.smart, 'Lanjut ke lagu yang serupa') + tg(IC.lock, 'Kunci kategori lagu', 'cat', s.cat) + tg(IC.sync, 'Urutan acak', 'rand', P.rand) + tg(IC.play, 'Autoplay', 'autoplay', P.autoplay, 'Dipakai saat Smart Autoplay mati') + tg(IC.next, 'Lewati lagu yang gagal', 'skipErr', P.skipErr)) +
         head('Suara keluar') + card(tg(IC.stat, 'Bentuk suara', 'eq', P.eq, 'Equalizer') + (P.eq ? line(IC.menu, 'Preset', '', pick('preset', 'Preset', Object.keys(s.eqp).map(k => [k, s.eqp[k][0]]), P.preset)) : '')) +
@@ -196,7 +196,7 @@
       box.innerHTML = PAGES[key][1](api.state());
       const use = box.querySelector('[data-use]'); if (!use) return;
       Promise.resolve(navigator.storage && navigator.storage.estimate()).then(v => {
-        use.textContent = v ? (v.usage / 1048576).toFixed(1) + ' MB dipakai RyntaxTools' : 'Ukuran tidak tersedia';
+        use.textContent = v ? (v.usage / 1048576).toFixed(1) + ' MB dipakai Rixalys' : 'Ukuran tidak tersedia';
         if (v && v.quota) box.querySelector('.rxs-meter i').style.width = Math.max(1, v.usage / v.quota * 100) + '%';
       }).catch(() => { use.textContent = 'Ukuran tidak tersedia'; });
     }

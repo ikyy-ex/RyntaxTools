@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAXTOOLS — js/fitur.js
+   Rixalys — js/fitur.js
    Isi: penggabung tool, arcade/game lama, hub game, akun, XP, favorit,
    pencarian, admin, tema, dll (dipindahkan apa adanya).
    Dimuat SETELAH js/tools-baru.js & js/games-baru.js.
@@ -65,7 +65,7 @@ function mountRealTool(tool, holder) {
     }
   });
 
-  // Urutan seperti file 1: Ryntax Nokos & tool DISEMATKAN di depan
+  // Urutan seperti file 1: Rixalys Nokos & tool DISEMATKAN di depan
   const rank = t => (t.id === 'ryntax-nokos' ? -3 : 0) + ([].concat(t.badge || []).includes('DISEMATKAN') ? -2 : 0);
   TOOLS.map((t, i) => ({ t: t, i: i })).sort((x, y) => (rank(x.t) - rank(y.t)) || (x.i - y.i)).forEach(o => {
     const t = o.t;
@@ -80,7 +80,7 @@ function mountRealTool(tool, holder) {
       badges: [].concat(t.badge || []),
       keywords: t.keywords || '',
       _tool: t,
-      hidden: t.id === 'ryntax-music'   /* Ryntax Music = Beranda, tidak tampil di daftar Tools */
+      hidden: t.id === 'ryntax-music'   /* Rixalys Music = Beranda, tidak tampil di daftar Tools */
     });
   });
   window.tools = tools;
@@ -750,7 +750,7 @@ html.dark .arc{color:#f1f5f9}
       v.querySelector('[data-a=back]').onclick = lobby;
       const $ = s => v.querySelector(s);
       const fail = msg => { if (gen !== net.gen) return; $('[data-err]').textContent = msg; $('[data-st]').textContent = 'Gagal membuat room'; $('.arc-spin').style.display = 'none'; };
-      const shareText = code => 'Ayo main catur online bareng di RyntaxTools! Buka menu Game → Catur → Gabung dengan Kode, lalu masukkan kode: ' + code;
+      const shareText = code => 'Ayo main catur online bareng di Rixalys! Buka menu Game → Catur → Gabung dengan Kode, lalu masukkan kode: ' + code;
       $('[data-a=copy]').onclick = async () => { if (await Util.copy(net.code)) toast('Kode ' + net.code + ' disalin'); };
       $('[data-a=share]').onclick = async () => {
         const text = shareText(net.code);
@@ -2342,7 +2342,7 @@ html.rt-lite .tk.nr.can .sp{animation:nrSpin 1.1s steps(8) infinite!important}
       const fail = m => { if (gen !== net.gen) return; $('[data-err]').textContent = m; $('[data-st]').textContent = 'Gagal membuat room'; $('.arc-spin').style.display = 'none'; };
       $('[data-a=copy]').onclick = async () => { if (await Util.copy(net.code)) toast('Kode ' + net.code + ' disalin'); };
       $('[data-a=share]').onclick = async () => {
-        const t = 'Ayo main ' + C.name + ' online bareng di RyntaxTools! Buka menu Game → ' + C.name + ' → Gabung dengan Kode, lalu masukkan kode: ' + net.code;
+        const t = 'Ayo main ' + C.name + ' online bareng di Rixalys! Buka menu Game → ' + C.name + ' → Gabung dengan Kode, lalu masukkan kode: ' + net.code;
         if (navigator.share) { try { await navigator.share({ title: C.name, text: t }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
         if (await Util.copy(t)) toast('Teks ajakan disalin');
       };
@@ -3466,7 +3466,7 @@ body:has(.arc.pg .g3){overflow:hidden!important;overscroll-behavior:none}
 ;try {
 /* ---------- blok 1 ---------- */
 /* =====================================================================
-   RYNTAX UPGRADE — CHUNK B1: core, store, nav, search, XP, favorites,
+   RIXALYS UPGRADE — CHUNK B1: core, store, nav, search, XP, favorites,
    history, notifications. Berjalan setelah seluruh skrip lama dimuat.
    ===================================================================== */
 (function () {
@@ -3719,7 +3719,7 @@ RT.history = {
 /* ---------------- Notifikasi ---------------- */
 RT.notif = {
   items: store.get('rtyn-notif', [
-    { id: 'n-welcome', kind: 'info', title: 'Selamat datang di RyntaxTools 2.0', body: 'Platform super: tools, game, AI, rewards, dan komunitas dalam satu tempat.', at: Date.now(), read: false }
+    { id: 'n-welcome', kind: 'info', title: 'Selamat datang di Rixalys 2.0', body: 'Platform super: tools, game, AI, rewards, dan komunitas dalam satu tempat.', at: Date.now(), read: false }
   ]),
   push(kind, title, body) {
     this.items.unshift({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 6), kind, title, body, at: Date.now(), read: false });
@@ -3747,8 +3747,8 @@ const NAV = [
   { id: 'home', icon: 'fa-house', label: 'Beranda' },
   { id: 'search', icon: 'fa-toolbox', label: 'Tools Center' },
   { group: 'Layanan' },
-  { id: 'ai', icon: 'fa-robot', label: 'Ryntax AI' },
-  { id: 'cloud', icon: 'fa-cloud-arrow-up', label: 'Ryntax Cloud' },
+  { id: 'ai', icon: 'fa-robot', label: 'Rixalys AI' },
+  { id: 'cloud', icon: 'fa-cloud-arrow-up', label: 'Rixalys Cloud' },
   { id: 'rewards', icon: 'fa-trophy', label: 'Leaderboard' },
   { group: 'Pribadi' },
   { id: 'collection', icon: 'fa-layer-group', label: 'Collection' },
@@ -3870,7 +3870,7 @@ document.addEventListener('DOMContentLoaded', () => {
 ;try {
 /* ---------- blok 2 ---------- */
 /* =====================================================================
-   RYNTAX UPGRADE — CHUNK B2: scaffold DOM, auth lokal, profil, beranda,
+   RIXALYS UPGRADE — CHUNK B2: scaffold DOM, auth lokal, profil, beranda,
    rewards, favorites, history, dan shell halaman baru.
    ===================================================================== */
 (function () {
@@ -3992,7 +3992,7 @@ RT.auth = {
 /* ---------- Modal login / register ---------- */
 RT.authModal = function (mode) {
   const m = RT.modal(
-    '<h3 id="rt-am-title">Masuk Akun RyntaxTools</h3>' +
+    '<h3 id="rt-am-title">Masuk Akun Rixalys</h3>' +
     '<div class="rt-chip-row" style="margin-bottom:14px"><button class="rt-chip ' + (mode !== 'forgot' ? 'active' : '') + '" data-m="login">Masuk</button><button class="rt-chip" data-m="register" data-m2="1">Daftar</button><button class="rt-chip" data-m="forgot">Lupa sandi</button></div>' +
     '<div id="rt-am-body"></div>');
   const body = $('#rt-am-body', m);
@@ -4155,7 +4155,7 @@ RT.profile = {
     }
     if (key === 'share') {
       const url = location.origin + '/?profile=' + encodeURIComponent((RT.auth.me() || {}).username || '');
-      if (navigator.share) return navigator.share({ title: 'Profil RyntaxTools', url }).catch(() => { });
+      if (navigator.share) return navigator.share({ title: 'Profil Rixalys', url }).catch(() => { });
       return navigator.clipboard.writeText(url).then(() => toast('Tautan profil disalin.'), () => toast(url));
     }
     if (key === 'menu') {
@@ -4279,12 +4279,12 @@ RT.home = {
   gameTiles(list) {
     return list.map(g => '<div class="rt-tile" data-game="' + g.id + '"><div class="rt-tile-icon"><i class="fas fa-gamepad"></i></div><div><h4>' + esc(g.name) + '</h4><p>' + esc(g.desc) + '</p></div><div class="rt-tile-foot"><span class="rt-rate">★ 4.7</span><span class="rt-chip" style="padding:4px 10px;font-size:.72rem">' + esc(g.category) + '</span></div></div>').join('') || '<div class="rt-card" style="grid-column:1/-1;color:var(--rt-muted)">Catur dan Tic-Tac-Toe tersedia di halaman Game.</div>';
   },
-  aiCard() { return '<div class="rt-card" style="background:linear-gradient(150deg,rgba(158,162,167,.12),rgba(122,126,132,.16))"><div class="rt-tile-icon" style="margin-bottom:12px"><i class="fas fa-robot"></i></div><h4 style="font-weight:800;font-size:1.05rem">Asisten Ryntax AI</h4><p style="color:var(--rt-muted);font-size:.84rem;margin:8px 0 14px">Chat, ringkasan, caption, dan template coding. Sambungkan endpoint AI Anda; tombol tetap bekerja dengan mode template lokal bila backend kosong.</p><button class="rt-btn primary" data-go="ai">Buka Ryntax AI</button></div>'; },
+  aiCard() { return '<div class="rt-card" style="background:linear-gradient(150deg,rgba(158,162,167,.12),rgba(122,126,132,.16))"><div class="rt-tile-icon" style="margin-bottom:12px"><i class="fas fa-robot"></i></div><h4 style="font-weight:800;font-size:1.05rem">Asisten Rixalys AI</h4><p style="color:var(--rt-muted);font-size:.84rem;margin:8px 0 14px">Chat, ringkasan, caption, dan template coding. Sambungkan endpoint AI Anda; tombol tetap bekerja dengan mode template lokal bila backend kosong.</p><button class="rt-btn primary" data-go="ai">Buka Rixalys AI</button></div>'; },
   gameCard() { return '<div class="rt-card"><div class="rt-tile-icon" style="margin-bottom:12px"><i class="fas fa-gamepad"></i></div><h4 style="font-weight:800;font-size:1.05rem">Catur &amp; Tic-Tac-Toe</h4><p style="color:var(--rt-muted);font-size:.84rem;margin:8px 0 14px">Main catur online dengan kode room, atau Tic-Tac-Toe melawan bot dan berdua di satu HP.</p><button class="rt-btn primary" data-go="game">Mulai Main</button></div>'; },
   announcements() {
     const host = $('#rt-home-ann'); if (!host) return;
     const list = store.get('rtyn-announcements', [
-      { id: 'a1', title: 'Upgrade RyntaxTools 2.0', body: 'Tema futuristik, Rewards, Game baru, dan Ryntax Cloud tersedia.', at: Date.now() }
+      { id: 'a1', title: 'Upgrade Rixalys 2.0', body: 'Tema futuristik, Rewards, Game baru, dan Rixalys Cloud tersedia.', at: Date.now() }
     ]);
     host.innerHTML = list.slice(0, 4).map(a => '<div class="rt-card" style="margin-bottom:10px;display:flex;gap:12px;align-items:center"><i class="fa-solid fa-bullhorn" style="color:var(--rt-amber)"></i><div><b style="font-size:.9rem">' + esc(a.title) + '</b><p style="color:var(--rt-muted);font-size:.8rem;margin-top:2px">' + esc(a.body) + '</p></div></div>').join('');
   }
@@ -4405,7 +4405,7 @@ document.addEventListener('DOMContentLoaded', () => {
 ;try {
 /* ---------- blok 3 ---------- */
 /* =====================================================================
-   RYNTAX UPGRADE — CHUNK C1: Tools Developer, Text, Image (nyata, lokal)
+   RIXALYS UPGRADE — CHUNK C1: Tools Developer, Text, Image (nyata, lokal)
    Memakai kelas workspace lama (.field/.btn/.stat) agar serasi.
    ===================================================================== */
 (function () {
@@ -4627,7 +4627,7 @@ registerTool({ id: 'palette-generator', name: 'Generator Palet Warna', category:
 ;try {
 /* ---------- blok 4 ---------- */
 /* =====================================================================
-   RYNTAX UPGRADE — CHUNK C2a: PDF Tools + Utility Tools (nyata, lokal)
+   RIXALYS UPGRADE — CHUNK C2a: PDF Tools + Utility Tools (nyata, lokal)
    ===================================================================== */
 (function () {
 'use strict';
@@ -4845,7 +4845,7 @@ registerTool({ id: 'currency-converter', name: 'Konverter Mata Uang', category: 
 ;try {
 /* ---------- blok 5 ---------- */
 /* =====================================================================
-   RYNTAX UPGRADE — CHUNK C2b: Downloader (jujur) + AI Tools lokal/configured
+   RIXALYS UPGRADE — CHUNK C2b: Downloader (jujur) + AI Tools lokal/configured
    ===================================================================== */
 (function () {
 'use strict';
@@ -5737,7 +5737,7 @@ html.dark .sd-pad button{background:#16161c;color:#f1f5f9;border-color:#3a3a48}
 ;try {
 /* ---------- blok 7 ---------- */
 /* =====================================================================
-   RYNTAX UPGRADE — CHUNK D2b: halaman Game (Catur & Tic-Tac-Toe)
+   RIXALYS UPGRADE — CHUNK D2b: halaman Game (Catur & Tic-Tac-Toe)
    Tata letak mengikuti halaman Game "index (7).html": label, penghitung,
    tab hub, dan kartu game bergaya neo-brutalist.
    ===================================================================== */
@@ -5862,7 +5862,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 ;try {
 /* ---------- blok 8 ---------- */
 /* =====================================================================
-   RYNTAX UPGRADE — CHUNK E1: Ryntax AI (chat) + Ryntax Cloud (IndexedDB)
+   RIXALYS UPGRADE — CHUNK E1: Rixalys AI (chat) + Rixalys Cloud (IndexedDB)
    ===================================================================== */
 (function () {
 'use strict';
@@ -5870,7 +5870,7 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = RT.esc, store = RT.store, toast = RT.toast;
 
-/* ================= RYNTAX AI ================= */
+/* ================= RIXALYS AI ================= */
 /* ---- Klien RyntaxAI: memanggil /api/snifox (kunci API hanya ada di server) ---- */
 window.RyntaxAI = window.RyntaxAI || {
   endpoint: '/api/snifox',
@@ -5880,7 +5880,7 @@ window.RyntaxAI = window.RyntaxAI || {
     msgs.push({ role: 'user', content: String(q), images: Array.isArray(opts.images) ? opts.images : undefined });
     let r, d;
     try { r = await fetch(this.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs, mode: opts.mode }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
-    catch (e) { throw new Error('server RyntaxAI tidak terjangkau. Jalankan lewat Vercel atau "npm start".'); }
+    catch (e) { throw new Error('server Rixalys AI tidak terjangkau. Jalankan lewat Vercel atau "npm start".'); }
     if (!r.ok) throw new Error(d && d.error ? d.error : 'permintaan gagal (' + r.status + ')');
     return d.reply || '';
   },
@@ -5977,7 +5977,7 @@ RT.ai = {
   remove(id) { this.convos = this.convos.filter(c => c.id !== id); if (this.activeId === id) this.activeId = this.convos[0] ? this.convos[0].id : null; this.save(); }
 };
 const LOCAL_TEMPLATES = [
-  [/siapa kamu|kamu apa|introduce|perkenalkan/i, 'Saya RyntaxAI, asisten di dalam RyntaxTools. Saya terhubung dengan pusat tool lokal: downloader, developer tools, image tools, PDF, utilitas, dan game. Untuk jawaban generatif penuh, sambungkan endpoint AI pada server (ENDPOINTS.ai) — kunci API tidak pernah disimpan di sisi browser.'],
+  [/siapa kamu|kamu apa|introduce|perkenalkan/i, 'Saya RyntaxAI, asisten di dalam Rixalys. Saya terhubung dengan pusat tool lokal: downloader, developer tools, image tools, PDF, utilitas, dan game. Untuk jawaban generatif penuh, sambungkan endpoint AI pada server (ENDPOINTS.ai) — kunci API tidak pernah disimpan di sisi browser.'],
   [/tool|fitur|apa saja|daftar/i, 'Kategori tools yang tersedia: Downloader, AI Tools, PDF & Dokumen, Image & Desain, Developer, Text, dan Utility. Buka halaman Tools Center untuk kartu lengkap; pencarian global di beranda mencari tools dan game sekaligus.'],
   [/kode|code|javascript|python|html|bug/i, 'Saya bisa membantu kerangka kode dasar, tetapi mode lokal belum menjalankan model besar. Contoh struktur aman: 1) jelaskan tujuan, 2) tuliskan sketsa fungsi, 3) uji di konsol. Gunakan tool Developer (JSON formatter, base64, UUID, hash) untuk operasi langsung. Sambungkan ENDPOINTS.ai untuk asistensi kode penuh.'],
   [/caption|media sosial|instagram|tiktok/i, 'Gunakan tool AI Caption Generator di Tools Center: pilih platform, gaya, dan topik; hasil 3 caption + hashtag secara lokal.'],
@@ -6055,7 +6055,7 @@ RT.page_ai = function (sec) {
   const svg = p => '<svg viewBox="0 0 24 24">' + p + '</svg>';
   sec.innerHTML =
     '<div class="bar"><button type="button" data-a="close" aria-label="Kembali">' + svg('<path d="M15 5l-7 7 7 7"/>') + '</button>' +
-      '<div><b>Ryntax AI</b><small>Asisten AI Anda</small></div>' +
+      '<div><b>Rixalys AI</b><small>Asisten AI Anda</small></div>' +
       '<em id="ai-status" data-s="check" role="status" aria-live="polite"><span>Memeriksa…</span></em>' +
       '<button type="button" id="ai-new" aria-label="Percakapan Baru">' + svg('<path d="M12 5v14M5 12h14"/>') + '</button>' +
       '<button type="button" id="ai-clear" aria-label="Bersihkan semua">' + svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>') + '</button></div>' +
@@ -6141,7 +6141,7 @@ RT.page_ai = function (sec) {
 
   function showTyping() {
     $('#ai-typing', msgsEl)?.remove();
-    msgsEl.insertAdjacentHTML('beforeend', '<div class="rx-row a in" id="ai-typing" role="status" aria-live="polite" aria-label="RyntaxAI sedang mengetik"><div class="rx-av">' + SPARK + '</div>' + (window.RxSkel ? '<div class="rx-bub a rx-tsk">' + RxSkel.html('ai') + '</div>' : '<div class="rx-bub a rx-typing"><span></span><span></span><span></span></div>') + '</div>');
+    msgsEl.insertAdjacentHTML('beforeend', '<div class="rx-row a in" id="ai-typing" role="status" aria-live="polite" aria-label="Rixalys AI sedang mengetik"><div class="rx-av">' + SPARK + '</div>' + (window.RxSkel ? '<div class="rx-bub a rx-tsk">' + RxSkel.html('ai') + '</div>' : '<div class="rx-bub a rx-typing"><span></span><span></span><span></span></div>') + '</div>');
     const sb = $('#ai-send', sec); if (sb) { sb.disabled = true; sb.classList.add('ai-busy'); }
     setStatus('busy'); toBottom(true);
   }
@@ -6164,7 +6164,7 @@ RT.page_ai = function (sec) {
       out = { role: 'assistant', content: reply, at: Date.now() };
       baseStatus = 'on';
     } catch (e) {
-      out = { role: 'assistant', content: 'Maaf, RyntaxAI belum bisa menjawab: ' + e.message + '\nCoba tombol Ulangi beberapa saat lagi.', at: Date.now() };
+      out = { role: 'assistant', content: 'Maaf, Rixalys AI belum bisa menjawab: ' + e.message + '\nCoba tombol Ulangi beberapa saat lagi.', at: Date.now() };
       if (/tidak terjangkau|timeout/i.test(e.message)) baseStatus = 'off'; else if (/dikonfigurasi/i.test(e.message)) baseStatus = 'cfg';
     }
     sec._aiBusy = false; hideTyping(); setStatus(baseStatus);
@@ -6277,7 +6277,7 @@ RT.page_ai = function (sec) {
   sec._send = send;
 };
 
-/* ================= RYNTAX CLOUD (IndexedDB lokal) ================= */
+/* ================= RIXALYS CLOUD (IndexedDB lokal) ================= */
 const MAX_FILE = 8 * 1024 * 1024, QUOTA = 50 * 1024 * 1024;
 function openDB() {
   return new Promise((res, rej) => {
@@ -6298,7 +6298,7 @@ RT.page_cloud = function (sec) {
   const me = RT.auth.me(); const owner = me ? me.username : 'guest';
   const sb = window.RYNTAX_SUPABASE, uid = (me && CL_UUID.test(me.id || '')) ? me.id : '';
   sec.innerHTML =
-    '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-cloud-arrow-up" style="color:#bfc2c6"></i> Ryntax Cloud</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Penyimpanan privat per pengguna. Masuk ke akun agar file tersimpan di server.</p></div>' +
+    '<div class="rt-page-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-cloud-arrow-up" style="color:#bfc2c6"></i> Rixalys Cloud</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Penyimpanan privat per pengguna. Masuk ke akun agar file tersimpan di server.</p></div>' +
     '<div class="flex gap-2 flex-wrap"><button class="rt-btn primary" id="cl-up"><i class="fas fa-upload"></i> Unggah File</button><button class="rt-btn" id="cl-folder"><i class="fas fa-folder-plus"></i> Folder Baru</button><button class="rt-btn" id="cl-mig" hidden><i class="fas fa-cloud-arrow-up"></i> Pindahkan file lokal</button><input type="file" id="cl-file" multiple hidden></div></div>' +
     '<div class="rt-card" id="cl-note" style="font-size:.82rem;margin-bottom:14px;padding:12px 14px;border-left:3px solid #a9adb1"><i class="fas fa-spinner fa-spin"></i> Memeriksa penyimpanan…</div>' +
     '<div class="rt-stat" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--rt-muted);margin-bottom:6px"><span>Pemakaian ' + esc(owner) + '</span><span id="cl-quota-txt">0 MB / 50 MB</span></div><div class="rt-xp-wrap"><i id="cl-bar" style="width:0%"></i></div></div>' +
@@ -6476,7 +6476,7 @@ RT.page_cloud = function (sec) {
   }
 
   const initP = (async () => { store = await pick(); await refresh(); migCheck(); })();
-  /* API untuk dialog "Simpan ke…" (js/rx-save.js): simpan hasil unduhan langsung ke folder Ryntax Cloud */
+  /* API untuk dialog "Simpan ke…" (js/rx-save.js): simpan hasil unduhan langsung ke folder Rixalys Cloud */
   RT.cloudApi = {
     ready: () => initP,
     mode: () => store.name,
@@ -6497,7 +6497,7 @@ RT.page_cloud = function (sec) {
 ;try {
 /* ---------- blok 9 ---------- */
 /* =====================================================================
-   RYNTAX UPGRADE — CHUNK E2: Community lokal + Admin Control Center demo
+   RIXALYS UPGRADE — CHUNK E2: Community lokal + Admin Control Center demo
    ===================================================================== */
 (function () {
 'use strict';
@@ -6517,7 +6517,7 @@ RT.community = {
   lastChat: 0,
   save(key) { const map = { posts: 'rtyn-posts-v1', chat: 'rtyn-chat-v1', friends: 'rtyn-friends-v1', pending: 'rtyn-friend-req-v1', blocked: 'rtyn-blocked-v1', reports: 'rtyn-reports-v1' }; store.set(map[key], this[key]); }
 };
-if (!RT.community.chat.length) RT.community.chat.push({ user: 'RyntaxBot', text: 'Selamat datang di Global Chat RyntaxTools. Mode lokal: pesan tersimpan di browser ini; sambungkan ENDPOINTS.chat untuk obrolan realtime antar pengguna.', at: Date.now() });
+if (!RT.community.chat.length) RT.community.chat.push({ user: 'RyntaxBot', text: 'Selamat datang di Global Chat Rixalys. Mode lokal: pesan tersimpan di browser ini; sambungkan ENDPOINTS.chat untuk obrolan realtime antar pengguna.', at: Date.now() });
 
 /* ===== Global Chat realtime (Firebase Realtime Database via REST + EventSource) ===== */
 Object.assign(RT.community, {
@@ -6656,7 +6656,7 @@ RT.page_admin = function (sec) {
     return;
   }
   const tools = _cat0(), games = _gc0();
-  const endpoints = [['auth', 'Autentikasi'], ['ai', 'AI generatif'], ['snifox', 'RyntaxAI'], ['chat', 'Realtime chat'], ['cloud', 'Cloud sinkron'], ['admin', 'Admin API'], ['leaderboard', 'Leaderboard'], ['aiImage', 'AI gambar'], ['aiTranslator', 'AI penerjemah'], ['fbDl', 'FB downloader'], ['twDl', 'X downloader'], ['audioDl', 'Audio downloader'], ['proxy', 'Proxy media']];
+  const endpoints = [['auth', 'Autentikasi'], ['ai', 'AI generatif'], ['snifox', 'Rixalys AI'], ['chat', 'Realtime chat'], ['cloud', 'Cloud sinkron'], ['admin', 'Admin API'], ['leaderboard', 'Leaderboard'], ['aiImage', 'AI gambar'], ['aiTranslator', 'AI penerjemah'], ['fbDl', 'FB downloader'], ['twDl', 'X downloader'], ['audioDl', 'Audio downloader'], ['proxy', 'Proxy media']];
   const ann = store.get('rtyn-announcements', []);
   sec.innerHTML =
     '<div class="rt-page-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div><h2 style="display:flex;gap:10px;align-items:center"><i class="fas fa-shield-halved" style="color:var(--rt-amber)"></i> Admin Control Center</h2><p style="color:var(--rt-muted);font-size:.82rem;margin-top:4px">Demo lokal: perubahan tersimpan di browser. Produksi wajib menambahkan RBAC di fungsi server.</p></div><button class="rt-btn danger" id="ad-logout">Keluar Admin</button></div>' +
@@ -6690,7 +6690,7 @@ RT.page_admin = function (sec) {
 ;try {
 /* ---------- blok 10 ---------- */
 /* =====================================================================
-   RYNTAX UPGRADE — CHUNK F: sinkronisasi tool terdaftar ke katalog global
+   RIXALYS UPGRADE — CHUNK F: sinkronisasi tool terdaftar ke katalog global
    (tool yang didaftarkan modul upgrade setelah adapter legacy berjalan)
    ===================================================================== */
 (function () {
@@ -7236,7 +7236,7 @@ async function sendMail(email, name, code) {
       r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ service_id: E.serviceId, template_id: E.templateId, user_id: E.publicKey,
-          template_params: { to_email: email, to_name: name || email, code: code, app_name: 'RyntaxTools', expire_min: CFG.codeTtlMin } })
+          template_params: { to_email: email, to_name: name || email, code: code, app_name: 'Rixalys', expire_min: CFG.codeTtlMin } })
       });
     } catch (e) { throw new Error('Tidak bisa menghubungi layanan email. Periksa koneksi internet.'); }
     if (!r.ok) throw new Error('Gagal mengirim email verifikasi (kode ' + r.status + '). Periksa pengaturan EmailJS.');
@@ -7492,7 +7492,7 @@ function showLock(tool) {
   h.removeAttribute('data-real'); h.classList.remove('swap-out', 'swap-in');
   document.body.classList.remove('ft-wide');
   h.innerHTML = '<div class="rt-card" style="text-align:center;padding:28px 18px"><div style="font-size:2.2rem" aria-hidden="true">🔒</div>' +
-    '<h3 style="font-weight:800;margin:8px 0 0">Tool ini perlu Akun Ryntax</h3></div>';
+    '<h3 style="font-weight:800;margin:8px 0 0">Tool ini perlu Akun Rixalys</h3></div>';
   openLockSheet(tool, 'page');
 }
 /* mode 'stay': panel muncul di atas halaman yang sedang dibuka (tanpa pindah halaman); 'page': cadangan bila tool sudah terlanjur dibuka */

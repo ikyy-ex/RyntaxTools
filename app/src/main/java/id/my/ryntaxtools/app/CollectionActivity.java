@@ -141,13 +141,11 @@ public class CollectionActivity extends Activity {
 
     private void tampil(List<String[]> baris, boolean dibeli) {
         isi.removeAllViews();
-        if (baris.isEmpty()) teks(isi, dibeli ? "Belum ada barang yang dibeli." : "Belum ada tool favorit.");
+        if (baris.isEmpty()) teks(isi, dibeli ? "Belum ada barang yang dibeli." : "Belum ada favorit.");
         for (String[] x : baris) {
             Button t = tombol(isi, x[1] + (x[2].isEmpty() ? "" : "\n" + x[2]));
             t.setOnClickListener(v -> {
-                if (dibeli) web("rx_page", "coll");
-                else if (NativeTool.punya(x[0])) NativeTool.buka(this, x[0], x[1]);
-                else web("rx_tool", x[0]);
+                web("rx_page", "coll");
             });
         }
     }

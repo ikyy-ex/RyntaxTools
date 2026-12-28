@@ -1,10 +1,10 @@
-/* Dock kaca Ryntax Music: pemutar mini + navigasi, menciut saat digulir ke bawah */
+/* Dock kaca Rixalys Music: pemutar mini + navigasi, menciut saat digulir ke bawah */
 (function () {
   'use strict';
   var q = function (s) { return document.querySelector(s); };
   var I = function (p) { return '<svg viewBox="0 0 24 24">' + p + '</svg>'; };
   var IC = {
-    home: I('<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'), lib: I('<path d="M9 18V4l8 3M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>'),
+    game: I('<path d="M7 8h10a5 5 0 0 1 4 8c-2 3-4 0-6-1H9c-2 1-4 4-6 1a5 5 0 0 1 4-8zM7 11v3M5.5 12.5h3M16 12h.01"/>'), home: I('<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'), lib: I('<path d="M9 18V4l8 3M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>'),
     me: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 16-5 16 0"/>'), tools: I('<path d="M4 8h16v12H4zM9 8V4h6v4M4 13h16"/>'),
     lead: I('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 3 2 5 4 5M17 6h4c0 3-2 5-4 5M12 14v6M8 20h8"/>'),
     chat: I('<path d="M4 5h16v11H9l-5 4z"/>'),
@@ -16,10 +16,10 @@
   var d = document.createElement('div'); d.id = 'rx-dock';
   d.innerHTML = '<div class="dk-player"><button type="button" data-d="open" aria-label="Buka pemutar"><i class="dk-cv"></i><span><b></b><small></small></span></button>' +
     btn('heart', 'Suka') + '<button type="button" data-d="pp" aria-label="Putar atau jeda"></button>' + btn('next', 'Berikutnya') + '</div>' +
-    '<nav class="dk-nav"><i class="dk-pil"></i>' + btn('home', 'Beranda', 1) + btn('tools', 'Tools', 1) + btn('lead', 'Leaderboard', 1) + btn('me', 'Profil', 1) + '</nav>' + btn('coll', 'Collection');
+    '<nav class="dk-nav"><i class="dk-pil"></i>' + btn('home', 'Beranda', 1) + btn('game', 'Game', 1) + btn('lead', 'Leaderboard', 1) + btn('me', 'Profil', 1) + '</nav>' + btn('coll', 'Collection');
   var KE = { home: 'home', tools: 'tools', lead: 'leaderboard', me: 'profile' };
   var HAL = { search: 'tools', rewards: 'lead', profile: 'me', home: 'home', collection: 'coll' };
-  var URUT = ['home', 'tools', 'lead', 'me'];
+  var URUT = ['home', 'game', 'lead', 'me'];
   function klik(s) { var e = q(s); if (e) e.click(); }
   function buka(t, sub) { klik('.rm-tabs [data-tab="' + t + '"]'); if (sub) setTimeout(function () { klik('.rm-subs [data-tab="' + sub + '"]'); }, 80); window.scrollTo(0, 0); }
   d.addEventListener('click', function (e) {
@@ -33,6 +33,7 @@
     else if (k === 'pp') klik('.rm-mini [data-c="pp"]');
     else if (k === 'next') klik('.rm-mini [data-c="next"]');
     else if (k === 'coll') { if (window.RxCollection) window.RxCollection.open(); }
+    else if (k === 'game') { if (window.RT) window.RT.nav.go('game'); }
     else klik('.rx-bnav:not(#rx-mnav) [data-rx="' + KE[k] + '"]');
     d.classList.remove('kecil'); setTimeout(sync, 60); setTimeout(sync, 300);
   });

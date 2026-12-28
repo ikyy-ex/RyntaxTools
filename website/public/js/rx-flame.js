@@ -1,4 +1,4 @@
-/* RYNTAX FLAME: warna & animasi api STREAK (dipakai profil sendiri dan profil orang lain).
+/* RIXALYS FLAME: warna & animasi api STREAK (dipakai profil sendiri dan profil orang lain).
    Hanya menentukan tampilan dari jumlah hari; data streak tetap dari sistem streak yang sudah ada. */
 (function () {
   'use strict';

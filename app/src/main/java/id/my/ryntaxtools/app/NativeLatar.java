@@ -243,7 +243,7 @@ final class NativeLatar {
             mc.scale(s, s);
             lukis(mc, daftar, Color.WHITE, 6 / s);
             String token = RxSupabase.token(act);
-            if (token == null) throw new Exception("Masuk ke akun Ryntax dulu untuk memakai fitur AI.");
+            if (token == null) throw new Exception("Masuk ke akun Rixalys dulu untuk memakai fitur AI.");
             HttpURLConnection h = buka("/api/ai-image");
             h.setRequestProperty("Content-Type", "application/json");
             h.setRequestProperty("Authorization", "Bearer " + token);

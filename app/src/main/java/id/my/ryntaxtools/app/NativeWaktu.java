@@ -101,7 +101,7 @@ final class NativeWaktu {
             s.put("lim", Math.max(1, Integer.parseInt(lim.getText().toString()))).put("brk", Math.max(1, Integer.parseInt(brk.getText().toString())));
             simpan("alltools-layar", s); RxIngat.layar(act); lukis.run();
         });
-        tombol("🔔 Tes notifikasi", () -> { izin(); RxIngat.pasang(act, 4299, System.currentTimeMillis() + 3000, "Tes pengingat", "Notifikasi RyntaxTools berfungsi."); });
+        tombol("🔔 Tes notifikasi", () -> { izin(); RxIngat.pasang(act, 4299, System.currentTimeMillis() + 3000, "Tes pengingat", "Notifikasi Rixalys berfungsi."); });
         Handler h = new Handler(Looper.getMainLooper());
         Runnable tik = new Runnable() { public void run() { lukis.run(); h.postDelayed(this, 1000); } };
         info.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
@@ -133,11 +133,11 @@ final class NativeWaktu {
                     + (Math.random() < .5 ? "Dengan hormat," : "Selamat pagi/siang,") + "\n\n" + T[i][2] + (note.isEmpty() ? "" : "\n\n" + note)
                     + "\n\nTerima kasih atas waktu dan perhatian Bapak/Ibu.\n\nHormat saya,\n" + me);
         });
-        tombol("✨ Tulis dengan RyntaxAI", () -> {
+        tombol("✨ Tulis dengan Rixalys AI", () -> {
             String p = "Tulis email formal berbahasa Indonesia. Jenis: " + jenis.getSelectedItem() + ". Penerima: " + atau(ke, "Bapak/Ibu") + ". Pengirim: " + atau(saya, "[Nama Anda]")
                     + ". Detail tambahan: " + atau(cat, "-") + ". Format: baris \"Subjek:\", salam, 2-3 paragraf singkat, penutup. Jangan menambah fakta di luar detail yang diberikan.";
             String body = new JSONObject().put("messages", new JSONArray().put(new JSONObject().put("role", "user").put("content", p))).toString();
-            st.setText("RyntaxAI sedang menulis…");
+            st.setText("Rixalys AI sedang menulis…");
             new Thread(() -> {
                 String hasil = null, salah = "tidak bisa terhubung ke server";
                 try {
@@ -152,7 +152,7 @@ final class NativeWaktu {
                     }
                 } catch (Exception e) { /* pakai pesan bawaan */ }
                 final String h = hasil, x = salah;
-                act.runOnUiThread(() -> { if (h != null) out.setText(h); st.setText(h != null ? "Selesai. Periksa kembali sebelum dipakai." : "RyntaxAI gagal: " + x); });
+                act.runOnUiThread(() -> { if (h != null) out.setText(h); st.setText(h != null ? "Selesai. Periksa kembali sebelum dipakai." : "Rixalys AI gagal: " + x); });
             }).start();
         });
         tombol("Salin", () -> ((ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("email", out.getText())));

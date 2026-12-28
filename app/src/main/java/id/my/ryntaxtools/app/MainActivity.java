@@ -60,7 +60,7 @@ public class MainActivity extends BridgeActivity {
         RxOffline.install(getBridge());
         grabAuthIntent(getIntent());
         hideStatusBar();
-        /* animasi masuk RyntaxTools (hanya saat aplikasi dibuka dari awal) */
+        /* animasi masuk Rixalys (hanya saat aplikasi dibuka dari awal) */
         if (savedInstanceState == null && !getIntent().hasExtra("rx_tool") && !getIntent().hasExtra("rx_page")) RxSplash.show(this);
         tuneWebView();
         installRendererRecovery();

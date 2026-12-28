@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX LAYOUT — js/ryntax-layout.js
+   RIXALYS LAYOUT — js/ryntax-layout.js
    Tata letak baru sesuai desain: HP/Android (< 1024px) dan PC (>= 1024px).
    Dimuat PALING AKHIR. Tidak mengubah isi tool/game: hanya kerangka
    (header, sidebar, navigasi bawah), Beranda, dan mini-player musik.
@@ -19,7 +19,7 @@
   document.documentElement.classList.add('rx-shell');
   document.documentElement.classList.add('dark');
 
-  /* ---------- Logo RYNTAX (img/logo-mark.png: putih, latar transparan) ---------- */
+  /* ---------- Logo RIXALYS (img/logo-mark.png: putih, latar transparan) ---------- */
   const LOGO = '<img class="rx-logo" src="img/logo-mark.png?v=20261211-lg2" alt="" draggable="false" decoding="async">';
 
   /* ---------- Navigasi ---------- */
@@ -43,7 +43,7 @@
     if (!tabs) { if (nav) nav.remove(); return; }
     const src = Array.from(tabs.querySelectorAll('[data-tab]'));
     if (!nav) {
-      nav = document.createElement('nav'); nav.id = 'rx-mnav'; nav.className = 'rx-bnav'; nav.setAttribute('aria-label', 'Navigasi Ryntax Music');
+      nav = document.createElement('nav'); nav.id = 'rx-mnav'; nav.className = 'rx-bnav'; nav.setAttribute('aria-label', 'Navigasi Rixalys Music');
       nav.addEventListener('click', e => {
         const a = e.target.closest('[data-mt]'); if (!a) return;
         if (a.dataset.mt === 'tools') { go('tools'); return; }
@@ -78,7 +78,7 @@
   function openMusic(query) {
     musicPendingAt = Date.now(); document.body.classList.add('rx-music-view');
     const tool = (window.tools || []).find(t => t.id === 'ryntax-music');   /* disembunyikan dari katalog Tools, jadi dicari langsung di registri */
-    if (!tool || typeof window.openToolDetail !== 'function') { toast('Ryntax Music sedang disiapkan.'); return; }
+    if (!tool || typeof window.openToolDetail !== 'function') { toast('Rixalys Music sedang disiapkan.'); return; }
     window.openToolDetail(tool.raw || tool._tool || tool);
     if (location.hash !== MUSIC_HASH) location.hash = MUSIC_HASH.slice(1);
     if (query) setTimeout(() => {
@@ -105,7 +105,7 @@
     shop: () => openShop()
   };
   function go(key) {
-    if (key === 'home') key = 'music';   /* Beranda = Ryntax Music */
+    if (key === 'home') key = 'music';   /* Beranda = Rixalys Music */
     if (key !== 'music') { leaveMusic(); if (RTX.closeModal) RTX.closeModal(); }
     else if (typeof showMini === 'function') showMini();   /* menekan Music memunculkan lagi pemutar mini yang sempat ditutup (X) */
     /* Tandai menu tujuan SEGERA: pergantian halaman tertunda ±150 ms (animasi memudar), jadi tanpa ini
@@ -124,7 +124,7 @@
   function syncActive() {
     const pg = $('.page.active'); let id = pg ? pg.id.replace(/-page$/, '') : 'home';
     let key = PAGE_KEY[id] || (id === 'tool-detail' ? 'tools' : 'home');
-    /* Di halaman Ryntax AI pemutar mini disembunyikan agar tidak menutupi kolom ketik; musik tetap berjalan. */
+    /* Di halaman Rixalys AI pemutar mini disembunyikan agar tidak menutupi kolom ketik; musik tetap berjalan. */
     const miniEl = $('#rx-mini'); if (miniEl) miniEl.classList.toggle('rx-ai-hide', (want || key) === 'ai');
     if (location.hash === MUSIC_HASH && id === 'tool-detail') key = 'music';
     if (want) key = want;
@@ -147,7 +147,7 @@
     };
   }
   addEventListener('hashchange', () => setTimeout(syncActive, 0));
-  /* Buka Ryntax Music sebagai Beranda saat aplikasi dimulai (ulangi sampai katalog siap) */
+  /* Buka Rixalys Music sebagai Beranda saat aplikasi dimulai (ulangi sampai katalog siap) */
   addEventListener('load', () => {
     let n = 0; const buka = () => {
       if (!document.querySelector('#home-page.active')) return;
@@ -179,7 +179,7 @@
   }
   document.addEventListener('click', e => { if (pop && !e.target.closest('.rx-pop') && e.target !== pop._a && !pop._a.contains(e.target)) closePop(); }, true);
   const MORE = [
-    { icon: 'fas fa-cloud-arrow-up', label: 'Ryntax Cloud', fn: () => go('cloud') },
+    { icon: 'fas fa-cloud-arrow-up', label: 'Rixalys Cloud', fn: () => go('cloud') },
     { icon: 'fas fa-heart', label: 'Favorit', fn: () => go('fav') },
     { icon: 'fas fa-clock-rotate-left', label: 'Riwayat', fn: () => go('hist') }
   ];
@@ -195,7 +195,7 @@
     const h = document.createElement('header'); h.className = 'rx-top';
     h.innerHTML =
       '<button class="rx-ibtn rx-burger" id="rx-burger" aria-label="Menu"><i class="fas fa-bars"></i></button>' +
-      '<button class="rx-brand" data-rx="home" aria-label="Beranda">' + LOGO + '<span><b>RYNTAX Tools</b><small>Explore • Create • Play</small></span></button>' +
+      '<button class="rx-brand" data-rx="home" aria-label="Beranda">' + LOGO + '<span><b>Rixalys</b><small>Explore • Create • Play</small></span></button>' +
       '<span class="rx-sep"></span>' +
       '<nav class="rx-nav-d" aria-label="Menu utama">' +
         '<button data-rx="home"><i class="fas fa-house"></i>Beranda</button>' +
@@ -204,7 +204,7 @@
         '<button data-rx="more" data-menu="more"><i class="fas fa-grip"></i>Lainnya <i class="fas fa-chevron-down"></i></button>' +
       '</nav>' +
       '<span class="rx-grow"></span>' +
-      '<label class="rx-search-d"><i class="fas fa-magnifying-glass"></i><input id="rx-gsearch" type="search" placeholder="Cari di RYNTAX Tools..." autocomplete="off"></label>' +
+      '<label class="rx-search-d"><i class="fas fa-magnifying-glass"></i><input id="rx-gsearch" type="search" placeholder="Cari di Rixalys..." autocomplete="off"></label>' +
       '<button class="rx-ibtn rx-m-only" id="rx-msearch" aria-label="Cari"><i class="fas fa-magnifying-glass"></i></button>' +
       '<button class="rx-ibtn" id="hdr-bell" aria-label="Notifikasi"><i class="far fa-bell"></i><span class="rx-badge" id="hdr-bell-badge" style="display:none">0</span></button>';
     document.body.insertBefore(h, document.body.firstChild);
@@ -230,12 +230,12 @@
     const side = $('#rt-sidebar'); if (!side) return;
     const it = (k, ic, lb) => '<button type="button" class="rx-side" data-rx="' + k + '"><i class="' + ic + '"></i><span>' + lb + '</span></button>';
     side.innerHTML =
-      '<div class="rx-sb-brand">' + LOGO + '<b>RYNTAX Tools</b><small>Explore • Create • Play</small></div>' +
+      '<div class="rx-sb-brand">' + LOGO + '<b>Rixalys</b><small>Explore • Create • Play</small></div>' +
       it('home', 'fas fa-house', 'Beranda') + it('ai', 'fas fa-wand-magic-sparkles', 'Tools AI') + 
-      it('music', 'fas fa-music', 'RYNTAX Music') + it('koin', 'fas fa-trophy', 'Leaderboard') +
+      it('music', 'fas fa-music', 'RIXALYS Music') + it('koin', 'fas fa-trophy', 'Leaderboard') +
       it('settings', 'fas fa-gear', 'Pengaturan') + it('help', 'fas fa-circle-question', 'Bantuan') +
       '<div class="rx-sb-sp"></div>' +
-      '<div class="rx-sb-prem"><i class="fas fa-crown"></i><b>RYNTAX Premium</b><p>Dapatkan fitur eksklusif dan pengalaman terbaik!</p><button type="button" class="rx-cta" data-rx="shop">Upgrade Sekarang</button></div>';
+      '<div class="rx-sb-prem"><i class="fas fa-crown"></i><b>RIXALYS Premium</b><p>Dapatkan fitur eksklusif dan pengalaman terbaik!</p><button type="button" class="rx-cta" data-rx="shop">Upgrade Sekarang</button></div>';
     side.onclick = e => { const b = e.target.closest('[data-rx]'); if (b) go(b.dataset.rx); };
   }
   const origBuild = RTX.nav.build;
@@ -263,9 +263,9 @@
     $('#rx-mt').onclick = openNow;
 
     const foot = document.createElement('footer'); foot.className = 'rx-foot';
-    foot.innerHTML = LOGO + '<b>RYNTAX Tools</b><span class="sep"></span><span>Explore • Create • Play</span>' +
+    foot.innerHTML = LOGO + '<b>Rixalys</b><span class="sep"></span><span>Explore • Create • Play</span>' +
       '<span class="soc"><a aria-label="YouTube"><i class="fab fa-youtube"></i></a><a aria-label="Discord"><i class="fab fa-discord"></i></a><a aria-label="Telegram"><i class="fab fa-telegram"></i></a><a aria-label="GitHub"><i class="fab fa-github"></i></a></span>' +
-      '<span class="cp">© ' + new Date().getFullYear() + ' RYNTAX Tools. All rights reserved.</span>';
+      '<span class="cp">© ' + new Date().getFullYear() + ' Rixalys. All rights reserved.</span>';
     document.body.appendChild(foot);
   }
 

@@ -1,6 +1,6 @@
 // Katalog JSON yang bisa Anda edit sendiri di folder data/katalog/:
 //   GET /api/katalog/clips    -> data/katalog/clips.json    [{ t, u, c, l }]
-//   GET /api/katalog/donghua  -> data/katalog/donghua.json  [{ id, title, ... }]  (katalog Ryntax Donghua)
+//   GET /api/katalog/donghua  -> data/katalog/donghua.json  [{ id, title, ... }]  (katalog Rixalys Donghua)
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { json, fail, wrap } from '../lib/util.mjs';

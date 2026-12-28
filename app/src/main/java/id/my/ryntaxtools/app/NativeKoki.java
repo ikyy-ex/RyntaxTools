@@ -13,7 +13,7 @@ import java.util.Scanner;
 import java.util.concurrent.*;
 import org.json.*;
 
-/* Ryntax Resep Koki native: resep AI, chat koki, porsi, ganti bahan, favorit, riwayat. */
+/* Rixalys Resep Koki native: resep AI, chat koki, porsi, ganti bahan, favorit, riwayat. */
 class NativeKoki {
     private static final String API = BuildConfig.SERVER + "/api/koki";
     private static final ExecutorService KERJA = Executors.newFixedThreadPool(2);

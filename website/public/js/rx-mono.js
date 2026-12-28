@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX MONO — js/rx-mono.js
+   RIXALYS MONO — js/rx-mono.js
    Seluruh tampilan web dibuat HITAM-PUTIH, KECUALI game (tetap berwarna).
    Cara kerja: lapisan transparan #rx-mono-veil (backdrop-filter: grayscale)
    menutupi layar. Di area game lapisan diberi "lubang" sehingga warna asli

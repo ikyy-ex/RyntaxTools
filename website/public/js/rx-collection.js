@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX COLLECTION — js/rx-collection.js
+   RIXALYS COLLECTION — js/rx-collection.js
    Halaman Collection (tombol bulat di dock bawah) dengan 4 kategori:
      Music     : Lagu Disukai, Playlist, Lagu Diunduh
      Tools     : Tools favorit

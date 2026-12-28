@@ -1,4 +1,4 @@
-// Backend Ryntax Music. Satu-satunya sumber lagu: penyimpanan S3 (Cloudflare R2 / AWS S3) milik Ryntax. Lirik: LRCLIB (basis data lirik komunitas).
+// Backend Rixalys Music. Satu-satunya sumber lagu: penyimpanan S3 (Cloudflare R2 / AWS S3) milik Rixalys. Lirik: LRCLIB (basis data lirik komunitas).
 // Param sama dengan yang dipakai frontend:
 //   ?q=kata&type=all|track|song|artist|album|genre   ?trending=1&genre=pop   -> { results:[track], sources, via }
 //   ?random=1&limit=40&exclude=s3:a,s3:b  -> { results:[track], total } : lagu acak dari seluruh bucket (autoplay)
@@ -49,7 +49,7 @@ export default wrap(async req => {
   if (cover) {
     if (cover === 'gen') return genCover(param(req, 'title'), param(req, 'artist'));
     const m = ID.exec(cover); if (!m) return fail('ID sampul tidak valid.', 400);
-    try { const c = await storeCover(m[1]); return c || fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return genCover('', '', true); /* S3 sedang bermasalah: tetap kirim gambar (tidak di-cache lama) */ }
+    try { const c = await storeCover(m[1]); return c || fail('Lagu tidak ada di Koleksi Rixalys.', 404); } catch (e) { return genCover('', '', true); /* S3 sedang bermasalah: tetap kirim gambar (tidak di-cache lama) */ }
   }
   if (param(req, 'ping')) {
     // pemanasan: bangunkan fungsi serverless dan muat daftar lagu S3 lebih dulu
@@ -81,12 +81,12 @@ export default wrap(async req => {
     if (param(req, 'direct')) {
       try { const u = await storeDirect(m[1]); if (u) return new Response(null, { status: 302, headers: { Location: u, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } }); } catch (e) { /* lanjut lewat server */ }
     }
-    try { const d = await storeStream(m[1], req); return d ? d.res : fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Audio S3 tidak tersedia: ' + e.message, 502); }
+    try { const d = await storeStream(m[1], req); return d ? d.res : fail('Lagu tidak ada di Koleksi Rixalys.', 404); } catch (e) { return fail('Audio S3 tidak tersedia: ' + e.message, 502); }
   }
   if (dl) {
     const m = ID.exec(dl); if (!m) return fail('ID lagu tidak valid.', 400);
-    if (!param(req, 'proxy')) return json({ allowed: true, url: '/api/ryntax-music?stream=' + dl, filename: 'Koleksi Ryntax' });
-    try { const d = await storeStream(m[1], req); return d ? d.res : fail('Lagu tidak ada di Koleksi Ryntax.', 404); } catch (e) { return fail('Audio S3 tidak tersedia: ' + e.message, 502); }
+    if (!param(req, 'proxy')) return json({ allowed: true, url: '/api/ryntax-music?stream=' + dl, filename: 'Koleksi Rixalys' });
+    try { const d = await storeStream(m[1], req); return d ? d.res : fail('Lagu tidak ada di Koleksi Rixalys.', 404); } catch (e) { return fail('Audio S3 tidak tersedia: ' + e.message, 502); }
   }
   const type = param(req, 'type'), q = param(req, 'q').trim().slice(0, 80), trending = param(req, 'trending');
   if (!trending && !q) return fail('Parameter q wajib.', 400);

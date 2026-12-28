@@ -1,4 +1,4 @@
-/* RYNTAX — performa & stabilitas (tanpa mengubah tampilan atau fungsi).
+/* RIXALYS — performa & stabilitas (tanpa mengubah tampilan atau fungsi).
    1. window.__rxKeepAlive : dipanggil APK sebelum WebView dijeda di latar belakang (true = jangan jeda: ada suara/video/mikrofon/koneksi langsung).
    2. window.__rxTrim      : dipanggil APK saat RAM sistem menipis -> melepas cache memori yang aman dibuang.
    3. Gambar: decoding async + lazy-load otomatis untuk <img> yang belum memuat (hemat RAM/CPU/data).

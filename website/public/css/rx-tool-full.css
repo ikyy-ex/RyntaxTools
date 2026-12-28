@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX — TOOL LAYAR PENUH (css/rx-tool-full.css)
+   RIXALYS — TOOL LAYAR PENUH (css/rx-tool-full.css)
    Dimuat paling akhir. Mengatur dua hal saja, tanpa menyentuh isi tool:
    1) Saat sebuah tool dibuka (body.tool-full, dipasang oleh fitur.js),
       menu atas, navigasi bawah, dan sidebar disembunyikan; tool memakai
@@ -48,7 +48,7 @@ html body.tool-full:not(.game-full) #tool-detail-page > .back-btn {
 }
 
 /* Bilah judul slim (tanpa kartu besar, badge, deskripsi, atau deretan chip).
-   Pada tampilan Ryntax Music (yang memang menyembunyikan judulnya) bilah tidak dipasang. */
+   Pada tampilan Rixalys Music (yang memang menyembunyikan judulnya) bilah tidak dipasang. */
 html body.tool-full:not(.game-full):not(.rx-music-view):not(:has(#tool-detail-page.active .rm)) .tool-detail-header {
   position: fixed !important; top: 0; left: 0; right: 0; z-index: 3004;
   height: var(--tf-bar); margin: 0 !important;

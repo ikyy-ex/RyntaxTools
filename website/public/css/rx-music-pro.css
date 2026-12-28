@@ -1,4 +1,4 @@
-/* RYNTAX Music Pro — lapisan tampilan (hitam/abu gelap/putih + kaca). Dibuat dari rx-music-pro.src.css */
+/* RIXALYS Music Pro — lapisan tampilan (hitam/abu gelap/putih + kaca). Dibuat dari rx-music-pro.src.css */
 html:root body .rm,html:root body .rm-mini,html:root body .rm-np,html:root body .rm-sheet,html:root body .rm-dlp,html:root body #rx-mini,html:root body #rx-mnav{--mp-s1:rgba(255,255,255,.05);--mp-s2:rgba(255,255,255,.09);--mp-s3:rgba(255,255,255,.14);
   --mp-bd:rgba(255,255,255,.10);--mp-bd2:rgba(255,255,255,.2);
   --mp-tx:#f5f5f6;--mp-mu:#9b9ba2;--mp-ink:#0b0b0c;
@@ -213,7 +213,7 @@ html:root body .rm .rm-hero-cv{width:8rem!important;height:8rem!important}}
 @media (prefers-reduced-motion:reduce){html:root body .rm-v.rm-enter>*,html:root body .rm .rm-skel{animation:none!important}
 html:root body .rm *,html:root body .rm-mini *,html:root body .rm-sheet *{transition-duration:.01ms!important}}
 
-/* ===== Ryntax Smart Autoplay: tombol ON/OFF (Sedang Diputar) ===== */
+/* ===== Rixalys Smart Autoplay: tombol ON/OFF (Sedang Diputar) ===== */
 html:root body .rm-np .rm-smart{display:flex;justify-content:center;margin:.2rem 0 .1rem}
 html:root body .rm-np .rm-smart-b{display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .5rem .4rem .85rem;border-radius:999px;border:1px solid var(--mp-bd);background:transparent;color:var(--mp-mu);font:inherit;font-size:.78rem;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,border-color .2s,transform .15s}
 html:root body .rm-np .rm-smart-b:active{transform:scale(.96)}

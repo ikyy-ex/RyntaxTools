@@ -358,7 +358,7 @@ final class NativeKarya extends NativeMedia {
     private void mintaKerangka(int v, String topik, int n) throws Exception {
         lapor(v, "AI sedang menyusun slide…", 0);
         String token = RxSupabase.token(act);
-        if (token == null) throw new Exception("Masuk ke akun Ryntax dulu untuk memakai fitur AI.");
+        if (token == null) throw new Exception("Masuk ke akun Rixalys dulu untuk memakai fitur AI.");
         HttpURLConnection h = (HttpURLConnection) new URL(API + "/api/design").openConnection();
         try {
             h.setConnectTimeout(15000);

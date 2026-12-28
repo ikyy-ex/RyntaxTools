@@ -190,7 +190,7 @@ final class NativeKuis {
         tombol("Ulangi Tes", this::awal);
         tombol("Lihat Pembahasan", this::bahas);
         tombol("Bagikan Hasil", () -> act.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_TEXT, "Estimasi skor penalaran saya di Ryntax All Tools (Test IQ Ori): " + skor + " · benar " + jumlah + "/" + soal.size() + ". Ini kuis hiburan, bukan IQ klinis."), "Bagikan Hasil")));
+                .putExtra(Intent.EXTRA_TEXT, "Estimasi skor penalaran saya di Rixalys All Tools (Test IQ Ori): " + skor + " · benar " + jumlah + "/" + soal.size() + ". Ini kuis hiburan, bukan IQ klinis."), "Bagikan Hasil")));
     }
 
     private void bahas() {

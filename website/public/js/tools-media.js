@@ -91,13 +91,13 @@ async function dlBlob(url, name) {
   } catch (e) { window.open(url, '_blank', 'noopener,noreferrer'); return false; }
 }
 
-/* 1) RYNTAX RESEP KOKI dipindah ke js/rx-koki.js */
+/* 1) RIXALYS RESEP KOKI dipindah ke js/rx-koki.js */
 
 /* =====================================================================
-   2) RYNTAX PINTEREST
+   2) RIXALYS PINTEREST
    ===================================================================== */
 registerTool({
-  id: 'ryntax-pinterest', name: 'Ryntax Pinterest', category: 'Media',
+  id: 'ryntax-pinterest', name: 'Rixalys Pinterest', category: 'Media',
   description: 'Cari gambar inspirasi, lihat ukuran besar, unduh, dan simpan ke koleksi pribadi.',
   keywords: 'pinterest gambar foto inspirasi cari pin wallpaper aesthetic unduh koleksi simpan',
   icon: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M10 17l-1 4"/>',
@@ -186,10 +186,10 @@ registerTool({
 });
 
 /* =====================================================================
-   3) RYNTAX KOMIK (MangaDex)
+   3) RIXALYS KOMIK (MangaDex)
    ===================================================================== */
 registerTool({
-  id: 'ryntax-manga', name: 'Ryntax Komik', category: 'Media', badge: 'BARU',
+  id: 'ryntax-manga', name: 'Rixalys Komik', category: 'Media', badge: 'BARU',
   description: 'Baca komik, manga & manhwa (sub Indonesia/Inggris) dengan pembaca vertikal, riwayat baca, dan favorit.',
   keywords: 'komik manga manhwa webtoon baca chapter reader mangadex favorit riwayat lanjut baca comic',
   icon: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',

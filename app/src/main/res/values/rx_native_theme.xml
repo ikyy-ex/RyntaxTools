@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema layar native: warna Ryntax Noir (css/rx-darkglass.css). -->
+    <!-- Tema layar native: warna Rixalys Noir (css/rx-darkglass.css). -->
     <style name="RxNative" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@drawable/rx_window_bg</item>
         <item name="android:statusBarColor">#FF152C55</item>

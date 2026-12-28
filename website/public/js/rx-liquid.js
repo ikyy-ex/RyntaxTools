@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX LIQUID GLASS — js/rx-liquid.js
+   RIXALYS LIQUID GLASS — js/rx-liquid.js
    Pelengkap css/rx-liquid.css. Murni efek visual:
      • lapisan cahaya latar (orbs) dengan parallax scroll / kursor / kemiringan HP
      • sorot cahaya lembut yang mengikuti jari atau kursor di permukaan kaca

@@ -1,7 +1,7 @@
 /* =====================================================================
-   RYNTAX STREAK & COINS REWARDS — js/rx-streak.js
-   Menggantikan kartu "RYNTAX Music" di Beranda. Seluruh hadiah dihitung dan
-   divalidasi di server (SQL-STREAK-REWARDS.sql) lalu masuk ke saldo RYNTAX
+   RIXALYS STREAK & COINS REWARDS — js/rx-streak.js
+   Menggantikan kartu "RIXALYS Music" di Beranda. Seluruh hadiah dihitung dan
+   divalidasi di server (SQL-STREAK-REWARDS.sql) lalu masuk ke saldo RIXALYS
    Coins yang sama (tabel coin_wallets). File ini hanya:
      1) melaporkan aktivitas nyata ke server,
      2) menampilkan kalender streak, misi, achievement, dan notifikasi Coins.
@@ -186,7 +186,7 @@
     return h;
   }
 
-  /* ---------- Api RYNTAX: warna mengikuti panjang streak ----------
+  /* ---------- Api RIXALYS: warna mengikuti panjang streak ----------
      abu-abu   : streak belum aktif (hari 1-2), belum masuk, atau putus/memudar
      kuning-oranye : hari 3 s/d 29 (hari 3-10 dst. sampai merah)
      merah     : mulai hari ke-30
@@ -304,7 +304,7 @@
   }
 
   function headHTML() {
-    return '<div class="rx-mh"><div><h2><i class="fas fa-fire"></i>RYNTAX Streak &amp; Coins</h2><p><b>Login</b> tiap hari, kumpulkan Coins!</p></div>' +
+    return '<div class="rx-mh"><div><h2><i class="fas fa-fire"></i>RIXALYS Streak &amp; Coins</h2><p><b>Login</b> tiap hari, kumpulkan Coins!</p></div>' +
       '<button type="button" class="rx-pill" data-rxs="detail">Lihat Semua <i class="fas fa-arrow-right"></i></button></div>';
   }
 
@@ -362,7 +362,7 @@
     return '<div class="pfw-box"><div class="pfw-top"><button type="button" class="pfw-date" data-rxs="detail">' + now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }) + ' ›</button>' +
       '<button type="button" data-rxs="detail" aria-label="Rincian streak">' + flame(fireTier(n, !!S.uid && n > 0)) + num(n) + ' hari</button></div>' +
       '<p class="pfw-num"><b>' + num(min) + '</b> menit hari ini</p>' +
-      '<p class="pfw-note">' + (min ? 'Dihitung selama Ryntax Tools terbuka.' : 'Baru mulai. Angka naik selama aplikasi terbuka.') + '</p>' +
+      '<p class="pfw-note">' + (min ? 'Dihitung selama Rixalys terbuka.' : 'Baru mulai. Angka naik selama aplikasi terbuka.') + '</p>' +
       '<p class="pfw-label">Terakhir digunakan</p>' + (used ? '<div class="pfw-tools">' + used + '</div>' : '<button type="button" class="pfw-empty" data-rxs="tools"><i class="fas fa-toolbox"></i><span><b>Belum ada Tools dibuka</b><small>Ketuk untuk melihat daftar Tools</small></span><i class="fas fa-chevron-right"></i></button>') +
       '<p class="pfw-label">Terakhir diputar</p>' + (covers ? '<div class="pfw-covers">' + covers + '</div>' : '<button type="button" class="pfw-empty" data-rxs="music"><i class="fas fa-music"></i><span><b>Belum ada lagu diputar</b><small>Ketuk untuk membuka Music</small></span><i class="fas fa-chevron-right"></i></button>') + '</div>' +
       '<div class="pfw-box rx-act"><div class="ra-hd"><h4>Aktivitas</h4><button type="button" data-rxs="detail" aria-label="Rincian aktivitas"><i class="far fa-calendar-alt"></i></button></div>' +

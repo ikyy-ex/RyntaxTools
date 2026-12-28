@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX RESEP KOKI — Premium AI  (js/rx-koki.js + css/rx-koki.css)
+   RIXALYS RESEP KOKI — Premium AI  (js/rx-koki.js + css/rx-koki.css)
    AI dipanggil hanya lewat backend /api/koki (tanpa kunci di browser).
    Data (favorit, riwayat, checklist, chat) tersimpan di perangkat.
    Memakai helper app: Util, esc, store, ENDPOINTS, registerTool.
@@ -150,7 +150,7 @@ function isiFoto(el, r, credit) {
 }
 
 registerTool({
-  id: 'ryntax-resep', name: 'Ryntax Resep Koki', category: 'Media', badge: 'TERPOPULER',
+  id: 'ryntax-resep', name: 'Rixalys Resep Koki', category: 'Media', badge: 'TERPOPULER',
   description: 'Asisten memasak AI: cari resep, masak dari bahan yang ada, menu sesuai budget, chat koki, mode masak, dan favorit.',
   keywords: 'resep masakan koki memasak makanan bahan langkah dapur kuliner masak favorit porsi timer ai chat budget menu',
   icon: '<path d="M6 13h12v3a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4zM9 4c-1 1 1 2 0 3M13 4c-1 1 1 2 0 3"/>',
@@ -177,7 +177,7 @@ registerTool({
 
     /* ---------- kerangka ---------- */
     const TABS = [['jelajah', 'Jelajah', 'fa-compass'], ['ai', 'Dapur AI', 'fa-wand-magic-sparkles'], ['chat', 'Chat Koki', 'fa-comments'], ['fav', 'Favorit', 'fa-heart'], ['riwayat', 'Riwayat', 'fa-clock-rotate-left']];
-    M.innerHTML = '<header class="kk-hero"><span class="kk-eyebrow">' + ico('fa-wand-magic-sparkles') + ' RyntaxAI Kitchen</span><h3>Masak apa hari ini?</h3><p>Cari resep, manfaatkan bahan di dapur, atau tanya langsung ke Koki AI.</p></header>' +
+    M.innerHTML = '<header class="kk-hero"><span class="kk-eyebrow">' + ico('fa-wand-magic-sparkles') + ' Rixalys AI Kitchen</span><h3>Masak apa hari ini?</h3><p>Cari resep, manfaatkan bahan di dapur, atau tanya langsung ke Koki AI.</p></header>' +
       '<nav class="kk-tabs" role="tablist">' + TABS.map(t => '<button type="button" role="tab" data-t="' + t[0] + '">' + ico(t[2]) + '<span>' + t[1] + '</span></button>').join('') + '</nav><div class="kk-view"></div>';
     const V = $('.kk-view');
     on('.kk-tabs [data-t]', 'click', el => go(el.dataset.t));

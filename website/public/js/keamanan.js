@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX KEAMANAN — modul penguatan keamanan (dimuat SETELAH fitur.js)
+   RIXALYS KEAMANAN — modul penguatan keamanan (dimuat SETELAH fitur.js)
    Isi:
    1. Hash sandi PBKDF2-SHA256 + migrasi otomatis akun lama saat login
    2. Kebijakan sandi (min. 8 karakter, tolak sandi umum)

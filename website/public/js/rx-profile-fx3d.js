@@ -1,4 +1,4 @@
-/* RYNTAX Efek Profil 3D v5 - mesin WebGL ringan tanpa pustaka.
+/* RIXALYS Efek Profil 3D v5 - mesin WebGL ringan tanpa pustaka.
    <span class="rxfx" data-fx="kunci" data-mode="..."> otomatis ditangani mesin ini:
      data-mode="still" -> Toko: HANYA gambar statis (thumbnail), dibuat sekali lalu disimpan. Tanpa animasi, tanpa rAF.
      data-mode="play"  -> Preview: animasi HD 60 fps, loop mulus, bisa dihentikan / diulang.

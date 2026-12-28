@@ -716,7 +716,7 @@ class NativeMedia {
         for (int coba = 0; ; coba++) {
             cek(v);
             String token = RxSupabase.token(act);
-            if (token == null) throw new Exception("Masuk ke akun Ryntax dulu untuk memakai fitur AI.");
+            if (token == null) throw new Exception("Masuk ke akun Rixalys dulu untuk memakai fitur AI.");
             String batas = "rx" + System.nanoTime();
             byte[] kepala = ("--" + batas + "\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\n" + bahasa
                     + "\r\n--" + batas + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\n"
@@ -749,7 +749,7 @@ class NativeMedia {
     }
 
     private void buatSubtitle(int v, String bahasa) throws Exception {
-        if (RxSupabase.token(act) == null) throw new Exception("Masuk ke akun Ryntax dulu untuk memakai fitur AI.");
+        if (RxSupabase.token(act) == null) throw new Exception("Masuk ke akun Rixalys dulu untuk memakai fitur AI.");
         lapor(v, "Menyiapkan audio…", .02);
         File pcm = new File(folder(), "audio.pcm");
         try {

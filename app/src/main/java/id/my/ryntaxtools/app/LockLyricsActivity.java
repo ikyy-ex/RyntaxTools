@@ -61,7 +61,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Layar kunci lirik Ryntax Music (Android).
+ * Layar kunci lirik Rixalys Music (Android).
  *
  * Saat HP terkunci, layar menyala, dan lagu sedang diputar dengan lirik yang sudah dimuat, layar ini tampil DI ATAS
  * layar kunci sistem (showWhenLocked): jam besar + tanggal, lirik tersinkron yang bergulir dan menyala per kata
@@ -156,7 +156,7 @@ public class LockLyricsActivity extends Activity {
             if (small == 0) small = android.R.drawable.ic_media_play;
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
             if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH);
-            b.setSmallIcon(small).setContentTitle("Ryntax Music").setContentText("Lirik layar kunci")
+            b.setSmallIcon(small).setContentTitle("Rixalys Music").setContentText("Lirik layar kunci")
                     .setOnlyAlertOnce(true).setAutoCancel(true).setShowWhen(false)
                     .setVisibility(Notification.VISIBILITY_SECRET).setFullScreenIntent(pi, true);
             if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(6000);
@@ -402,8 +402,8 @@ public class LockLyricsActivity extends Activity {
         if (chg) { snapKey = k; gen++; if (lyrics != null) lyrics.invalidate(); }
         if (!k.equals(shownKey)) {
             shownKey = k;
-            tTitle.setText(s.title.isEmpty() ? "Ryntax Music" : s.title);
-            tArtist.setText(s.artist.isEmpty() ? "Ryntax Music" : s.artist);
+            tTitle.setText(s.title.isEmpty() ? "Rixalys Music" : s.title);
+            tArtist.setText(s.artist.isEmpty() ? "Rixalys Music" : s.artist);
         }
         if (s.art != artShown) { artShown = s.art; cover.setImageBitmap(s.art); retint(s.art); }
         bPlay.set(playingNow() ? "pause" : "play");

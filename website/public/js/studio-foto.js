@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX STUDIO FOTO — js/studio-foto.js
+   RIXALYS STUDIO FOTO — js/studio-foto.js
    Kompres ke KB, Watermark, OCR (di perangkat, gratis)
    Ganti Background, Foto Produk, Pas Foto, Hapus Objek (AI lewat /api/ai-image)
    ===================================================================== */
@@ -64,7 +64,7 @@
     id: 'watermark-foto', name: 'Watermark', category: 'Image', badge: 'BARU', description: 'Tambahkan watermark teks atau logo pada foto.', keywords: 'watermark tanda air logo teks cap hak cipta online shop',
     icon: '<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>',
     mount(root) {
-      const ui = S.ui(root, S.file('f', 'Foto', IMG) + S.input('text', 'Teks watermark', 'text', 'RyntaxTools', 'maxlength="80"') + S.file('logo', 'Atau logo (opsional, menggantikan teks)', IMG) +
+      const ui = S.ui(root, S.file('f', 'Foto', IMG) + S.input('text', 'Teks watermark', 'text', 'Rixalys', 'maxlength="80"') + S.file('logo', 'Atau logo (opsional, menggantikan teks)', IMG) +
         '<div class="st-row">' + S.select('pos', 'Posisi', [['br', 'Kanan bawah'], ['bl', 'Kiri bawah'], ['tr', 'Kanan atas'], ['tl', 'Kiri atas'], ['c', 'Tengah'], ['tile', 'Berulang penuh']]) + S.input('color', 'Warna teks', 'color', '#ffffff') + '</div>' +
         '<div class="st-row">' + S.range('size', 'Ukuran', 2, 30, 6) + S.range('op', 'Transparansi', 10, 100, 60) + '</div><div class="st-acts">' + S.btn('dl', 'Unduh hasil', true) + '</div>' + VIEW);
       let base = null, logo = null, name = '';

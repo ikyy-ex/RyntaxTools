@@ -1,4 +1,4 @@
-/* RYNTAX — sensor kata kasar/jorok. Kata diganti bintang (***) saat dikirim & saat ditampilkan.
+/* RIXALYS — sensor kata kasar/jorok. Kata diganti bintang (***) saat dikirim & saat ditampilkan.
    Memahami huruf berulang ("koooontol"), angka/simbol pengganti huruf ("k0nt0l", "@su") dan pemisah titik/strip ("k.o.n.t.o.l"). */
 (function () {
   'use strict';

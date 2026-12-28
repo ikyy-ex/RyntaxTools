@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX STUDIO — js/studio-core.js
+   RIXALYS STUDIO — js/studio-core.js
    Helper bersama untuk tool foto (studio-foto.js) dan video (studio-video.js).
    Memakai kelas UI bawaan (.field, .btn, .btn-primary). Tidak memuat pustaka
    apa pun sampai tool benar-benar dipakai.
@@ -107,7 +107,7 @@
     const sb = window.RYNTAX_SUPABASE;
     let token = '';
     try { const r = await sb.auth.getSession(); token = r.data.session.access_token; } catch (e) { /* belum masuk */ }
-    if (!token) throw new Error('Masuk ke akun Ryntax dulu untuk memakai fitur AI.');
+    if (!token) throw new Error('Masuk ke akun Rixalys dulu untuk memakai fitur AI.');
     let res;
     try { res = await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(65000) }); }
     catch (e) { throw new Error('Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.'); }

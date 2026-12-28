@@ -124,9 +124,9 @@ final class RxBerkas {
         String huruf = "<a:latin typeface=\"Calibri\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/>";
         String isian = "<a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill>", tiga = isian + isian + isian;
         String garis = "<a:ln w=\"9525\">" + isian + "</a:ln>", efek = "<a:effectStyle><a:effectLst/></a:effectStyle>";
-        return "<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Ryntax\"><a:themeElements>"
-                + "<a:clrScheme name=\"Ryntax\">" + c + "</a:clrScheme><a:fontScheme name=\"Ryntax\"><a:majorFont>" + huruf + "</a:majorFont><a:minorFont>"
-                + huruf + "</a:minorFont></a:fontScheme><a:fmtScheme name=\"Ryntax\"><a:fillStyleLst>" + tiga + "</a:fillStyleLst><a:lnStyleLst>"
+        return "<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Rixalys\"><a:themeElements>"
+                + "<a:clrScheme name=\"Rixalys\">" + c + "</a:clrScheme><a:fontScheme name=\"Rixalys\"><a:majorFont>" + huruf + "</a:majorFont><a:minorFont>"
+                + huruf + "</a:minorFont></a:fontScheme><a:fmtScheme name=\"Rixalys\"><a:fillStyleLst>" + tiga + "</a:fillStyleLst><a:lnStyleLst>"
                 + garis + garis + garis + "</a:lnStyleLst><a:effectStyleLst>" + efek + efek + efek + "</a:effectStyleLst><a:bgFillStyleLst>"
                 + tiga + "</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>";
     }
