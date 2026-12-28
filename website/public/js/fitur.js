@@ -3593,8 +3593,7 @@ RT.xp = {
     d.history = d.history.slice(0, 80);
     this.save();
     RT.notif && RT.notif.push('xp', '+' + pts + ' XP', label || action);
-    if (coins > 0) RT.coins.gain(coins);
-    return pts;
+        return pts;
   },
   markUsedTool(id) {
     const d = this.data, day = new Date().toISOString().slice(0, 10);
@@ -3745,7 +3744,6 @@ RT.notif = {
 const NAV = [
   { group: 'Utama' },
   { id: 'home', icon: 'fa-house', label: 'Beranda' },
-  { id: 'search', icon: 'fa-toolbox', label: 'Tools Center' },
   { group: 'Layanan' },
   { id: 'ai', icon: 'fa-robot', label: 'Rixalys AI' },
   { id: 'cloud', icon: 'fa-cloud-arrow-up', label: 'Rixalys Cloud' },
@@ -3971,7 +3969,7 @@ RT.auth = {
     const me = this.me();
     const ok = await (window.RyntaxConfirm ? window.RyntaxConfirm({
       title: 'Keluar dari akun?', danger: true, okText: 'Ya, keluar', cancelText: 'Batal',
-      message: (me ? 'Kamu akan keluar dari @' + me.username + '.' : 'Kamu akan keluar dari akun ini.') + '\nLevel, XP, dan koin tetap tersimpan untuk akun ini.'
+      message: (me ? 'Kamu akan keluar dari @' + me.username + '.' : 'Kamu akan keluar dari akun ini.') + '\nLevel dan XP tetap tersimpan untuk akun ini.'
     }) : Promise.resolve(confirm('Keluar dari akun?')));
     if (ok) this.logout();
     return ok;
@@ -4065,7 +4063,7 @@ RT.profile = {
         '<div class="pfx-tags" data-rx-tags></div>' +
         (me ? '' : '<button type="button" class="pfw-link" id="pf-login">Masuk <i class="fas fa-chevron-right"></i></button>') +
         '</div></div>' +
-        '<section class="rxs pfw-card" id="rxs-card" aria-label="Streak dan Coins"></section>' +
+        '<section class="rxs pfw-card" id="rxs-card" aria-label="Streak"></section>' +
         '<div class="pfx-stats pfx-q3">' +
           card('favorites', '<i class="fas fa-star pfx-ic violet"></i>', favT + favG, 'Favorit') +
           card('history', '<i class="far fa-clock pfx-ic blue"></i>', histT + histG, 'Riwayat') +
@@ -4165,7 +4163,7 @@ RT.profile = {
         .map(x => '<button type="button" class="rt-btn" data-m="' + x[0] + '" style="width:100%;min-height:44px;margin-bottom:8px">' + x[1] + '</button>').join(''));
       return $$('[data-m]', m).forEach(b => b.onclick = () => { RT.closeModal(); if (b.dataset.m === 'edit') this.editModal(); else this.open(b.dataset.m); });
     }
-    if (key === 'koleksi') return this.community('shop');
+    if (key === 'koleksi') return window.RxCollection && window.RxCollection.open();
     if (key === 'sosial') return this.community('friends');
     const d = RT.xp.data;
     const row = (icon, title, sub, right, dim) =>
@@ -4303,11 +4301,9 @@ document.addEventListener('click', e => {
    ===================================================================== */
 RT.badges = [
   { id: 'b-first', icon: 'fa-seedling', name: 'Langkah Awal', desc: 'Buka 1 tool', test: d => d.history.some(h => h.action === 'tool-open') },
-  { id: 'b-tools', icon: 'fa-wrench', name: 'Tukang Tools', desc: 'Buka 15 sesi tool', test: d => d.history.filter(h => h.action === 'tool-open').length >= 15 },
   { id: 'b-gamer', icon: 'fa-gamepad', name: 'Petarung Game', desc: 'Mainkan 3 game', test: d => Object.values(d.played).flat().length >= 3 },
   { id: 'b-streak', icon: 'fa-fire', name: 'Konsisten', desc: 'Login 3 hari beruntun', test: d => d.streak >= 3 },
   { id: 'b-explorer', icon: 'fa-compass', name: 'Penjelajah', desc: 'Gunakan 5 kategori berbeda', test: d => new Set(d.history.filter(h => h.action === 'tool-open').map(h => h.label)).size >= 5 },
-  { id: 'b-rich', icon: 'fa-coins', name: 'Kolektor Koin', desc: 'Kumpulkan 50 koin', test: d => d.coins >= 50 }
 ];
 RT.pages['rewards'] = function (sec) {
   sec.innerHTML = '<div class="rt-page-head lbp-head"><div><h2><i class="fa-solid fa-ranking-star"></i> Leaderboard</h2><p>Peringkat pemain berdasarkan level tertinggi.</p></div></div><div id="rw-board"></div>';
@@ -4325,7 +4321,7 @@ RT.rewardsRender = function (host) {
   host.innerHTML =
     '<div class="rt-grid cols-3">' +
       '<div class="rt-card"><div style="display:flex;align-items:center;gap:14px"><div class="rt-tile-icon" style="width:58px;height:58px"><i class="fa-solid fa-star"></i></div><div><div style="font-size:.8rem;color:var(--rt-muted)">LEVEL</div><b style="font-size:1.7rem;font-weight:800">' + lvl.level + '</b></div></div><div class="rt-xp-wrap" style="margin-top:12px"><i style="width:' + Math.min(100, lvl.into / lvl.need * 100) + '%"></i></div><small style="color:var(--rt-muted);font-size:.76rem">' + lvl.into + ' / ' + lvl.need + ' XP ke level ' + (lvl.level + 1) + '</small></div></div>' +
-      '<div class="rt-card"><div class="rt-tile-icon" style="margin-bottom:10px"><i class="fa-solid fa-coins"></i></div><b style="font-size:1.7rem" data-rt-coins>' + d.coins + '</b><div style="color:var(--rt-muted);font-size:.8rem">Koin · sama dengan Toko Koin. Bertambah saat bermain game.</div><button class="rt-btn primary" id="rw-checkin" style="margin-top:12px;width:100%" ' + (checkDone ? 'disabled' : '') + '><i class="fa-solid fa-calendar-check"></i> ' + (checkDone ? 'Check-in hari ini selesai' : 'Check-in Harian (+30 XP)') + '</button></div>' +
+      '<div class="rt-card"><div class="rt-tile-icon" style="margin-bottom:10px"><i class="fa-solid fa-calendar-check"></i></div><b>Check-in harian</b><button class="rt-btn primary" id="rw-checkin" style="margin-top:12px;width:100%" ' + (checkDone ? 'disabled' : '') + '><i class="fa-solid fa-calendar-check"></i> ' + (checkDone ? 'Check-in hari ini selesai' : 'Check-in Harian (+30 XP)') + '</button></div>' +
       '<div class="rt-card"><div class="rt-tile-icon" style="margin-bottom:10px"><i class="fa-solid fa-fire"></i></div><b style="font-size:1.7rem">' + d.streak + ' hari</b><div style="color:var(--rt-muted);font-size:.8rem">Login beruntun</div><div style="color:var(--rt-faint);font-size:.72rem;margin-top:8px">Buka setiap hari untuk menaikkan streak.</div></div>' +
     '</div>' +
     '<div class="rt-section-title"><b><i class="fa-solid fa-list-check"></i> Misi Harian</b></div><div class="rt-grid cols-2">' + missions.map(m => {
@@ -4357,7 +4353,7 @@ RT.rewardsRender = function (host) {
    FAVORIT & RIWAYAT
    ===================================================================== */
 RT.pages['favorites'] = function (sec) {
-  sec.innerHTML = '<div class="rt-page-head"><div><h2>Favorit Saya</h2><p>Tool dan game yang Anda simpan.</p></div><button class="rt-btn ghost" id="fv-clear"><i class="fa-regular fa-trash-can"></i> Bersihkan</button></div><div class="rt-chip-row" style="margin-bottom:14px"><button class="rt-chip active" data-fv="tools">Tools (' + RT.fav.tools.length + ')</button><button class="rt-chip" data-fv="games">Game (' + RT.fav.games.length + ')</button></div><div id="rt-fav-body"></div>';
+  sec.innerHTML = '<div class="rt-page-head"><div><h2>Favorit Saya</h2><p>Game yang Anda simpan.</p></div><button class="rt-btn ghost" id="fv-clear"><i class="fa-regular fa-trash-can"></i> Bersihkan</button></div><div class="rt-chip-row" style="margin-bottom:14px"><button class="rt-chip active" data-fv="games">Game (' + RT.fav.games.length + ')</button></div><div id="rt-fav-body"></div>';
   const body = $('#rt-fav-body', sec);
   const render = kind => {
     const list = kind === 'tools' ? RT.fav.tools.map(id => (window.tools || []).find(t => t.id === id)).filter(Boolean) : RT.fav.games.map(id => RT.gameCatalog().find(g => g.id === id)).filter(Boolean);
@@ -4366,17 +4362,16 @@ RT.pages['favorites'] = function (sec) {
     $$('[data-fvrm]', body).forEach(c => c.onclick = e => { e.stopPropagation(); RT.fav.toggle(c.dataset.kind, c.dataset.fvrm); render(kind); });
   };
   $$('[data-fv]', sec).forEach(c => c.onclick = () => { $$('[data-fv]', sec).forEach(x => x.classList.remove('active')); c.classList.add('active'); render(c.dataset.fv); });
-  $('#fv-clear', sec).onclick = () => { RT.fav.tools = []; RT.fav.games = []; RT.fav._save(); render('tools'); toast('Favorit dibersihkan.'); };
-  render('tools');
+  $('#fv-clear', sec).onclick = () => { RT.fav.tools = []; RT.fav.games = []; RT.fav._save(); render('games'); toast('Favorit dibersihkan.'); };
+  render('games');
 };
 RT.pages['history'] = function (sec) {
-  sec.innerHTML = '<div class="rt-page-head"><div><h2>Riwayat</h2><p>Tool yang dipakai, game yang dimainkan, dan pencarian.</p></div><button class="rt-btn ghost" id="hy-clear"><i class="fa-regular fa-trash-can"></i> Bersihkan riwayat</button></div><div class="rt-section-title"><b><i class="fa-solid fa-wrench"></i> Tool Terakhir Dipakai</b></div><div id="rt-hist-tools"></div><div class="rt-section-title"><b><i class="fa-solid fa-gamepad"></i> Game Terakhir Dimainkan</b></div><div id="rt-hist-games"></div><div class="rt-section-title"><b><i class="fa-solid fa-magnifying-glass"></i> Riwayat Pencarian</b></div><div id="rt-hist-searches"></div>';
+  sec.innerHTML = '<div class="rt-page-head"><div><h2>Riwayat</h2><p>Game yang dimainkan dan pencarian.</p></div><button class="rt-btn ghost" id="hy-clear"><i class="fa-regular fa-trash-can"></i> Bersihkan riwayat</button></div><div class="rt-section-title"><b><i class="fa-solid fa-gamepad"></i> Game Terakhir Dimainkan</b></div><div id="rt-hist-games"></div><div class="rt-section-title"><b><i class="fa-solid fa-magnifying-glass"></i> Riwayat Pencarian</b></div><div id="rt-hist-searches"></div>';
   const list = (elId, arr, icon, open) => {
     const el = $('#' + elId, sec);
     el.innerHTML = arr.length ? arr.map(h => '<div class="rt-file-row" style="margin-bottom:8px"><i class="fas ' + icon + ' rt-fi"></i><div style="flex:1;min-width:0"><b>' + esc(h.title) + '</b><small>' + new Date(h.at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) + '</small></div><button class="rt-btn ghost" style="min-height:36px;padding:6px 12px;font-size:.78rem" data-open="' + h.id + '">Buka</button></div>').join('') : '<div class="rt-card" style="color:var(--rt-muted);font-size:.85rem">Belum ada catatan.</div>';
     $$('[data-open]', el).forEach(b => b.onclick = () => open(b.dataset.open));
   };
-  list('rt-hist-tools', RT.history.tools, 'fa-wrench', id => { const t = (window.tools || []).find(x => x.id === id); t && openToolDetail(t); });
   list('rt-hist-games', RT.history.games, 'fa-gamepad', () => RT.nav.go('game'));
   list('rt-hist-searches', RT.history.searches, 'fa-magnifying-glass', () => RT.nav.go('search'));
   $('#hy-clear', sec).onclick = () => { RT.history.clear('tools'); RT.history.clear('games'); RT.history.clear('searches'); RT.pages['history'](sec); toast('Riwayat dibersihkan.'); };

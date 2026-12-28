@@ -46,9 +46,6 @@ public class MainActivity extends BridgeActivity {
                 .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_USER_ACTION));
     }
 
-    /* true = halaman sekarang dibuka dari tool di Beranda native */
-    private boolean toolDariBeranda;
-
     @Override
     public void onCreate(Bundle savedInstanceState) {
         /* paksa akselerasi GPU untuk jendela (WebView menggambar lewat GPU, bukan CPU) */
@@ -61,7 +58,7 @@ public class MainActivity extends BridgeActivity {
         grabAuthIntent(getIntent());
         hideStatusBar();
         /* animasi masuk Rixalys (hanya saat aplikasi dibuka dari awal) */
-        if (savedInstanceState == null && !getIntent().hasExtra("rx_tool") && !getIntent().hasExtra("rx_page")) RxSplash.show(this);
+        if (savedInstanceState == null && !getIntent().hasExtra("rx_page")) RxSplash.show(this);
         tuneWebView();
         installRendererRecovery();
 
@@ -79,14 +76,11 @@ public class MainActivity extends BridgeActivity {
                     keBeranda();
                     return;
                 }
-                /* Tool dari Beranda native: begitu web mundur ke berandanya sendiri, langsung ke Beranda native */
                 wv.evaluateJavascript(
-                        "(function(){try{if(!window.__rtBack)return 'none';var h=function(){var p=document.querySelector('.page.active');return !p||p.id==='home-page'};"
-                                + "var a=h(),r=window.__rtBack();return " + toolDariBeranda + "&&!a&&h()?'exit':r}catch(e){return 'none'}})()",
+                        "(function(){try{return window.__rtBack?window.__rtBack():'none'}catch(e){return 'none'}})()",
                         value -> {
                             if (value != null && value.contains("handled")) return;
                             if ((value == null || !value.contains("exit")) && wv.canGoBack()) { wv.goBack(); return; }
-                            toolDariBeranda = false;
                             keBeranda();
                         });
             }
@@ -126,30 +120,20 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
-    /* Tool atau halaman yang dipilih di Beranda native dibuka begitu web siap */
+    /* Halaman yang dipilih di Beranda native dibuka begitu web siap */
     private int openTries = 0;
     private final Runnable bukaDariBeranda = () -> openFromHome(openTries + 1);
 
     private void openFromHome(final int tries) {
         idleH.removeCallbacks(bukaDariBeranda); /* hanya satu antrean percobaan */
         openTries = tries;
-        final String id = getIntent().getStringExtra("rx_tool");
         final String page = getIntent().getStringExtra("rx_page");
-        if ((id == null && page == null) || tries > 60 || webView() == null) return;
-        final String js;
-        if (id != null) {
-            js = "(function(){try{if(document.readyState!=='complete')return 'wait';var k="
-                    + org.json.JSONObject.quote(id) + ",f=function(x){return x.id===k};"
-                    + "var t=(window.tools||[]).find(f)||TOOLS.find(f);if(!t)return 'wait';openToolDetail(t);return 'ok'}catch(e){return 'wait'}})()";
-        } else {
-            js = "(function(){try{if(document.readyState!=='complete')return 'wait';var k=" + org.json.JSONObject.quote(page)
+        if (page == null || tries > 60 || webView() == null) return;
+        final String js = "(function(){try{if(document.readyState!=='complete')return 'wait';var k=" + org.json.JSONObject.quote(page)
                     + ";var q=k==='ai'?'#rx-dock [data-d=\"ai\"]':'#rx-dock [data-d=\"'+k+'\"]';"
                     + "var e=document.querySelector(q);if(!e)return 'wait';e.click();return 'ok'}catch(e){return 'wait'}})()";
-        }
         webView().evaluateJavascript(js, v -> {
             if (v != null && v.contains("ok")) {
-                toolDariBeranda = id != null;
-                getIntent().removeExtra("rx_tool");
                 getIntent().removeExtra("rx_page");
             } else {
                 idleH.postDelayed(bukaDariBeranda, 500);
@@ -172,19 +156,6 @@ public class MainActivity extends BridgeActivity {
     private void bacaSesiWeb() {
         final WebView wv = webView();
         if (wv != null) wv.evaluateJavascript(RxSupabase.skripBacaWeb(), v -> RxSupabase.terimaDariWeb(this, v));
-        /* pindahkan data lama dari web ke native, sekali saja per kunci */
-        final android.content.SharedPreferences sp = getSharedPreferences("alltools", 0);
-        if (wv != null) for (final String k : new String[]{"alltools-keuangan", "alltools-streak-sekolah", "alltools-kontrol", "alltools-tidur", "alltools-layar", "alltools-juz"})
-            if (!sp.contains(k)) wv.evaluateJavascript("localStorage.getItem('" + k + "')", v -> {
-                try {
-                    Object o = new org.json.JSONTokener(v).nextValue();
-                    if (!(o instanceof String)) return;
-                    sp.edit().putString(k, (String) o).apply();
-                    /* batalkan notifikasi versi web agar tidak ganda, lalu jadwalkan versi native */
-                    if (k.equals("alltools-tidur")) { wv.evaluateJavascript("window.RxNotif&&RxNotif.cancel([4101])", null); RxIngat.tidur(this); }
-                    if (k.equals("alltools-layar")) { wv.evaluateJavascript("window.RxNotif&&RxNotif.cancel([4201,4210,4211,4212,4213,4214,4215,4216,4217,4218,4219,4220,4221])", null); RxIngat.layar(this); }
-                } catch (Exception e) { /* belum ada data */ }
-            });
     }
 
     private WebView webView() {

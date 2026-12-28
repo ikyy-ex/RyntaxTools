@@ -109,13 +109,11 @@
                 <data android:scheme="id.my.ryntaxtools.app" android:host="auth-callback" />
             </intent-filter>
         </activity>
-        <receiver android:name=".RxIngat" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
-        </receiver>
         <activity android:name=".GerbangActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode" android:exported="false" android:theme="@style/RxNative" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".MusikActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode" android:exported="false" android:launchMode="singleTop" android:theme="@style/RxNative" />
         <activity android:name=".PeringkatActivity" android:exported="false" android:theme="@style/RxNative" />
         <activity android:name=".CollectionActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode" android:exported="false" android:theme="@style/RxNative" />
+        <activity android:name=".ChatActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode" android:exported="false" android:theme="@style/RxNative" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".AiActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode" android:exported="false" android:theme="@style/RxNative" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".HomeActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode" android:exported="true" android:launchMode="singleTop" android:theme="@style/AppTheme.NoActionBarLaunch">
             <intent-filter>

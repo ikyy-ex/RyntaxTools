@@ -1,19 +1,10 @@
 /* Menu Together di Beranda + halaman penuh (Game, Together, Global Chat, Coin Store).
    Warna mengikuti tema aplikasi (netral), bukan warna gambar referensi. */
-html body .rm .rx-hubcard{margin:14px 0 4px;padding:14px 12px 12px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);color:#f4f5f7}
-html body .rm .rx-hc-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-html body .rm .rx-hc-head>i{font-size:1.7rem;flex:none}
-html body .rm .rx-hc-head>div{flex:1;min-width:0}
-html body .rm .rx-hc-head b{display:block;font-size:1.15rem;font-weight:800}
-html body .rm .rx-hc-head small{display:block;font-size:.78rem;opacity:.72;line-height:1.35}
-html body .rm .rx-hc-head>i.deco{opacity:.3}
-html body .rm .rx-hc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-html body .rm .rx-hc-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:82px;padding:10px 2px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.07);color:inherit;font:700 .76rem Outfit,system-ui,sans-serif;cursor:pointer;transition:transform .15s}
-html body .rm .rx-hc-grid button i{font-size:1.45rem}
-html body .rm .rx-hc-grid button:active{transform:scale(.95)}
-html body .rm .rx-hubcoin{position:absolute;z-index:3;right:16px;top:calc(14px + env(safe-area-inset-top,0px));display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(20,21,26,.6);color:#fff;font:800 .88rem Outfit,system-ui,sans-serif;cursor:pointer}
-html body .rm .rx-hubcoin .fa-coins{color:#fbd157}
 html body .rm{position:relative}
+html body .rm .rx-hubtop{position:absolute;z-index:3;right:16px;top:calc(14px + env(safe-area-inset-top,0px));display:flex;gap:8px}
+html body .rm .rx-hubtop button{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
+html body .rm .rx-hubtop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html body .rm .rx-hubtop button:active{transform:scale(.95)}
 
 /* kepala halaman + tombol kembali */
 .rx-hubhead{display:flex;align-items:center;gap:12px;padding-top:env(safe-area-inset-top,0px);margin-bottom:14px}

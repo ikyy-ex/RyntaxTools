@@ -300,6 +300,18 @@ final class RxSupabase {
     }
 
     /* Baca tabel milik pengguna yang sedang masuk. */
+    static String rpc(Context c, String fn, JSONObject a) throws Exception {
+        String t = token(c);
+        if (t == null) throw new Exception("Belum masuk.");
+        return http(c, "POST", "/rest/v1/rpc/" + fn, a, t, null);
+    }
+
+    static void tulis(Context c, String cara, String path, JSONObject badan) throws Exception {
+        String t = token(c);
+        if (t == null) throw new Exception("Belum masuk.");
+        http(c, cara, path, badan, t, "return=minimal");
+    }
+
     static JSONArray ambil(Context c, String path) throws Exception {
         String t = token(c);
         if (t == null) throw new Exception("Belum masuk.");

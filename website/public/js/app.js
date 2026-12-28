@@ -12,9 +12,10 @@
         // Halaman tujuan tombol kembali di detail tool: 'game' jika dibuka dari menu Game, selain itu 'search' (seperti semula)
         let detailReturnPage = 'search';
         function showPage(pageId, navElement = null) {
+            if (pageId === 'search' || pageId === 'shop') pageId = 'home'; /* halaman Tools dan Toko sudah dihapus */
             const targetPage = document.getElementById(pageId + '-page');
             if (!targetPage) return;
-            if (pageId !== 'tool-detail') detailReturnPage = (pageId === 'game') ? 'game' : 'search';
+            if (pageId !== 'tool-detail') detailReturnPage = (pageId === 'game') ? 'game' : 'home';
             const pages = document.querySelectorAll('.page');
             const current = document.querySelector('.page.active');
             const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -94,6 +94,6 @@
     },
     rarity: function (v) { var d = KEY.test(v || "") && BADGES[v]; return d ? RARITY[d[3] - 1] : ""; },
     /* kelas tambahan untuk .gc-bub */
-    bubbleClass: function (v) { return KEY.test(v || "") ? " rxb rxb-" + v : ""; }
+    bubbleClass: function () { return ""; } /* efek chat dihapus */
   };
 })();

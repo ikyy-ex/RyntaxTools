@@ -6,8 +6,6 @@
   var SPARK = svg('<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>');
   var MENU = [
     ['chat', 'Chat AI', '<path d="M4 5h16v11H9l-5 4z"/>'],
-    ['image', 'AI Image', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/>'],
-    ['tools', 'AI Tools', '<path d="M4 8h16v12H4zM9 8V4h6v4M4 13h16"/>'],
     ['history', 'Riwayat', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
     ['fav', 'Favorit', '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.600l6.2-.9z"/>'],
     ['set', 'Pengaturan', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>']
@@ -61,8 +59,6 @@
     if (k === 'close') close();
     else if (k === 'chat') $('#ai-in').focus();
     else if (k === 'history') $('#ai-list').hidden = false;
-    else if (k === 'image') show('AI Image', all.filter(function (t) { return IMG.indexOf(t.id) >= 0; }));
-    else if (k === 'tools') show('AI Tools', all.filter(function (t) { return t.category === 'AI' && t.id !== 'ryntax-ai'; }));
     else if (k === 'fav') { close(); window.RT.nav.go('favorites'); }
     else if (k === 'set') { close(); var g = document.getElementById('hdr-gear'); if (window.RxSettings) window.RxSettings.open(); else if (g) g.click(); }
   });

@@ -60,7 +60,7 @@
     },
     /* Toko Koin: judul + saldo, tab, kartu barang */
     shop: function (n) {
-      var head = '<div class="shp-bar"><h3>' + t('130px') + '</h3><span class="shp-bal">' + box('74px', '30px', 'rx-skel-p') + '</span></div>' +
+      var head = '<div class="shp-bar"><h3>' + t('130px') + '</h3></div>' +
         '<div class="shp-tabs" style="overflow:hidden">' + rep(function (i) { return box(i ? '70px' : '58px', '34px', 'rx-skel-p'); }, 5) + '</div>';
       var cards = rep(function (i) {
         return '<div class="shp-card"><div class="shp-prev">' + box('60px', '60px', 'rx-skel-c') + t('46%') + '</div>' +

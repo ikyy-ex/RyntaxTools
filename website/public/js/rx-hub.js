@@ -4,22 +4,17 @@
   'use strict';
   if (window.RxHub) return;
   var HUB = { game: 1, together: 1, community: 1, shop: 1 };
-  var TILES = [['game', 'fa-gamepad', 'Game'], ['together', 'fa-microphone', 'Together'], ['community', 'fa-comments', 'Global Chat'], ['shop', 'fa-store', 'Toko']];
+  var I = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
+  var MENU = [['together', 'Together', I('<path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z"/>')], ['community', 'Global Chat', I('<path d="M4 5h16v11H9l-5 4z"/>')]];
   var from = {}, prev = '', lastHub = '', backing = false;
 
   var pageId = function () { var p = document.querySelector('.page.active'); return p ? p.id.replace(/-page$/, '') : ''; };
-  var coins = function () {
-    var n = Number(window.RT && RT.xp && RT.xp.data.coins) || 0;
-    return n >= 1e6 ? (Math.floor(n / 1e5) / 10) + 'M' : n >= 1e3 ? (Math.floor(n / 100) / 10) + 'K' : String(n);
-  };
 
+  /* dua ikon di kanan atas Beranda, sejajar judul */
   function card() {
-    return '<section class="rx-hubcard" aria-label="Hiburan">' +
-      '<div class="rx-hc-head"><i class="fas fa-globe"></i><div><b>Hiburan</b><small>Bergabung dan nikmati keseruan bersama!</small></div><i class="fas fa-headphones deco"></i></div>' +
-      '<div class="rx-hc-grid">' + TILES.map(function (t) {
-        return '<button type="button" data-hub="' + t[0] + '"><i class="fas ' + t[1] + '"></i><span>' + t[2] + '</span></button>';
-      }).join('') + '</div></section>' +
-      '<button type="button" class="rx-hubcoin" data-hub="shop" aria-label="Buka RIXALYS Coin Store"><i class="fas fa-coins"></i><b>' + coins() + '</b><i class="fas fa-plus"></i></button>';
+    return '<div class="rx-hubtop">' + MENU.map(function (m) {
+      return '<button type="button" data-hub="' + m[0] + '" aria-label="' + m[1] + '" title="' + m[1] + '">' + m[2] + '</button>';
+    }).join('') + '</div>';
   }
   function show(id) {
     if (id === 'home') window.showPage('home');
@@ -70,7 +65,6 @@
   function start() {
     new MutationObserver(track).observe(document.querySelector('main'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     track();
-    setInterval(function () { var el = document.querySelector('.rx-hubcoin b'), n = coins(); if (el && el.textContent !== n) el.textContent = n; }, 1000);
   }
   window.RxHub = { card: card, open: open, back: back };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

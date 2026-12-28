@@ -46,7 +46,6 @@
       nav = document.createElement('nav'); nav.id = 'rx-mnav'; nav.className = 'rx-bnav'; nav.setAttribute('aria-label', 'Navigasi Rixalys Music');
       nav.addEventListener('click', e => {
         const a = e.target.closest('[data-mt]'); if (!a) return;
-        if (a.dataset.mt === 'tools') { go('tools'); return; }
         const t = document.querySelector('.rm-tabs [data-tab="' + a.dataset.mt + '"]'); if (t) t.click();
         setTimeout(() => syncMusicNav(true), 60); window.scrollTo(0, 0);
       });
@@ -55,7 +54,7 @@
     const sig = src.map(b => b.dataset.tab).join(',');
     if (nav.dataset.sig !== sig) {
       nav.dataset.sig = sig;
-      nav.innerHTML = src.map(b => '<a role="button" tabindex="0" data-mt="' + b.dataset.tab + '">' + b.innerHTML + '</a>').join('') + '<a role="button" tabindex="0" data-mt="tools"><i class="fas fa-toolbox"></i>Tools</a>';
+      nav.innerHTML = src.map(b => '<a role="button" tabindex="0" data-mt="' + b.dataset.tab + '">' + b.innerHTML + '</a>').join('');
     }
     src.forEach(b => { const a = nav.querySelector('[data-mt="' + b.dataset.tab + '"]'); if (a) a.classList.toggle('active', b.classList.contains('active') || b.getAttribute('aria-selected') === 'true'); });
   }
@@ -89,7 +88,6 @@
   function openShop() { RTX.nav.go('shop'); }
   const GO = {
     home: () => RTX.nav.go('home'),
-    tools: () => RTX.nav.go('search'),
     ai: () => RTX.nav.go('ai'),
     games: () => RTX.nav.go('game'),
     music: () => openMusic(),
@@ -183,11 +181,6 @@
     { icon: 'fas fa-heart', label: 'Favorit', fn: () => go('fav') },
     { icon: 'fas fa-clock-rotate-left', label: 'Riwayat', fn: () => go('hist') }
   ];
-  const TOOLS_MENU = [
-    { icon: 'fas fa-toolbox', label: 'Tools Center', fn: () => go('tools') },
-    { icon: 'fas fa-heart', label: 'Tools Favorit', fn: () => go('fav') },
-    { icon: 'fas fa-clock-rotate-left', label: 'Terakhir Dipakai', fn: () => go('hist') }
-  ];
 
   /* ---------- Header (HP & PC) ---------- */
   function buildHeader() {
@@ -199,7 +192,6 @@
       '<span class="rx-sep"></span>' +
       '<nav class="rx-nav-d" aria-label="Menu utama">' +
         '<button data-rx="home"><i class="fas fa-house"></i>Beranda</button>' +
-        '<button data-rx="tools" data-menu="tools"><i class="fas fa-table-cells-large"></i>Tools <i class="fas fa-chevron-down"></i></button>' +
         '<button data-rx="ai"><i class="fas fa-wand-magic-sparkles"></i>AI</button>' +
         '<button data-rx="more" data-menu="more"><i class="fas fa-grip"></i>Lainnya <i class="fas fa-chevron-down"></i></button>' +
       '</nav>' +
@@ -210,16 +202,16 @@
     document.body.insertBefore(h, document.body.firstChild);
     $('#rx-burger').onclick = () => RTX.drawer && RTX.drawer(true);
     if (RTX.theme && RTX.theme.apply) RTX.theme.apply();
-    $('#rx-msearch').onclick = () => { go('tools'); setTimeout(() => { const i = $('#search-input'); if (i) i.focus(); }, 250); };
+    $('#rx-msearch').onclick = () => { go('music'); setTimeout(() => { const i = $('#rm-view input'); if (i) i.focus(); }, 450); };
     $('#hdr-bell').onclick = e => { e.stopPropagation(); const p = $('#rt-notif-panel'); if (p) { p.style.display = p.style.display === 'block' ? 'none' : 'block'; RTX.notif.render(); } };
     const gs = $('#rx-gsearch');
     gs.addEventListener('keydown', e => {
       if (e.key !== 'Enter') return; const q = gs.value.trim(); if (!q) return;
-      go('tools'); setTimeout(() => { const i = $('#search-input'); if (i) { i.value = q; if (typeof window.filterTools === 'function') window.filterTools(); } }, 250);
+      openMusic(q);
     });
     h.addEventListener('click', e => {
       const b = e.target.closest('[data-rx]'); if (!b) return;
-      if (b.dataset.menu) { openPop(b, b.dataset.menu === 'more' ? MORE : TOOLS_MENU); return; }
+      if (b.dataset.menu) { openPop(b, MORE); return; }
       go(b.dataset.rx);
     });
     RTX.notif.renderBadge();
@@ -231,11 +223,10 @@
     const it = (k, ic, lb) => '<button type="button" class="rx-side" data-rx="' + k + '"><i class="' + ic + '"></i><span>' + lb + '</span></button>';
     side.innerHTML =
       '<div class="rx-sb-brand">' + LOGO + '<b>Rixalys</b><small>Explore • Create • Play</small></div>' +
-      it('home', 'fas fa-house', 'Beranda') + it('ai', 'fas fa-wand-magic-sparkles', 'Tools AI') + 
+      it('home', 'fas fa-house', 'Beranda') + it('ai', 'fas fa-wand-magic-sparkles', 'AI') + 
       it('music', 'fas fa-music', 'RIXALYS Music') + it('koin', 'fas fa-trophy', 'Leaderboard') +
       it('settings', 'fas fa-gear', 'Pengaturan') + it('help', 'fas fa-circle-question', 'Bantuan') +
-      '<div class="rx-sb-sp"></div>' +
-      '<div class="rx-sb-prem"><i class="fas fa-crown"></i><b>RIXALYS Premium</b><p>Dapatkan fitur eksklusif dan pengalaman terbaik!</p><button type="button" class="rx-cta" data-rx="shop">Upgrade Sekarang</button></div>';
+      '<div class="rx-sb-sp"></div>';
     side.onclick = e => { const b = e.target.closest('[data-rx]'); if (b) go(b.dataset.rx); };
   }
   const origBuild = RTX.nav.build;
@@ -246,7 +237,7 @@
     $$('.rx-bnav, .rx-mini, .rx-foot').forEach(n => n.remove());
     const nav = document.createElement('nav'); nav.className = 'rx-bnav'; nav.setAttribute('aria-label', 'Navigasi bawah');
     const a = (k, ic, lb) => '<a role="button" tabindex="0" data-rx="' + k + '"><i class="' + ic + '"></i><span>' + lb + '</span></a>';
-    nav.innerHTML = a('home', 'fas fa-house', 'Beranda') + a('tools', 'fas fa-toolbox', 'Tools') + a('leaderboard', 'fas fa-trophy', 'Leaderboard') + a('profile', 'fas fa-user', 'Profil');
+    nav.innerHTML = a('home', 'fas fa-house', 'Beranda') + a('leaderboard', 'fas fa-trophy', 'Leaderboard') + a('profile', 'fas fa-user', 'Profil');
     nav.addEventListener('click', e => { const b = e.target.closest('[data-rx]'); if (b) go(b.dataset.rx); });
     nav.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const b = e.target.closest('[data-rx]'); if (b) { e.preventDefault(); go(b.dataset.rx); } } });
     document.body.appendChild(nav);

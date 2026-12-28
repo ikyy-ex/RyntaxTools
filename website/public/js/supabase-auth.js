@@ -264,7 +264,7 @@ if (!window.RT?.auth) {
   /* Kolase fitur di layar sambutan (nama = menu yang benar-benar ada di Rixalys) */
   const WELCOME_COLS = [
     [['fa-list', 'Playlist', '#666a70', 150], ['fa-wand-magic-sparkles', 'Rixalys AI', '#7a7e84', 120], ['fa-gamepad', 'Games', '#7f8389', 170], ['fa-music', 'Music', '#a9adb1', 125]],
-    [['fa-toolbox', 'Leaderboard', '#84888e', 135], ['fa-comments', 'Komunitas', '#73777d', 165], ['fa-cloud-arrow-up', 'Rixalys Cloud', '#82868b', 120], ['fa-store', 'Toko Koin', '#b1b5b9', 150]],
+    [['fa-toolbox', 'Leaderboard', '#84888e', 135], ['fa-comments', 'Komunitas', '#73777d', 165], ['fa-cloud-arrow-up', 'Rixalys Cloud', '#82868b', 120]],
     [['fa-code', 'Get Code HTML', '#84888e', 160], ['fa-qrcode', 'QR Code', '#91959a', 120], ['fa-heart', 'Favorit', '#75797f', 145], ['fa-clock-rotate-left', 'Riwayat', '#888c92', 130]]
   ];
   const welcomeTile = t => '<div class="rxw-tile" style="--c:' + t[2] + ';--h:' + t[3] + 'px"><span class="rxw-ic"><i class="fas ' + t[0] + '"></i></span><b>' + t[1] + '</b><u></u><u></u></div>';

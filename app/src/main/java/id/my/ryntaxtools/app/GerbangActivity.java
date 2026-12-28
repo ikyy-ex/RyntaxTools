@@ -218,7 +218,7 @@ public class GerbangActivity extends Activity {
         FrameLayout r = new FrameLayout(this);
         r.setBackgroundColor(GELAP);
         LinearLayout kolase = new LinearLayout(this);
-        String[][] nama = {{"Playlist", "Rixalys AI", "Games", "Music"}, {"Leaderboard", "Komunitas", "Rixalys Cloud", "Toko Koin"},
+        String[][] nama = {{"Playlist", "Rixalys AI", "Games", "Music"}, {"Leaderboard", "Komunitas", "Rixalys Cloud", "Together"},
                 {"Get Code HTML", "QR Code", "Favorit", "Riwayat"}};
         for (int c = 0; c < 3; c++) {
             final LinearLayout k = kolom();

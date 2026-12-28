@@ -375,7 +375,7 @@
     var lvBox = '<div class="pp-info"><small>Level Pengguna</small>' + (xp != null ? '<b>Lv ' + lv + '</b>' + (lvObj && lvObj.need ? '<div class="pp-bar"><i data-w="' + Math.min(100, (lvObj.into / lvObj.need) * 100) + '"></i></div><small>' + (lvObj.into | 0) + ' / ' + (lvObj.need | 0) + ' XP</small>' : '') : '<b>' + lock + '</b>') + '</div>';
     m += '<section class="pp-sec" style="--i:' + (i++) + '"><div class="pp-duo"><div class="pp-info"><small>Member Since</small><b>' + (d.joined_at ? esc(fmtDate(d.joined_at)) : lock) + '</b></div>' + lvBox + '</div></section>';
     if (!self && d.streak != null) m += '<div class="pp-fire" style="--i:' + (i++) + '">' + (window.RxFlame ? window.RxFlame.row(d.streak, true) : '<b>' + d.streak + ' hari beruntun</b>') + '</div>';
-    var core = [['Teman', d.friends_count], ['Kemenangan', d.wins], ['Game Dimainkan', d.games], ['Tools Dibuka', d.tools]].filter(function (x) { return x[1] != null; });
+    var core = [['Teman', d.friends_count], ['Kemenangan', d.wins], ['Game Dimainkan', d.games]].filter(function (x) { return x[1] != null; });
     var more = [['Total XP', xp != null ? Number(xp).toLocaleString('id-ID') : null], ['Streak Terbaik', self ? null : d.best_streak], ['Hari Check-in', d.checkin_days]].filter(function (x) { return x[1] != null; });
     var cell = function (x) { return '<div class="pp-stat"><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; };
     m += sec('Statistik', 'fa-chart-simple', core.length || more.length ? '<div class="pp-stats">' + core.map(cell).join('') + '</div>' +

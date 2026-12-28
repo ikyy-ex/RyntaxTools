@@ -27,12 +27,11 @@ public class CollectionActivity extends Activity {
         judul.setTextSize(26);
         LinearLayout tab = new LinearLayout(this);
         root.addView(tab);
-        for (String s : new String[]{"Tools", "Purchased", "Music", "Games"}) {
+        for (String s : new String[]{"Purchased", "Music", "Games"}) {
             Button t = tombol(null, s);
             tab.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
             t.setOnClickListener(v -> {
-                if (s.equals("Tools")) muat(false);
-                else if (s.equals("Purchased")) muat(true);
+                if (s.equals("Purchased")) muat();
                 else web("rx_page", "coll");
             });
         }
@@ -44,12 +43,7 @@ public class CollectionActivity extends Activity {
         sv.setFitsSystemWindows(true);
         sv.addView(root);
         setContentView(sv);
-        muat(false);
-    }
-
-    @Override protected void onActivityResult(int req, int res, Intent data) {
-        super.onActivityResult(req, res, data);
-        NativeTool.terima(req, res, data);
+        muat();
     }
 
     private TextView teks(LinearLayout ke, String s) {
@@ -74,7 +68,7 @@ public class CollectionActivity extends Activity {
                 .addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION).putExtra(kunci, nilai));
     }
 
-    private void muat(boolean dibeli) {
+    private void muat() {
         final int no = ++permintaan;
         final Context c = getApplicationContext();
         final String uid = RxSupabase.idPengguna(c);
@@ -88,43 +82,20 @@ public class CollectionActivity extends Activity {
         final Handler utama = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             try {
-                List<String[]> baris = dibeli ? barang(c, uid) : favorit(c, uid);
-                utama.post(() -> { if (no == permintaan && !isDestroyed()) tampil(baris, dibeli); });
+                List<String[]> baris = barang(c, uid);
+                utama.post(() -> { if (no == permintaan && !isDestroyed()) tampil(baris); });
             } catch (Exception e) {
                 utama.post(() -> {
                     if (no != permintaan || isDestroyed()) return;
                     isi.removeAllViews();
                     teks(isi, "Gagal memuat: " + e.getMessage());
-                    tombol(isi, "Coba lagi").setOnClickListener(v -> muat(dibeli));
+                    tombol(isi, "Coba lagi").setOnClickListener(v -> muat());
                 });
             }
         }).start();
     }
 
     /* Tiap baris: {id, judul, keterangan} */
-    private static List<String[]> favorit(Context c, String uid) throws Exception {
-        JSONArray a = RxSupabase.ambil(c, "/rest/v1/rx_collection?select=data&user_id=eq." + Uri.encode(uid));
-        List<String[]> out = new ArrayList<>();
-        JSONObject d = a.length() == 0 ? null : a.getJSONObject(0).optJSONObject("data");
-        JSONArray fav = d == null ? null : d.optJSONArray("tools");
-        if (fav == null) return out;
-        Map<String, JSONObject> semua = new HashMap<>();
-        try (InputStream in = c.getAssets().open("tools.json")) {
-            ByteArrayOutputStream o = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n);
-            Object json = new JSONTokener(o.toString("UTF-8")).nextValue();
-            JSONArray t = json instanceof JSONArray ? (JSONArray) json : ((JSONObject) json).getJSONArray("tools");
-            for (int i = 0; i < t.length(); i++) semua.put(t.getJSONObject(i).optString("id"), t.getJSONObject(i));
-        }
-        for (int i = 0; i < fav.length(); i++) {
-            String id = fav.optString(i);
-            JSONObject t = semua.get(id);
-            out.add(new String[]{id, t == null ? id : t.optString("name"), t == null ? "" : t.optString("description")});
-        }
-        return out;
-    }
-
     private static List<String[]> barang(Context c, String uid) throws Exception {
         JSONArray milik = RxSupabase.ambil(c, "/rest/v1/user_items?select=item_id,created_at&order=created_at.desc&user_id=eq." + Uri.encode(uid));
         JSONArray toko = RxSupabase.ambil(c, "/rest/v1/shop_items?select=*");
@@ -139,9 +110,9 @@ public class CollectionActivity extends Activity {
         return out;
     }
 
-    private void tampil(List<String[]> baris, boolean dibeli) {
+    private void tampil(List<String[]> baris) {
         isi.removeAllViews();
-        if (baris.isEmpty()) teks(isi, dibeli ? "Belum ada barang yang dibeli." : "Belum ada favorit.");
+        if (baris.isEmpty()) teks(isi, "Belum ada barang yang dibeli.");
         for (String[] x : baris) {
             Button t = tombol(isi, x[1] + (x[2].isEmpty() ? "" : "\n" + x[2]));
             t.setOnClickListener(v -> {

@@ -9,7 +9,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 /*
- * Dock kaca bawah (rx-dock): AI | Beranda, Tools, Leaderboard, Profil | Collection.
+ * Dock kaca bawah (rx-dock): AI | Beranda, Game, Leaderboard, Profil | Collection.
  * Saat digulir ke bawah navigasi menciut jadi satu tombol aktif. Animasinya hanya
  * menggambar ulang / translasi, tanpa layout ulang.
  */
@@ -18,7 +18,7 @@ final class DockNav extends FrameLayout {
 
     private static final String[] NAV = {"home", "game", "lead", "me"};
     private static final String[] NAMA = {"Beranda", "Game", "Leaderboard", "Profil"};
-    int aktif = 1; /* 0 = Beranda (musik), 1 = Tools */
+    int aktif = 1; /* 0 = Beranda, 1 = Game */
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();

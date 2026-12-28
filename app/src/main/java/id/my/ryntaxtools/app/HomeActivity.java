@@ -35,6 +35,7 @@ public class HomeActivity extends Activity {
         kartu(isi, "Musik", "home");
         kartu(isi, "Rixalys AI", "ai");
         kartu(isi, "Game", "game");
+        kartu(isi, "Global Chat", "chat");
         layar.addView(isi);
         DockNav dock = new DockNav(this, this::navigasi);
         dock.aktif = 0;
@@ -72,7 +73,8 @@ public class HomeActivity extends Activity {
 
     private void navigasi(String halaman) {
         Intent i;
-        if (halaman.equals("home")) i = new Intent(this, MusikActivity.class);
+        if (halaman.equals("chat")) i = new Intent(this, ChatActivity.class);
+        else if (halaman.equals("home")) i = new Intent(this, MusikActivity.class);
         else if (halaman.equals("ai")) i = new Intent(this, AiActivity.class);
         else if (halaman.equals("me")) i = new Intent(this, AkunActivity.class);
         else if (halaman.equals("lead")) i = new Intent(this, PeringkatActivity.class);

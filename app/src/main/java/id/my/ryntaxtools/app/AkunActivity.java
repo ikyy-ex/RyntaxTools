@@ -100,7 +100,7 @@ public class AkunActivity extends LayarRx {
         });
         bioDanFoto();
         tombol("Leaderboard", v -> startActivity(new Intent(this, PeringkatActivity.class)));
-        tautan("Ganti foto, bingkai, koin, dan pengaturan lain (versi web)", v ->
+        tautan("Ganti foto, bingkai, dan pengaturan lain (versi web)", v ->
                 startActivity(MainActivity.intent(this).putExtra("rx_page", "me")));
         tombolKeluar();
     }
