@@ -107,7 +107,7 @@ final class NativeVideoUrl {
 
     private void upload() {
         if (uri == null) { status.setText("Pilih video dulu."); return; }
-        if (ukuran > MAKS) { status.setText("Ukuran maksimal 4 MB untuk Vercel Functions."); return; }
+        if (ukuran > MAKS) { status.setText("Ukuran maksimal 4 MB."); return; }
         final Uri sumber = uri;
         final String file = nama.replaceAll("[\"\r\n]", "_");
         unggah.setEnabled(false);
@@ -129,7 +129,7 @@ final class NativeVideoUrl {
                         + "\"\r\nContent-Type: " + (tipe == null ? "video/mp4" : tipe) + "\r\n\r\n").getBytes("UTF-8");
                 byte[] akhir = ("\r\n--" + batas + "--\r\n").getBytes("UTF-8");
                 byte[] data = isi.toByteArray();
-                h = (HttpURLConnection) new URL("https://www.ryntaxtools.my.id/api/upload").openConnection();
+                h = (HttpURLConnection) new URL(BuildConfig.SERVER + "/api/upload").openConnection();
                 h.setConnectTimeout(15000);
                 h.setReadTimeout(60000);
                 h.setDoOutput(true);

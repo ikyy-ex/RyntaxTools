@@ -44,7 +44,7 @@ class NativeMaps {
                 + (s.isEmpty() ? "" : "&origin=" + Uri.encode(s)) + "&travelmode=" + kode[moda.getSelectedItemPosition()]);
         });
         tombol(root, "Pratinjau peta di aplikasi (versi web)", () ->
-            act.startActivity(new Intent(act, MainActivity.class).putExtra("rx_tool", "google-maps")));
+            act.startActivity(MainActivity.intent(act).putExtra("rx_tool", "google-maps")));
         root.addView(status);
         RxGaya.pasang(root);
     }

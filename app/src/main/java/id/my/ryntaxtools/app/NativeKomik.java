@@ -20,7 +20,7 @@ import org.json.*;
 
 /* Ryntax Komik native: cari, favorit, lanjut baca, filter bahasa, urutan, hemat data. */
 class NativeKomik {
-    private static final String API = "https://www.ryntaxtools.my.id/api/katalog/manga";
+    private static final String API = BuildConfig.SERVER + "/api/katalog/manga";
     private static final ExecutorService KERJA = Executors.newFixedThreadPool(4);
     private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>((int) (Runtime.getRuntime().maxMemory() / 6)) {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }

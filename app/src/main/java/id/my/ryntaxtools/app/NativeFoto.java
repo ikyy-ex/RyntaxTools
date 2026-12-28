@@ -145,7 +145,7 @@ final class NativeFoto {
         kecil.compress(Bitmap.CompressFormat.JPEG, 90, jpg);
         String token = RxSupabase.token(act);
         if (token == null) throw new Exception("Masuk ke akun Ryntax dulu untuk memakai fitur AI.");
-        HttpURLConnection h = (HttpURLConnection) new URL("https://www.ryntaxtools.my.id/api/ai-image").openConnection();
+        HttpURLConnection h = (HttpURLConnection) new URL(BuildConfig.SERVER + "/api/ai-image").openConnection();
         h.setConnectTimeout(15000); h.setReadTimeout(65000); h.setDoOutput(true);
         h.setRequestProperty("Content-Type", "application/json");
         h.setRequestProperty("Authorization", "Bearer " + token);

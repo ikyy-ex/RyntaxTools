@@ -70,7 +70,7 @@ public class CollectionActivity extends Activity {
     }
 
     private void web(String kunci, String nilai) {
-        startActivity(new Intent(this, MainActivity.class)
+        startActivity(MainActivity.intent(this)
                 .addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION).putExtra(kunci, nilai));
     }
 

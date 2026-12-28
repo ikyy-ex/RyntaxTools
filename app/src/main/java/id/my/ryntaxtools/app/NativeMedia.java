@@ -41,7 +41,7 @@ class NativeMedia {
     static final List<String> IDS = Arrays.asList("video-to-gif", "kompres-video", "gambar-ke-svg", "subtitle-generator");
     static final int PILIH = 7501, SIMPAN = 7502, LAJU = 16000, POTONG = 120;
     private static final long MAKS = 500 * 1048576L;
-    static final String API = "https://www.ryntaxtools.my.id";
+    static final String API = BuildConfig.SERVER;
     static final ExecutorService KERJA = Executors.newSingleThreadExecutor();
     static NativeMedia aktif;
 

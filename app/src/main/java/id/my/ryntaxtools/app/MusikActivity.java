@@ -21,12 +21,15 @@ import org.json.JSONObject;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLConnection;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
 /* Beranda Ryntax Music native: sapaan, daftar lagu, cari, mini player. Pemutar lengkap tetap di web. */
 public class MusikActivity extends Activity {
-    private static final String API = "https://www.ryntaxtools.my.id/api/ryntax-music";
+    private static final String API = BuildConfig.SERVER + "/api/ryntax-music";
     /* pemutar statis: lagu tetap jalan saat pindah layar */
     private static final List<JSONObject> antre = new ArrayList<>();
     private static int urut = -1;
@@ -36,6 +39,7 @@ public class MusikActivity extends Activity {
     private static Runnable segarkan;
     private static AudioFocusRequest fokus;
     private static final LruCache<String, Bitmap> SAMPUL = new LruCache<>(80);
+    private static final ExecutorService SAMPUL_KERJA = Executors.newFixedThreadPool(3);
 
     private final List<JSONObject> daftar = new ArrayList<>();
     private BaseAdapter adapter;
@@ -78,7 +82,7 @@ public class MusikActivity extends Activity {
         kepala.addView(cari);
         TextView lengkap = teks("Buka pemutar lengkap (Pustaka, Together, lirik)", 13, 0xFFC9CCD4);
         lengkap.setPadding(0, dp(12), 0, dp(4));
-        lengkap.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class).putExtra("rx_page", "home")));
+        lengkap.setOnClickListener(v -> startActivity(MainActivity.intent(this).putExtra("rx_page", "home")));
         kepala.addView(lengkap);
         status = teks("", 13, 0xFFA8ACB1);
         status.setOnClickListener(v -> muat(cari.getText().toString().trim()));
@@ -202,16 +206,21 @@ public class MusikActivity extends Activity {
         Bitmap ada = url.isEmpty() ? null : SAMPUL.get(url);
         v.setImageBitmap(ada);
         if (ada != null || url.isEmpty()) return;
-        RxSupabase.jalankan(() -> {
-            try (InputStream in = new URL(url).openStream()) {
-                BitmapFactory.Options o = new BitmapFactory.Options();
-                o.inSampleSize = 4;
-                return BitmapFactory.decodeStream(in, null, o);
-            }
-        }, (Bitmap bm, String g) -> {
-            if (bm == null) return;
-            SAMPUL.put(url, bm);
-            if (url.equals(v.getTag())) v.setImageBitmap(bm);
+        /* antrean sendiri: sampul yang lambat tidak boleh menahan login dan pemuatan data */
+        SAMPUL_KERJA.execute(() -> {
+            try {
+                URLConnection c = new URL(url).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(10000);
+                try (InputStream in = c.getInputStream()) {
+                    BitmapFactory.Options o = new BitmapFactory.Options();
+                    o.inSampleSize = 4;
+                    Bitmap bm = BitmapFactory.decodeStream(in, null, o);
+                    if (bm == null) return;
+                    SAMPUL.put(url, bm);
+                    v.post(() -> { if (url.equals(v.getTag())) v.setImageBitmap(bm); });
+                }
+            } catch (Exception e) { /* tanpa sampul */ }
         });
     }
 

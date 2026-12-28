@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
 final class RxSupabase {
     static final String URL_PROYEK = "https://wgmblihbgvxyobxtdvxa.supabase.co";
     private static final String KUNCI = "sb_publishable_4A8Sk-kNCe2g0AfVzidVUg_8lXwNDnQ";
-    private static final String SITUS = "https://www.ryntaxtools.my.id/";
+    private static final String SITUS = BuildConfig.SERVER + "/";
     private static final String DEEP_LINK = "id.my.ryntaxtools.app://auth-callback";
 
     private static final ExecutorService KERJA = Executors.newSingleThreadExecutor();
@@ -85,6 +85,13 @@ final class RxSupabase {
 
     /* Access token yang masih berlaku; diperbarui bila hampir habis. null = belum masuk. */
     static String token(Context c) throws Exception {
+        /* satu penyegaran pada satu waktu; kunci terpisah supaya sesi() di UI thread tidak ikut menunggu jaringan */
+        synchronized (KUNCI_SEGAR) { return tokenSegar(c); }
+    }
+
+    private static final Object KUNCI_SEGAR = new Object();
+
+    private static String tokenSegar(Context c) throws Exception {
         JSONObject s = sesi(c);
         if (s == null) return null;
         if (s.optLong("expires_at") > System.currentTimeMillis() / 1000 + 60) return s.optString("access_token");

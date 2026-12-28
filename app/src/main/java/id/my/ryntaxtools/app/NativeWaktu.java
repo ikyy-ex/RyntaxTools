@@ -141,7 +141,7 @@ final class NativeWaktu {
             new Thread(() -> {
                 String hasil = null, salah = "tidak bisa terhubung ke server";
                 try {
-                    HttpURLConnection c = (HttpURLConnection) new URL("https://www.ryntaxtools.my.id/api/snifox").openConnection();
+                    HttpURLConnection c = (HttpURLConnection) new URL(BuildConfig.SERVER + "/api/snifox").openConnection();
                     c.setConnectTimeout(15000); c.setReadTimeout(60000); c.setDoOutput(true);
                     c.setRequestProperty("Content-Type", "application/json");
                     try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes("UTF-8")); }

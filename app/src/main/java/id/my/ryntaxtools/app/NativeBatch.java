@@ -17,7 +17,7 @@ import java.util.*;
 /* Cari Preset AM, AM Kirim & Verifikasi, SS ke XML. */
 final class NativeBatch {
     static final List<String> IDS = Arrays.asList("alight-preset", "am-kirim-verifikasi", "ss-ke-xml");
-    private static final String PROXY = "https://www.ryntaxtools.my.id/api/proxy?url=", AM = "https://api.nexadev.my.id/api/ampreset",
+    private static final String PROXY = BuildConfig.SERVER + "/api/proxy?url=", AM = "https://api.nexadev.my.id/api/ampreset",
             DB = "https://ryntaxtools-default-rtdb.asia-southeast1.firebasedatabase.app/am_submissions";
     private interface Kerja { String jalan() throws Exception; }
     private interface Jadi { void pakai(String s) throws Exception; }

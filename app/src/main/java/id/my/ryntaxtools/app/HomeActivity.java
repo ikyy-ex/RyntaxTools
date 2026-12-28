@@ -44,6 +44,7 @@ public class HomeActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        setTheme(R.style.RxNative); /* tema peluncuran (splash) diganti tema Beranda */
         super.onCreate(b);
         try (Scanner s = new Scanner(getAssets().open("tools.json"), "UTF-8")) {
             JSONArray a = new JSONArray(s.useDelimiter("\\A").next());
@@ -315,26 +316,31 @@ public class HomeActivity extends Activity {
             return;
         }
         if (halaman.equals("me") || halaman.equals("lead")) {
-            startActivity(new Intent(this, halaman.equals("me") ? AkunActivity.class : PeringkatActivity.class));
+            bukaNative(halaman.equals("me") ? AkunActivity.class : PeringkatActivity.class);
             return;
         }
         if (halaman.equals("coll")) {
-            startActivity(new Intent(this, CollectionActivity.class));
+            bukaNative(CollectionActivity.class);
             return;
         }
         if (halaman.equals("ai")) {
-            startActivity(new Intent(this, AiActivity.class));
+            bukaNative(AiActivity.class);
             return;
         }
         if (halaman.equals("home")) {
-            startActivity(new Intent(this, MusikActivity.class));
+            bukaNative(MusikActivity.class);
             return;
         }
         bukaWeb("rx_page", halaman);
     }
 
+    /* NO_USER_ACTION: pindah layar di dalam aplikasi bukan "keluar", jadi Dynamic Island tidak muncul */
+    private void bukaNative(Class<?> tujuan) {
+        startActivity(new Intent(this, tujuan).addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION));
+    }
+
     private void bukaWeb(String kunci, String nilai) {
-        startActivity(new Intent(this, MainActivity.class)
+        startActivity(MainActivity.intent(this)
                 .addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION).putExtra(kunci, nilai));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
@@ -363,7 +369,7 @@ public class HomeActivity extends Activity {
 
     private int dp(int n) { return Math.round(RxUi.dp(this, n)); }
 
-    @Override protected void onStart() { super.onStart(); visible = true; IslandOverlay.get(this).hide(); }
+    @Override protected void onStart() { super.onStart(); visible = true; MusicService.appVisible = true; IslandOverlay.get(this).hide(); }
     @Override protected void onStop() { super.onStop(); visible = false; }
 
     @Override

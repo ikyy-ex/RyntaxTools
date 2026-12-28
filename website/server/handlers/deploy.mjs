@@ -16,7 +16,7 @@ export default wrap(async req => {
   let fd; try { fd = await req.formData(); } catch { return fail('Kirim multipart/form-data dengan field "file".', 400); }
   const f = fd.get('file');
   if (!f || typeof f === 'string' || !f.size) return fail('Field "file" kosong.', 400);
-  if (f.size > 4 * 1024 * 1024) return fail('ZIP maksimal 4 MB (batas Vercel).', 413);
+  if (f.size > 4 * 1024 * 1024) return fail('ZIP maksimal 4 MB.', 413);
   const buf = Buffer.from(await f.arrayBuffer());
   if (buf.readUInt32LE(0) !== 0x04034b50) return fail('Berkas bukan ZIP yang valid.', 400);
 

@@ -577,7 +577,7 @@ final class NativeTool {
         if (hasil.getParent() == null) root.addView(hasil);
         tombol("Salin hasil", null);
         tombol("Buka versi web (fitur lengkap)", () -> {
-            act.startActivity(new Intent(act, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION).putExtra("rx_tool", id));
+            act.startActivity(MainActivity.intent(act).addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION).putExtra("rx_tool", id));
             return hasil.getText().toString();
         });
         ScrollView sv = new ScrollView(act);
@@ -1085,44 +1085,74 @@ final class NativeTool {
     private java.io.InputStream masuk(Uri u) throws Exception { return act.getContentResolver().openInputStream(u); }
     private void simpanFile(String mime, String nama, byte[] b) { keluaran = b; act.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime).putExtra(Intent.EXTRA_TITLE, nama), SIMPAN); }
     private void salin(String t) { ((ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("hasil", t)); }
-    private void simpanBox(com.tom_roush.pdfbox.pdmodel.PDDocument d, String nama) throws Exception { java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); d.save(o); d.close(); simpanFile("application/pdf", nama, o.toByteArray()); }
+    private void simpanBox(com.tom_roush.pdfbox.pdmodel.PDDocument d, String nama) throws Exception {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); d.save(o); d.close();
+        final byte[] isi = o.toByteArray();
+        act.runOnUiThread(() -> { if (aktif == this && !act.isFinishing()) simpanFile("application/pdf", nama, isi); });
+    }
+
+    private boolean pdfSibuk;
+    private interface KerjaPdf { String jalan() throws Exception; }
+
+    /* PDF besar diolah di latar agar layar tidak macet (ANR) */
+    private void olahPdf(KerjaPdf k) {
+        if (pdfSibuk) return;
+        pdfSibuk = true;
+        hasil.setText("Memproses PDF…");
+        new Thread(() -> {
+            String pesan;
+            try { pesan = k.jalan(); } catch (Throwable e) { pesan = "Gagal: " + e.getMessage(); }
+            final String p = pesan;
+            act.runOnUiThread(() -> { pdfSibuk = false; hasil.setText(p); });
+        }).start();
+    }
 
     private void pdfGabung() {
         com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(act);
         tkn("Pilih PDF & gabung", () -> ambilFile("application/pdf", true, d -> {
             android.content.ClipData c = d.getClipData();
             if (c == null || c.getItemCount() < 2) { hasil.setText("Pilih minimal 2 file PDF."); return; }
+            olahPdf(() -> {
             com.tom_roush.pdfbox.pdmodel.PDDocument out = new com.tom_roush.pdfbox.pdmodel.PDDocument();
             java.util.List<com.tom_roush.pdfbox.pdmodel.PDDocument> src = new ArrayList<>();
             for (int i = 0; i < c.getItemCount(); i++) { src.add(com.tom_roush.pdfbox.pdmodel.PDDocument.load(masuk(c.getItemAt(i).getUri()))); new com.tom_roush.pdfbox.multipdf.PDFMergerUtility().appendDocument(out, src.get(i)); }
-            hasil.setText(c.getItemCount() + " PDF digabung.");
             simpanBox(out, "gabung.pdf");
             for (com.tom_roush.pdfbox.pdmodel.PDDocument x : src) x.close();
+            return c.getItemCount() + " PDF digabung.";
+            });
         }));
     }
     private void pdfPecah() {
         com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(act);
         final EditText r = isian("Rentang halaman, mis. 1-3 atau 1,3,5", false); r.setText("1-3");
         tkn("Pilih PDF & pecah", () -> ambilFile("application/pdf", false, d -> {
+            final String rentang = s(r);
+            olahPdf(() -> {
+            com.tom_roush.pdfbox.pdmodel.PDDocument x = com.tom_roush.pdfbox.pdmodel.PDDocument.load(masuk(d.getData()));
+            int total = x.getNumberOfPages();
             java.util.Set<Integer> n = new java.util.HashSet<>();
-            for (String q : s(r).split(",")) {
+            for (String q : rentang.split(",")) {
                 String[] a = q.trim().split("-");
                 if (q.trim().isEmpty()) continue;
-                for (int i = Integer.parseInt(a[0].trim()); i <= Integer.parseInt(a[a.length - 1].trim()); i++) n.add(i);
+                int dari = Math.max(1, Integer.parseInt(a[0].trim())), sampai = Math.min(total, Integer.parseInt(a[a.length - 1].trim()));
+                for (int i = dari; i <= sampai; i++) n.add(i);
             }
-            com.tom_roush.pdfbox.pdmodel.PDDocument x = com.tom_roush.pdfbox.pdmodel.PDDocument.load(masuk(d.getData()));
-            for (int i = x.getNumberOfPages(); i >= 1; i--) if (!n.contains(i)) x.removePage(i - 1);
-            hasil.setText(x.getNumberOfPages() + " halaman diambil.");
+            if (n.isEmpty()) { x.close(); return "Tidak ada halaman pada rentang itu (PDF berisi " + total + " halaman)."; }
+            for (int i = total; i >= 1; i--) if (!n.contains(i)) x.removePage(i - 1);
             simpanBox(x, "pecahan.pdf");
+            return n.size() + " halaman diambil.";
+            });
         }));
     }
     private void pdfPutar() {
         com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(act);
         for (int deg : new int[]{90, -90, 180}) tkn("Pilih PDF & putar " + deg + "°", () -> ambilFile("application/pdf", false, d -> {
+            olahPdf(() -> {
             com.tom_roush.pdfbox.pdmodel.PDDocument x = com.tom_roush.pdfbox.pdmodel.PDDocument.load(masuk(d.getData()));
             for (com.tom_roush.pdfbox.pdmodel.PDPage g : x.getPages()) g.setRotation((g.getRotation() + deg + 360) % 360);
-            hasil.setText("Semua halaman diputar " + deg + "°.");
             simpanBox(x, "pdf-diputar.pdf");
+            return "Semua halaman diputar " + deg + "°.";
+            });
         }));
     }
     private void docx() {
@@ -1247,7 +1277,7 @@ final class NativeTool {
             new Thread(() -> {
                 String r;
                 try {
-                    java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://ryntaxtools.my.id/api/wacheck").openConnection();
+                    java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(BuildConfig.SERVER + "/api/wacheck").openConnection();
                     h.setRequestMethod("POST"); h.setDoOutput(true); h.setRequestProperty("Content-Type", "application/json");
                     try (OutputStream o = h.getOutputStream()) { o.write(("{\"number\":\"" + num[0] + "\"}").getBytes("UTF-8")); }
                     try (java.util.Scanner in = new java.util.Scanner(h.getInputStream(), "UTF-8")) { r = "Status dari backend: " + new org.json.JSONObject(in.useDelimiter("\\A").next()).optString("status", "-"); }

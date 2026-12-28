@@ -789,7 +789,7 @@ public class IslandOverlay {
     private void openApp() {
         try {
             Intent open = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
-            if (open != null) { open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT); ctx.startActivity(open); }
+            if (open != null) { open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); /* lanjutkan layar terakhir */ ctx.startActivity(open); }
         } catch (Exception e) { /* abaikan */ }
         setMode(OFF);
     }

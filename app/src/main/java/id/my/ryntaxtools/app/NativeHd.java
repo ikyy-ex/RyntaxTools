@@ -72,7 +72,7 @@ class NativeHd {
                 .putExtra(Intent.EXTRA_TITLE, png ? "foto-hd.png" : "foto-hd.jpg"), SIMPAN);
         });
         tombol(root, "Mode Video (versi web)").setOnClickListener(v -> act.startActivity(
-            new Intent(act, MainActivity.class).putExtra("rx_tool", "hd-upscaler")));
+            MainActivity.intent(act).putExtra("rx_tool", "hd-upscaler")));
         RxGaya.pasang(root);
     }
 

@@ -22,7 +22,7 @@ final class StickerStore {
     }
 
     static boolean validId(String id) {
-        return id != null && id.matches("[A-Za-z0-9_.\\- ]{1,128}");
+        return id != null && id.matches("[A-Za-z0-9_.\\- ]{1,128}") && !id.startsWith(".");
     }
 
     static boolean validFile(String f) {

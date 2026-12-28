@@ -41,7 +41,7 @@ class NativeKonversi {
         unduh.setOnClickListener(v -> act.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .setType("video/mp4").putExtra(Intent.EXTRA_TITLE, "video-konversi.mp4"), SIMPAN));
         tombol(root, "WebM / MOV / MKV (versi web)").setOnClickListener(v -> act.startActivity(
-            new Intent(act, MainActivity.class).putExtra("rx_tool", "video-converter")));
+            MainActivity.intent(act).putExtra("rx_tool", "video-converter")));
         status = new TextView(a);
         root.addView(status);
         RxGaya.pasang(root);

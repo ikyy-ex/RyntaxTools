@@ -17,7 +17,7 @@ import org.json.JSONObject;
 final class NativeLatar {
     static final List<String> IDS = Arrays.asList("remove-bg", "ganti-background", "hapus-objek");
     static final int FOTO = 7201, LATAR = 7202, SIMPAN = 7203;
-    private static final String API = "https://www.ryntaxtools.my.id";
+    private static final String API = BuildConfig.SERVER;
     private static final ExecutorService KERJA = Executors.newSingleThreadExecutor();
     private static NativeLatar aktif;
 

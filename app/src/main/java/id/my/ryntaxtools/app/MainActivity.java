@@ -1,6 +1,7 @@
 package id.my.ryntaxtools.app;
 
 import android.content.ComponentCallbacks2;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -34,6 +35,20 @@ public class MainActivity extends BridgeActivity {
     /* deep link login Google: <appId>://auth-callback?code=... (diteruskan ke window.__rxAuthDeepLink di web) */
     private String pendingAuthUrl = null;
 
+    /* Pakai WebView yang sudah ada (musik dan halaman tidak dimuat ulang) */
+    static Intent intent(Context c) {
+        return new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+    }
+
+    /* Kembali ke Beranda native tanpa menutup WebView */
+    private void keBeranda() {
+        startActivity(new Intent(this, HomeActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_USER_ACTION));
+    }
+
+    /* true = halaman sekarang dibuka dari tool di Beranda native */
+    private boolean toolDariBeranda;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         /* paksa akselerasi GPU untuk jendela (WebView menggambar lewat GPU, bukan CPU) */
@@ -59,21 +74,20 @@ public class MainActivity extends BridgeActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                final OnBackPressedCallback self = this;
                 WebView wv = getBridge() == null ? null : getBridge().getWebView();
                 if (wv == null) {
-                    fallback(self);
+                    keBeranda();
                     return;
                 }
+                /* Tool dari Beranda native: begitu web mundur ke berandanya sendiri, langsung ke Beranda native */
                 wv.evaluateJavascript(
-                        "(function(){try{return window.__rtBack?window.__rtBack():'none'}catch(e){return 'none'}})()",
+                        "(function(){try{if(!window.__rtBack)return 'none';var h=function(){var p=document.querySelector('.page.active');return !p||p.id==='home-page'};"
+                                + "var a=h(),r=window.__rtBack();return " + toolDariBeranda + "&&!a&&h()?'exit':r}catch(e){return 'none'}})()",
                         value -> {
                             if (value != null && value.contains("handled")) return;
-                            if (value != null && value.contains("exit")) {
-                                moveTaskToBack(true); /* web adalah layar utama: keluar, musik tetap jalan */
-                                return;
-                            }
-                            fallback(self);
+                            if ((value == null || !value.contains("exit")) && wv.canGoBack()) { wv.goBack(); return; }
+                            toolDariBeranda = false;
+                            keBeranda();
                         });
             }
         });
@@ -134,6 +148,7 @@ public class MainActivity extends BridgeActivity {
         }
         webView().evaluateJavascript(js, v -> {
             if (v != null && v.contains("ok")) {
+                toolDariBeranda = id != null;
                 getIntent().removeExtra("rx_tool");
                 getIntent().removeExtra("rx_page");
             } else {
@@ -381,11 +396,5 @@ public class MainActivity extends BridgeActivity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == PermissionAsk.REQ_NOTIF) PermissionAsk.afterNotif(this);
         else if (requestCode == PermissionAsk.REQ_BT) PermissionAsk.overlay(this, false);
-    }
-
-    private void fallback(OnBackPressedCallback self) {
-        self.setEnabled(false);
-        getOnBackPressedDispatcher().onBackPressed();
-        self.setEnabled(true);
     }
 }

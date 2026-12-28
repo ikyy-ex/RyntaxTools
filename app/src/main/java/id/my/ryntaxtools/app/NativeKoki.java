@@ -15,7 +15,7 @@ import org.json.*;
 
 /* Ryntax Resep Koki native: resep AI, chat koki, porsi, ganti bahan, favorit, riwayat. */
 class NativeKoki {
-    private static final String API = "https://www.ryntaxtools.my.id/api/koki";
+    private static final String API = BuildConfig.SERVER + "/api/koki";
     private static final ExecutorService KERJA = Executors.newFixedThreadPool(2);
     private static final String[] AKSI = {"bahan", "budget", "menu", "personal"};
 
@@ -42,7 +42,7 @@ class NativeKoki {
         tombol(root, "Riwayat", () -> tampil(baca("hist")));
         tombol(root, "Chat Koki AI", this::chat);
         tombol(root, "Katalog & daftar belanja (versi web)", () -> act.startActivity(
-            new android.content.Intent(act, MainActivity.class).putExtra("rx_tool", "ryntax-resep")));
+            MainActivity.intent(act).putExtra("rx_tool", "ryntax-resep")));
         isi = new LinearLayout(a);
         isi.setOrientation(LinearLayout.VERTICAL);
         root.addView(isi);
