@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX GATE — js/rx-gate.js
+   RIXALYS GATE — js/rx-gate.js
    Setelah animasi pembuka, pengguna yang BELUM masuk melihat layar
    "Masuk dengan Google" (seperti video referensi): logo di tengah,
    tombol putih "Masuk dengan Google" di bawah, dan teks "Lewati".
@@ -46,7 +46,7 @@
   gate.id = 'rx-gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-label', 'Masuk');
   gate.innerHTML =
     '<div class="gt-hero"><img src="img/logo-mark.png?v=20261211-lg2" alt="" draggable="false">' +
-    '<div class="gt-name">RYNTAX<i>Tools</i></div><div class="gt-sub">Explore • Create • Play</div></div>' +
+    '<div class="gt-name">RIXALYS</div><div class="gt-sub">Explore • Create • Play</div></div>' +
     '<div class="gt-actions">' +
       '<button type="button" class="gt-google" id="rx-gate-google">' + '<span class="gt-spin" aria-hidden="true"></span><span class="gt-label">Masuk dengan Gmail</span></button>' +
       '<button type="button" class="gt-skip" id="rx-gate-skip">Lewati</button>' +

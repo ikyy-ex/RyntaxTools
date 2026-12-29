@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX — NAVIGASI SERAGAM (css/rx-navmusic.css)  — dimuat PALING AKHIR
+   RIXALYS — NAVIGASI SERAGAM (css/rx-navmusic.css)  — dimuat PALING AKHIR
    1) Foto profil di kanan atas header dihapus (profil tetap lewat menu "Profil").
    2) Beranda hanya berisi banner, menu cepat, Streak & Coins, Premium/Coins
       (tata letak daftar tools di Beranda disembunyikan).
@@ -303,15 +303,15 @@ html.rx-shell .av-g-ibadah { --ac: #0f9f78; }
 html.rx-shell .av-g-ai { --ac: #6d4aff; }
 html.rx-shell .av-g-info { --ac: #0891b2; }
 html.rx-shell .av-g-utilitas { --ac: #51698f; }
-html.rx-shell .av-card[aria-label^="Ryntax Tube" i] { --ac: #ff0000; }
-html.rx-shell .av-card[aria-label^="Ryntax Pinterest" i] { --ac: #e60023; }
-html.rx-shell .av-card[aria-label^="Ryntax Bilibili" i] { --ac: #fb7299; }
-html.rx-shell .av-card[aria-label^="Ryntax Music" i] { --ac: #a21caf; }
-html.rx-shell .av-card[aria-label^="Ryntax Donghua" i] { --ac: #d9381e; }
-html.rx-shell .av-card[aria-label^="Ryntax Komik" i] { --ac: #f59f00; }
-html.rx-shell .av-card[aria-label^="Ryntax Clips" i] { --ac: #2563eb; }
-html.rx-shell .av-card[aria-label^="Ryntax Resep" i] { --ac: #ea580c; }
-html.rx-shell .av-card[aria-label^="Ryntax AI" i] { --ac: #6d4aff; }
+html.rx-shell .av-card[aria-label^="Rixalys Tube" i] { --ac: #ff0000; }
+html.rx-shell .av-card[aria-label^="Rixalys Pinterest" i] { --ac: #e60023; }
+html.rx-shell .av-card[aria-label^="Rixalys Bilibili" i] { --ac: #fb7299; }
+html.rx-shell .av-card[aria-label^="Rixalys Music" i] { --ac: #a21caf; }
+html.rx-shell .av-card[aria-label^="Rixalys Donghua" i] { --ac: #d9381e; }
+html.rx-shell .av-card[aria-label^="Rixalys Komik" i] { --ac: #f59f00; }
+html.rx-shell .av-card[aria-label^="Rixalys Clips" i] { --ac: #2563eb; }
+html.rx-shell .av-card[aria-label^="Rixalys Resep" i] { --ac: #ea580c; }
+html.rx-shell .av-card[aria-label^="Rixalys AI" i] { --ac: #6d4aff; }
 html.rx-shell .av-card[aria-label^="Cek Banned WhatsApp" i] { --ac: #25d366; }
 html.rx-shell .av-card[aria-label^="Google Maps" i] { --ac: #34a853; }
 html.rx-shell .av-card[aria-label^="Word (.docx)" i] { --ac: #2b6cd4; }
@@ -329,7 +329,7 @@ html.rx-shell .av-card .av-tile svg:not([fill="none"]) { fill: currentColor; }
 html.rx-shell .av-card .av-tile svg [stroke]:not([stroke="none"]) { stroke: currentColor; }
 html.rx-shell .av-card .av-tile::after { background: var(--ac, #202327); opacity: .25; }
 
-/* Dock saat Ryntax Together aktif */
+/* Dock saat Rixalys Together aktif */
 #rx-dock .dk-pg{display:none}
 #rx-dock.together .dk-pg{display:block;position:absolute;left:30px;right:30px;bottom:2px;height:2px;background:rgba(255,255,255,.14)}
 #rx-dock.together .dk-pg::after{content:"";display:block;height:100%;width:var(--p,0);background:#fff}

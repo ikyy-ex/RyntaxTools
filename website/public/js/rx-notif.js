@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX NOTIF — js/rx-notif.js
+   RIXALYS NOTIF — js/rx-notif.js
    1) Notifikasi sistem untuk APK (Capacitor Local Notifications): pengingat
       tetap berbunyi walau aplikasi ditutup. Di browser biasa, modul ini
       hanya melapor "bukan native" dan tool memakai pengingat dalam halaman.
@@ -39,7 +39,7 @@
     var id = 'rx_' + tone; if (chDone[id]) return chDone[id];
     var label = 'Pengingat';
     TONES.forEach(function (t) { if (t[0] === tone) label = 'Pengingat · ' + t[1]; });
-    var def = { id: id, name: label, description: 'Notifikasi pengingat RyntaxTools', importance: 5, visibility: 1, vibration: true, lights: true };
+    var def = { id: id, name: label, description: 'Notifikasi pengingat Rixalys', importance: 5, visibility: 1, vibration: true, lights: true };
     if (tone !== 'layar') def.sound = 'rx_' + tone + '.wav'; /* 'layar' memakai bunyi notifikasi bawaan HP */
     chDone[id] = p.createChannel(def).catch(function () { /* channel sudah ada */ });
     return chDone[id];
@@ -164,7 +164,7 @@
     };
   }
 
-  /* ---------- Notifikasi "Sedang diputar" (Ryntax Music) ----------
+  /* ---------- Notifikasi "Sedang diputar" (Rixalys Music) ----------
      APK: notifikasi tetap di bilah notifikasi (tanpa bunyi) berisi judul + artis, dengan tombol Sebelumnya / Putar-Jeda / Berikutnya.
      Browser: notifikasi muncul saat tab disembunyikan (butuh izin notifikasi), tombol aksi diteruskan lewat service worker. */
   var MID = 770101, mSetup = null, mLast = '', mAsked = false;
@@ -186,7 +186,7 @@
       if (!ok || !p) return false;
       var acts = function (mid) { return [{ id: 'prev', title: 'Sebelumnya' }, { id: 'toggle', title: mid }, { id: 'next', title: 'Berikutnya' }]; };
       return Promise.all([
-        p.createChannel ? p.createChannel({ id: 'rx_music', name: 'Pemutar Ryntax Music', description: 'Lagu yang sedang diputar', importance: 2, visibility: 1, vibration: false, lights: false }).catch(function () { }) : null,
+        p.createChannel ? p.createChannel({ id: 'rx_music', name: 'Pemutar Rixalys Music', description: 'Lagu yang sedang diputar', importance: 2, visibility: 1, vibration: false, lights: false }).catch(function () { }) : null,
         p.registerActionTypes ? p.registerActionTypes({ types: [{ id: 'rx_music_play', actions: acts('Putar') }, { id: 'rx_music_pause', actions: acts('Jeda') }] }).catch(function () { }) : null
       ]).then(function () {
         try { p.addListener('localNotificationActionPerformed', function (ev) { if (ev && ev.notification && ev.notification.id === MID && ev.actionId && ev.actionId !== 'tap') fire(ev.actionId); }); } catch (e) { }
@@ -208,12 +208,12 @@
     if (mp) {
       ex = ex || {};
       permSoft().then(function () {
-        return mp.update({ title: t.title || 'Ryntax Music', artist: t.artist || '', cover: (function (u) { u = String(u || '').replace(/^http:\/\//, 'https://'); return /^https:/.test(u) ? u : ''; })(t.coverLg || t.cover), duration: +ex.duration || +t.duration || 0, position: +ex.position || 0, at: +ex.at || 0, playing: !!playing, liked: !!ex.liked, buffering: !!ex.buffering, want: !!ex.want });
+        return mp.update({ title: t.title || 'Rixalys Music', artist: t.artist || '', cover: (function (u) { u = String(u || '').replace(/^http:\/\//, 'https://'); return /^https:/.test(u) ? u : ''; })(t.coverLg || t.cover), duration: +ex.duration || +t.duration || 0, position: +ex.position || 0, at: +ex.at || 0, playing: !!playing, liked: !!ex.liked, buffering: !!ex.buffering, want: !!ex.want });
       }).catch(function () { mnBad = true; mLast = ''; nowPlaying(t, playing, ex); }); /* APK lama tanpa plugin: pakai notifikasi biasa */
       return;
     }
     var key = (t.id || '') + '|' + (playing ? 1 : 0) + '|' + (native() ? 'n' : document.hidden ? 'h' : 'v'); if (key === mLast) return;
-    var title = t.title || 'Ryntax Music', body = (t.artist || 'Ryntax Music') + (playing ? '' : ' · Dijeda');
+    var title = t.title || 'Rixalys Music', body = (t.artist || 'Rixalys Music') + (playing ? '' : ' · Dijeda');
     if (native()) {
       var p = plug(); if (!p) return; mLast = key;
       musicSetup().then(function (ok) {
@@ -243,16 +243,16 @@
     if (!native()) return Promise.resolve(out.join('\n') + '\nDi browser, notifikasi hanya muncul saat tab disembunyikan dan izin diberikan (izin sekarang: ' + (window.Notification ? Notification.permission : 'tidak didukung') + ').');
     return perm().then(function (ok) {
       out.push('Izin notifikasi (menurut aplikasi): ' + (ok ? 'diberikan' : 'belum terdeteksi'));
-      var hint = '\nJika notifikasi tidak muncul: Pengaturan HP > Aplikasi > RyntaxTools > Notifikasi, aktifkan semuanya (termasuk kategori "Pemutar Ryntax Music") dan matikan penghemat baterai untuk aplikasi ini.';
+      var hint = '\nJika notifikasi tidak muncul: Pengaturan HP > Aplikasi > Rixalys > Notifikasi, aktifkan semuanya (termasuk kategori "Pemutar Rixalys Music") dan matikan penghemat baterai untuk aplikasi ini.';
       if (mp) {
-        return mp.update({ title: 'Tes notifikasi', artist: 'Ryntax Music', duration: 200, position: 10, playing: true })
+        return mp.update({ title: 'Tes notifikasi', artist: 'Rixalys Music', duration: 200, position: 10, playing: true })
           .then(function () { out.push('Plugin native update: OK. Cek bilah notifikasi dan layar kunci.'); return out.join('\n') + hint; })
           .catch(function (e) { out.push('Plugin native GAGAL: ' + ((e && (e.message || e.errorMessage)) || e)); return out.join('\n') + hint; });
       }
       var p = plug();
       return musicSetup().then(function (r) {
         out.push('Persiapan channel: ' + (r ? 'OK' : 'gagal'));
-        return p.schedule({ notifications: [{ id: 770103, title: 'Tes notifikasi', body: 'Ryntax Music', channelId: 'rx_music', smallIcon: 'ic_stat_rx' }] });
+        return p.schedule({ notifications: [{ id: 770103, title: 'Tes notifikasi', body: 'Rixalys Music', channelId: 'rx_music', smallIcon: 'ic_stat_rx' }] });
       }).then(function () { out.push('Notifikasi biasa dikirim (APK belum memuat plugin pemutar baru: build ulang APK)'); return out.join('\n') + hint; })
         .catch(function (e) { out.push('Notifikasi biasa GAGAL: ' + ((e && (e.message || e.errorMessage)) || e)); return out.join('\n') + hint; });
     });
@@ -272,8 +272,8 @@
     lockAvailable: function () { var p = mnPlug(); return !!(p && p.lockLyricsConfig); },
     lockStatus: function () { return isl('lockLyricsStatus'); },
     lockConfig: function (enabled, awake) { return isl('lockLyricsConfig', { enabled: !!enabled, awake: !!awake }); },
-    lockTest: function (t) { return isl('lockLyricsTest', { title: (t && t.title) || 'Tes Layar Kunci', artist: (t && t.artist) || 'Ryntax Music' }); },
-    test: function (t) { return isl('islandTest', { title: (t && t.title) || 'Tes Dynamic Island', artist: (t && t.artist) || 'Ryntax Music' }); }
+    lockTest: function (t) { return isl('lockLyricsTest', { title: (t && t.title) || 'Tes Layar Kunci', artist: (t && t.artist) || 'Rixalys Music' }); },
+    test: function (t) { return isl('islandTest', { title: (t && t.title) || 'Tes Dynamic Island', artist: (t && t.artist) || 'Rixalys Music' }); }
   };
   window.RxNotif = { island: island, testMusic: testMusic, TONES: TONES, native: native, prepare: prepare, schedule: schedule, cancel: cancel, sound: makeSound, nowPlaying: nowPlaying };
 })();

@@ -1,4 +1,4 @@
-/* RYNTAX Tools — Supabase Auth (Google OAuth + email/password + email OTP) */
+/* Rixalys — Supabase Auth (Google OAuth + email/password + email OTP) */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const SUPABASE_URL = 'https://wgmblihbgvxyobxtdvxa.supabase.co';
@@ -63,8 +63,8 @@ async function ensureProfile(user) {
       username: profile.username,
       display_name: profile.displayName,
     }, { onConflict: 'id' });
-    if (error) console.warn('[RYNTAX Auth] Profile sync:', error.message);
-  } catch (e) { console.warn('[RYNTAX Auth] Profile sync:', e); }
+    if (error) console.warn('[RIXALYS Auth] Profile sync:', error.message);
+  } catch (e) { console.warn('[RIXALYS Auth] Profile sync:', e); }
   return profile;
 }
 function dispatchAuth(type) {
@@ -91,7 +91,7 @@ function errorText(error) {
 
 await waitForRT();
 if (!window.RT?.auth) {
-  console.error('[RYNTAX Auth] RT belum siap.');
+  console.error('[RIXALYS Auth] RT belum siap.');
 } else {
   const auth = window.RT.auth;
   // Preserve the existing profile/game data structures, but remove local
@@ -228,11 +228,11 @@ if (!window.RT?.auth) {
     const { error } = await sb.auth.signOut();
     if (error) throw new Error(errorText(error));
     currentProfile = null; auth.session = null; dispatchAuth('logout');
-    try { window.RT?.notif?.push?.('social', 'Berhasil keluar', 'Anda telah keluar dari RYNTAX Tools.'); } catch {}
+    try { window.RT?.notif?.push?.('social', 'Berhasil keluar', 'Anda telah keluar dari Rixalys.'); } catch {}
   };
   auth.confirmLogout = async () => {
     const yes = window.RyntaxConfirm
-      ? await window.RyntaxConfirm({ title: 'Keluar dari akun?', danger: true, okText: 'Ya, keluar', cancelText: 'Batal', message: 'Anda akan keluar dari akun RYNTAX Tools.' })
+      ? await window.RyntaxConfirm({ title: 'Keluar dari akun?', danger: true, okText: 'Ya, keluar', cancelText: 'Batal', message: 'Anda akan keluar dari akun Rixalys.' })
       : confirm('Keluar dari akun?');
     if (yes) await auth.logout();
     return !!yes;
@@ -254,17 +254,17 @@ if (!window.RT?.auth) {
     const list = readProfiles(); const i = list.findIndex(x => x.id === currentProfile.id);
     if (i >= 0) list[i] = currentProfile; else list.push(currentProfile);
     saveProfiles(list); auth.users = list;
-    sb.from('profiles').update({ display_name: currentProfile.displayName, username: currentProfile.username }).eq('id', currentProfile.id).then(({error}) => { if (error) console.warn('[RYNTAX Auth] Profile update:', error.message); });
+    sb.from('profiles').update({ display_name: currentProfile.displayName, username: currentProfile.username }).eq('id', currentProfile.id).then(({error}) => { if (error) console.warn('[RIXALYS Auth] Profile update:', error.message); });
     try { window.dispatchEvent(new CustomEvent('rt:profile-updated')); } catch (e) { }
   };
 
   // Modal Masuk / Daftar / Lanjutkan dengan Google (kode Gmail) / Lupa sandi.
   const GOOGLE_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
   const LOGO_SRC = 'img/logo-mark.png?v=20261211-lg2';
-  /* Kolase fitur di layar sambutan (nama = menu yang benar-benar ada di RyntaxTools) */
+  /* Kolase fitur di layar sambutan (nama = menu yang benar-benar ada di Rixalys) */
   const WELCOME_COLS = [
-    [['fa-download', 'Downloader', '#666a70', 150], ['fa-wand-magic-sparkles', 'Ryntax AI', '#7a7e84', 120], ['fa-gamepad', 'Games', '#7f8389', 170], ['fa-music', 'Music', '#a9adb1', 125]],
-    [['fa-toolbox', 'Tools Center', '#84888e', 135], ['fa-comments', 'Komunitas', '#73777d', 165], ['fa-cloud-arrow-up', 'Ryntax Cloud', '#82868b', 120], ['fa-store', 'Toko Koin', '#b1b5b9', 150]],
+    [['fa-list', 'Playlist', '#666a70', 150], ['fa-wand-magic-sparkles', 'Rixalys AI', '#7a7e84', 120], ['fa-gamepad', 'Games', '#7f8389', 170], ['fa-music', 'Music', '#a9adb1', 125]],
+    [['fa-toolbox', 'Leaderboard', '#84888e', 135], ['fa-comments', 'Komunitas', '#73777d', 165], ['fa-cloud-arrow-up', 'Rixalys Cloud', '#82868b', 120]],
     [['fa-code', 'Get Code HTML', '#84888e', 160], ['fa-qrcode', 'QR Code', '#91959a', 120], ['fa-heart', 'Favorit', '#75797f', 145], ['fa-clock-rotate-left', 'Riwayat', '#888c92', 130]]
   ];
   const welcomeTile = t => '<div class="rxw-tile" style="--c:' + t[2] + ';--h:' + t[3] + 'px"><span class="rxw-ic"><i class="fas ' + t[0] + '"></i></span><b>' + t[1] + '</b><u></u><u></u></div>';
@@ -275,22 +275,22 @@ if (!window.RT?.auth) {
     const first = clean(p.displayName || p.username || 'Pengguna').split(/\s+/)[0];
     const cols = WELCOME_COLS.map(c => { const set = '<div class="rxw-set">' + c.map(welcomeTile).join('') + '</div>'; return '<div class="rxw-col">' + set + set + '</div>'; }).join('');
     const el = document.createElement('div');
-    el.id = 'rx-welcome'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Selamat datang di RyntaxTools');
+    el.id = 'rx-welcome'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Selamat datang di Rixalys');
     el.innerHTML =
       '<div class="rxw-collage" aria-hidden="true">' + cols + '</div><div class="rxw-shade"></div>' +
       '<div class="rxw-body">' +
         '<div class="rxw-kick"><i class="fas fa-circle-check"></i><span>' + (kind === 'register' ? 'Akun berhasil dibuat' : 'Berhasil masuk') + '</span></div>' +
         '<h2>Semua tools.<br>Siap dipakai.</h2>' +
-        '<p>Halo, <b style="color:#fff">' + escapeHtml(first) + '</b>! Downloader, AI, game, musik, dan komunitas ada dalam satu tempat — tinggal pilih dan mulai.</p>' +
+        '<p>Halo, <b style="color:#fff">' + escapeHtml(first) + '</b>! AI, game, musik, dan komunitas ada dalam satu tempat — tinggal pilih dan mulai.</p>' +
         '<button type="button" class="rxw-go" id="rxw-go">Mulai Sekarang<i class="fas fa-arrow-right" aria-hidden="true"></i></button>' +
-        '<div class="rxw-foot">Tools · Game · Ryntax AI · Komunitas</div>' +
+        '<div class="rxw-foot">Musik · Game · Rixalys AI · Komunitas</div>' +
       '</div>';
     document.body.appendChild(el);
     const btn = el.querySelector('#rxw-go'); try { btn.focus({ preventScroll: true }); } catch {}
     let gone = false;
     btn.onclick = () => {
       if (gone) return; gone = true; el.classList.add('out');
-      setTimeout(() => { el.remove(); try { onGo(); } catch (err) { console.warn('[RYNTAX Auth] setelah sambutan:', err); } }, 460);
+      setTimeout(() => { el.remove(); try { onGo(); } catch (err) { console.warn('[RIXALYS Auth] setelah sambutan:', err); } }, 460);
     };
   };
   /* "Tetap masuk": bila tidak dicentang, sesi berakhir saat tab/browser ditutup (dicek di bagian bawah file ini) */
@@ -359,7 +359,7 @@ if (!window.RT?.auth) {
         '<canvas class="ra-bolt" aria-hidden="true"></canvas>' +
         '<button type="button" class="rt-supa-close" id="rt-supa-close" aria-label="Tutup"><i class="fas fa-xmark"></i></button>' +
         '<div class="ra-top">' +
-          '<div class="rx-brand"><img src="' + LOGO_SRC + '" alt="" draggable="false"><span>Ryntax<i>Tools</i></span></div>' +
+          '<div class="rx-brand"><img src="' + LOGO_SRC + '" alt="" draggable="false"><span>Rixalys</span></div>' +
           '<div class="rt-supa-head"><h3 id="rt-supa-title"></h3><p id="rt-supa-sub"></p></div>' +
         '</div>' +
         '<div class="rx-sheet" id="rx-sheet">' +
@@ -430,7 +430,7 @@ if (!window.RT?.auth) {
       if (isTab) { tabs.dataset.on = currentMode; tabs.querySelectorAll('button').forEach(b => { const on = b.dataset.tab === currentMode; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }); }
       $('#rt-supa-or').hidden = !isTab; $('#rt-supa-google').hidden = !isTab;
       foot.innerHTML =
-        currentMode === 'login' ? '<span>Baru di RyntaxTools?</span>' + link('rt-go-register', 'Buat akun')
+        currentMode === 'login' ? '<span>Baru di Rixalys?</span>' + link('rt-go-register', 'Buat akun')
         : currentMode === 'register' ? '<span>Sudah punya akun?</span>' + link('rt-go-login', 'Masuk')
         : currentMode === 'otp' ? link('rt-supa-resend', 'Kirim ulang kode', 'disabled') + link('rt-supa-back', 'Ganti email')
         : currentMode === 'reset' ? link('rt-go-login', 'Kembali ke Masuk') : '';
@@ -584,7 +584,7 @@ if (!window.RT?.auth) {
         } else if (currentMode === 'otp') {
           const code = v('rt-supa-otp').trim();
           if (otpKind === 'email') await auth.verifyGmailCode(pendingEmail, code); else await auth.verifySignupOtp(pendingEmail, code);
-          try { RT.notif?.push?.('social', 'Email berhasil diverifikasi', 'Akun RYNTAX Anda sudah aktif.'); } catch {}
+          try { RT.notif?.push?.('social', 'Email berhasil diverifikasi', 'Akun RIXALYS Anda sudah aktif.'); } catch {}
           setKeep(true); done(otpKind === 'signup' ? 'register' : 'login');
         } else if (currentMode === 'reset') {
           await auth.resetPassword(emailNorm(v('rt-supa-email')));
@@ -610,7 +610,7 @@ if (!window.RT?.auth) {
       auth.users = readProfiles(); authReady = true;
       dispatchAuth(session ? 'session' : 'signed-out');
       if (fromOauth) { try { window.RT?.xp?.award?.('login', 15, 'Login harian', 1); } catch {} try { if (document.querySelector('.rx-auth')) window.RT?.closeModal?.(); } catch {} }
-    }).catch(err => console.warn('[RYNTAX Auth] Session sync:', err));
+    }).catch(err => console.warn('[RIXALYS Auth] Session sync:', err));
   });
   /* "Tetap masuk" tidak dicentang: sesi hanya berlaku selama tab/browser belum ditutup */
   /* Di APK sesi tidak pernah dikeluarkan otomatis saat aplikasi dibuka ulang */

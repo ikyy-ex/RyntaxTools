@@ -1,5 +1,5 @@
 // GET /api/resep?q=nasi -> [{ title, desc, thumb, ing:[], steps:[] }]
-// Utama: RyntaxAI (resep berbahasa Indonesia). Cadangan tanpa kunci: TheMealDB.
+// Utama: Rixalys AI (resep berbahasa Indonesia). Cadangan tanpa kunci: TheMealDB.
 import { json, fail, wrap, getJson, param, rateLimit, tooMany, httpsUrl } from '../lib/util.mjs';
 import { askJson, hasSnifoxKey } from '../lib/snifox.mjs';
 import { FORMAT_RESEP, daftarResep } from '../lib/resep-format.mjs';
@@ -13,7 +13,7 @@ async function viaSnifox(q) {
   return daftarResep(r, 8);
 }
 
-// Kata kunci Indonesia -> Inggris agar pencarian TheMealDB (cadangan tanpa RyntaxAI) tetap menemukan hasil.
+// Kata kunci Indonesia -> Inggris agar pencarian TheMealDB (cadangan tanpa Rixalys AI) tetap menemukan hasil.
 const ID_EN = { ayam: 'chicken', sapi: 'beef', daging: 'beef', kambing: 'lamb', babi: 'pork', ikan: 'fish', udang: 'prawn', telur: 'egg', nasi: 'rice', mie: 'noodle', mi: 'noodle', sayur: 'vegetable', kentang: 'potato', tahu: 'tofu', jagung: 'corn', coklat: 'chocolate', cokelat: 'chocolate', kue: 'cake', roti: 'bread', sup: 'soup', sop: 'soup', pisang: 'banana', apel: 'apple', jeruk: 'orange', kari: 'curry', goreng: 'fried', bakar: 'grilled', rebus: 'boiled', pedas: 'spicy', manis: 'sweet' };
 const toEn = q => q.toLowerCase().split(/\s+/).map(w => ID_EN[w] || w).join(' ');
 async function mealSearch(q) { return (await getJson('https://www.themealdb.com/api/json/v1/1/search.php?s=' + encodeURIComponent(q))).meals || []; }

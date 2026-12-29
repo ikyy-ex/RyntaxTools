@@ -1,4 +1,4 @@
-// Klien S3 ringan (tanpa dependensi) untuk penyimpanan musik Ryntax: AWS S3 / Cloudflare R2 / S3-compatible lain.
+// Klien S3 ringan (tanpa dependensi) untuk penyimpanan musik Rixalys: AWS S3 / Cloudflare R2 / S3-compatible lain.
 // Hanya operasi baca: ListObjectsV2, HeadObject, GetObject (dengan Range). Tanda tangan AWS Signature V4.
 // Variabel lingkungan (server saja, jangan pernah di frontend/APK/GitHub):
 //   S3_ENDPOINT           mis. https://<accountid>.r2.cloudflarestorage.com  (tanpa nama bucket)

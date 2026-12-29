@@ -55,7 +55,8 @@ public class RxOffline extends BridgeWebViewClient {
             if (host == null || path == null || !"GET".equals(r.getMethod())
                     || r.getRequestHeaders().containsKey("Range") || online(c)) return null;
             String file, name = path;
-            if (host.equals("ryntaxtools.my.id") || host.endsWith(".ryntaxtools.my.id")) {
+            if (host.equals("ryntaxtools.my.id") || host.endsWith(".ryntaxtools.my.id")
+                    || host.equals(Uri.parse(BuildConfig.SERVER).getHost())) {
                 if (path.startsWith("/api/") || path.equals("/sw.js")) return null;
                 if (path.isEmpty() || path.equals("/")) name = "/index.html";
                 file = "public" + name;

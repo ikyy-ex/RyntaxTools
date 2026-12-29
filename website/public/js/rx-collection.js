@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX COLLECTION — js/rx-collection.js
+   RIXALYS COLLECTION — js/rx-collection.js
    Halaman Collection (tombol bulat di dock bawah) dengan 4 kategori:
      Music     : Lagu Disukai, Playlist, Lagu Diunduh
      Tools     : Tools favorit
@@ -176,7 +176,7 @@
     lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
   };
   var ic = function (k, s) { s = s || 20; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>'; };
-  var TABS = [['music', 'Music', 'music'], ['tools', 'Tools', 'tools'], ['games', 'Games', 'games'], ['buy', 'Purchased', 'buy']];
+  var TABS = [['music', 'Music', 'music'], ['games', 'Games', 'games'], ['buy', 'Purchased', 'buy']];
 
   function counts() {
     var m = RMc(), n = {};
@@ -220,14 +220,7 @@
   }
   function tile(icon, bg, title, sub, attrs, rm) {
     return '<div class="rxc-tile" ' + attrs + ' role="button" tabindex="0"><span class="rxc-ti" style="' + (bg ? 'background:' + bg : '') + '">' + icon + '</span><span class="rxc-tx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' + rm + '</div>';
-  }
-  function viewTools() {
-    var L = toolList(), ids = fav.tools.length;
-    return sec('Tools Favorit', L.length, L.length ? '<div class="rxc-grid">' + L.map(function (t) {
-      return tile(t.svg || '<i class="fas fa-cube"></i>', '', t.name, t.desc || t.catLabel || '', 'data-tool="' + esc(t.id) + '"', '<button type="button" class="rxc-ib" data-rmfav="tool:' + esc(t.id) + '" aria-label="Hapus dari Collection">' + ic('x', 16) + '</button>');
-    }).join('') + '</div>' : emptyBox('tools', 'Belum ada tool favorit', 'Buka sebuah tool lalu tandai bintang agar tersimpan di Collection.')) + (ids > L.length ? '' : '');
-  }
-  function viewGames() {
+  }  function viewGames() {
     var G = fav.games.map(function (id) { return { id: id, g: RT.findGame ? RT.findGame(id) : null }; });
     var h = sec('Game Favorit', G.length, G.length ? '<div class="rxc-grid">' + G.map(function (x) {
       var g = x.g || {};
@@ -250,7 +243,7 @@
     if (buy.guest) return emptyBox('lock', 'Masuk untuk melihat pembelianmu', 'Barang yang dibeli tersimpan di akunmu dan muncul di semua perangkat.') + '<button type="button" class="rxc-btn wide" data-login="1">Masuk / Daftar</button>';
     if (buy.error) return emptyBox('buy', 'Pembelian belum bisa dimuat', 'Periksa koneksi lalu buka Collection lagi.');
     var L = window.RXSHOP && window.RXSHOP.LABEL || {}, items = buy.items || [];
-    if (!items.length) return emptyBox('buy', 'Belum ada barang dibeli', 'Barang, efek, dan item dari Toko Koin akan muncul di sini.');
+    if (!items.length) return emptyBox('buy', 'Belum ada barang dibeli', 'Barang yang pernah dibeli akan muncul di sini.');
     var kinds = []; items.forEach(function (i) { if (kinds.indexOf(i.kind) < 0) kinds.push(i.kind); });
     if (buyFilter !== 'all' && kinds.indexOf(buyFilter) < 0) buyFilter = 'all';
     var list = items.filter(function (i) { return buyFilter === 'all' || i.kind === buyFilter; });
@@ -272,7 +265,7 @@
     }).join('');
     $('.rxc-note0', built).innerHTML = note();
     var body = $('.rxc-body', built), y = body.scrollTop;
-    body.innerHTML = tab === 'music' ? viewMusic() : tab === 'tools' ? viewTools() : tab === 'games' ? viewGames() : viewBuy();
+    body.innerHTML = tab === 'music' ? viewMusic() : tab === 'games' ? viewGames() : viewBuy();
   }
   function isOpen() { var p = $('#collection-page'); return !!(p && p.classList.contains('active')); }
   var painting = 0;

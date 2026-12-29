@@ -9,16 +9,16 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 /*
- * Dock kaca bawah (rx-dock): AI | Beranda, Tools, Leaderboard, Profil | Collection.
+ * Dock kaca bawah (rx-dock): AI | Beranda, Game, Leaderboard, Profil | Collection.
  * Saat digulir ke bawah navigasi menciut jadi satu tombol aktif. Animasinya hanya
  * menggambar ulang / translasi, tanpa layout ulang.
  */
 final class DockNav extends FrameLayout {
     interface Pilih { void pilih(String halaman); }
 
-    private static final String[] NAV = {"home", "tools", "lead", "me"};
-    private static final String[] NAMA = {"Beranda", "Tools", "Leaderboard", "Profil"};
-    int aktif = 1; /* 0 = Beranda (musik), 1 = Tools */
+    private static final String[] NAV = {"home", "game", "lead", "me"};
+    private static final String[] NAMA = {"Beranda", "Game", "Leaderboard", "Profil"};
+    int aktif = 1; /* 0 = Beranda, 1 = Game */
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
@@ -31,7 +31,7 @@ final class DockNav extends FrameLayout {
     DockNav(Context c, Pilih aksi) {
         super(c);
         setWillNotDraw(false);
-        ai = tombol("ai", "Ryntax AI", aksi);
+        ai = tombol("ai", "Rixalys AI", aksi);
         coll = tombol("coll", "Collection", aksi);
         for (int i = 0; i < 4; i++) nav[i] = tombol(NAV[i], NAMA[i], aksi);
         anim.setDuration(420);
@@ -47,7 +47,7 @@ final class DockNav extends FrameLayout {
         v.setContentDescription(label);
         v.setFocusable(true);
         v.setOnClickListener(x -> {
-            if (kecil > .5f && key.equals("tools")) ciutkan(false);
+            if (kecil > .5f && key.equals("game")) ciutkan(false);
             else aksi.pilih(key);
         });
         RxUi.efekTekan(v, .9f);

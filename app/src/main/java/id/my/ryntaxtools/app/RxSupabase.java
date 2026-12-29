@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
 final class RxSupabase {
     static final String URL_PROYEK = "https://wgmblihbgvxyobxtdvxa.supabase.co";
     private static final String KUNCI = "sb_publishable_4A8Sk-kNCe2g0AfVzidVUg_8lXwNDnQ";
-    private static final String SITUS = "https://www.ryntaxtools.my.id/";
+    private static final String SITUS = BuildConfig.SERVER + "/";
     private static final String DEEP_LINK = "id.my.ryntaxtools.app://auth-callback";
 
     private static final ExecutorService KERJA = Executors.newSingleThreadExecutor();
@@ -85,6 +85,13 @@ final class RxSupabase {
 
     /* Access token yang masih berlaku; diperbarui bila hampir habis. null = belum masuk. */
     static String token(Context c) throws Exception {
+        /* satu penyegaran pada satu waktu; kunci terpisah supaya sesi() di UI thread tidak ikut menunggu jaringan */
+        synchronized (KUNCI_SEGAR) { return tokenSegar(c); }
+    }
+
+    private static final Object KUNCI_SEGAR = new Object();
+
+    private static String tokenSegar(Context c) throws Exception {
         JSONObject s = sesi(c);
         if (s == null) return null;
         if (s.optLong("expires_at") > System.currentTimeMillis() / 1000 + 60) return s.optString("access_token");
@@ -289,10 +296,16 @@ final class RxSupabase {
             if (un.length() > 20) un = un.substring(0, 20);
             if (un.length() < 3) un = (un + "user").substring(0, 3);
             ubahProfil(c, un, m.optString("display_name", m.optString("full_name", un)));
-        } catch (Exception e) { android.util.Log.w("RyntaxTools", "sinkron profil: " + e.getMessage()); }
+        } catch (Exception e) { android.util.Log.w("Rixalys", "sinkron profil: " + e.getMessage()); }
     }
 
     /* Baca tabel milik pengguna yang sedang masuk. */
+    static void tulis(Context c, String cara, String path, JSONObject badan) throws Exception {
+        String t = token(c);
+        if (t == null) throw new Exception("Belum masuk.");
+        http(c, cara, path, badan, t, "return=minimal");
+    }
+
     static JSONArray ambil(Context c, String path) throws Exception {
         String t = token(c);
         if (t == null) throw new Exception("Belum masuk.");
@@ -366,6 +379,6 @@ final class RxSupabase {
             if (mintaKeluarWeb(c)) return;
             if (n == null || w.optLong("expires_at") >= n.optLong("expires_at")) simpanSesi(c, w);
             simpanan(c).edit().putBoolean("tersambung", true).apply();
-        } catch (Exception e) { /* halaman bukan situs RyntaxTools */ }
+        } catch (Exception e) { /* halaman bukan situs Rixalys */ }
     }
 }

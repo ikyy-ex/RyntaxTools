@@ -1,6 +1,6 @@
-/* RYNTAX - jembatan perangkat (aplikasi Android / Capacitor)
+/* RIXALYS - jembatan perangkat (aplikasi Android / Capacitor)
    1) Izin: sebelum kamera, mikrofon, lokasi, atau notifikasi dipakai, munculkan dialog izin SISTEM Android
-      (gaya "Izinkan RyntaxTools mengambil gambar dan merekam video? / Saat aplikasi digunakan / Hanya kali ini / Jangan izinkan").
+      (gaya "Izinkan Rixalys mengambil gambar dan merekam video? / Saat aplikasi digunakan / Hanya kali ini / Jangan izinkan").
    2) Rotasi: screen.orientation.lock('landscape') diarahkan ke native (landscape otomatis walau rotasi otomatis HP mati).
    Di browser biasa semua ini tidak aktif (perilaku bawaan browser tetap dipakai). */
 (function () {

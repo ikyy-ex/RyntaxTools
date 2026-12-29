@@ -1,4 +1,4 @@
-/* RYNTAX FLAME PRO v2: api kartu Streak di beranda, mengikuti video referensi.
+/* RIXALYS FLAME PRO v2: api kartu Streak di beranda, mengikuti video referensi.
    Bentuk: tetesan api 4 lapis (luar, tengah, terang, inti) + 2 cincin orbit emas + percikan berkelip.
    Gerak: sepenuhnya CSS (scale, rotate, skew) di compositor, jadi tetap 60 fps dan tidak memakai JS per frame.
    Tiap lapis punya fase dan kecepatan sendiri, jadi gerakannya organik, bukan berdenyut serempak.

@@ -74,7 +74,9 @@ async function handleStatic(req, res, pathname) {
 
 http.createServer(async (req, res) => {
   try {
-    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    // Di belakang proxy hosting (Render, Nginx) protokol asli ada di x-forwarded-proto.
+    const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() === 'https' ? 'https' : 'http';
+    const url = new URL(req.url, `${proto}://${req.headers.host || 'localhost'}`);
     if (url.pathname.startsWith('/.netlify/functions/') || url.pathname.startsWith('/api/')) {
       const fn = resolveFn(url.pathname);
       if (fn) return await handleFunction(req, res, fn, url.href);

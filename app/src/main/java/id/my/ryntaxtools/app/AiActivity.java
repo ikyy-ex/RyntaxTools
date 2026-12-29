@@ -15,9 +15,9 @@ import java.net.*;
 import java.util.regex.*;
 import org.json.*;
 
-/* Ryntax AI native: chat dan kode, memakai /api/snifox yang sama dengan web. */
+/* Rixalys AI native: chat dan kode, memakai /api/snifox yang sama dengan web. */
 public class AiActivity extends Activity {
-    private static final String URL_AI = "https://www.ryntaxtools.my.id/api/snifox";
+    private static final String URL_AI = BuildConfig.SERVER + "/api/snifox";
     private static boolean menunggu;
     private static AiActivity aktif;
     private SharedPreferences sp;
@@ -48,7 +48,7 @@ public class AiActivity extends Activity {
                     sp.edit().remove("chat").putInt("sesi", sp.getInt("sesi", 0) + 1).apply();
                     gambar();
                 }).setNegativeButton("Batal", null).show());
-        web.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)
+        web.setOnClickListener(v -> startActivity(MainActivity.intent(this)
                 .addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION).putExtra("rx_page", "ai")));
         for (Button t : new Button[]{mode, baru, web}) atas.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         root.addView(atas);

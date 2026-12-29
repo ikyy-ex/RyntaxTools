@@ -1,10 +1,10 @@
 /* =====================================================================
-   RYNTAX SAVE — js/rx-save.js
+   RIXALYS SAVE — js/rx-save.js
    Dialog "Simpan ke…" untuk SEMUA fitur berbasis unduhan: setelah file jadi,
    pengguna memilih file itu diletakkan di mana:
      • Folder Download         (APK: folder Download perangkat; web: unduhan browser)
      • Pilih folder lain…      (APK: pemilih folder/berkas Android; web: showSaveFilePicker bila ada)
-     • Ryntax Cloud            (pilih folder Cloud, tersimpan di akun)
+     • Rixalys Cloud            (pilih folder Cloud, tersimpan di akun)
    Semua klik <a download> (termasuk yang dipicu lewat .click() dari kode) dicegat di sini,
    jadi tool lama tidak perlu diubah satu per satu. API: RxSave.save(blob, nama) -> Promise<boolean>.
    ===================================================================== */
@@ -110,7 +110,7 @@
     },
     cloud: function (blob, name, fid) {
       return window.RT.cloudApi.put(new File([blob], name, { type: blob.type || 'application/octet-stream' }), fid)
-        .then(function () { toast('Tersimpan di Ryntax Cloud: ' + name); return true; });
+        .then(function () { toast('Tersimpan di Rixalys Cloud: ' + name); return true; });
     }
   };
 
@@ -128,7 +128,7 @@
       var nat = native();
       var opts = [{ k: 'dl', ic: 'fa-download', t: nat ? 'Folder Download' : 'Unduhan browser', d: nat ? 'Simpan cepat di folder Download perangkat' : 'Folder unduhan bawaan browser' }];
       if (nat || canPicker()) opts.push({ k: 'pick', ic: 'fa-folder-open', t: nat ? 'Pilih folder lain…' : 'Pilih lokasi…', d: nat ? 'Pilih sendiri folder di penyimpanan perangkat' : 'Pilih folder & nama file di komputer' });
-      if (window.RT && (RT.cloudApi || RT.buildPage)) opts.push({ k: 'cloud', ic: 'fa-cloud', t: 'Ryntax Cloud', d: 'Simpan ke folder di akun Anda' });
+      if (window.RT && (RT.cloudApi || RT.buildPage)) opts.push({ k: 'cloud', ic: 'fa-cloud', t: 'Rixalys Cloud', d: 'Simpan ke folder di akun Anda' });
       var last = ''; try { last = localStorage.getItem(KEY) || ''; } catch (e) { }
       var cur = opts.some(function (o) { return o.k === last; }) ? last : opts[0].k;
 

@@ -1,1 +1,0 @@
-attribute vec2 p;uniform float uF;varying vec2 v;void main(){gl_Position=vec4(p,0.,1.);v=vec2(p.x*.5+.5,uF>.5?.5-p.y*.5:p.y*.5+.5);}

@@ -1,4 +1,4 @@
-/* RyntaxTools - mesin langit & bintang.
+/* Rixalys - mesin langit & bintang.
    Dipakai bersama oleh layar loading dan latar website, sehingga bintangnya
    adalah bintang yang SAMA: kecepatan "warp" mengikuti progres loading,
    lalu tenang dan terus hidup sebagai langit di belakang web. */

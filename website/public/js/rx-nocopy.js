@@ -1,4 +1,4 @@
-/* RYNTAX — teks di aplikasi tidak bisa dipilih/disalin. Pengecualian: kolom ketik (input/textarea yang bisa diedit)
+/* RIXALYS — teks di aplikasi tidak bisa dipilih/disalin. Pengecualian: kolom ketik (input/textarea yang bisa diedit)
    dan USERNAME: cukup ditekan satu kali, username langsung tersalin otomatis.
    Tandai elemen username dengan atribut data-copy-user="namauser". Teks "@namauser" yang berdiri sendiri juga otomatis berfungsi. */
 (function () {

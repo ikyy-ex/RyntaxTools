@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX GALAXY FUTURISTIC — css/rx-galaxy.css
+   RIXALYS GALAXY FUTURISTIC — css/rx-galaxy.css
    Dua mode: Dark Galaxy (html.dark) dan Light Galaxy (tanpa kelas dark).
    Lapisan ini dimuat paling akhir dan hanya mengatur tampilan: struktur HTML,
    fitur, API, Supabase, dan login tidak diubah.
@@ -890,7 +890,7 @@ html #tool-dynamic-content #sw-d{ color:var(--gx-text); -webkit-text-fill-color:
 html #tool-dynamic-content .stat{ background:var(--gx-card); border-color:var(--gx-line-hi); color:var(--gx-text); box-shadow:none; }
 html #tool-dynamic-content .stat .muted{ color:var(--gx-mut); }
 
-/* ---------- Ryntax Cloud: tombol & tile terbaca jelas ---------- */
+/* ---------- Rixalys Cloud: tombol & tile terbaca jelas ---------- */
 html #cl-up.rt-btn.primary{
   background:var(--gx-grad,linear-gradient(135deg,#73777d,#7a7e84))!important;
   color:#fff!important; -webkit-text-fill-color:#fff!important; border-color:transparent;

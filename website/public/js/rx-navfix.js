@@ -1,9 +1,9 @@
 /* =====================================================================
-   RYNTAX — PERBAIKAN BERANDA & HEADER (js/rx-navfix.js)  — dimuat paling akhir
+   RIXALYS — PERBAIKAN BERANDA & HEADER (js/rx-navfix.js)  — dimuat paling akhir
    - Menyembunyikan judul katalog di Beranda ("Semua alat, satu tempat",
      kalimat pendampingnya, dan tautan "Lihat semua N fitur").
    - Membuat logo & nama merek di header sama dengan desain: logo putih polos
-     + "RYNTAX Tools" + "Explore • Create • Play".
+     + "Rixalys" + "Explore • Create • Play".
    Hanya mengubah tampilan; tidak menyentuh tool, game, auth, database, API.
    ===================================================================== */
 (function () {
@@ -38,7 +38,7 @@
   function fixBrand() {
     var top = document.querySelector('header.rx-top'); if (!top) return;
     var brand = top.querySelector('.rx-brand');
-    if (!brand) {   /* header versi lain: cari elemen yang memuat teks "Ryntax Tools" */
+    if (!brand) {   /* header versi lain: cari elemen yang memuat teks "Rixalys" */
       var c = top.querySelectorAll('button,a,div,span');
       for (var i = 0; i < c.length; i++) { if (/^ryntax\s*tools$/i.test(own(c[i])) && c[i].querySelector('img,svg') == null) { brand = c[i].parentElement; break; } }
     }
@@ -47,7 +47,7 @@
     var ok = brand.querySelector('b') && brand.querySelector('small') && brand.querySelector('img.rx-logo');
     if (!ok) {
       brand.innerHTML = '<img class="rx-logo" src="' + LOGO + '" alt="" draggable="false" decoding="async">' +
-        '<span><b>RYNTAX Tools</b><small>Explore \u2022 Create \u2022 Play</small></span>';
+        '<span><b>Rixalys</b><small>Explore \u2022 Create \u2022 Play</small></span>';
     }
     brand.setAttribute('data-nfx', '1');
   }

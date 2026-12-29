@@ -1,4 +1,4 @@
-// Penyimpanan musik Ryntax = AWS S3 / Cloudflare R2 (S3-compatible). Satu-satunya sumber musik Ryntax Music.
+// Penyimpanan musik Rixalys = AWS S3 / Cloudflare R2 (S3-compatible). Satu-satunya sumber musik Rixalys Music.
 // Daftar lagu dibaca dari bucket (opsional hanya di bawah S3_MUSIC_PREFIX), audio dialirkan lewat server dengan dukungan Range.
 // Hanya membaca. Kunci akses tetap di server (lihat lib/s3.mjs untuk daftar variabel lingkungan).
 //
@@ -36,12 +36,12 @@ function toTrack(f) {
   const rel = f.key.startsWith(pre) ? f.key.slice(pre.length) : f.key, parts = rel.split('/'), folder = parts.length > 1 ? parts[parts.length - 2].replace(/_/g, ' ').trim() : '';
   const genre = genreKey(tags), explicit = catExplicit(tags + ' / ' + parts.slice(0, -1).join(' / ')), mood = [...new Set(tags.toLowerCase().match(MOOD) || [])].join(' ');
   const i = base.indexOf(' - ');
-  const artist = i > 0 ? base.slice(0, i).trim() : (folder || 'Koleksi Ryntax');
+  const artist = i > 0 ? base.slice(0, i).trim() : (folder || 'Koleksi Rixalys');
   const title = (i > 0 ? base.slice(i + 3) : base).trim() || 'Tanpa judul';
   const sid = sha1(f.key).slice(0, 24);
   meta.set(sid, { key: f.key, mime: audioMime(name), size: f.size || 0, mt: f.mt || '', etag: f.etag || '' });
-  const t = { id: 's3:' + sid, src: 's3', title: title.slice(0, 140), artist: artist.slice(0, 100), album: (folder || 'Koleksi Ryntax').slice(0, 100), genre, mood, duration: 0,
-    cover: '', coverLg: '', dl: true, link: '', license: 'Koleksi Ryntax', availability: 'full' };
+  const t = { id: 's3:' + sid, src: 's3', title: title.slice(0, 140), artist: artist.slice(0, 100), album: (folder || 'Koleksi Rixalys').slice(0, 100), genre, mood, duration: 0,
+    cover: '', coverLg: '', dl: true, link: '', license: 'Koleksi Rixalys', availability: 'full' };
   /* kategori: penanda eksplisit (tag nama file / folder) menang; tebakan judul+artis disimpan terpisah sebagai petunjuk (hint) */
   t.cat = explicit || (genre === 'phonk' ? 'phonk' : ''); t.hint = t.cat ? '' : catOf({ title: t.title, artist: t.artist, album: '', genre, mood });
   return t;
@@ -102,7 +102,7 @@ export async function storeSearch(p, origin = '') {
   return pool.filter(hit).slice(0, lim).map(t => coverUrl(t, origin));
 }
 
-// Daftar LENGKAP koleksi (terbaru dulu) per halaman, untuk "Minta lagu" di Ryntax Together.
+// Daftar LENGKAP koleksi (terbaru dulu) per halaman, untuk "Minta lagu" di Rixalys Together.
 export async function storeList(offset = 0, limit = 60, origin = '') {
   const all = await storeTracks(); if (all === null) return null;
   const o = Math.max(0, Math.floor(+offset) || 0), n = Math.min(100, Math.max(1, Math.floor(+limit) || 60));

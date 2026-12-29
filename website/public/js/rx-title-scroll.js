@@ -1,4 +1,4 @@
-/* Ryntax Title Scroll — judul halaman muncul per kata saat discroll (GSAP + ScrollTrigger).
+/* Rixalys Title Scroll — judul halaman muncul per kata saat discroll (GSAP + ScrollTrigger).
    Hanya mengubah tampilan judul: .rt-page-head h2 dan .rt-section-title b.
    Aman: bila GSAP gagal dimuat atau pengguna memilih "kurangi gerakan", judul tampil biasa. */
 (function () {

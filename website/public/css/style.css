@@ -1,4 +1,4 @@
-/* RyntaxTools — semua gaya (CSS) dalam satu file. Urutan bagian = urutan lama, jangan ditukar. */
+/* Rixalys — semua gaya (CSS) dalam satu file. Urutan bagian = urutan lama, jangan ditukar. */
 
 /* ===== BAGIAN: Mode ringan & tombol suara ===== */
     /* ===== Tombol suara & mode ringan (hanya tampil di dalam game) ===== */
@@ -1031,7 +1031,7 @@ body.ft-wide .container{ max-width:1100px; }
 }
 
 /* =====================================================================
-   RYNTAX UPGRADE — TEMA FUTURISTIK DARK + KOMPONEN BARU
+   RIXALYS UPGRADE — TEMA FUTURISTIK DARK + KOMPONEN BARU
    Aturan shell dibatasi `html.dark`; workspace tool (#tool-dynamic-content)
    memakai permukaan terang bawaan agar semua tool lama tetap terbaca.
    ===================================================================== */
@@ -1173,7 +1173,7 @@ html.dark .nav-item.active{ background:var(--rt-grad); color:#14181b; border-col
 html.dark #toast{ background:#202427; color:#edeeef; border:1px solid var(--rt-line2); box-shadow:0 14px 34px rgba(0,0,0,.5); }
 
 /* ============================================================
-   KOMPONEN RYNTAX BARU
+   KOMPONEN RIXALYS BARU
    ============================================================ */
 .rt-burger{ display:none; }
 .rt-sidebar{
@@ -1477,7 +1477,7 @@ html.dark #tool-dynamic-content .btn:disabled{opacity:.5}
 html.dark #tool-dynamic-content .muted{color:#a4a8ad}
 
 
-/* ===== RYNTAX UI COMPACT PATCH ===== */
+/* ===== RIXALYS UI COMPACT PATCH ===== */
 /* Notifikasi ringkas, konsisten dengan tema gelap */
 #toast{
   width:max-content; max-width:min(92vw,440px); padding:12px 16px;
@@ -1489,7 +1489,7 @@ html.dark #tool-dynamic-content .muted{color:#a4a8ad}
 #toast.rt-toast-warning{border-color:rgba(192,195,199,.55); box-shadow:0 14px 38px rgba(0,0,0,.42), inset 3px 0 #a9adb1;}
 #toast.show{transform:translateX(-50%) translateY(0);}
 
-/* Ryntax AI: lebih padat, nyaman di layar ponsel */
+/* Rixalys AI: lebih padat, nyaman di layar ponsel */
 .rxai-shell{display:flex;flex-direction:column;gap:12px;min-width:0}
 .rxai-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--rt-line2);border-radius:16px;background:var(--rt-panel)}
 .rxai-eyebrow{font-size:.62rem;letter-spacing:.13em;font-weight:800;color:#9ea2a7}
@@ -1650,7 +1650,7 @@ html.dark .fx-skel.rich i{--sk-a:#202427;--sk-b:#37393d}
 #tools-container[aria-busy="true"] .sk-wrap{pointer-events:none}
 @media(max-width:600px){.sk-card{padding:12px;gap:12px;min-height:76px}.sk-card .sk-ic{width:44px;height:44px;min-width:44px}}
 @media(prefers-reduced-motion:reduce){.fx-skel.rich i{animation:none!important}}
-/* RYNTAX email OTP verification */
+/* RIXALYS email OTP verification */
 .rt-supa-otp-note{font-size:.82rem;line-height:1.55;color:var(--rt-muted,#a3a7ac);margin:0 0 14px;overflow-wrap:anywhere}.rt-supa-resend{display:block;margin:12px auto 0;border:0;background:transparent;color:#bfc2c6;font-size:.82rem;font-weight:800;cursor:pointer}.rt-supa-resend:disabled{opacity:.5;cursor:wait}.rt-supa-resend[hidden]{display:none}
 
 /* =====================================================================
@@ -1835,13 +1835,13 @@ html.dark .fx-skel.rich i{--sk-a:#202427;--sk-b:#37393d}
 html:not(.rt-ready) #home-page.active>*{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){#home-page.active>*{animation:none}}
 
-/* ===== Langit bintang RyntaxTools (lanjutan dari layar loading) ===== */
+/* ===== Langit bintang Rixalys (lanjutan dari layar loading) ===== */
 #rt-sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none;
   background:radial-gradient(ellipse at 50% 40%,#15191c 0%,#0f1316 60%,#000 100%)}
 html.dark #rt-sky{display:block}
 html.dark body::before{display:none}
 
-/* ===== Skeleton Ryntax AI (pengganti garis loading merah) ===== */
+/* ===== Skeleton Rixalys AI (pengganti garis loading merah) ===== */
 .rt-msg.ai-skel{ display:grid; gap:10px; width:min(78%,420px); max-width:82%; padding:14px 16px; border-radius:14px;
   background:var(--rt-surface2,rgba(255,255,255,.06)); animation:aiSkIn .35s cubic-bezier(.2,.8,.2,1) both; }
 .ai-sk{ display:block; height:12px; border-radius:999px;

@@ -10,7 +10,7 @@ export default wrap(async req => {
   let fd; try { fd = await req.formData(); } catch { return fail('Kirim multipart/form-data dengan field "image_file".', 400); }
   const f = fd.get('image_file');
   if (!f || typeof f === 'string' || !f.size) return fail('Field "image_file" kosong.', 400);
-  if (f.size > 4 * 1024 * 1024) return fail('Gambar maksimal 4 MB (batas Vercel).', 413);
+  if (f.size > 4 * 1024 * 1024) return fail('Gambar maksimal 4 MB.', 413);
   if (!/^image\/(png|jpe?g|webp)$/i.test(f.type)) return fail('Format harus PNG, JPG, atau WebP.', 415);
 
   const out = new FormData();

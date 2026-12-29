@@ -1,4 +1,4 @@
-/* RYNTAX — Skeleton Loading (shimmer) terpusat.
+/* RIXALYS — Skeleton Loading (shimmer) terpusat.
    - Warna mengikuti tema: diturunkan dari --rt-text (color-mix) dengan cadangan rgba.
    - Shimmer hanya memakai transform (GPU, tanpa repaint) -> ringan untuk HP spesifikasi rendah.
    - Placeholder memakai class kontainer ASLI (tool-card, fr-row, gc-row, shp-card, ...), jadi ukuran & posisinya sama
@@ -113,5 +113,5 @@ html:root .sk-count::before{ content:""; position:absolute; inset:0; z-index:1; 
 .rx-bub.a.rx-tsk{ display:block; width:min(72vw,280px); padding:15px 17px; }
 .rx-bub.a.rx-tsk .rx-skel-wrap{ display:grid; gap:10px; }
 
-/* ---- panel yang selalu gelap (AI, profil publik, Ryntax Together): warna shimmer tetap terlihat di tema terang ---- */
+/* ---- panel yang selalu gelap (AI, profil publik, Rixalys Together): warna shimmer tetap terlihat di tema terang ---- */
 .rxai,.pp-sheet,#rx-together{ --rxk-base:rgba(255,255,255,.08); --rxk-hi:rgba(255,255,255,.18); }

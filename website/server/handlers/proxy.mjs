@@ -37,8 +37,21 @@ export default async (req) => {
   const len = Number(res.headers.get('content-length') || 0);
   if (len > MAX_BYTES) return err('Berkas terlalu besar.', 413);
   const headers = new Headers();
-  headers.set('Content-Type', res.headers.get('content-type') || 'application/octet-stream');
+  const type = res.headers.get('content-type') || 'application/octet-stream';
+  headers.set('Content-Type', type);
+  // Isi dari luar tidak boleh dijalankan sebagai halaman di domain kita (XSS: mencuri token login).
+  headers.set('X-Content-Type-Options', 'nosniff');
+  if (!/^application\/pdf\b/i.test(type)) headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
   headers.set('Access-Control-Allow-Origin', '*');
   headers.set('Cache-Control', 'public, max-age=300');
-  return new Response(res.body, { status: res.status, headers });
+  // Content-Length bisa tidak ada atau tidak jujur: hitung byte yang benar-benar lewat.
+  let total = 0;
+  const batas = new TransformStream({
+    transform(potong, ctl) {
+      total += potong.byteLength;
+      if (total > MAX_BYTES) ctl.error(new Error('Berkas terlalu besar.'));
+      else ctl.enqueue(potong);
+    }
+  });
+  return new Response(res.body && res.body.pipeThrough(batas), { status: res.status, headers });
 };

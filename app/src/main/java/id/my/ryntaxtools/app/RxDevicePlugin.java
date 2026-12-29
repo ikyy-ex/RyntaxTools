@@ -16,7 +16,7 @@ import com.getcapacitor.annotation.PermissionCallback;
 /**
  * Jembatan web -> native untuk:
  *  1) Rotasi layar: setLandscape({on}) -> landscape otomatis saat game, kembali normal setelah keluar.
- *  2) Izin perangkat lewat dialog sistem Android ("Izinkan RyntaxTools mengambil gambar dan merekam video?"):
+ *  2) Izin perangkat lewat dialog sistem Android ("Izinkan Rixalys mengambil gambar dan merekam video?"):
  *     ensure({type: camera|microphone|location|notifications}) -> {granted: bool}
  */
 @CapacitorPlugin(

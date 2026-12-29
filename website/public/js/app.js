@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAXTOOLS — js/app.js
+   Rixalys — js/app.js
    Isi: navigasi, daftar tool lama, utilitas (Util), registri tool
    (registerTool) dan SELURUH tool lama (dipindahkan apa adanya).
    Tool/game BARU jangan ditaruh di sini — pakai js/tools-baru.js
@@ -12,9 +12,10 @@
         // Halaman tujuan tombol kembali di detail tool: 'game' jika dibuka dari menu Game, selain itu 'search' (seperti semula)
         let detailReturnPage = 'search';
         function showPage(pageId, navElement = null) {
+            if (pageId === 'search' || pageId === 'shop') pageId = 'home'; /* halaman Tools dan Toko sudah dihapus */
             const targetPage = document.getElementById(pageId + '-page');
             if (!targetPage) return;
-            if (pageId !== 'tool-detail') detailReturnPage = (pageId === 'game') ? 'game' : 'search';
+            if (pageId !== 'tool-detail') detailReturnPage = (pageId === 'game') ? 'game' : 'home';
             const pages = document.querySelectorAll('.page');
             const current = document.querySelector('.page.active');
             const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,9 +51,6 @@
         ];
 
         const tools = [
-            { id: 'remove-bg', name: 'Remove BG', desc: 'Hapus latar belakang foto otomatis', category: 'image', icon: 'fas fa-magic' },
-            { id: 'pass-gen', name: 'Password Generator', desc: 'Buat password acak yang kuat dan aman', category: 'utility', icon: 'fas fa-key' },
-            { id: 'am-premium', name: 'ASSET EDITING', desc: 'Aset editing Alight Motion. Rp10.000 sekali bayar, akses selamanya', category: 'tools', icon: 'fas fa-film', hot: true }
         ];
 
         let activeCategory = 'semua';
@@ -437,7 +435,7 @@ window.RyntaxPrompt = function (o) {
   });
 };
 
-// Notifikasi RyntaxTools: kartu bergaya modern (ikon, judul, tombol tutup, progress bar).
+// Notifikasi Rixalys: kartu bergaya modern (ikon, judul, tombol tutup, progress bar).
 // Pakai: RyntaxNotice.show('Pesan', 'success' | 'error' | 'warning' | 'info', durasiMs)
 // Util.toast(pesan) tetap berfungsi; jenisnya ditebak otomatis dari isi pesan.
 window.RyntaxNotice = (function () {
@@ -520,6 +518,7 @@ const TOOLS = [];
 const REMOVED_TOOL_IDS = new Set(["brat-generator", "ryntax-ai", "ai-summarizer", "applemusic-dl", "audio-downloader", "calculator-pro", "caption-generator", "cek-npsn", "cek-region", "css-formatter", "dedupe-lines", "email-sementara", "fb-video-dl", "get-html", "grammar-checker-id", "html-formatter", "instagram-dl", "ip-check", "jadwal-bola", "js-formatter", "latihan-tinggi-badan", "mediafire-dl", "pembesar-otot", "pencari-lagu", "pengurus-badan", "prompt-generator", "qris-generator", "ryntax-berita", "ryntax-deploy", "ryntax-live-music-studio", "ryntax-nokos", "sfile-dl", "snackvideo-dl", "spotify-dl", "story-generator", "text-cleaner", "text-reverser", "tiktok-dl", "twitter-x-dl", "universal-url-dl", "youtube-dl", "yt-thumbnail"]);
 function registerTool(tool) {
   if (REMOVED_TOOL_IDS.has(tool.id)) return;
+  if (tool.id !== 'ryntax-music' && tool.category !== 'Games') return; /* Rixalys: musik, AI, game */
   if (TOOLS.some(t => t.id === tool.id)) { console.warn('Tool dengan id sudah ada: ' + tool.id); return; }
   TOOLS.push(tool);
 }
@@ -1281,14 +1280,14 @@ function genTool(c) {
   registerTool({
     id: c.id, name: c.name, category: c.category || 'Generators', badge: c.badge, description: c.description, keywords: c.keywords, icon: c.icon,
     mount(root) {
-      root.innerHTML = fieldGrid(c.fields, 'g-') + '<label for="g-out" class="block text-sm font-semibold mt-5 mb-2">Hasil</label><textarea id="g-out" class="field" rows="13" readonly></textarea><div class="flex flex-wrap gap-2 mt-3"><button id="g-gen" class="btn btn-primary" type="button">Buat / variasi baru</button>' + (AI_PROMPTS[c.id] ? '<button id="g-ai" class="btn" type="button">✨ Tulis dengan RyntaxAI</button>' : '') + '<button id="g-copy" class="btn" type="button">Salin</button><button id="g-dl" class="btn" type="button">Unduh .txt</button></div><p id="g-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p>';
+      root.innerHTML = fieldGrid(c.fields, 'g-') + '<label for="g-out" class="block text-sm font-semibold mt-5 mb-2">Hasil</label><textarea id="g-out" class="field" rows="13" readonly></textarea><div class="flex flex-wrap gap-2 mt-3"><button id="g-gen" class="btn btn-primary" type="button">Buat / variasi baru</button>' + (AI_PROMPTS[c.id] ? '<button id="g-ai" class="btn" type="button">✨ Tulis dengan Rixalys AI</button>' : '') + '<button id="g-copy" class="btn" type="button">Salin</button><button id="g-dl" class="btn" type="button">Unduh .txt</button></div><p id="g-st" class="text-sm mt-3 font-semibold" aria-live="polite"></p>';
       const $ = s => Util.$(s, root);
       const run = () => { const v = {}; c.fields.forEach(f => { v[f.id] = $('#g-' + f.id).value.trim(); }); $('#g-out').value = c.build(v); };
       Util.$$('input,textarea,select', root).forEach(e => { if (e.id !== 'g-out') e.addEventListener('input', run); });
       $('#g-gen').addEventListener('click', run);
       if ($('#g-ai')) $('#g-ai').addEventListener('click', async () => {
-        const v = {}; c.fields.forEach(f => { v[f.id] = $('#g-' + f.id).value.trim(); }); const st = $('#g-st'); setSt(st, 'RyntaxAI sedang menulis...');
-        try { $('#g-out').value = await Snifox.ask([{ role: 'user', content: AI_PROMPTS[c.id](v) }]); setSt(st, 'Selesai ditulis RyntaxAI. Periksa kembali sebelum dipakai.', '#1f8a4c'); } catch (e) { setSt(st, 'RyntaxAI gagal: ' + e.message, '#d93a3a'); }
+        const v = {}; c.fields.forEach(f => { v[f.id] = $('#g-' + f.id).value.trim(); }); const st = $('#g-st'); setSt(st, 'Rixalys AI sedang menulis...');
+        try { $('#g-out').value = await Snifox.ask([{ role: 'user', content: AI_PROMPTS[c.id](v) }]); setSt(st, 'Selesai ditulis RyntaxAI. Periksa kembali sebelum dipakai.', '#1f8a4c'); } catch (e) { setSt(st, 'Rixalys AI gagal: ' + e.message, '#d93a3a'); }
       });
       $('#g-copy').addEventListener('click', () => Util.copy($('#g-out').value));
       $('#g-dl').addEventListener('click', () => { const u = URL.createObjectURL(new Blob([$('#g-out').value], { type: 'text/plain' })), a = document.createElement('a'); a.href = u; a.download = c.id + '.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); });
@@ -1387,9 +1386,9 @@ window.AIFormat = (function () {
   return { format: format, esc: esc };
 })();
 
-/* ---------- Ryntax AI (gaya satu pertanyaan -> hasil) ---------- */
+/* ---------- Rixalys AI (gaya satu pertanyaan -> hasil) ---------- */
 registerTool({
-  id: 'ryntax-ai', name: 'Ryntax AI', category: 'AI', badge: 'PREMIUM',
+  id: 'ryntax-ai', name: 'Rixalys AI', category: 'AI', badge: 'PREMIUM',
   description: 'Tanya apa saja atau minta kode. Ditenagai RyntaxAI.', keywords: 'ai snifox ryntaxai coding kode program chat asisten gpt caption ringkas ide konten ryntax tanya jawab pertanyaan',
   icon: '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 6V3M9 12h.01M15 12h.01M9 16h6"/>',
   mount(root) {
@@ -1413,7 +1412,7 @@ async function testEndpoints(box) {
   const t0 = performance.now();
   try { const r = await fetch('/api/health', { signal: AbortSignal.timeout(8000) }); ms = Math.round(performance.now() - t0); if (!r.ok) throw new Error('HTTP ' + r.status); h = await r.json(); if (!h.services) throw new Error('format respons tidak sesuai'); }
   catch (e) { err = (e.message || 'gagal') + ' (backend tidak terjangkau; buka lewat situs Vercel atau npm start, bukan file lokal)'; }
-  let gem = null; /* tes nyata RyntaxAI */
+  let gem = null; /* tes nyata Rixalys AI */
   if (!err && h.services.snifox && h.services.snifox.configured && ENDPOINTS.snifox) {
     try { const r = await fetch(ENDPOINTS.snifox, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'Balas hanya: OK' }] }), signal: AbortSignal.timeout(30000) }), d = await r.json(); gem = r.ok && typeof d.reply === 'string' ? { ok: 1 } : { msg: d.error || ('HTTP ' + r.status) }; } catch (e) { gem = { msg: 'timeout atau jaringan terputus' }; }
   }
@@ -1904,9 +1903,9 @@ registerTool({
 });
 lobbyTool({ id: 'fake-lobby-ml', name: 'Fake Lobby ML', desc: 'Mockup kartu lobi bertema Mobile Legends.', kw: 'fake lobby ml mobile legends lobi kartu mockup nickname', title: 'LOBI · MOBILE LEGENDS', rankLabel: 'Rank / level', rankVal: 'Mythic · Lv. 120', c1: '#2d5bff', c2: '#1a0b4d', acc: '#7df9ff' });
 
-/* ---------- Ryntax Clips ---------- */
+/* ---------- Rixalys Clips ---------- */
 registerTool({
-  id: 'ryntax-clips', name: 'Ryntax Clips', category: 'Media', badge: 'PREMIUM', description: 'Video pendek · trending · akun.', keywords: 'clips video pendek trending akun feed reels short',
+  id: 'ryntax-clips', name: 'Rixalys Clips', category: 'Media', badge: 'PREMIUM', description: 'Video pendek · trending · akun.', keywords: 'clips video pendek trending akun feed reels short',
   icon: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="m10 9 5 3-5 3z"/>',
   mount(root) {
     root.innerHTML = '<div class="flex flex-wrap gap-2 mb-3" id="cl-tabs"></div><div class="flex flex-wrap gap-2 mb-4" id="cl-cats"></div><div id="cl-out" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div><p id="cl-note" class="muted text-xs mt-3">Data contoh. Isi ENDPOINTS.clips dengan URL JSON [{"t":"judul","u":"akun","c":"kategori","l":123}] untuk memakai data asli.</p>';
@@ -2393,7 +2392,7 @@ registerTool({
   }
 });
 
-/* ---------- Ryntax Deploy ---------- */
+/* ---------- Rixalys Deploy ---------- */
 
 /* ---------- Hari Libur ---------- */
 registerTool({
@@ -2901,15 +2900,15 @@ function nexaDl(c) {
                 "data":{ "thumbnail":"...", "title":"...", "artist":"...", "duration":"3:57",
                          "preview":"https://p.scdn.co/mp3-preview/...", "url":"<link unduhan MP3>" } } */
 const NEXA_SPOTIFY_API = 'https://api.nexadev.my.id/api/spotify';
-searchTool({ id: 'ryntax-bilibili', key: 'bilibili', name: 'Ryntax Bilibili', description: 'Cari video Bilibili.', keywords: 'bilibili video anime cari tonton', ph: 'Cari video Bilibili', emoji: '📺', icon: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 3l3 4M16 3l-3 4M9 12v2M15 12v2"/>' });
-/* Ryntax Pinterest & Ryntax Resep Koki sekarang tool mandiri: lihat js/tools-media.js */
+searchTool({ id: 'ryntax-bilibili', key: 'bilibili', name: 'Rixalys Bilibili', description: 'Cari video Bilibili.', keywords: 'bilibili video anime cari tonton', ph: 'Cari video Bilibili', emoji: '📺', icon: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 3l3 4M16 3l-3 4M9 12v2M15 12v2"/>' });
+/* Rixalys Pinterest & Rixalys Resep Koki sekarang tool mandiri: lihat js/tools-media.js */
 
 /* ---------- Cek NPSN Sekolah ---------- */
-/* ---------- Ryntax Donghua (tool mandiri; komik dipisah ke 'ryntax-manga') ---------- */
+/* ---------- Rixalys Donghua (tool mandiri; komik dipisah ke 'ryntax-manga') ---------- */
 const DK_SUB = {};
 DK_SUB.drama = ({
   id: 'ryntax-drama',
-  name: 'Ryntax Donghua',
+  name: 'Rixalys Donghua',
   category: 'Media',
   badge: 'TERPOPULER',
   description: 'Katalog dan pemutar anime & donghua subtitle Indonesia dengan pengaturan resolusi, jadwal rilis, dan riwayat tontonan.',
@@ -4363,7 +4362,7 @@ DK_SUB.drama = ({
               <div class="rdh-brand">
                 <div class="rdh-logo-sq">RD</div>
                 <div>
-                  <div style="font-family:'Bangers',sans-serif;font-size:1.4rem;letter-spacing:.04em;line-height:1">RYNTAX DONGHUA</div>
+                  <div style="font-family:'Bangers',sans-serif;font-size:1.4rem;letter-spacing:.04em;line-height:1">RIXALYS DONGHUA</div>
                   <span class="muted text-xs font-bold">Katalog & Pemutar Anime · Donghua Sub Indo</span>
                 </div>
               </div>
@@ -4375,7 +4374,7 @@ DK_SUB.drama = ({
               </div>
             </div>
 
-            <nav class="rdh-tabs" role="tablist" aria-label="Menu Ryntax Donghua">
+            <nav class="rdh-tabs" role="tablist" aria-label="Menu Rixalys Donghua">
               <button type="button" class="rdh-tab-btn${state.tab === 'home' ? ' active' : ''}" data-tab="home">🏠 Beranda</button>
               <button type="button" class="rdh-tab-btn${state.tab === 'catalog' ? ' active' : ''}" data-tab="catalog">📚 Katalog</button>
               <button type="button" class="rdh-tab-btn${state.tab === 'schedule' ? ' active' : ''}" data-tab="schedule">📅 Jadwal</button>
@@ -4561,14 +4560,14 @@ DK_SUB.drama = ({
 
 /* ---------- Jadwal Bola ---------- */
 
-/* ---------- Ryntax Berita ---------- */
+/* ---------- Rixalys Berita ---------- */
 const FEEDS = { 'Kompas': 'https://rss.kompas.com/api/feed/social?apikey=bc58c81819dff4b8d5c53540a2dc7c94', 'CNN Indonesia': 'https://www.cnnindonesia.com/nasional/rss', 'Antara': 'https://www.antaranews.com/rss/terkini.xml', 'Detik': 'https://rss.detik.com/index.php/detikcom', 'Tempo': 'https://rss.tempo.co/nasional' };
 
-/* Ryntax Komik (manga) sekarang tool mandiri: lihat js/tools-media.js */
+/* Rixalys Komik (manga) sekarang tool mandiri: lihat js/tools-media.js */
 registerTool(DK_SUB.drama);
 
-/* ---------- Ryntax Music: streaming lagu penuh (HTML5 Audio API) ----------
-   Sumber lagu: penyimpanan S3 Ryntax (Koleksi Ryntax). Lirik: LRCLIB.
+/* ---------- Rixalys Music: streaming lagu penuh (HTML5 Audio API) ----------
+   Sumber lagu: penyimpanan S3 Rixalys (Koleksi Rixalys). Lirik: LRCLIB.
    Backend: /api/ryntax-music  (lihat server/handlers/ryntax-music.mjs)
    Tanpa backend/S3 yang aktif, pencarian menampilkan pesan galat (tidak ada sumber cadangan). */
 const RM = (() => {
@@ -4867,9 +4866,9 @@ const RM = (() => {
     if (now - wd.at > (NET.slow() ? 14000 : 9000)) { wd.at = 0; recover('stall'); }
   }, 1000);
   function freeObj() { if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) { /* abaikan */ } objUrl = ''; } }
-  const subs = new Set(); function emit(kind) { subs.forEach(f => { try { f(kind); } catch (e) { console.error('[Ryntax Music]', e); } }); }
+  const subs = new Set(); function emit(kind) { subs.forEach(f => { try { f(kind); } catch (e) { console.error('[Rixalys Music]', e); } }); }
   const cur = () => S.queue[S.idx] || null;
-  /* ===================== Ryntax Kategori: Indonesia / Inggris / Phonk =====================
+  /* ===================== Rixalys Kategori: Indonesia / Inggris / Phonk =====================
      Lagu berikutnya SELALU satu kategori dengan lagu yang sedang diputar (Indonesia -> Indonesia, Inggris -> Inggris, Phonk -> Phonk).
      Kategori datang dari backend (field `cat`: penanda nama file/folder/tag ID3, lalu tebakan judul+artis) dan dari rx-music-cat.js untuk lagu lama
      yang tersimpan tanpa field itu. Lagu yang dimasukkan sendiri ke antrean oleh pengguna (man) tidak pernah dilewati.
@@ -5034,7 +5033,7 @@ const RM = (() => {
     if (store) await store.clear().catch(() => { });
     return { blob: new Blob(parts, { type: type || 'application/octet-stream' }), type, url: rurl, total };
   }
-  /* Preload: lagu Koleksi Ryntax (S3) berikutnya diunduh utuh ke memori saat lagu sekarang sudah aman, lalu diputar dari memori = mulai instan & tanpa putus */
+  /* Preload: lagu Koleksi Rixalys (S3) berikutnya diunduh utuh ke memori saat lagu sekarang sudah aman, lalu diputar dari memori = mulai instan & tanpa putus */
   const PRE = (() => {
     const done = new Map(); let job = null;
     const cancel = () => { if (job) { job.ac.abort(); job = null; } };
@@ -5089,9 +5088,9 @@ const RM = (() => {
   function whyFail(my, list) {
     const u = (list || []).find(x => /^https?:|^\//.test(x) && !/^blob:/.test(x)); if (!u || navigator.onLine === false || !window.fetch) return;
     fetch(u, { headers: { Range: 'bytes=0-0' }, cache: 'no-store', signal: tmo(8000) }).then(async r => {
-      if (r.ok || r.status === 206) { try { r.body && r.body.cancel(); } catch (e) { /* abaikan */ } console.warn('[Ryntax Music] sumber dapat diakses, tetapi browser gagal memutar (format/codec/CORS):', u, r.headers.get('content-type')); return; }
+      if (r.ok || r.status === 206) { try { r.body && r.body.cancel(); } catch (e) { /* abaikan */ } console.warn('[Rixalys Music] sumber dapat diakses, tetapi browser gagal memutar (format/codec/CORS):', u, r.headers.get('content-type')); return; }
       let m = ''; try { m = (await r.json()).message || ''; } catch (e) { /* bukan JSON */ }
-      console.warn('[Ryntax Music] stream gagal: HTTP ' + r.status + (m ? ' - ' + m : ''), u);
+      console.warn('[Rixalys Music] stream gagal: HTTP ' + r.status + (m ? ' - ' + m : ''), u);
       if (my === seq && S.err && m) { S.err = 'Lagu tidak dapat diputar: ' + m; emit('state'); }
     }).catch(() => { });
   }
@@ -5185,7 +5184,7 @@ const RM = (() => {
     if (S.repeat === 1) { if (PF.rand && n > 2) { const c0 = S.queue[S.idx], rest = shuf(S.queue.filter((t, i) => i !== S.idx)); S.queue = rest.concat(c0); S.idx = S.queue.length - 1; S.order = null; emit('queue'); } for (let i = 0; i < n; i++) if (ok(i) && acc(i) && !(PF.rand && n > 2 && i === S.idx)) { load(i); return; } }
     /* Pengaturan "Berhenti di akhir antrean": hanya bila dinyalakan, musik berhenti sendiri setelah lagu terakhir */
     if (auto && PF.stopEnd) { endQueue(); return; }
-    if ((smOn() || lock) && !autoBusy) { smartNow(auto); return; } /* Ryntax Smart Autoplay / Kategori: lagu sekategori, bila habis lagu serupa (mood/tempo/genre) */
+    if ((smOn() || lock) && !autoBusy) { smartNow(auto); return; } /* Rixalys Smart Autoplay / Kategori: lagu sekategori, bila habis lagu serupa (mood/tempo/genre) */
     if (PF.autoplay && !off && !autoBusy) { autoBusy = true; Util.toast('Autoplay: mencari lagu acak...'); const fail = () => { autoBusy = false; if (auto) wrapQueue(); else Util.toast('Ini lagu terakhir di antrean'); }; autoFill().then(ok => { autoBusy = false; if (!ok) fail(); }).catch(fail); return; }
     if (auto) wrapQueue();
     else Util.toast(off ? 'Tidak ada lagu offline berikutnya di antrean' : 'Ini lagu terakhir di antrean');
@@ -5227,7 +5226,7 @@ const RM = (() => {
   /* Autoplay (seperti Spotify): antrean habis -> campuran lagu acak dari beberapa genre berbeda + sedikit lagu dari Disukai/Riwayat */
   async function autoFill() {
     const tok = ++fillTok, lock = lockCat();
-    /* 1) Utama: acak dari SELURUH lagu di S3 (Koleksi Ryntax), bukan dari hasil pencarian/beranda. Kunci kategori aktif: hanya kategori yang sama; bila habis, boleh kategori lain (lagu serupa). */
+    /* 1) Utama: acak dari SELURUH lagu di S3 (Koleksi Rixalys), bukan dari hasil pencarian/beranda. Kunci kategori aktif: hanya kategori yang sama; bila habis, boleh kategori lain (lagu serupa). */
     if (catOn() && PREF.artist && cur()) {
       const ac = await artistPool(cur(), navigator.onLine === false); if (tok !== fillTok) return true;
       if (ac.length) {
@@ -5246,7 +5245,7 @@ const RM = (() => {
     if (dr.length) {
       const add = dr.map(x => Object.assign(clean(x), { qid: qid() }, fb ? { fb: 1, lock } : {})), first = S.queue.length;
       S.queue = S.queue.concat(add); if (S.order) S.order = S.order.concat(add.map(t => t.qid));
-      emit('queue'); load(first); Util.toast(fb ? 'Kategori ' + CATN[lock] + ' habis: memutar lagu serupa' : 'Autoplay: memutar lagu acak dari Koleksi Ryntax'); return true;
+      emit('queue'); load(first); Util.toast(fb ? 'Kategori ' + CATN[lock] + ' habis: memutar lagu serupa' : 'Autoplay: memutar lagu acak dari Koleksi Rixalys'); return true;
     }
     /* 2) Cadangan (S3 belum aktif / kosong): campuran lagu tren seperti sebelumnya */
     const have = new Set(S.queue.map(t => t.id)), gs = shuf(GEN.map(x => x[0]).filter(g => g !== 'classical' && g !== 'ambient')).slice(0, 3);
@@ -5262,7 +5261,7 @@ const RM = (() => {
     S.queue = S.queue.concat(add); if (S.order) S.order = S.order.concat(add.map(t => t.qid));
     emit('queue'); load(first); Util.toast('Autoplay: memutar campuran lagu acak'); return true;
   }
-  /* ===================== Ryntax Smart Autoplay =====================
+  /* ===================== Rixalys Smart Autoplay =====================
      Seperti Spotify: saat lagu selesai, lagu berikutnya dipilih otomatis yang paling mirip dengan lagu yang sedang diputar
      (genre, mood, tempo, suasana). Lagu santai -> santai, sedih -> mellow, semangat -> upbeat; perubahan suasana drastis dihindari.
      Profil lagu = petunjuk genre/judul/artis + (bila jaringan baik) analisis audio nyata: tempo (BPM), energi, kecerahan suara.
@@ -5488,7 +5487,7 @@ const RM = (() => {
           if (!r || my !== seq) return false;
           if (settleNext() >= 0) return true;
           put(r.t, r.why, c.id, r.fb ? { fb: 1, lock: r.lock } : r.col ? { col: 1 } : null); return true;
-        } catch (e) { console.warn('[Ryntax Smart Autoplay]', e); return false; } finally { j.done = true; }
+        } catch (e) { console.warn('[Rixalys Smart Autoplay]', e); return false; } finally { j.done = true; }
       })();
       job = j; return j.p;
     }
@@ -5513,7 +5512,7 @@ const RM = (() => {
       const gone = new Set(S.queue.filter((q, i) => i > S.idx && q.sm).map(q => q.qid));
       if (gone.size) { S.queue = S.queue.filter(q => !gone.has(q.qid)); if (S.order) S.order = S.order.filter(q => !gone.has(q)); saveState(); emit('queue'); }
     } else SM.reset();
-    Util.toast(PF.smart ? 'Ryntax Smart Autoplay: ON' : 'Ryntax Smart Autoplay: OFF'); emit('state');
+    Util.toast(PF.smart ? 'Rixalys Smart Autoplay: ON' : 'Rixalys Smart Autoplay: OFF'); emit('state');
   }
   /* Smart Autoplay gagal / mati: cara lama (acak dari S3) tetap jadi cadangan supaya musik tidak berhenti tiba-tiba */
   function fallbackAuto(auto) {
@@ -5593,7 +5592,7 @@ const RM = (() => {
   /* Media Session: kontrol dari layar kunci / notifikasi Android */
   function media(t) {
     if (!('mediaSession' in navigator)) return;
-    try { if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: t.album || 'Ryntax Music', artwork: [okImg(coverUrl(t, true)) ? coverUrl(t, true) : new URL('img/logo-192.png', location.href).href].map(src => ['96x96', '256x256', '512x512'].map(z => ({ src, sizes: z }))).flat() }); } catch (e) { /* abaikan */ }
+    try { if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: t.album || 'Rixalys Music', artwork: [okImg(coverUrl(t, true)) ? coverUrl(t, true) : new URL('img/logo-192.png', location.href).href].map(src => ['96x96', '256x256', '512x512'].map(z => ({ src, sizes: z }))).flat() }); } catch (e) { /* abaikan */ }
   }
   /* status putar/jeda untuk kartu media (layar kunci & bilah notifikasi) agar tombol dan bilah progres selalu sinkron */
   function mState() { try { if (navigator.mediaSession) navigator.mediaSession.playbackState = !S.queue.length ? 'none' : (audio.paused || (isBuf() && bufSince && Date.now() - bufSince > 500)) ? 'paused' : 'playing'; } catch (e) { /* abaikan */ } }
@@ -5783,9 +5782,9 @@ const RM = (() => {
   };
   const I = (n, s) => '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>';
   const cov = (t, big) => (!PF.saver && t) ? '<img src="' + esc(coverUrl(t, big)) + '" data-t="' + esc(t.title || '') + '" data-a="' + esc(t.artist || '') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : (t ? phCover(t.title, t.artist, big) : '<span class="rm-ph">' + I('note', big ? 64 : 20) + '</span>');
-  const srcLabel = t => (t && t.src === 'itunes') ? (OFF.imp(t.id) ? 'FILE IMPOR' : 'CUPLIKAN 30 DTK') : 'KOLEKSI RYNTAX';
+  const srcLabel = t => (t && t.src === 'itunes') ? (OFF.imp(t.id) ? 'FILE IMPOR' : 'CUPLIKAN 30 DTK') : 'KOLEKSI RIXALYS';
 
-  /* ===================== CSS (hanya untuk Ryntax Music, memakai variabel tema yang sudah ada) ===================== */
+  /* ===================== CSS (hanya untuk Rixalys Music, memakai variabel tema yang sudah ada) ===================== */
   const CSS = `
 .rm{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);min-width:0}
 .rm>*{min-width:0}
@@ -6114,7 +6113,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
       else plain = LY.plain || (LY.lines || []).map(l => l.x).join('\n');
       status = lines.length || plain ? 'ok' : 'none';
     } else status = LY.st; /* none | off | err */
-    const title = t.title || 'Ryntax Music', artist = t.artist || '';
+    const title = t.title || 'Rixalys Music', artist = t.artist || '';
     const sig = t.id + '|' + status + '|' + lines.length + '|' + plain.length + '|' + (LY.raw || '').length;
     if (sig === DI.sig) return; DI.sig = sig;
     RxNotif.island.lyrics({ title, artist, status, synced, lines, plain }).catch(() => { /* APK lama / tanpa izin: abaikan */ });
@@ -6232,7 +6231,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     const arr = shuffle ? shuf(tracks.slice()) : tracks;
     playList(arr, start || 0, ctx, false, false);
   }
-  /* warna latar halaman koleksi diambil dari cover (gagal/diblokir CORS -> abu Ryntax) */
+  /* warna latar halaman koleksi diambil dari cover (gagal/diblokir CORS -> abu Rixalys) */
   function spTint(scope) {
     const hd = scope.querySelector('.sp-colhead'); if (!hd) return;
     const set = (r, g, b) => hd.style.setProperty('--sp-tint', 'rgb(' + r + ',' + g + ',' + b + ')');
@@ -6258,7 +6257,7 @@ body.rm-on .rm{padding-bottom:9.5rem}
     else if (k === 'me') go('profile');
     else if (k === 'colshare') {
       const c = V.col; if (!c) return;
-      const url = location.origin + location.pathname + '#ryntax-music', text = c.title + (c.sub ? ' - ' + c.sub : '') + ' (Koleksi Ryntax)';
+      const url = location.origin + location.pathname + '#ryntax-music', text = c.title + (c.sub ? ' - ' + c.sub : '') + ' (Koleksi Rixalys)';
       (async () => {
         try { if (navigator.share) { await navigator.share({ title: c.title, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
         try { await navigator.clipboard.writeText(text + '\n' + url); Util.toast('Tautan disalin'); } catch (e) { Util.toast('Gagal membagikan'); }
@@ -6349,8 +6348,8 @@ body.rm-on .rm{padding-bottom:9.5rem}
       const c = V.col; if (!c) return VIEWS.home();
       const arr = c.tracks.filter(valid), tot = arr.reduce((a, t) => a + (t.duration || 0), 0), t0 = arr[0];
       V.lists.col = arr;
-      const isArt = c.kind === 'ARTIS', by = isArt ? 'Ryntax Music' : (c.sub || 'Ryntax Music');
-      const desc = isArt ? 'Artis di Koleksi Ryntax' : 'Album \u00b7 ' + (c.sub || 'Koleksi Ryntax');
+      const isArt = c.kind === 'ARTIS', by = isArt ? 'Rixalys Music' : (c.sub || 'Rixalys Music');
+      const desc = isArt ? 'Artis di Koleksi Rixalys' : 'Album \u00b7 ' + (c.sub || 'Koleksi Rixalys');
       const globe = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.8 3 4 6 4 9.5s-1.2 6.5-4 9.5c-2.8-3-4-6-4-9.5s1.2-6.5 4-9.5z"/></svg>';
       const head = '<div class="sp-colhead">' +
         '<span class="sp-hcv' + (isArt ? ' round' : '') + '">' + (t0 ? cov(t0, true) : I('note', 48)) + '</span>' +
@@ -6601,18 +6600,18 @@ body.rm-on .rm{padding-bottom:2rem!important}
   function build() {
     if (built) return; built = true;
     const cs = document.createElement('style'); cs.id = 'rm-css'; cs.textContent = CSS + CSS_KH + CSS_SP; document.head.appendChild(cs);
-    mini = document.createElement('div'); mini.className = 'rm-mini'; mini.setAttribute('role', 'region'); mini.setAttribute('aria-label', 'Pemutar Ryntax Music');
+    mini = document.createElement('div'); mini.className = 'rm-mini'; mini.setAttribute('role', 'region'); mini.setAttribute('aria-label', 'Pemutar Rixalys Music');
     mini.innerHTML = '<div class="rm-mcard"><button type="button" class="rm-mnow" data-c="np" aria-label="Buka layar Sedang Diputar"><span class="rm-mcv"></span><span class="rm-info"><span class="rm-t"></span><span class="rm-a"></span></span></button>' +
       '<div class="rm-mctl"><button type="button" class="icon-btn rm-ib rm-wide" data-c="prev" aria-label="Sebelumnya">' + I('prev', 18) + '</button><button type="button" class="icon-btn rm-ib" data-c="dl" aria-label="Download">' + I('dl', 20) + '</button><button type="button" class="icon-btn rm-ib rm-plus" data-c="like" data-s="24" aria-label="Simpan ke Lagu Disukai">' + I('pcirc', 24) + '</button><button type="button" class="icon-btn rm-mpp" data-c="pp" aria-label="Putar atau jeda"></button><button type="button" class="icon-btn rm-ib rm-wide" data-c="next" aria-label="Berikutnya">' + I('next', 18) + '</button></div>' +
       '<div class="rm-mprog" aria-hidden="true"><i></i></div></div>' +
-      '<nav class="rm-bnav" aria-label="Navigasi Ryntax Music">' + [['home', 'home', 'Beranda'], ['library', 'lib', 'Koleksi Kamu'], ['create', 'plus', 'Buat']].map(x => '<button type="button" data-nav="' + x[0] + '">' + I(x[1], 22) + '<span>' + x[2] + '</span></button>').join('') + '</nav>';
+      '<nav class="rm-bnav" aria-label="Navigasi Rixalys Music">' + [['home', 'home', 'Beranda'], ['library', 'lib', 'Koleksi Kamu'], ['create', 'plus', 'Buat']].map(x => '<button type="button" data-nav="' + x[0] + '">' + I(x[1], 22) + '<span>' + x[2] + '</span></button>').join('') + '</nav>';
     np = document.createElement('div'); np.className = 'rm-np'; np.setAttribute('role', 'dialog'); np.setAttribute('aria-modal', 'true'); np.setAttribute('aria-label', 'Sedang diputar');
-    np.innerHTML = '<div class="rm-np-in"><div class="rm-np-hero"><div class="rm-np-top"><button type="button" class="icon-btn rm-ib" data-c="close" aria-label="Tutup">' + I('down', 24) + '</button><div class="rm-ctx"><small class="rm-ctx1">Memainkan dari</small><b class="rm-ctx2">Ryntax Music</b></div><button type="button" class="icon-btn rm-ib" data-c="more" aria-label="Opsi lainnya">' + I('vmore', 22) + '</button></div>' +
+    np.innerHTML = '<div class="rm-np-in"><div class="rm-np-hero"><div class="rm-np-top"><button type="button" class="icon-btn rm-ib" data-c="close" aria-label="Tutup">' + I('down', 24) + '</button><div class="rm-ctx"><small class="rm-ctx1">Memainkan dari</small><b class="rm-ctx2">Rixalys Music</b></div><button type="button" class="icon-btn rm-ib" data-c="more" aria-label="Opsi lainnya">' + I('vmore', 22) + '</button></div>' +
       '<div class="rm-np-main"><div class="rm-big"></div><div class="rm-lyf" hidden></div></div>' +
       '<div class="rm-np-meta"><div class="rm-info" style="cursor:default"><span class="rm-t"></span><span class="rm-a"></span></div><button type="button" class="icon-btn rm-ib rm-plus" data-c="like" data-s="30" aria-label="Simpan ke Lagu Disukai">' + I('pcirc', 30) + '</button></div>' +
       '<div class="rm-seek2"><input type="range" class="rm-sk" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu"><div class="rm-times"><span class="rm-cu tabular">0:00</span><span class="rm-du tabular">0:00</span></div></div>' +
       '<div class="rm-np-ctl"><button type="button" class="icon-btn rm-ib rm-lg" data-c="shuffle" aria-label="Acak">' + I('shuffle', 22) + '</button><button type="button" class="icon-btn rm-ib rm-lg rm-xl" data-c="prev" aria-label="Sebelumnya">' + I('prev', 30) + '</button><button type="button" class="icon-btn rm-pp" data-c="pp" aria-label="Putar atau jeda"></button><button type="button" class="icon-btn rm-ib rm-lg rm-xl" data-c="next" aria-label="Berikutnya">' + I('next', 30) + '</button><button type="button" class="icon-btn rm-ib rm-lg" data-c="repeat" aria-label="Ulangi"></button></div>' +
-      '<div class="rm-smart"><button type="button" class="rm-smart-b" data-c="smart" role="switch" aria-checked="true" aria-label="Ryntax Smart Autoplay" title="Ryntax Smart Autoplay: lanjut otomatis ke lagu dengan mood, tempo, dan genre serupa">' + I('spark', 15) + '<span>Smart Autoplay</span><b class="rm-smart-s">ON</b></button></div>' +
+      '<div class="rm-smart"><button type="button" class="rm-smart-b" data-c="smart" role="switch" aria-checked="true" aria-label="Rixalys Smart Autoplay" title="Rixalys Smart Autoplay: lanjut otomatis ke lagu dengan mood, tempo, dan genre serupa">' + I('spark', 15) + '<span>Smart Autoplay</span><b class="rm-smart-s">ON</b></button></div>' +
       '<div class="rm-np-bot"><span class="rm-dev">' + I('phone', 18) + '<span class="rm-devl">Perangkat ini</span></span><button type="button" class="icon-btn rm-ib" data-c="lyrics" aria-pressed="false" aria-label="Lirik layar penuh" title="Lirik layar penuh">' + I('lyr', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="dl" aria-label="Download">' + I('dl', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="share" aria-label="Bagikan">' + I('share', 20) + '</button><button type="button" class="icon-btn rm-ib" data-c="sleep" aria-label="Timer tidur" title="Timer tidur">' + I('clock', 20) + '</button></div>' +
       '<p class="rm-msg" aria-live="polite"></p></div>' +
       '<section class="rm-lycard" aria-label="Lirik"><div class="rm-lyh"><b>Lirik</b><button type="button" class="rm-lyx" data-c="lyrics" aria-label="Tampilkan lirik layar penuh">' + I('expand', 16) + '</button></div><div class="rm-lyr"></div></section>' +
@@ -6673,7 +6672,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     }
     return lyDirect(title, artist, duration);
   }
-  /* dipakai layar pemutar Ryntax Together */
+  /* dipakai layar pemutar Rixalys Together */
   async function lyricsFor(title, artist) {
     let d = await lyFetch(title, artist, 0);
     const ct = cleanTitle(title);
@@ -6702,7 +6701,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
     $('.rm-np-in', np).scrollTop = 0; LY.i = -1; loadLyrics();
   }
   function paintLy() {
-    try { diLyData(); } catch (e) { console.error('[Ryntax Music] lirik island', e); } /* kabari Dynamic Island: data lirik berubah */
+    try { diLyData(); } catch (e) { console.error('[Rixalys Music] lirik island', e); } /* kabari Dynamic Island: data lirik berubah */
     if (!np) return;
     const n = x => '<p class="rm-ly-n">' + x + '</p>';
     const html = LY.st === 'loading' ? n('Mencari lirik...') : LY.st === 'off' ? n('Lirik butuh koneksi internet.') : LY.st === 'err' ? n('Gagal memuat lirik. <button type="button" class="rm-lyretry" data-c="lyretry">Coba lagi</button>') : LY.st === 'none' || !LY.st ? n('Lirik untuk lagu ini belum tersedia.')
@@ -6847,7 +6846,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
       $('.rm-big', np).innerHTML = t ? cov(t, true) : '<span class="rm-ph">' + I('note', 64) + '</span>';
       $('.rm-np-meta .rm-t', np).textContent = t ? t.title : '-';
       $('.rm-np-meta .rm-a', np).textContent = t ? t.artist : '';
-      const cx = S.ctx || ['Memainkan dari', 'Ryntax Music']; $('.rm-ctx1', np).textContent = cx[0]; $('.rm-ctx2', np).textContent = cx[1];
+      const cx = S.ctx || ['Memainkan dari', 'Rixalys Music']; $('.rm-ctx1', np).textContent = cx[0]; $('.rm-ctx2', np).textContent = cx[1];
       if (kind === 'track') applyColor(t);
       const nx = S.queue[S.idx + 1] || (S.repeat === 1 ? S.queue[0] : null);
       const ql = $('.rm-npq-l', np);
@@ -6857,10 +6856,10 @@ body.rm-on .rm{padding-bottom:2rem!important}
     }
   }
 
-  /* sinkronkan tampilan dengan halaman: mini-player hanya muncul di Ryntax Music */
+  /* sinkronkan tampilan dengan halaman: mini-player hanya muncul di Rixalys Music */
   function sync() {
     const on = location.hash === '#ryntax-music';
-    if (built) { document.body.classList.toggle('rm-on', on); if (!on) { closeNp(); closeSheet(); /* musik tetap berjalan di beranda (mini-player Ryntax Layout) */ } }
+    if (built) { document.body.classList.toggle('rm-on', on); if (!on) { closeNp(); closeSheet(); /* musik tetap berjalan di beranda (mini-player Rixalys Layout) */ } }
   }
   window.addEventListener('hashchange', sync);
   document.addEventListener('click', e => {
@@ -6976,7 +6975,7 @@ body.rm-on .rm{padding-bottom:2rem!important}
 
   function mount(root) {
     build();
-    root.innerHTML = '<div class="rm"><div class="rm-brand"><span class="rm-logo">' + I('note', 24) + '</span><div><span class="rm-title">RYNTAX MUSIC</span><span class="muted text-xs font-bold">Putar lagu, simpan offline</span></div></div>' +
+    root.innerHTML = '<div class="rm"><div class="rm-brand"><span class="rm-logo">' + I('note', 24) + '</span><div><span class="rm-title">RIXALYS MUSIC</span><span class="muted text-xs font-bold">Putar lagu, simpan offline</span></div></div>' +
       '<div class="rm-tabs" role="tablist">' + TABS.map(x => '<button type="button" class="chip" role="tab" data-tab="' + x[0] + '">' + I(x[2], 14) + x[1] + '</button>').join('') + '</div>' +
       '<div id="rm-view"></div></div>';
     V.root = root; warmApi();
@@ -7002,14 +7001,14 @@ body.rm-on .rm{padding-bottom:2rem!important}
 })();
 
 registerTool({
-  id: 'ryntax-music', name: 'Ryntax Music', category: 'Media', badge: 'PREMIUM',
+  id: 'ryntax-music', name: 'Rixalys Music', category: 'Media', badge: 'PREMIUM',
   description: 'Cari dan putar lagu (termasuk lagu Indonesia), lirik, playlist, download legal, dan putar offline.',
   keywords: 'musik lagu music spotify streaming putar cari audio player playlist antrean queue favorit download s3 lirik lyrics offline pustaka riwayat',
   icon: '<circle cx="8" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M11 18V6l10-2v12"/>',
   mount(root) { RM.mount(root); }
 });
 /* ---------- Tube (pabrik pencarian) ---------- */
-searchTool({ id: 'ryntax-tube', key: 'tube', name: 'Ryntax Tube', description: 'Nonton • Cari • Live. Embed player YouTube.', keywords: 'tube video youtube nonton cari live trending embed player', ph: 'Cari video atau tempel link YouTube', emoji: '▶️', player: true, quick: ['Trending', 'Live'], embed: it => { const m = (it.url || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|live\/))([\w-]{11})/); return m ? 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1' : null; }, icon: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>' });
+searchTool({ id: 'ryntax-tube', key: 'tube', name: 'Rixalys Tube', description: 'Nonton • Cari • Live. Embed player YouTube.', keywords: 'tube video youtube nonton cari live trending embed player', ph: 'Cari video atau tempel link YouTube', emoji: '▶️', player: true, quick: ['Trending', 'Live'], embed: it => { const m = (it.url || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|live\/))([\w-]{11})/); return m ? 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1' : null; }, icon: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>' });
 
 /* ---------- Anime Quote ---------- */
 registerTool({
@@ -7050,12 +7049,12 @@ registerTool({
   }
 });
 
-/* ---------- RyntaxAI (lewat backend /api, kunci API aman di server) ---------- */
+/* ---------- Rixalys AI (lewat backend /api, kunci API aman di server) ---------- */
 const Snifox = {
   /* messages: [{role, content}], opts: { mode: 'chat'|'code' } -> teks jawaban */
   async ask(messages, opts) {
     opts = opts || {};
-    if (!ENDPOINTS.snifox) throw new Error('Endpoint RyntaxAI belum diatur.');
+    if (!ENDPOINTS.snifox) throw new Error('Endpoint Rixalys AI belum diatur.');
     let r, d;
     try { r = await fetch(ENDPOINTS.snifox, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages, mode: opts.mode }), signal: AbortSignal.timeout(opts.mode === 'code' ? 58000 : 45000) }); d = await r.json(); }
     catch (e) { throw new Error('tidak bisa terhubung ke server (fungsi belum aktif atau halaman dibuka dari file lokal).'); }
@@ -7105,7 +7104,7 @@ const askNotif = () => { try { if (window.Notification && Notification.permissio
 const notify = (t, b) => { beep(); Util.toast(t + ' – ' + b); try { if (window.Notification && Notification.permission === 'granted') new Notification(t, { body: b }); } catch (e) { /* abaikan */ } };
 const icsFile = (title, date, time, rule, desc) => {
   const s = date.replace(/-/g, '') + 'T' + time.replace(':', '') + '00';
-  dlBlob(new Blob(['BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Ryntax//ID\r\nBEGIN:VEVENT\r\nUID:' + Date.now() + '@ryntax\r\nDTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, '') + '\r\nDTSTART:' + s + '\r\nDURATION:PT30M\r\nSUMMARY:' + title + '\r\n' + (rule ? 'RRULE:' + rule + '\r\n' : '') + 'DESCRIPTION:' + (desc || title) + '\r\nBEGIN:VALARM\r\nTRIGGER:-PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:' + title + '\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR'], { type: 'text/calendar' }), 'pengingat.ics');
+  dlBlob(new Blob(['BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Rixalys//ID\r\nBEGIN:VEVENT\r\nUID:' + Date.now() + '@ryntax\r\nDTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, '') + '\r\nDTSTART:' + s + '\r\nDURATION:PT30M\r\nSUMMARY:' + title + '\r\n' + (rule ? 'RRULE:' + rule + '\r\n' : '') + 'DESCRIPTION:' + (desc || title) + '\r\nBEGIN:VALARM\r\nTRIGGER:-PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:' + title + '\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR'], { type: 'text/calendar' }), 'pengingat.ics');
 };
 const pbar = p => '<div class="pbar"><i style="width:' + Math.min(100, Math.max(0, p)) + '%"></i></div>';
 const T = c => registerTool(c);
@@ -7325,7 +7324,7 @@ T({ id: 'pengingat-tidur', name: 'Pengingat Waktu Tidur', category: 'Kesehatan',
       cfg = { on: !cfg.on, time: $('#sl-t').value, lead: +$('#sl-l').value, last: cfg.last }; store.set(KEY, cfg);
       if (cfg.on) { askNotif(); Snd.unlock(); }
       const ok = await sync(); paint();
-      if (cfg.on && nat && !ok) Util.toast('Izin notifikasi ditolak. Aktifkan di Pengaturan HP > Aplikasi > RyntaxTools > Notifikasi.');
+      if (cfg.on && nat && !ok) Util.toast('Izin notifikasi ditolak. Aktifkan di Pengaturan HP > Aplikasi > Rixalys > Notifikasi.');
     });
     const resync = async () => { if (!cfg.on) return; cfg = { on: true, time: $('#sl-t').value, lead: +$('#sl-l').value, last: cfg.last }; store.set(KEY, cfg); await sync(); paint(); };
     $('#sl-t').addEventListener('change', resync); $('#sl-l').addEventListener('change', resync);
@@ -7346,7 +7345,7 @@ T({ id: 'pengingat-tidur', name: 'Pengingat Waktu Tidur', category: 'Kesehatan',
     function paint() {
       $('#sl-s').textContent = cfg.on ? 'Matikan pengingat' : 'Aktifkan pengingat';
       $('#sl-st').textContent = cfg.on ? 'Aktif: bunyi pukul ' + hmOf() : 'Pengingat nonaktif.';
-      $('#sl-nt').textContent = denied ? 'Izin notifikasi ditolak. Aktifkan di Pengaturan HP > Aplikasi > RyntaxTools > Notifikasi.'
+      $('#sl-nt').textContent = denied ? 'Izin notifikasi ditolak. Aktifkan di Pengaturan HP > Aplikasi > Rixalys > Notifikasi.'
         : nat ? 'Notifikasi aplikasi: pengingat tetap berbunyi walau aplikasi ditutup. Untuk alarm lewat kalender, bisa juga unduh file .ics.'
         : 'Mode browser: pengingat hanya bunyi saat halaman ini terbuka. Pakai aplikasi (APK) agar notifikasi tetap berbunyi saat ditutup, atau unduh file .ics.';
     }
@@ -7521,7 +7520,7 @@ T({ id: 'test-iq', name: 'Test IQ Ori', category: 'Pendidikan', badge: 'BARU', d
       else if (act) {
         const a = act.dataset.act;
         if (a === 'again') home(); else if (a === 'review') review(); else if (a === 'res') show(); else if (a === 'back') App.goBack();
-        else if (a === 'share') { const txt = 'Estimasi skor penalaran saya di Ryntax All Tools (Test IQ Ori): ' + res.est + ' · benar ' + res.ok + '/' + qs.length + '. Ini kuis hiburan, bukan IQ klinis.'; if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else Util.copy(txt); }
+        else if (a === 'share') { const txt = 'Estimasi skor penalaran saya di Rixalys All Tools (Test IQ Ori): ' + res.est + ' · benar ' + res.ok + '/' + qs.length + '. Ini kuis hiburan, bukan IQ klinis.'; if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else Util.copy(txt); }
       }
     });
     home();
@@ -7603,7 +7602,7 @@ T({ id: 'batas-layar', name: 'Batas Waktu Layar HP', category: 'Harian', badge: 
       } catch (e) { return false; }
     }
     function paintNote() {
-      $('#ly-nt').textContent = denied ? 'Izin notifikasi ditolak. Aktifkan di Pengaturan HP > Aplikasi > RyntaxTools > Notifikasi.'
+      $('#ly-nt').textContent = denied ? 'Izin notifikasi ditolak. Aktifkan di Pengaturan HP > Aplikasi > Rixalys > Notifikasi.'
         : nat ? 'Notifikasi aplikasi aktif: pengingat tetap muncul walau aplikasi ditutup selama sesi berjalan.'
         : 'Mode browser: pengingat hanya muncul saat halaman ini terbuka. Pakai aplikasi (APK) agar notifikasi tetap muncul saat ditutup.';
     }
@@ -7645,7 +7644,7 @@ T({ id: 'batas-layar', name: 'Batas Waktu Layar HP', category: 'Harian', badge: 
       if (!nat) { notify('Tes pengingat', 'Notifikasi di browser berfungsi.'); return; }
       if (!(await N.prepare('layar'))) { denied = true; paintNote(); return; }
       denied = false; paintNote();
-      await N.schedule([{ id: ID_TEST, at: Date.now() + 3000, title: 'Tes pengingat', body: 'Notifikasi RyntaxTools berfungsi.', tone: 'layar' }]);
+      await N.schedule([{ id: ID_TEST, at: Date.now() + 3000, title: 'Tes pengingat', body: 'Notifikasi Rixalys berfungsi.', tone: 'layar' }]);
       Util.toast('Notifikasi tes muncul 3 detik lagi. Coba tutup aplikasi untuk memastikan.');
     });
     document.addEventListener('visibilitychange', onVis); function onVis() { if (!root.isConnected) { document.removeEventListener('visibilitychange', onVis); return; } if (!document.hidden) paint(); }
@@ -8094,7 +8093,7 @@ T({ id: 'majalah-cover', name: 'Generator Cover Majalah', category: 'Creative', 
       ctx.fillStyle = bg; ctx.fillRect(0, 0, 400, 560);
       ctx.fillStyle = acc; ctx.fillRect(0, 0, 400, 8);
       ctx.fillStyle = fg; ctx.textBaseline = 'top';
-      ctx.font = '700 13px Inter, sans-serif'; ctx.fillText('RYNTAX PRESS · MONOCHROME EDITION', 24, 26);
+      ctx.font = '700 13px Inter, sans-serif'; ctx.fillText('RIXALYS PRESS · MONOCHROME EDITION', 24, 26);
       ctx.textAlign = 'right'; ctx.fillText($('#mc-issue').value, 376, 26); ctx.textAlign = 'left';
       const title = $('#mc-title').value || 'MAJALAH';
       let size = 52; ctx.font = '900 ' + size + 'px "Space Grotesk", Inter, sans-serif';
@@ -8354,7 +8353,7 @@ T({ id: 'template-makalah', name: 'Template Makalah Struktur', category: 'Pendid
   } });
 
 /* =====================================================================
-   RYNTAX WORD AI — UPGRADE TOTAL "GENERATOR MAKALAH OTOMATIS"
+   RIXALYS WORD AI — UPGRADE TOTAL "GENERATOR MAKALAH OTOMATIS"
    Editor Dokumen Akademik Multi-Halaman + AI Pembuat Makalah + DOCX/PDF
    ===================================================================== */
 (function () {
@@ -9316,12 +9315,12 @@ T({ id: 'template-makalah', name: 'Template Makalah Struktur', category: 'Pendid
     name: 'Generator Makalah Otomatis',
     category: 'AI',
     badge: ['TERPOPULER', 'WORD AI'],
-    description: 'RYNTAX WORD AI: Pengolah dokumen akademik lengkap ala Microsoft Word & Google Docs dengan AI pembuat makalah otomatis, sitasi, dan ekspor DOCX/PDF.',
+    description: 'RIXALYS WORD AI: Pengolah dokumen akademik lengkap ala Microsoft Word & Google Docs dengan AI pembuat makalah otomatis, sitasi, dan ekspor DOCX/PDF.',
     keywords: 'makalah generator word ai dokumen editor docx pdf skripsi karya ilmiah bab daftar isi pustaka sitasi apa',
     icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/><path d="m17 14 1.2 2.4L20.6 17l-2.4 1.2L17 20.6l-1.2-2.4L13.4 17l2.4-1.2z"/>',
 
     mount(root) {
-      // Suntikkan stylesheet Ryntax Word AI sekali saja
+      // Suntikkan stylesheet Rixalys Word AI sekali saja
       if (!document.getElementById('rwa-word-styles')) {
         const st = document.createElement('style');
         st.id = 'rwa-word-styles';
@@ -9868,7 +9867,7 @@ T({ id: 'template-makalah', name: 'Template Makalah Struktur', category: 'Pendid
 
       const starterHtml = `
         <h1>KATA PENGANTAR</h1>
-        <p>Puji syukur kehadirat Tuhan Yang Maha Esa atas rahmat dan karunia-Nya sehingga makalah ini dapat disusun dan diselesaikan dengan baik. Dokumen ini disiapkan menggunakan <b>Ryntax Word AI</b> dengan format standar penulisan akademik Indonesia.</p>
+        <p>Puji syukur kehadirat Tuhan Yang Maha Esa atas rahmat dan karunia-Nya sehingga makalah ini dapat disusun dan diselesaikan dengan baik. Dokumen ini disiapkan menggunakan <b>Rixalys Word AI</b> dengan format standar penulisan akademik Indonesia.</p>
         <p>Klik tombol <b>✨ BUAT MAKALAH DENGAN AI</b> di bagian atas untuk membuat makalah lengkap secara otomatis dari nol, atau langsung ketik dan sunting teks di halaman ini seperti menggunakan Microsoft Word.</p>
       `.trim();
 
@@ -10576,7 +10575,7 @@ Struktur wajib:
         } catch (err) {
           ui.aiPaperLoading = false;
           renderModal();
-          Util.toast('AI gagal membuat makalah: ' + (err.message || 'Periksa koneksi RyntaxAI'));
+          Util.toast('AI gagal membuat makalah: ' + (err.message || 'Periksa koneksi Rixalys AI'));
         }
       }
 
@@ -10625,7 +10624,7 @@ Struktur wajib:
           ui.aiAssistResult = { loading: false, taskLabel: task.label, scope, text: reply.trim() };
           renderModal();
         } catch (err) {
-          ui.aiAssistResult = { loading: false, taskLabel: task.label, scope, error: err.message || 'Gagal menghubungi RyntaxAI' };
+          ui.aiAssistResult = { loading: false, taskLabel: task.label, scope, error: err.message || 'Gagal menghubungi Rixalys AI' };
           renderModal();
         }
       }
@@ -10638,7 +10637,7 @@ Struktur wajib:
             <!-- TOP BAR -->
             <div class="rwa-titlebar">
               <div class="flex items-center gap-2 flex-1 min-w-[200px]">
-                <span class="rwa-brand-pill">📘 RYNTAX WORD AI</span>
+                <span class="rwa-brand-pill">📘 RIXALYS WORD AI</span>
                 <input id="rwa-doc-title" class="rwa-doc-title" type="text" value="${esc(doc.title)}" aria-label="Judul dokumen" placeholder="Nama dokumen...">
                 <span id="rwa-save-badge" class="rwa-save-badge hidden sm:inline-block">${esc(ui.saveStatus)}</span>
               </div>
@@ -11022,7 +11021,7 @@ Struktur wajib:
             body = `
               <div class="text-center py-8">
                 <div class="ld-spin" style="width:2.2rem;height:2.2rem;border-width:4px"></div>
-                <h3 class="text-xl font-extrabold mt-4">RyntaxAI Sedang Menyusun Makalah...</h3>
+                <h3 class="text-xl font-extrabold mt-4">Rixalys AI Sedang Menyusun Makalah...</h3>
                 <p class="font-bold text-sm mt-2" style="color:var(--accent)">${esc(ui.aiPaperStep)}</p>
                 <p class="muted text-xs mt-2 max-w-md mx-auto">Proses ini menyusun struktur bab akademik lengkap tanpa mengarang sumber fiktif, lalu memasukkannya langsung ke editor Word.</p>
               </div>
@@ -15014,7 +15013,7 @@ T({ id: 'bendera-negara', name: 'Bendera Negara Dunia', category: 'Referensi', b
     draw();
   } });
 /* =====================================================================
-   Ryntax SoundBoard  — 1.460 tombol suara Trending Indonesia
+   Rixalys SoundBoard  — 1.460 tombol suara Trending Indonesia
    Sumber: https://www.myinstants.com/en/index/id/
    Data: [nama, url_mp3_langsung, warna_tombol]. Audio diputar saat diklik.
    Cara pasang: tempel kode JS ini di dalam <script> utama file index.html,
@@ -16629,8 +16628,8 @@ if ((b = hit('[data-fav]'))) {
   });
 })();
 // ============================================================================
-// RYNTAX ALL TOOLS - STRUKTUR BANGUNAN 3D DESIGNER (BIM & CAD 3D WORKSPACE)
-// Tempelkan kode ini di dalam tag <script> pada file RyntaxTools.html
+// RIXALYS ALL TOOLS - STRUKTUR BANGUNAN 3D DESIGNER (BIM & CAD 3D WORKSPACE)
+// Tempelkan kode ini di dalam tag <script> pada file Rixalys.html
 // ============================================================================
 (function () {
   'use strict';
@@ -17477,7 +17476,7 @@ if ((b = hit('[data-fav]'))) {
     return 'Rp ' + Math.round(num).toLocaleString('id-ID');
   }
 
-  // 6. Main Mount Function for Ryntax All Tools
+  // 6. Main Mount Function for Rixalys All Tools
   function mount(root) {
     if (!root) return;
     injectStyles();
@@ -19005,7 +19004,7 @@ if ((b = hit('[data-fav]'))) {
 
     // 3. Export Project JSON
     root.querySelector('#sd3d-exp-json').addEventListener('click', () => {
-      const payload = JSON.stringify({ app: 'Ryntax Struktur Bangunan 3D Designer', name: projectName, exportedAt: new Date().toISOString(), objects: sceneObjects }, null, 2);
+      const payload = JSON.stringify({ app: 'Rixalys Struktur Bangunan 3D Designer', name: projectName, exportedAt: new Date().toISOString(), objects: sceneObjects }, null, 2);
       const blob = new Blob([payload], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -19037,7 +19036,7 @@ if ((b = hit('[data-fav]'))) {
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
   <rect width="800" height="600" fill="#ffffff"/>
   <text x="20" y="30" font-size="16" font-weight="bold" font-family="sans-serif" fill="#0f172a">DENAH 2D: ${projectName}</text>
-  <text x="20" y="48" font-size="11" font-family="sans-serif" fill="#475569">Ryntax Struktur Bangunan 3D Designer (Estimasi Konseptual)</text>
+  <text x="20" y="48" font-size="11" font-family="sans-serif" fill="#475569">Rixalys Struktur Bangunan 3D Designer (Estimasi Konseptual)</text>
   ${shapes}
 </svg>`;
       const blob = new Blob([svg], { type: 'image/svg+xml' });
@@ -19087,7 +19086,7 @@ if ((b = hit('[data-fav]'))) {
           .warn { background: #fef3c7; border: 1px solid #f59e0b; padding: 10px; font-size: 11.5px; border-radius: 6px; }
         </style></head><body>
           <h1>Ringkasan Desain: ${projectName}</h1>
-          <div class="sub">Dibuat dengan Ryntax Struktur Bangunan 3D Designer • ${new Date().toLocaleString('id-ID')}</div>
+          <div class="sub">Dibuat dengan Rixalys Struktur Bangunan 3D Designer • ${new Date().toLocaleString('id-ID')}</div>
           <img src="${imgData}" alt="3D Render"/>
           <div class="calc">${calcHtml}</div>
           <h3>Daftar Komponen Bangunan (${sceneObjects.length} Item)</h3>
@@ -19118,7 +19117,7 @@ if ((b = hit('[data-fav]'))) {
     initWorkspace();
   }
 
-  // 7. Register into Ryntax All Tools
+  // 7. Register into Rixalys All Tools
   if (typeof registerTool === 'function') {
     registerTool({
       id: TOOL_ID,
@@ -19147,10 +19146,10 @@ if ((b = hit('[data-fav]'))) {
 
 
 /* =====================================================================
-   RYNTAX QRIS PAYMENT GENERATOR  —  tambahan kategori Finance
+   RIXALYS QRIS PAYMENT GENERATOR  —  tambahan kategori Finance
    ---------------------------------------------------------------------
    CARA PASANG (tanpa mengubah tool lama):
-   1. Buka RyntaxTools.html.
+   1. Buka Rixalys.html.
    2. Salin SELURUH blok file ini.
    3. Tempel tepat SEBELUM blok penanda "Efek klik & loading global"
       atau sebelum blok "BAGIAN 3 — APLIKASI (daftar, pencarian ...)".
@@ -19188,10 +19187,10 @@ function registerGame(g) {
 
 
 /* =====================================================================
-   PERBAIKAN UI (tata letak tombol Ryntax AI + teks tidak terlihat)
+   PERBAIKAN UI (tata letak tombol Rixalys AI + teks tidak terlihat)
    - Tombol Bersihkan & Kirim memenuhi lebar kartu (kiri-kanan).
    - Penjaga kontras: teks yang warnanya menyatu dengan latar (mis. judul
-     "Ryntax AI" & pesan sapaan di mode gelap) otomatis dibuat terbaca
+     "Rixalys AI" & pesan sapaan di mode gelap) otomatis dibuat terbaca
      di SEMUA tool. Tidak mengubah fitur lain.
    ===================================================================== */
 (function () {
@@ -19204,7 +19203,7 @@ function registerGame(g) {
     '.rxai-hint{display:block;width:100%;line-height:1.4}',
     '.rxai-actions .rxai-btns,.rxai-actions>div{display:grid!important;grid-template-columns:1fr 1fr;gap:.65rem;width:100%!important;margin:0!important}',
     '.rxai-actions .rxai-btns .btn,.rxai-actions>div .btn{width:100%!important;min-width:0;display:inline-flex;align-items:center;justify-content:center;margin:0!important;box-sizing:border-box}',
-    /* --- teks Ryntax AI selalu terbaca --- */
+    /* --- teks Rixalys AI selalu terbaca --- */
     '.rxai-top h3,.rxai-top p,.rxai-message-text,.rxai-sender{opacity:1!important;-webkit-text-fill-color:currentColor}',
     '.rxai-top h3{color:var(--ink,#16130f)}',
     '.rxai-top p,.rxai-hint{color:var(--ink,#16130f)}',

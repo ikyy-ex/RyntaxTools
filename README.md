@@ -1,6 +1,6 @@
 # RyntaxNative
 
-Aplikasi Android RyntaxTools sebagai proyek Gradle murni (tanpa Node/npm untuk build).
+Aplikasi Android Rixalys (musik, AI, game) sebagai proyek Gradle murni (tanpa Node/npm untuk build).
 
 ## Cara membuat APK
 1. Unggah **seluruh isi** folder ini (termasuk `.github`) ke repository GitHub yang kosong.
@@ -19,4 +19,5 @@ Bila APK lama sudah terpasang dan pemasangan ditolak (tanda tangan berbeda), hap
 - Online: dimuat dari https://www.ryntaxtools.my.id seperti biasa. Offline: tampilan dibaca dari dalam APK.
 - Fitur yang memakai server (API, login, chat, AI, unduh) tetap butuh internet.
 - Deploy ulang folder `website` agar perubahan `sw.js` berlaku.
-- Beranda dan sebagian tool sudah native; sisanya masih WebView. Rincian di `FULL_NATIVE_MIGRATION_STATUS.md`.
+- Beranda, Musik, AI, Collection, Leaderboard, dan Profil punya layar native; Game dan fitur lanjutan masih WebView.
+- Semua fitur tools sudah dihapus.

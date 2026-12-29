@@ -1,4 +1,4 @@
-/* RYNTAX Music — Beranda bergaya Spotify (avatar + chip kategori, akses cepat 2 kolom, daftar lagu, rak geser, radio, artis, album).
+/* RIXALYS Music — Beranda bergaya Spotify (avatar + chip kategori, akses cepat 2 kolom, daftar lagu, rak geser, radio, artis, album).
    Hanya memengaruhi kelas .sp-* dan .rm-home; tampilan halaman Music lain tidak diubah. */
 html:root body .rm{--sp-px:1rem;--sp-bg:#121212;--sp-s:#1f1f1f;--sp-s2:#2a2a2a;--sp-tx:#fff;--sp-mu:#a7a7a7;--sp-gr:#f2f2f3;--sp-ink:#0b0b0c;--sp-ease:cubic-bezier(.22,1,.36,1)}
 /* Beranda & halaman koleksi: sembunyikan judul + tab lama (navigasi pindah ke bar bawah) */
@@ -100,7 +100,7 @@ html:root body .rm .sp-rcl img,html:root body .rm .sp-rcl .rm-ph{width:100%;heig
 html:root body .rm button.sp-radio>b{position:absolute;left:.6rem;right:.6rem;bottom:.45rem;font-size:clamp(1.15rem,6.4vw,1.7rem);font-weight:900;line-height:1.05;letter-spacing:-.02em;color:#0b0b0c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html:root body .rm .sp-rsub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:.5rem;font-size:.8rem;line-height:1.35;color:var(--sp-mu)}
 
-/* ===== halaman koleksi (artis/album) — tata letak ala Spotify, warna Ryntax ===== */
+/* ===== halaman koleksi (artis/album) — tata letak ala Spotify, warna Rixalys ===== */
 html:root body .rm .sp-colhead{--sp-tint:#3a3d42;position:relative;margin:-6rem calc(var(--sp-px) * -1) 0;padding:5.2rem var(--sp-px) .2rem;display:grid;gap:1rem;background:linear-gradient(180deg,var(--sp-tint) 0,color-mix(in srgb,var(--sp-tint) 45%,#0b0b0c) 55%,#0b0b0c 100%);transition:background .4s}
 html:root body .rm .sp-hcv{display:block;justify-self:center;width:min(56vw,15rem);aspect-ratio:1;overflow:hidden;background:#333;border-radius:4px;box-shadow:0 14px 38px rgba(0,0,0,.5)}
 html:root body .rm .sp-hcv.round{border-radius:50%}

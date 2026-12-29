@@ -230,8 +230,8 @@ public class WaStickerPlugin extends Plugin {
             if (all != null) for (File f : all) if (!keep.contains(f.getName())) f.delete();
             JSONObject meta = new JSONObject();
             meta.put("identifier", id);
-            meta.put("name", StickerStore.cut(call.getString("name", "RyntaxTools"), 128));
-            meta.put("publisher", StickerStore.cut(call.getString("publisher", "RyntaxTools"), 128));
+            meta.put("name", StickerStore.cut(call.getString("name", "Rixalys"), 128));
+            meta.put("publisher", StickerStore.cut(call.getString("publisher", "Rixalys"), 128));
             meta.put("animated", Boolean.TRUE.equals(call.getBoolean("animated", false)));
             meta.put("tray", tray);
             meta.put("version", version);
@@ -260,7 +260,7 @@ public class WaStickerPlugin extends Plugin {
         Intent intent = new Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK");
         intent.putExtra("sticker_pack_id", id);
         intent.putExtra("sticker_pack_authority", StickerStore.authority(getContext()));
-        intent.putExtra("sticker_pack_name", call.getString("name", "RyntaxTools"));
+        intent.putExtra("sticker_pack_name", call.getString("name", "Rixalys"));
         if (wa && !biz) intent.setPackage(WA);
         else if (biz && !wa) intent.setPackage(WA_BIZ);
         try {

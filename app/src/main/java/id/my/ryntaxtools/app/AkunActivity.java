@@ -31,7 +31,7 @@ public class AkunActivity extends LayarRx {
         if (u == null) return false;
         i.setData(null);
         if (!RxSupabase.menungguGoogle(this)) { /* login dimulai dari web: teruskan */
-            startActivity(new Intent(this, MainActivity.class).setData(u));
+            startActivity(MainActivity.intent(this).setData(u));
             finish();
             return true;
         }
@@ -100,8 +100,8 @@ public class AkunActivity extends LayarRx {
         });
         bioDanFoto();
         tombol("Leaderboard", v -> startActivity(new Intent(this, PeringkatActivity.class)));
-        tautan("Ganti foto, bingkai, koin, dan pengaturan lain (versi web)", v ->
-                startActivity(new Intent(this, MainActivity.class).putExtra("rx_page", "me")));
+        tautan("Ganti foto, bingkai, dan pengaturan lain (versi web)", v ->
+                startActivity(MainActivity.intent(this).putExtra("rx_page", "me")));
         tombolKeluar();
     }
 

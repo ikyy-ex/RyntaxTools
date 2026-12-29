@@ -1,4 +1,4 @@
-/* RYNTAX LIVE MUSIC STUDIO — Foto Live Music v3
+/* RIXALYS LIVE MUSIC STUDIO — Foto Live Music v3
  * Poster "foto live": foto sendiri + kartu musik kaca miring 3D yang melayang, kilau bintang,
  * lalu ekspor sebagai Video Live (MP4/WebM), Motion Photo (Android), atau foto PNG.
  * Pratinjau dan hasil ekspor digambar oleh mesin yang sama (kanvas), jadi hasilnya sama persis.
@@ -46,7 +46,7 @@
     style: { glass: 55, tone: 'auto', corner: 9 },
     motion: { float: 55, speed: 2, sheen: true },
     spark: { on: true, count: 6, size: 100, color: '#ffffff' },
-    brand: { show: true, text: 'Ryntax' },
+    brand: { show: true, text: 'Rixalys' },
     caption: { text: '', x: .52, y: .62, size: 56, angle: 14 },
     out: { ratio: '9:16', dur: 6, res: 1080, audio: 'none', audioAt: 0 },
     template: 'video',

@@ -1,10 +1,10 @@
 /* =====================================================================
    WORM ZONE — js/worm-arena.js
-   Game cacing ala Worms Zone untuk RYNTAX Tools (Android-first, juga jalan di PC).
+   Game cacing ala Worms Zone untuk Rixalys (Android-first, juga jalan di PC).
    - OFFLINE : lawan bot AI (Pemula / Normal / Sulit / Brutal), tanpa internet.
    - ONLINE  : multiplayer real-time lewat Supabase Realtime (Broadcast + Presence),
                auto-matchmaking, bot otomatis diganti pemain / kembali mengisi slot.
-   - Nama pemain = profil RYNTAX Tools (RT.auth.me()). Tidak mengubah fitur lama:
+   - Nama pemain = profil Rixalys (RT.auth.me()). Tidak mengubah fitur lama:
      file ini hanya memanggil registerGame() seperti games-baru.js.
    Tuning jaringan ada di objek CFG di bawah.
    ===================================================================== */
@@ -2124,7 +2124,7 @@
     <div class="wa-logo"><span>BATTLE ARENA</span><b>WORM ZONE</b></div></div>
   <div class="wa-in">
     <div class="wa-me"><div class="wa-av">${prof.av ? '<img alt="" src="' + esc(prof.av) + '">' : esc(prof.name.charAt(0).toUpperCase())}</div>
-      <div class="wa-who"><small>Bermain sebagai</small><b>${esc(prof.name)}</b><em class="wa-ttl" data-r="ttl" hidden></em></div><span class="wa-chip"><i class="fa-solid fa-circle-check"></i> RYNTAX</span></div>
+      <div class="wa-who"><small>Bermain sebagai</small><b>${esc(prof.name)}</b><em class="wa-ttl" data-r="ttl" hidden></em></div><span class="wa-chip"><i class="fa-solid fa-circle-check"></i> RIXALYS</span></div>
     <div class="wa-sec">Skin cacing<em>geser <i class="fa-solid fa-arrow-right-long"></i></em></div>
     <div class="wa-skins" data-r="skins"></div>
     <div class="wa-sec">Mode permainan</div>
@@ -2142,7 +2142,7 @@
         <span class="sub" data-r="achP">Tantangan harian &amp; penghargaan khusus.</span>
         <span class="wa-pbar"><u data-r="achBar"></u></span></button>
       <button type="button" class="wa-tile prv" data-r="rmBtn"><span class="hd"><i class="fa-solid fa-lock"></i>PRIVATE ROOM<i class="fa-solid fa-chevron-right cv"></i></span>
-        <span class="sub">Buat room, undang teman RYNTAX Tools &amp; mabar bareng.</span></button>
+        <span class="sub">Buat room, undang teman Rixalys &amp; mabar bareng.</span></button>
     </div>
     <div class="wa-sec">Statistik pertandingan</div>
     <div class="wa-rec" data-r="rec"></div>
@@ -2221,7 +2221,7 @@
       const opsi = (a, b, cur) => Array.from({ length: b - a + 1 }, (_, i) => '<option' + (i + a === cur ? ' selected' : '') + '>' + (i + a) + '</option>').join(''); const last = LS.get('lastroom', '');
       const m = openModal({ title: '<i class="fa-solid fa-lock"></i> PRIVATE ROOM', body:
         '<div class="wa-ml">' +
-        '<div class="wa-rs"><h4>BUAT ROOM BARU</h4><p>Dapatkan kode unik, lalu undang teman RYNTAX Tools atau bagikan kodenya.</p>' +
+        '<div class="wa-rs"><h4>BUAT ROOM BARU</h4><p>Dapatkan kode unik, lalu undang teman Rixalys atau bagikan kodenya.</p>' +
         '<label class="wa-opt">Jumlah bot <select data-m="bots">' + opsi(0, 20, bots) + '</select></label><label class="wa-opt">Maks pemain <select data-m="maxp">' + opsi(2, CFG.MAX_HUMANS, maxP) + '</select></label>' +
         '<button type="button" class="wa-btn violet" data-m="create"><i class="fa-solid fa-plus"></i> BUAT ROOM &amp; MAIN</button></div>' +
         '<div class="wa-rs"><h4>GABUNG DENGAN KODE</h4><div class="wa-crow"><input data-m="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="KODE" aria-label="Kode room"><button type="button" class="wa-btn blue" data-m="join">GABUNG</button></div>' +
@@ -2528,11 +2528,11 @@
       if (window.__WA_DEBUG) window.__WA_ENG = eng;
       curUi = ui; unbind = bindControls(E, eng);
       if (ropts && ropts.room) {
-        /* Private Room: chip kode (ketuk = salin) + tombol Undang Teman (daftar teman RYNTAX Tools) */
+        /* Private Room: chip kode (ketuk = salin) + tombol Undang Teman (daftar teman Rixalys) */
         roomCode = ropts.room; window.RYNTAX_WORM_ROOM = roomCode;
         try { window.dispatchEvent(new CustomEvent('ryntax:game-room', { detail: { code: roomCode, game: 'worm' } })); } catch (e) { /* */ }
         E.rmc.hidden = false; E.rmcopy.innerHTML = '<i class="fa-solid fa-lock"></i> ROOM ' + esc(roomCode) + ' <i class="fa-regular fa-copy"></i>';
-        const shareTxt = 'Ayo main WORM ZONE bareng di RyntaxTools! Buka Game → WORM ZONE → Private Room → Gabung dengan Kode, lalu masukkan kode: ' + roomCode;
+        const shareTxt = 'Ayo main WORM ZONE bareng di Rixalys! Buka Game → WORM ZONE → Private Room → Gabung dengan Kode, lalu masukkan kode: ' + roomCode;
         E.rmcopy.addEventListener('click', async () => {
           let ok = false; try { await navigator.clipboard.writeText(shareTxt); ok = true; } catch (e) { try { const ta = document.createElement('textarea'); ta.value = shareTxt; ta.style.cssText = 'position:fixed;opacity:0'; g.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (er) { /* */ } }
           E.rmcopy.innerHTML = ok ? '<i class="fa-solid fa-check"></i> TERSALIN' : 'KODE: ' + esc(roomCode); setTimeout(() => { if (g && g._e && g._e.rmcopy) E.rmcopy.innerHTML = '<i class="fa-solid fa-lock"></i> ROOM ' + esc(roomCode) + ' <i class="fa-regular fa-copy"></i>'; }, 1600);

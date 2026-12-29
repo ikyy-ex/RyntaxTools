@@ -21,8 +21,8 @@ import android.widget.FrameLayout;
 import com.getcapacitor.Bridge;
 
 /*
- * Animasi masuk RyntaxTools (menggantikan logo besar bawaan saat aplikasi dibuka):
- *   titik -> busur memutar -> logo muncul -> nama "RyntaxTools" huruf demi huruf -> tagline -> memudar ke aplikasi.
+ * Animasi masuk Rixalys (menggantikan logo besar bawaan saat aplikasi dibuka):
+ *   titik -> busur memutar -> logo muncul -> nama "Rixalys" huruf demi huruf -> tagline -> memudar ke aplikasi.
  * Digambar langsung dengan Canvas (tanpa file video), jadi ringan dan langsung tampil.
  * Overlay ini ditutup setelah animasi selesai DAN halaman web siap (kelas rt-ready dari loader situs),
  * dengan batas waktu supaya tidak menahan pengguna bila jaringan lambat / offline.
@@ -49,8 +49,8 @@ public class RxSplash extends View {
     private Bitmap logo;
     private boolean closing = false;
 
-    private static final String N1 = "Ryntax";
-    private static final String N2 = "Tools";
+    private static final String N1 = "Rixalys";
+    private static final String N2 = "";
     private static final String TAG = "EXPLORE • CREATE • PLAY";
 
     public RxSplash(Context c) {
@@ -123,7 +123,7 @@ public class RxSplash extends View {
             cv.drawBitmap(logo, null, dst, pBmp);
         }
 
-        /* 3) nama RyntaxTools muncul huruf demi huruf */
+        /* 3) nama Rixalys muncul huruf demi huruf */
         String all = N1 + N2;
         if (w1 == 0) {
             w1 = pName.measureText(N1); w2 = pTool.measureText(N2);

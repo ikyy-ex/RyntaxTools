@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX NAV FX — js/rx-navfx.js
+   RIXALYS NAV FX — js/rx-navfx.js
    Animasi navigasi seperti video referensi: cincin cahaya di menu aktif
    meregang jadi batang cahaya saat pindah menu (satu pegas per ujung,
    kepala cepat + ekor lembut), mendarat kembali jadi cincin berwarna

@@ -80,13 +80,13 @@ final class PermissionAsk {
         try { icon.setImageDrawable(a.getPackageManager().getApplicationIcon(a.getPackageName())); } catch (Exception e) { /* tanpa ikon */ }
         box.addView(icon, new LinearLayout.LayoutParams(dp(a, 34), dp(a, 34)));
 
-        String name = "RyntaxTools";
+        String name = "Rixalys";
         SpannableString q = new SpannableString("Izinkan " + name + " tampil di atas aplikasi lain?");
         q.setSpan(new StyleSpan(Typeface.BOLD), 8, 8 + name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         TextView title = text(a, q, 17, 0xFFEDEDED);
         title.setPadding(0, dp(a, 18), 0, 0);
         box.addView(title);
-        TextView note = text(a, "Untuk Dynamic Island musik. Di halaman berikutnya, aktifkan RyntaxTools lalu kembali.", 13, 0xFFA8A8A8);
+        TextView note = text(a, "Untuk Dynamic Island musik. Di halaman berikutnya, aktifkan Rixalys lalu kembali.", 13, 0xFFA8A8A8);
         note.setPadding(0, dp(a, 8), 0, dp(a, 16));
         box.addView(note);
 

@@ -98,7 +98,7 @@ public class MusicService extends Service {
     public void onCreate() {
         super.onCreate();
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel c = new NotificationChannel(CH, "Pemutar Ryntax Music", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel c = new NotificationChannel(CH, "Pemutar Rixalys Music", NotificationManager.IMPORTANCE_LOW);
             c.setDescription("Lagu yang sedang diputar");
             c.setShowBadge(false);
             c.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
@@ -188,7 +188,7 @@ public class MusicService extends Service {
     private void bareForeground() {
         try {
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
-            b.setSmallIcon(smallIcon()).setContentTitle("Ryntax Music").setShowWhen(false);
+            b.setSmallIcon(smallIcon()).setContentTitle("Rixalys Music").setShowWhen(false);
             if (Build.VERSION.SDK_INT >= 29) startForeground(NID, b.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             else startForeground(NID, b.build());
         } catch (Exception e) { /* abaikan */ }
@@ -257,7 +257,7 @@ public class MusicService extends Service {
         MediaMetadata.Builder md = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, "Ryntax Music")
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, "Rixalys Music")
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, durMs > 0 ? durMs : -1);
         if (shown != null) md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, shown);
         session.setMetadata(md.build());

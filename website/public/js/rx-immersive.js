@@ -1,4 +1,4 @@
-/* RYNTAX - kunci geser/zoom halaman + sembunyikan bar status di browser.
+/* RIXALYS - kunci geser/zoom halaman + sembunyikan bar status di browser.
    (Di aplikasi Android, bar status disembunyikan oleh MainActivity.) */
 (function () {
   'use strict';

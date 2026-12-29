@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX LAYOUT — tata letak baru (HP/Android < 1024px, PC >= 1024px)
+   RIXALYS LAYOUT — tata letak baru (HP/Android < 1024px, PC >= 1024px)
    Aktif lewat kelas html.rx-shell (dipasang oleh js/ryntax-layout.js).
    Banner opsional: letakkan gambar di public/img/ryntax-banner.jpg
    ===================================================================== */
@@ -399,7 +399,7 @@ html,body{overscroll-behavior:none;max-width:100%}
   html.rx-shell main.container{padding-bottom:20px!important}
 }
 
-/* ===== Perbaikan header desktop/landscape: nama RYNTAX Tools tidak menimpa tombol Beranda ===== */
+/* ===== Perbaikan header desktop/landscape: nama Rixalys tidak menimpa tombol Beranda ===== */
 @media (min-width:1024px){
   .rx-brand{flex:none}
   .rx-brand b{white-space:nowrap}

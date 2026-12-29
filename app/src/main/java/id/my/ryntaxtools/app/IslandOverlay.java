@@ -789,7 +789,7 @@ public class IslandOverlay {
     private void openApp() {
         try {
             Intent open = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
-            if (open != null) { open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT); ctx.startActivity(open); }
+            if (open != null) { open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); /* lanjutkan layar terakhir */ ctx.startActivity(open); }
         } catch (Exception e) { /* abaikan */ }
         setMode(OFF);
     }
@@ -1044,7 +1044,7 @@ public class IslandOverlay {
         if (stage == null) return;
         FrameLayout.LayoutParams ml = (FrameLayout.LayoutParams) max.getLayoutParams();
         if (ml.width != cardW) { ml.width = cardW; max.setLayoutParams(ml); } /* layar diputar */
-        String tt = title.isEmpty() ? "Ryntax Music" : title, aa = artist.isEmpty() ? "Ryntax Music" : artist;
+        String tt = title.isEmpty() ? "Rixalys Music" : title, aa = artist.isEmpty() ? "Rixalys Music" : artist;
         String key = title + "|" + artist;
         boolean swapped = shownKey != null && !key.equals(shownKey) && mode == CARD;
         shownKey = key;

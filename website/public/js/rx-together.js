@@ -1,6 +1,6 @@
 /* =====================================================================
-   RYNTAX TOGETHER — dengar bareng + chat real-time (maks. 50 orang)
-   Berdiri sendiri: tampilan hidup di Shadow DOM sehingga CSS/animasi Ryntax
+   RIXALYS TOGETHER — dengar bareng + chat real-time (maks. 50 orang)
+   Berdiri sendiri: tampilan hidup di Shadow DOM sehingga CSS/animasi Rixalys
    tidak terpengaruh. Backend: Supabase (SQL-RYNTAX-TOGETHER.sql).
    Musik: hanya S3 lewat /api/ryntax-music (Range streaming).
    ===================================================================== */
@@ -17,7 +17,7 @@
   const coverUrl = id => /^s3:[\w.-]+$/.test(id || '') ? API + '?cover=' + encodeURIComponent(id) : '';
   const streamUrl = id => API + '?stream=' + encodeURIComponent(id);
   const ERR = {
-    LOGIN: 'Masuk dulu untuk memakai Ryntax Together.', NO_ROOM: 'Ruangan tidak ditemukan atau sudah ditutup.', ROOM_FULL: 'Ruangan penuh (50 orang).',
+    LOGIN: 'Masuk dulu untuk memakai Rixalys Together.', NO_ROOM: 'Ruangan tidak ditemukan atau sudah ditutup.', ROOM_FULL: 'Ruangan penuh (50 orang).',
     KICKED: 'Kamu telah dikeluarkan dari ruangan ini.', NOT_MEMBER: 'Kamu sudah tidak berada di ruangan.', HOST_ONLY: 'Hanya host yang bisa melakukan ini.',
     BAD_TRACK: 'Database Together belum diperbarui untuk lagu S3. Jalankan SQL-FIX-TOGETHER.sql di Supabase > SQL Editor.', QUEUE_FULL: 'Antrean penuh (100 lagu).', QUEUE_LIMIT: 'Maksimal 10 permintaan lagu per orang.',
     SLOW_DOWN: 'Terlalu cepat. Tunggu sebentar.', NOT_FRIEND: 'Kamu hanya bisa mengundang teman.'
@@ -356,7 +356,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (amHost()) control(!room.playing, expected());
     else { localPause = true; sync(); paint(); }
   }
-  /* Ryntax Music & Together tidak berbunyi bersamaan */
+  /* Rixalys Music & Together tidak berbunyi bersamaan */
   let rmHooked = false;
   function pauseRM() { try { if (typeof RM !== 'undefined' && RM._audio && !RM._audio.paused) RM.ctl.toggle(); } catch (e) { /* abaikan */ } }
   function hookMusic(keep) {
@@ -365,7 +365,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       if (!keep) pauseRM();
       if (rmHooked) return; rmHooked = true;
       RM._audio.addEventListener('play', () => { if (room) { localPause = true; audio.pause(); paint(); } });
-    } catch (e) { /* Ryntax Music belum dimuat */ }
+    } catch (e) { /* Rixalys Music belum dimuat */ }
   }
 
   /* ---------------- data ruangan ---------------- */
@@ -454,9 +454,9 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function resumeInMusic(h) {
     try {
       const c = coverUrl(h.t.id) ? location.origin + coverUrl(h.t.id) : '';
-      RM.ctl.playList([{ id: h.t.id, src: 's3', title: h.t.title, artist: h.t.artist, album: 'Koleksi Ryntax', cover: c, coverLg: c }], 0, null, false, true);
+      RM.ctl.playList([{ id: h.t.id, src: 's3', title: h.t.title, artist: h.t.artist, album: 'Koleksi Rixalys', cover: c, coverLg: c }], 0, null, false, true);
       RM.ctl.load(RM._S.idx, h.pos);
-    } catch (e) { /* Ryntax Music belum dimuat */ }
+    } catch (e) { /* Rixalys Music belum dimuat */ }
   }
   /* dipakai dock navigasi (rx-dock.js) */
   function dock() {
@@ -550,7 +550,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   function confirmLeave() {
     if (!app || app.querySelector('.sbd-back')) return;
     const back = document.createElement('div'); back.className = 'sbd-back'; back.setAttribute('role', 'alertdialog'); back.setAttribute('aria-modal', 'true');
-    back.innerHTML = '<div class="sbd-card"><div class="sbd-ico">' + svg('out', 26) + '</div><h3 class="sbd-title">Keluar dari ruangan?</h3><p class="sbd-msg">Lagu tetap berjalan di Ryntax Music setelah kamu keluar dari "' + esc(room ? room.name : '') + '". Kamu bisa bergabung lagi lewat daftar ruang atau kode.</p><div class="sbd-row"><button type="button" class="sbd-btn ghost" data-d="no">Batal</button><button type="button" class="sbd-btn danger" data-d="yes">Keluar</button></div></div>';
+    back.innerHTML = '<div class="sbd-card"><div class="sbd-ico">' + svg('out', 26) + '</div><h3 class="sbd-title">Keluar dari ruangan?</h3><p class="sbd-msg">Lagu tetap berjalan di Rixalys Music setelah kamu keluar dari "' + esc(room ? room.name : '') + '". Kamu bisa bergabung lagi lewat daftar ruang atau kode.</p><div class="sbd-row"><button type="button" class="sbd-btn ghost" data-d="no">Batal</button><button type="button" class="sbd-btn danger" data-d="yes">Keluar</button></div></div>';
     back.addEventListener('click', e => {
       const b = e.target.closest('[data-d]');
       if (b || e.target === back) { e.stopPropagation(); back.remove(); if (b && b.dataset.d === 'yes') leave(); }
@@ -646,7 +646,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (!emb.el.isConnected) { unmountEmb(); return; }
     let h;
     if (!user) {
-      h = '<div class="eh"><b>Dengar Bersama</b><small>Masuk ke akun RYNTAX untuk membuat atau bergabung ke ruangan.</small></div><button type="button" class="big w" data-a="login" style="margin-bottom:0">Masuk / Daftar</button>';
+      h = '<div class="eh"><b>Dengar Bersama</b><small>Masuk ke akun RIXALYS untuk membuat atau bergabung ke ruangan.</small></div><button type="button" class="big w" data-a="login" style="margin-bottom:0">Masuk / Daftar</button>';
     } else if (room) {
       h = '<div class="eh"><b>Kamu sedang di ruangan</b><small>Ketuk untuk kembali dan lanjut mendengarkan bersama.</small></div>' +
         '<button type="button" class="card" data-a="resume">' + cover(room.track && room.track.id) + '<div class="tx"><b>' + esc(room.name) + '</b><small>' + members.length + ' orang di ruangan' + (room.track ? ' · ' + esc(room.track.title) : '') + '</small></div><span class="go">' + svg('go', 18) + '</span></button>';
@@ -720,7 +720,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     theme();
     let h = '';
     if (view === 'login') {
-      h = header('Dengar Bersama') + '<div class="scroll"><p class="empty">Masuk ke akun RYNTAX untuk membuat atau bergabung ke ruangan.</p><button type="button" class="big w" data-a="login">Masuk / Daftar</button></div>';
+      h = header('Dengar Bersama') + '<div class="scroll"><p class="empty">Masuk ke akun RIXALYS untuk membuat atau bergabung ke ruangan.</p><button type="button" class="big w" data-a="login">Masuk / Daftar</button></div>';
     } else if (view === 'lobby') {
       h = header('Dengar Bersama', true) +
         '<div class="scroll"><button type="button" class="big w" data-a="create">' + svg('plus') + 'Buka ruang</button><button type="button" class="big" data-a="code">' + svg('qr') + 'Gabung dengan kode</button><div class="lbl">Ruang aktif</div><div id="rooms"></div></div>';
@@ -861,7 +861,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     pill.hidden = !show;
     if (show) pill.innerHTML = svg('live', 18) + '<span>' + esc(room.track ? room.track.title : room.name) + ' · ' + members.length + (unread ? ' · ' + unread + ' pesan' : '') + '</span>';
   }
-  /* ---------------- layar "Sedang diputar" bergaya Ryntax Music (dibuka dari bar musik) ---------------- */
+  /* ---------------- layar "Sedang diputar" bergaya Rixalys Music (dibuka dari bar musik) ---------------- */
   let np = null, npDrag = false, npPrevOv = '';
   const NP_CSS = `
 .np{position:fixed;left:0;right:0;top:0;height:100%;height:100dvh;z-index:98001;overflow-y:auto;overscroll-behavior:contain;color:#fff;background:linear-gradient(180deg,var(--dom,#2b2f34) 0,#121212 92vh);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;scrollbar-width:none;animation:npup .3s cubic-bezier(.22,1,.36,1)}
@@ -1009,7 +1009,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     im.src = coverUrl(id);
   }
 
-  /* Lagu Together tampil di bar musik bawah milik Ryntax Music (#rx-mini), bukan bar baru */
+  /* Lagu Together tampil di bar musik bawah milik Rixalys Music (#rx-mini), bukan bar baru */
   function paintMini() {
     const mini = document.getElementById('rx-mini'); if (!mini) return;
     const t = room && room.track && !isOpen && !togHidden && room.track;
@@ -1147,7 +1147,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
   }
   function requestSheet() {
     let results = [], timer = 0, n = 0, total = 0, query = '';
-    sheet('request', 'Minta lagu', '<input class="inp" type="search" placeholder="Cari lagu di Koleksi Ryntax" aria-label="Cari lagu"><div id="res">' + (window.RxSkel ? RxSkel.html('rows', 4, { h: 52 }) : '<p class="empty">Memuat…</p>') + '</div>', v => {
+    sheet('request', 'Minta lagu', '<input class="inp" type="search" placeholder="Cari lagu di Koleksi Rixalys" aria-label="Cari lagu"><div id="res">' + (window.RxSkel ? RxSkel.html('rows', 4, { h: 52 }) : '<p class="empty">Memuat…</p>') + '</div>', v => {
       v.classList.add('full');
       const el = v.querySelector('#res');
       const paint = (d) => {
@@ -1216,10 +1216,10 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
       else if (a === 'kick') apply(await rpc('together_kick', { p_room: room.id, p_user: v }));
       else if (a === 'leave') { closeSheet(); confirmLeave(); }
       else if (a === 'resync') { closeSheet(); localPause = false; retries = 0; await refresh(); reload(); }
-      else if (a === 'like') { if (typeof RM !== 'undefined' && RM._L && room.track) { const t = room.track; RM._L.like({ id: t.id, src: 's3', title: t.title, artist: t.artist, album: 'Koleksi Ryntax', cover: location.origin + coverUrl(t.id), coverLg: location.origin + coverUrl(t.id), dl: true }); paintPlayer(); toast(RM._L.liked(t.id) ? 'Disimpan ke Lagu Disukai' : 'Dihapus dari Lagu Disukai'); } }
+      else if (a === 'like') { if (typeof RM !== 'undefined' && RM._L && room.track) { const t = room.track; RM._L.like({ id: t.id, src: 's3', title: t.title, artist: t.artist, album: 'Koleksi Rixalys', cover: location.origin + coverUrl(t.id), coverLg: location.origin + coverUrl(t.id), dl: true }); paintPlayer(); toast(RM._L.liked(t.id) ? 'Disimpan ke Lagu Disukai' : 'Dihapus dari Lagu Disukai'); } }
       else if (a === 'copy' || a === 'share') {
         const link = app.querySelector('.veil').dataset.link;
-        if (a === 'share' && navigator.share) await navigator.share({ title: 'Ryntax Together', text: 'Dengar bareng di "' + room.name + '" (kode ' + room.code + ')', url: link }).catch(() => { });
+        if (a === 'share' && navigator.share) await navigator.share({ title: 'Rixalys Together', text: 'Dengar bareng di "' + room.name + '" (kode ' + room.code + ')', url: link }).catch(() => { });
         else { await navigator.clipboard.writeText(link); toast('Tautan disalin'); }
       }
       else if (a === 'gshare') { await shareGlobal(b); }
@@ -1250,9 +1250,9 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     if (host) return;
     host = document.createElement('div'); host.id = 'rx-together';
     root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = '<link rel="stylesheet" href="css/rx-shop-fx.css?v=20261215-deco6"><style>' + CSS + '</style><div class="app" role="dialog" aria-modal="true" aria-label="Ryntax Together" hidden><div class="col"></div></div><button type="button" class="pill" hidden></button><div></div>';
+    root.innerHTML = '<link rel="stylesheet" href="css/rx-shop-fx.css?v=20261215-deco6"><style>' + CSS + '</style><div class="app" role="dialog" aria-modal="true" aria-label="Rixalys Together" hidden><div class="col"></div></div><button type="button" class="pill" hidden></button><div></div>';
     app = root.querySelector('.app'); pill = root.querySelector('.pill'); invBox = root.lastElementChild;
-    /* jangan sampai tombol (mis. spasi saat mengetik) ditangkap pintasan Ryntax Music */
+    /* jangan sampai tombol (mis. spasi saat mengetik) ditangkap pintasan Rixalys Music */
     ['keydown', 'keyup'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') { const d = app.querySelector('.sbd-back') || app.querySelector('.gcm-back'); if (d) d.remove(); else if (app.querySelector('.veil')) closeSheet(); else close(); } e.stopPropagation(); }));
     app.addEventListener('click', onClick); app.addEventListener('submit', onSubmit);
     /* geser pesan ke kanan = balas: bar "Membalas @username" muncul di atas kolom ketik */
@@ -1365,7 +1365,7 @@ video{width:100%;border-radius:14px;max-height:260px;object-fit:cover;background
     /* Tanya dulu sebelum masuk. Bila Together belum terbuka, kotak tampil di atas halaman (mode ghost) tanpa membuka lobi. */
     const wasOpen = isOpen; if (!wasOpen) openGhost();
     const nm = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-    const msg = (room ? 'Kamu akan keluar dari ruangan "' + String(room.name || '').slice(0, 60) + '" dan pindah ke ruangan ini. ' : 'Kamu akan mendengarkan bersama orang-orang di ruangan ini. ') + 'Ryntax Music akan dijeda selama kamu mendengarkan bersama.';
+    const msg = (room ? 'Kamu akan keluar dari ruangan "' + String(room.name || '').slice(0, 60) + '" dan pindah ke ruangan ini. ' : 'Kamu akan mendengarkan bersama orang-orang di ruangan ini. ') + 'Rixalys Music akan dijeda selama kamu mendengarkan bersama.';
     const ok = await confirmBox(nm ? 'Gabung ke "' + nm + '"?' : 'Gabung ke ruangan ini?', msg, 'Gabung', 'live');
     if (!ok) { if (!wasOpen && !room) close(); return; }
     await open(); await join({ p_code: c });

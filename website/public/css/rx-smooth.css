@@ -1,5 +1,5 @@
 /* =====================================================================
-   RYNTAX SMOOTH — css/rx-smooth.css  (dimuat paling akhir)
+   RIXALYS SMOOTH — css/rx-smooth.css  (dimuat paling akhir)
    Animasi lebih ringan & mulus: tanpa blur animasi, kartu tanpa
    backdrop-filter di HP, zoom pembuka lebih ringan, hint GPU.
    ===================================================================== */
@@ -63,5 +63,5 @@ a, button, .btn, .chip, .rx-q, .rx-f, .rx-bnav a{ touch-action:manipulation; }
 
 /* Garis merah transisi halaman di tepi atas layar: dihilangkan. */
 #fx-bar, #fx-bar.go{ display:none!important; }
-/* Pemutar mini disembunyikan saat berada di halaman Ryntax AI (suara tetap jalan). */
+/* Pemutar mini disembunyikan saat berada di halaman Rixalys AI (suara tetap jalan). */
 .rx-mini.rx-ai-hide{ display:none!important; }

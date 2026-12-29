@@ -1,4 +1,4 @@
-// Kategori lagu Ryntax Music: Indonesia ('id'), Inggris ('en'), Phonk ('phonk').
+// Kategori lagu Rixalys Music: Indonesia ('id'), Inggris ('en'), Phonk ('phonk').
 // Fungsi MURNI (tanpa akses jaringan/DOM) supaya sama persis dipakai di server dan di pemutar.
 // SUMBER ASLI file ini. Salinan untuk browser (public/js/rx-music-cat.js) dibuat otomatis:  node scripts/sync-music-cat.mjs
 //

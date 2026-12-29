@@ -1,4 +1,4 @@
-// Utilitas bersama untuk semua fungsi backend RyntaxTools.
+// Utilitas bersama untuk semua fungsi backend Rixalys.
 export const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 export const CORS = {
   'Access-Control-Allow-Origin': '*',

@@ -151,13 +151,13 @@ public class MusicNotifPlugin extends Plugin {
         try {
             if (!MusicService.hasTrack) {
                 IslandOverlay io = IslandOverlay.get(getContext());
-                String t = call.getString("title", "Tes Layar Kunci"), a = call.getString("artist", "Ryntax Music");
+                String t = call.getString("title", "Tes Layar Kunci"), a = call.getString("artist", "Rixalys Music");
                 io.set(t, a, null, 200000L, 0L, true);
                 io.setLyrics(t, a, "ok", true,
                         new long[] { 0, 4500, 9000, 13500, 18000, 22500, 27000, 31500, 36000, 40500 },
                         new String[] { "Layar kunci kini menampilkan lirik", "Baris yang dinyanyikan menyala per kata", "Seperti karaoke, mengikuti irama lagu",
                                 "Ketuk sebuah baris untuk meloncat ke sana", "Seret bilah progres untuk mencari posisi", "(Vokal latar tampil miring di bawahnya)",
-                                "Geser ke atas untuk membuka kunci", "Tombol sebelumnya, putar dan berikutnya", "Aktif otomatis saat HP terkunci", "Selamat menikmati Ryntax Music" }, "");
+                                "Geser ke atas untuk membuka kunci", "Tombol sebelumnya, putar dan berikutnya", "Aktif otomatis saat HP terkunci", "Selamat menikmati Rixalys Music" }, "");
             }
             LockLyricsActivity.launch(getContext(), true);
             call.resolve();
@@ -172,7 +172,7 @@ public class MusicNotifPlugin extends Plugin {
         call.resolve();
     }
 
-    /** Buka pengaturan Aksesibilitas supaya pengguna mengaktifkan "Dynamic Island RyntaxTools". */
+    /** Buka pengaturan Aksesibilitas supaya pengguna mengaktifkan "Dynamic Island Rixalys". */
     @PluginMethod
     public void islandAccessibility(PluginCall call) {
         IslandOverlay.openAccessibility(getContext());
@@ -191,12 +191,12 @@ public class MusicNotifPlugin extends Plugin {
     public void islandTest(PluginCall call) {
         if (!IslandOverlay.canDraw(getContext())) { call.reject("Izin 'Tampil di atas aplikasi lain' belum diberikan"); return; }
         IslandOverlay io = IslandOverlay.get(getContext());
-        String t = call.getString("title", "Tes Dynamic Island"), a = call.getString("artist", "Ryntax Music");
+        String t = call.getString("title", "Tes Dynamic Island"), a = call.getString("artist", "Rixalys Music");
         io.set(t, a, null, 200000L, 12000L, true);
         /* contoh lirik tersinkron supaya halaman Lirik bisa dicoba saat tes */
         io.setLyrics(t, a, "ok", true, new long[] { 0, 6000, 12000, 18000, 24000, 30000, 36000 },
                 new String[] { "Ini contoh lirik langsung", "Baris aktif menyala dan membesar", "Geser kartu untuk pindah halaman",
-                        "Ketuk sebuah baris untuk meloncat", "Seret bilah progres untuk mencari", "Gulir sendiri, lalu otomatis kembali", "Selamat menikmati Ryntax Music" }, "");
+                        "Ketuk sebuah baris untuk meloncat", "Seret bilah progres untuk mencari", "Gulir sendiri, lalu otomatis kembali", "Selamat menikmati Rixalys Music" }, "");
         io.show(true);
         call.resolve();
     }

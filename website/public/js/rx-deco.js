@@ -1,4 +1,4 @@
-/* RYNTAX - Efek Profil (Profile Card Effects): 16 dekorasi 3D bercahaya di sisi, sudut & tepian KOTAK profil.
+/* RIXALYS - Efek Profil (Profile Card Effects): 16 dekorasi 3D bercahaya di sisi, sudut & tepian KOTAK profil.
    Tingkat: Basic 100-500 | Premium 600-1.500 | Epic 1.600-3.000 | Legendary 3.200-5.000 koin; makin mahal makin detail.
    Canvas 2D ringan: lapisan statis di-cache sekali, hanya bagian bergerak yang digambar tiap frame.
    Mode (atribut data-mode pada <span class="rxdc" data-deco="kunci">):

@@ -201,7 +201,7 @@ html.dark::before{background:none!important}
 html.rx-shell.dark .rx-top{background:color-mix(in srgb,var(--rx-theme,#152c55) 92%,transparent)!important}
 html.rx-shell.dark .rx-bnav{background:color-mix(in srgb,var(--rx-theme,#152c55) 30%,#101113)!important}
 
-/* Halaman yang warnanya dulu dikunci: Beranda Music dan Ryntax AI ikut tema */
+/* Halaman yang warnanya dulu dikunci: Beranda Music dan Rixalys AI ikut tema */
 html.dark:has(.rm-salam){background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,color-mix(in srgb,var(--rx-theme,#152c55) 45%,#101113) 260px,#101113 600px) fixed,#101113!important}
 html.dark:root body .rm .sp-top{background:linear-gradient(180deg,color-mix(in srgb,var(--rx-theme,#152c55) 70%,#101113) 78%,transparent)!important}
 html.dark body #rx-aih{background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,#101113 420px),#101113!important}
@@ -210,5 +210,5 @@ html.dark body #rx-aih :is(nav button,.list button,.rxai-hc,footer button,textar
 /* Bilah Music menyatu dengan latar halaman */
 html.dark:root body .rm .sp-top{background:linear-gradient(180deg,var(--rx-theme,#152c55) 0,color-mix(in srgb,var(--rx-theme,#152c55) 45%,#101113) 260px,#101113 600px)!important;border:0!important;box-shadow:none!important}
 
-/* footer tertutup dock/pemutar mini di desktop; tombol koin di Ryntax Music disembunyikan (toko lewat ubin Toko) */
+/* footer tertutup dock/pemutar mini di desktop; tombol koin di Rixalys Music disembunyikan (toko lewat ubin Toko) */
 .rx-foot,.rx-hubcoin{display:none!important}

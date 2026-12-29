@@ -1,7 +1,7 @@
 /* =====================================================================
-   RYNTAX STREAK & COINS REWARDS — js/rx-streak.js
-   Menggantikan kartu "RYNTAX Music" di Beranda. Seluruh hadiah dihitung dan
-   divalidasi di server (SQL-STREAK-REWARDS.sql) lalu masuk ke saldo RYNTAX
+   RIXALYS STREAK & COINS REWARDS — js/rx-streak.js
+   Menggantikan kartu "RIXALYS Music" di Beranda. Seluruh hadiah dihitung dan
+   divalidasi di server (SQL-STREAK-REWARDS.sql) lalu masuk ke saldo RIXALYS
    Coins yang sama (tabel coin_wallets). File ini hanya:
      1) melaporkan aktivitas nyata ke server,
      2) menampilkan kalender streak, misi, achievement, dan notifikasi Coins.
@@ -68,6 +68,7 @@
     render();
   }
   function syncCoins() {
+    return; /* koin dihapus */
     try { if (window.RT && RT.coins && RT.coins.refresh) RT.coins.refresh(true); } catch (e) { }
   }
 
@@ -153,16 +154,16 @@
   function missionBody(st) {
     const ms = st.missions || [];
     const cap = st.daily_cap || 60, earned = st.earned_today || 0;
-    let h = '<div class="rxs-prog"><div class="row"><span>Coins misi hari ini</span><b>' + earned + '/' + cap + '</b></div><div class="rxs-bar"><i style="width:' + Math.min(100, earned / cap * 100) + '%"></i></div></div><div class="rxs-list">';
+    let h =  '<div class="rxs-list">';
     if (!ms.length) h += '<div class="rxs-empty">Misi akan muncul setelah kamu masuk.</div>';
     ms.forEach(m => {
       const ok = m.cur >= m.max;
       h += '<div class="rxs-item' + (ok ? ' ok' : '') + '"><span class="ib"><i class="fas ' + (ok ? 'fa-check' : (MISSION_ICON[m.id] || 'fa-star')) + '"></i></span>' +
-        '<span class="tx"><b>' + esc(m.title) + '</b><small>' + m.cur + '/' + m.max + (m.bonus ? ' · bonus' : '') + '</small></span><span class="rw"><i class="fas fa-coins"></i>+' + m.reward + '</span></div>';
+        '<span class="tx"><b>' + esc(m.title) + '</b><small>' + m.cur + '/' + m.max + (m.bonus ? ' · bonus' : '') + '</small></span></div>';
     });
     if (ms.length) {
       const ok = !!st.all_done;
-      h += '<div class="rxs-item' + (st.all_bonus_claimed ? ' ok' : '') + '"><span class="ib"><i class="fas ' + (st.all_bonus_claimed ? 'fa-check' : 'fa-gift') + '"></i></span><span class="tx"><b>Selesaikan semua misi</b><small>' + (ok && !st.all_bonus_claimed ? 'Hampir selesai' : 'Login, 3 tools, AI, game, pertandingan') + '</small></span><span class="rw"><i class="fas fa-coins"></i>+' + (st.all_bonus || 10) + '</span></div>';
+      h += '<div class="rxs-item' + (st.all_bonus_claimed ? ' ok' : '') + '"><span class="ib"><i class="fas ' + (st.all_bonus_claimed ? 'fa-check' : 'fa-gift') + '"></i></span><span class="tx"><b>Selesaikan semua misi</b><small>' + (ok && !st.all_bonus_claimed ? 'Hampir selesai' : 'Login, 3 tools, AI, game, pertandingan') + '</small></span></div>';
     }
     return h + '</div>';
   }
@@ -179,14 +180,14 @@
         const pct = Math.min(100, a.cur / a.target * 100);
         h += '<div class="rxs-item' + (a.unlocked ? ' ok' : '') + '"><span class="ib"><i class="fas ' + (a.unlocked ? 'fa-check' : 'fa-trophy') + '"></i></span>' +
           '<span class="tx"><b>' + esc(a.title) + '</b><small>' + esc(a.descr) + ' · ' + a.cur + '/' + a.target + '</small><div class="rxs-bar" style="height:4px;margin-top:6px"><i style="width:' + pct + '%"></i></div></span>' +
-          '<span class="rw"><i class="fas fa-coins"></i>+' + a.reward + '</span></div>';
+          '</div>';
       });
       h += '</div>';
     });
     return h;
   }
 
-  /* ---------- Api RYNTAX: warna mengikuti panjang streak ----------
+  /* ---------- Api RIXALYS: warna mengikuti panjang streak ----------
      abu-abu   : streak belum aktif (hari 1-2), belum masuk, atau putus/memudar
      kuning-oranye : hari 3 s/d 29 (hari 3-10 dst. sampai merah)
      merah     : mulai hari ke-30
@@ -207,7 +208,7 @@
     const eff = st.streak_day || 0;
     const on = !!S.uid && eff > 0;
     let sub = 'Streak kamu saat ini';
-    if (!S.uid) sub = S.authKnown ? 'Masuk untuk klaim hadiah harian' : 'Menyiapkan streak';
+    if (!S.uid) sub = S.authKnown ? 'Masuk untuk check in harian' : 'Menyiapkan streak';
     else if (S.err === 'setup') sub = 'Server hadiah sedang disiapkan';
     else if (S.err === 'net' && !S.state) sub = 'Periksa koneksi internetmu';
     else if (!S.state) sub = 'Mengambil data streak';
@@ -282,8 +283,8 @@
     const set = (sel, txt) => { const e = h.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
     set('.rxs-subt', f.sub);
     set('.rl', f.label);
-    set('.rv', '+' + f.reward + ' Coins');
-    const bn = h.querySelector('.bn'); if (bn) { bn.hidden = !(f.bonus > 0); set('.bv', '+' + num(f.bonus) + ' Coins'); }
+    set('.rv', '');
+    const bn = h.querySelector('.bn'); if (bn) { bn.hidden = !(f.bonus > 0); set('.bv', ''); bn.hidden = true; }
     const c = h.querySelector('[data-rt-coins]'); if (c) c.textContent = num(coinsNow());
     setNum(h, f.days);
   }
@@ -304,7 +305,7 @@
   }
 
   function headHTML() {
-    return '<div class="rx-mh"><div><h2><i class="fas fa-fire"></i>RYNTAX Streak &amp; Coins</h2><p><b>Login</b> tiap hari, kumpulkan Coins!</p></div>' +
+    return '<div class="rx-mh"><div><h2><i class="fas fa-fire"></i>RIXALYS Streak</h2><p><b>Login</b> tiap hari, jaga streak-mu!</p></div>' +
       '<button type="button" class="rx-pill" data-rxs="detail">Lihat Semua <i class="fas fa-arrow-right"></i></button></div>';
   }
 
@@ -362,8 +363,8 @@
     return '<div class="pfw-box"><div class="pfw-top"><button type="button" class="pfw-date" data-rxs="detail">' + now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }) + ' ›</button>' +
       '<button type="button" data-rxs="detail" aria-label="Rincian streak">' + flame(fireTier(n, !!S.uid && n > 0)) + num(n) + ' hari</button></div>' +
       '<p class="pfw-num"><b>' + num(min) + '</b> menit hari ini</p>' +
-      '<p class="pfw-note">' + (min ? 'Dihitung selama Ryntax Tools terbuka.' : 'Baru mulai. Angka naik selama aplikasi terbuka.') + '</p>' +
-      '<p class="pfw-label">Terakhir digunakan</p>' + (used ? '<div class="pfw-tools">' + used + '</div>' : '<button type="button" class="pfw-empty" data-rxs="tools"><i class="fas fa-toolbox"></i><span><b>Belum ada Tools dibuka</b><small>Ketuk untuk melihat daftar Tools</small></span><i class="fas fa-chevron-right"></i></button>') +
+      '<p class="pfw-note">' + (min ? 'Dihitung selama Rixalys terbuka.' : 'Baru mulai. Angka naik selama aplikasi terbuka.') + '</p>' +
+      (used ? '<p class="pfw-label">Terakhir digunakan</p><div class="pfw-tools">' + used + '</div>' : '') +
       '<p class="pfw-label">Terakhir diputar</p>' + (covers ? '<div class="pfw-covers">' + covers + '</div>' : '<button type="button" class="pfw-empty" data-rxs="music"><i class="fas fa-music"></i><span><b>Belum ada lagu diputar</b><small>Ketuk untuk membuka Music</small></span><i class="fas fa-chevron-right"></i></button>') + '</div>' +
       '<div class="pfw-box rx-act"><div class="ra-hd"><h4>Aktivitas</h4><button type="button" data-rxs="detail" aria-label="Rincian aktivitas"><i class="far fa-calendar-alt"></i></button></div>' +
       '<div class="ra-in"><p>Total aktivitas minggu ini</p><b class="ra-big">' + num(sum) + ' menit</b><button type="button" class="ra-link" data-rxs="stats"><i class="fas fa-chart-line"></i> Statistik penggunaan mingguan</button><ol class="pfw-week">' +
@@ -432,7 +433,7 @@
     notice({
       icon: mile ? 'fa-trophy' : day === 7 ? 'fa-gift' : 'fa-calendar-check',
       title: 'Check In Berhasil' + (day ? ' · Hari ke-' + day : ''),
-      sub: '+' + num(total) + ' Coins masuk ke saldo' + (mile ? ' (termasuk bonus milestone +' + num(mile.amount) + ')' : ''),
+      sub: 'Streak harianmu tersimpan',
       vib: [20, 40, 20], ms: 6000
     });
     setTimeout(flushToasts, 900);
@@ -447,7 +448,7 @@
     setTimeout(() => {
       if (S.uid) return;
       notice({
-        icon: 'fa-bell', title: 'Waktunya Check In!', sub: 'Masuk untuk klaim hadiah harian dan jaga streak kamu',
+        icon: 'fa-bell', title: 'Waktunya Check In!', sub: 'Masuk untuk check in harian dan jaga streak kamu',
         btn: 'Masuk', ms: 8000, vib: [15, 30, 15],
         onTap: () => { try { window.RT && RT.authModal && RT.authModal('login'); } catch (x) { } }
       });
@@ -460,7 +461,7 @@
     const eff = st.streak_day || 0, claimed = !!st.claimed_today;
     const ms = nextMilestone(claimed ? eff + 1 : (st.next_day || 1)), pm = prevMilestone(eff);
     const pct = ms > pm ? Math.max(0, Math.min(100, (eff - pm) / (ms - pm) * 100)) : 0;
-    return '<div class="rxs-prog"><div class="row"><span>Milestone hari ke-' + ms + '</span><b>+' + num(bonusOf(ms)) + ' Coins</b></div><div class="rxs-bar"><i style="width:' + pct + '%"></i></div></div>';
+    return '<div class="rxs-prog"><div class="row"><span>Milestone hari ke-' + ms + '</span></div><div class="rxs-bar"><i style="width:' + pct + '%"></i></div></div>';
   }
   function sheetBody(tab) {
     const st = S.state || fallbackState();
@@ -499,7 +500,7 @@
   function openDetail(tab) {
     if (S.sheet && S.sheet.ov.isConnected) S.sheet.ov.remove();
     const ov = document.createElement('div'); ov.className = 'rxs-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-    ov.innerHTML = '<div class="rxs-sheet"><h3><i class="fas fa-fire"></i>Streak &amp; Coins<button type="button" class="rxs-x" aria-label="Tutup"><i class="fas fa-xmark"></i></button></h3>' +
+    ov.innerHTML = '<div class="rxs-sheet"><h3><i class="fas fa-fire"></i>Streak<button type="button" class="rxs-x" aria-label="Tutup"><i class="fas fa-xmark"></i></button></h3>' +
       '<div class="rxs-sum"></div><div class="rxs-tabs"></div><div class="rxs-pane"></div></div>';
     const close = () => { ov.remove(); S.sheet = null; document.removeEventListener('keydown', onKey); };
     const onKey = e => { if (e.key === 'Escape') close(); };

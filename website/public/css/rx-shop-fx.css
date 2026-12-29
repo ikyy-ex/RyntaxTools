@@ -1,4 +1,4 @@
-/* RYNTAX Toko - efek visual item (nama, bingkai, gelar, efek chat). Dibuat dari katalog Toko; kunci item = nama kelas. */
+/* RIXALYS Toko - efek visual item (nama, bingkai, gelar, efek chat). Dibuat dari katalog Toko; kunci item = nama kelas. */
 @keyframes rxn-flow{to{background-position:100% 0}}
 @keyframes rxn-hue{from{filter:hue-rotate(0) drop-shadow(0 0 3px rgba(255,255,255,.5))}to{filter:hue-rotate(360deg) drop-shadow(0 0 3px rgba(255,255,255,.5))}}
 @keyframes rxn-pulse{0%,100%{filter:drop-shadow(0 0 1px rgba(0,0,0,.45)) drop-shadow(0 0 2px var(--g))}50%{filter:drop-shadow(0 0 1px rgba(0,0,0,.45)) drop-shadow(0 0 8px var(--g))}}
